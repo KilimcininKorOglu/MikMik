@@ -1,0 +1,11 @@
+[
+  {
+    "code": "custom",
+    "path": [
+      "oidc",
+      "client_assertion",
+      "certificate_pem"
+    ],
+    "message": "oidc.client_assertion.certificate_pem is not a PEM certificate the gateway can read — expected one beginning with \"-----BEGIN CERTIFICATE-----\""
+  }
+]

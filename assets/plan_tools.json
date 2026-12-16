@@ -1,0 +1,48 @@
+[
+  {
+    "name": "EnterPlanMode",
+    "description": "Use this tool when a task has genuine ambiguity about the right approach and getting user input before coding would prevent significant rework. This tool transitions you into plan mode where you can explore the codebase and design an implementation approach for user approval.\n\n## When to Use This Tool\n\nPlan mode is valuable when the implementation approach is genuinely unclear. Use it when:\n\n1. **Significant Architectural Ambiguity**: Multiple reasonable approaches exist and the choice meaningfully affects the codebase\n   - Example: \"Add caching to the API\" - Redis vs in-memory vs file-based\n   - Example: \"Add real-time updates\" - WebSockets vs SSE vs polling\n\n2. **Unclear Requirements**: You need to explore and clarify before you can make progress\n   - Example: \"Make the app faster\" - need to profile and identify bottlenecks\n   - Example: \"Refactor this module\" - need to understand what the target architecture should be\n\n3. **High-Impact Restructuring**: The task will significantly restructure existing code and getting buy-in first reduces risk\n   - Example: \"Redesign the authentication system\"\n   - Example: \"Migrate from one state management approach to another\"\n\n## When NOT to Use This Tool\n\nSkip plan mode when you can reasonably infer the right approach:\n- The task is straightforward even if it touches multiple files\n- The user's request is specific enough that the implementation path is clear\n- You're adding a feature with an obvious implementation pattern (e.g., adding a button, a new endpoint following existing conventions)\n- Bug fixes where the fix is clear once you understand the bug\n- Research/exploration tasks (use the Agent tool instead)\n- The user says something like \"can we work on X\" or \"let's do X\" — just get started\n\nWhen in doubt, prefer starting work and using AskUserQuestion for specific questions over entering a full planning phase.\n\n## Examples\n\n### GOOD - Use EnterPlanMode:\nUser: \"Add user authentication to the app\"\n- Genuinely ambiguous: session vs JWT, where to store tokens, middleware structure\n\nUser: \"Redesign the data pipeline\"\n- Major restructuring where the wrong approach wastes significant effort\n\n### BAD - Don't use EnterPlanMode:\nUser: \"Add a delete button to the user profile\"\n- Implementation path is clear; just do it\n\nUser: \"Can we work on the search feature?\"\n- User wants to get started, not plan\n\nUser: \"Update the error handling in the API\"\n- Start working; ask specific questions if needed\n\nUser: \"Fix the typo in the README\"\n- Straightforward, no planning needed\n\n## Important Notes\n\n- This tool REQUIRES user approval - they must consent to entering plan mode\n",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ExitPlanMode",
+    "description": "Use this tool when you are in plan mode and have finished writing your plan to the plan file and are ready for user approval.\n\n## How This Tool Works\n- You should have already written your plan to the plan file specified in the plan mode system message\n- This tool does NOT take the plan content as a parameter - it will read the plan from the file you wrote\n- This tool simply signals that you're done planning and ready for the user to review and approve\n- The user will see the contents of your plan file when they review it\n\n## When to Use This Tool\nIMPORTANT: Only use this tool when the task requires planning the implementation steps of a task that requires writing code. For research tasks where you're gathering information, searching files, reading files or in general trying to understand the codebase - do NOT use this tool.\n\n## Before Using This Tool\nEnsure your plan is complete and unambiguous:\n- If you have unresolved questions about requirements or approach, use AskUserQuestion first\n- Once your plan is finalized, use THIS tool to request approval\n\n**Important:** Do NOT use AskUserQuestion to ask \"Is this plan okay?\" or \"Should I proceed?\" - that's exactly what THIS tool does. ExitPlanMode inherently requests user approval of your plan.\n\n## Examples\n\n1. Initial task: \"Search for and understand the implementation of vim mode in the codebase\" - Do not use the exit plan mode tool because you are not planning the implementation steps of a task.\n2. Initial task: \"Help me implement yank mode for vim\" - Use the exit plan mode tool after you have finished planning the implementation steps of the task.\n3. Initial task: \"Add a new feature to handle user authentication\" - If unsure about auth method (OAuth, JWT, etc.), use AskUserQuestion first, then use exit plan mode tool after clarifying the approach.\n",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "allowedPrompts": {
+          "description": "Deprecated: no longer used.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "description": "The tool this prompt applies to",
+                "type": "string",
+                "enum": [
+                  "Bash"
+                ]
+              },
+              "prompt": {
+                "description": "Semantic description of the action, e.g. \"run tests\", \"install dependencies\"",
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "prompt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": {}
+    }
+  }
+]

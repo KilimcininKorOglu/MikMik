@@ -1,0 +1,6 @@
+[env]
+# The reference binary's floor (`minos 13.0`). From macOS 12 on, the linker
+# writes chained fixups, and macOS 13's kernel applies them as pages are read in
+# (page-in linking). Under the default floor (11.0), dyld instead rebases every
+# `__DATA_CONST` pointer at launch. Other targets ignore this.
+MACOSX_DEPLOYMENT_TARGET = "13.0"

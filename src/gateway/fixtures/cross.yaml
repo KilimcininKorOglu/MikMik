@@ -1,0 +1,24 @@
+listen:
+  host: 127.0.0.1
+  public_url: https://gw.example.com/
+upstreams:
+  - provider: anthropic
+    auth: {api_key: sk-test}
+session:
+  jwt_secret: "0123456789abcdef0123456789abcdef"
+store:
+  postgres_url: postgres://localhost/gw
+admin: {}
+enforcement: {fail_closed_on_error: false}
+cri: {enabled: true}
+pricing:
+  overrides:
+    - {upstream: anthropic, model: claude-x, input: 1, output: 2, cache_read: 0.1, cache_write: 1}
+    - {upstream: anthropic, model: CLAUDE-X, input: 1, output: 2, cache_read: 0.1, cache_write_5m: 1, cache_write_1h: 2}
+models:
+  - id: claude-x
+    upstream_model: {anthropic: claude-x-1, ghost: y}
+telemetry:
+  forward_to:
+    - url: http://telemetry.googleapis.com/v1
+      auth: {google: {}}

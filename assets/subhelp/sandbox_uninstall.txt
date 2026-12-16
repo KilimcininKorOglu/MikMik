@@ -1,0 +1,8 @@
+Usage: claude sandbox uninstall [options]
+
+Remove the Windows sandbox account and network filters from this PC, then list
+what stays behind; Windows may ask for administrator approval
+
+Options:
+  -h, --help  Display help for command
+  --json      Print one JSON line: {status, message, leftBehind, filtersChecked}

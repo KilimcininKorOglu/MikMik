@@ -1,0 +1,7 @@
+Usage: claude accept-program [options] [path]
+
+Let Claude Code run a moved or newly installed program, such as git or bwrap.
+With no path, list what changed.
+
+Options:
+  -h, --help  Display help for command

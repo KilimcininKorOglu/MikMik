@@ -1,0 +1,9 @@
+[package]
+name = "bun-width"
+version = "0.1.0"
+edition = "2021"
+description = "Bun 1.4.4's stringWidth and the system ICU's grapheme clusters (Unicode 17.0.0), shared by the clone and its vendored ratatui"
+license = "MIT"
+publish = false
+
+[dependencies]

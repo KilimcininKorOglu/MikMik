@@ -1,0 +1,541 @@
+name: Release
+
+# Builds dario for eight platforms (darwin/linux/win32 x arm64/x64 + musl),
+# lays them out for the native installer (<version>/<platform>/claude[.exe],
+# manifest.json, manifest.zst.json, optional .raw-sig.json sidecars), and
+# publishes a GitHub Release with SHA256SUMS. npm publishing is optional.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (e.g. v2.1.337). Leave empty to build and assemble without publishing.
+        type: string
+        default: ''
+      allow_partial:
+        description: Assemble from whichever targets built (never publishes).
+        type: boolean
+        default: false
+      npm:
+        description: Also publish the npm packages (needs NPM_SCOPE plus NPM_TOKEN or trusted publishing).
+        type: boolean
+        default: false
+      npm_scope:
+        description: npm scope for this run, e.g. @yourname (overrides the NPM_SCOPE variable).
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  # The toolchain the Linux and Windows build lanes pin (rust:1.100.1).
+  RUST_TOOLCHAIN: '1.100.1'
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  # The reference macOS binaries declare macOS 13.0 as their minimum.
+  MACOSX_DEPLOYMENT_TARGET: '13.0'
+  # The reference Windows binaries import no VC++ runtime DLL; link it statically.
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+  CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+
+jobs:
+  prepare:
+    name: prepare
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.meta.outputs.ref }}
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      cargo_version: ${{ steps.meta.outputs.cargo_version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+      publish: ${{ steps.meta.outputs.publish }}
+      commit: ${{ steps.meta.outputs.commit }}
+      build_date: ${{ steps.meta.outputs.build_date }}
+      npm: ${{ steps.npm.outputs.npm }}
+      npm_package: ${{ steps.npm.outputs.package }}
+    steps:
+      - name: Resolve the ref to build
+        id: ref
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = push ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "ref=$GITHUB_REF" >> "$GITHUB_OUTPUT"
+          elif [ -n "$INPUT_TAG" ]; then
+            case "$INPUT_TAG" in v*) ;; *) echo "::error::tag must start with v"; exit 1 ;; esac
+            echo "tag=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+            echo "ref=refs/tags/$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
+          persist-credentials: false
+
+      # The release version is the tag without its `v`; it must be the crate
+      # version, optionally with a prerelease suffix (v2.1.337-rs.2).
+      - name: Read the version
+        id: meta
+        env:
+          TAG: ${{ steps.ref.outputs.tag }}
+          REF: ${{ steps.ref.outputs.ref }}
+          ALLOW_PARTIAL: ${{ inputs.allow_partial || false }}
+        run: |
+          set -euo pipefail
+          cargo_version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          if [ -n "$TAG" ]; then
+            version=${TAG#v}
+            case "$version" in
+              "$cargo_version") prerelease=false ;;
+              "$cargo_version"-*) prerelease=true ;;
+              *) echo "::error::tag $TAG does not match Cargo.toml version $cargo_version"; exit 1 ;;
+            esac
+            publish=$([ "$ALLOW_PARTIAL" = true ] && echo false || echo true)
+          else
+            version=$cargo_version prerelease=false publish=false
+          fi
+          {
+            echo "ref=$REF"
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "cargo_version=$cargo_version"
+            echo "prerelease=$prerelease"
+            echo "publish=$publish"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Decide on npm
+        id: npm
+        env:
+          EVENT: ${{ github.event_name }}
+          REQUESTED: ${{ (github.event_name == 'push' && vars.NPM_PUBLISH == 'true') || inputs.npm == true }}
+          SCOPE: ${{ inputs.npm_scope || vars.NPM_SCOPE }}
+          HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+          TRUSTED: ${{ vars.NPM_TRUSTED_PUBLISHING == 'true' }}
+          PUBLISH: ${{ steps.meta.outputs.publish }}
+        run: |
+          set -euo pipefail
+          npm=false package=
+          if [ "$REQUESTED" != true ]; then
+            note="npm: not requested."
+          elif [ "$PUBLISH" != true ]; then
+            note="npm: skipped, this run does not publish a release (no tag, or allow_partial)."
+          elif ! printf '%s' "$SCOPE" | grep -Eq '^@[a-z0-9][a-z0-9._-]*$'; then
+            note="npm: skipped, NPM_SCOPE is unset or not an @scope."
+          elif [ "$SCOPE" = "@anthropic-ai" ]; then
+            echo "::error::refusing to publish under @anthropic-ai"; exit 1
+          elif [ "$HAS_TOKEN" != true ] && [ "$TRUSTED" != true ]; then
+            note="npm: skipped, neither an NPM_TOKEN secret nor NPM_TRUSTED_PUBLISHING=true."
+          else
+            npm=true package="$SCOPE/claude-rust"
+            note="npm: publishing $package."
+          fi
+          if [ "$REQUESTED" = true ] && [ "$npm" != true ]; then echo "::warning::$note"; fi
+          echo "$note" >> "$GITHUB_STEP_SUMMARY"
+          { echo "npm=$npm"; echo "package=$package"; } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.platform }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    # A cold release build of the claude crate on a 2-core runner that pages
+    # (see .github/actions/setup-build).
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+          - platform: darwin-x64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+          # glibc builds go through Zig so the binary runs on glibc 2.28 and
+          # later (RHEL 8, Debian 10, Ubuntu 20.04), not only on the runner's
+          # 2.39. 2.28 is the floor: src/ calls renameat2, added in 2.28.
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            zig: true
+            glibc: '2.28'
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            zig: true
+            glibc: '2.28'
+          - platform: linux-x64-musl
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            zig: true
+          - platform: linux-arm64-musl
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            zig: true
+          - platform: win32-x64
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - platform: win32-arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      TARGET: ${{ matrix.target }}
+      GLIBC: ${{ matrix.glibc }}
+      ZIG: ${{ matrix.zig && 'true' || 'false' }}
+      BIN_NAME: ${{ startsWith(matrix.platform, 'win32') && 'claude.exe' || 'claude' }}
+      HAS_MACOS_CERT: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+      HAS_NOTARY_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE_PFX != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: ${{ matrix.target }}
+          zig: ${{ env.ZIG }}
+          cache-key: release
+
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$ZIG" = true ]; then
+            cargo-zigbuild zigbuild --locked --release --bin claude --target "$TARGET${GLIBC:+.$GLIBC}"
+          else
+            cargo build --locked --release --bin claude --target "$TARGET"
+          fi
+          mkdir -p "stage/bin/$PLATFORM" stage/status
+          cp "target/$TARGET/release/$BIN_NAME" "stage/bin/$PLATFORM/$BIN_NAME"
+
+      - name: Check the Linux runtime floor
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="stage/bin/$PLATFORM/$BIN_NAME"
+          file "$bin"
+          if [ -n "$GLIBC" ]; then
+            need=$(objdump -T "$bin" | grep -o 'GLIBC_[0-9][0-9.]*' | sed 's/^GLIBC_//' | sort -V | tail -1)
+            echo "highest glibc symbol version: $need (floor $GLIBC)"
+            if [ "$(printf '%s\n%s\n' "$need" "$GLIBC" | sort -V | tail -1)" != "$GLIBC" ]; then
+              echo "::error::$PLATFORM needs glibc $need, above the $GLIBC floor"; exit 1
+            fi
+          elif ! file "$bin" | grep -Eq 'statically linked|static-pie linked'; then
+            echo "::error::$PLATFORM binary is not statically linked"; exit 1
+          fi
+
+      # Every leg runs on a runner of its own architecture, so the binary can
+      # run here. A private home keeps it away from the runner's config.
+      - name: Smoke test
+        shell: bash
+        env:
+          CARGO_VERSION: ${{ needs.prepare.outputs.cargo_version }}
+        run: |
+          set -euo pipefail
+          sandbox="$RUNNER_TEMP/smoke-home"
+          mkdir -p "$sandbox/cfg"
+          out=$(HOME="$sandbox" USERPROFILE="$sandbox" CLAUDE_CONFIG_DIR="$sandbox/cfg" \
+            CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 "stage/bin/$PLATFORM/$BIN_NAME" --version)
+          echo "$out"
+          case "$out" in *"$CARGO_VERSION"*) ;; *) echo "::error::--version does not report $CARGO_VERSION"; exit 1 ;; esac
+
+      - name: Import the Developer ID certificate
+        if: runner.os == 'macOS' && env.HAS_MACOS_CERT == 'true'
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(uuidgen)
+          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          searched=()
+          while IFS= read -r entry; do
+            entry=${entry#"${entry%%[![:space:]]*}"}
+            searched+=("${entry//\"/}")
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${searched[@]}"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          echo "KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      # Hardened runtime and a secure timestamp, as notarization requires. The
+      # reference's JIT and library-validation entitlements serve Bun's
+      # JavaScriptCore; a Rust binary needs none, so none are requested.
+      - name: Codesign
+        if: runner.os == 'macOS' && env.HAS_MACOS_CERT == 'true'
+        env:
+          IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY || 'Developer ID Application' }}
+          IDENTIFIER: ${{ vars.MACOS_CODESIGN_IDENTIFIER || 'io.github.dario-codes.dario' }}
+        run: |
+          set -euo pipefail
+          bin="stage/bin/$PLATFORM/$BIN_NAME"
+          codesign --force --timestamp --options runtime --identifier "$IDENTIFIER" \
+            --keychain "$KEYCHAIN" --sign "$IDENTITY" "$bin"
+          codesign --verify --strict --verbose=2 "$bin"
+          codesign -dvv "$bin"
+
+      # A bare Mach-O cannot carry a stapled ticket; Gatekeeper looks the
+      # notarization up online the first time the binary runs.
+      - name: Notarize
+        if: runner.os == 'macOS' && env.HAS_MACOS_CERT == 'true' && env.HAS_NOTARY_KEY == 'true'
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/notary.p8"
+          printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
+          zip="$RUNNER_TEMP/claude-$PLATFORM.zip"
+          ditto -c -k --keepParent "stage/bin/$PLATFORM/$BIN_NAME" "$zip"
+          xcrun notarytool submit "$zip" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
+            --wait --timeout 45m --output-format json | tee "$RUNNER_TEMP/notary.json"
+          rm -f "$key"
+          status=$(jq -r .status "$RUNNER_TEMP/notary.json")
+          if [ "$status" != Accepted ]; then
+            echo "::error::notarization ended as $status"; exit 1
+          fi
+
+      - name: Remove the signing keychain
+        if: always() && runner.os == 'macOS' && env.KEYCHAIN != ''
+        run: security delete-keychain "$KEYCHAIN" || true
+
+      - name: Authenticode sign
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PFX: ${{ secrets.WINDOWS_CERTIFICATE_PFX }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL || 'http://timestamp.digicert.com' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bin = "stage/bin/$env:PLATFORM/$env:BIN_NAME"
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_PFX))
+          try {
+            $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+            $native = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+            $signtool = @($native, 'x64') | ForEach-Object {
+              Get-ChildItem "$kits\*\$_\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending
+            } | Select-Object -First 1
+            if (-not $signtool) { throw 'signtool.exe not found in the Windows SDK' }
+            & $signtool.FullName sign /fd SHA256 /td SHA256 /tr $env:TIMESTAMP_URL /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD $bin
+            if ($LASTEXITCODE -ne 0) { throw "signtool sign exited $LASTEXITCODE" }
+            & $signtool.FullName verify /pa /v $bin
+            if ($LASTEXITCODE -ne 0) { throw "signtool verify exited $LASTEXITCODE" }
+          } finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Record the signing state
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUNNER_OS" in
+            macOS)
+              if [ "$HAS_MACOS_CERT" != true ]; then state="unsigned (no MACOS_CERTIFICATE_P12 secret)"
+              elif [ "$HAS_NOTARY_KEY" != true ]; then state="Developer ID signed, not notarized (no APPLE_API_KEY_P8 secret)"
+              else state="Developer ID signed and notarized"; fi ;;
+            Windows)
+              if [ "$HAS_WINDOWS_CERT" = true ]; then state="Authenticode signed"
+              else state="unsigned (no WINDOWS_CERTIFICATE_PFX secret)"; fi ;;
+            *) state="not code-signed (Linux)" ;;
+          esac
+          jq -n --arg platform "$PLATFORM" --arg target "$TARGET" --arg signing "$state" \
+            '{platform: $platform, target: $target, signing: $signing}' > "stage/status/$PLATFORM.json"
+          echo "**$PLATFORM** ($TARGET): $state" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ matrix.platform }}
+          path: stage
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble:
+    name: assemble
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.build.result == 'success' || inputs.allow_partial) }}
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      HAS_MANIFEST_KEY: ${{ secrets.MANIFEST_SIGNING_KEY != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: build-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write the manifest signing key
+        if: env.HAS_MANIFEST_KEY == 'true'
+        env:
+          MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$MANIFEST_SIGNING_KEY" > "$RUNNER_TEMP/manifest-key.pem"
+          echo "MANIFEST_SIGNING_KEY_FILE=$RUNNER_TEMP/manifest-key.pem" >> "$GITHUB_ENV"
+
+      - name: Assemble manifests, bucket layout and release assets
+        env:
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+          BUILD_DATE: ${{ needs.prepare.outputs.build_date }}
+          ALLOW_PARTIAL: ${{ inputs.allow_partial || false }}
+          ENFORCEMENT: ${{ vars.MANIFEST_SIGNATURE_ENFORCEMENT || 'flag' }}
+        run: |
+          set -euo pipefail
+          command -v zstd > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q zstd; }
+          args=(--dist dist/bin --out out --version "$VERSION" --commit "$COMMIT" --build-date "$BUILD_DATE" --enforcement "$ENFORCEMENT")
+          if [ "$ALLOW_PARTIAL" = true ]; then args+=(--allow-partial); fi
+          if [ -f scripts/release/sdk-compat.json ]; then args+=(--sdk-compat scripts/release/sdk-compat.json); fi
+          python3 scripts/release/assemble.py "${args[@]}"
+
+      - name: Remove the manifest signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/manifest-key.pem"
+
+      - name: Summarize
+        run: |
+          set -euo pipefail
+          {
+            cat out/summary.md
+            echo
+            echo "| Platform | Signing |"
+            echo "| --- | --- |"
+            jq -r '"| `\(.platform)` | \(.signing) |"' dist/status/*.json
+          } | tee out/notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bucket-${{ needs.prepare.outputs.version }}
+          path: out/bucket
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: |
+            out/assets
+            out/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  github-release:
+    name: GitHub Release
+    needs: [prepare, build, assemble]
+    if: ${{ needs.prepare.outputs.publish == 'true' && needs.build.result == 'success' && needs.assemble.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release
+
+      - name: Create or update the release
+        run: |
+          set -euo pipefail
+          cd release
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber
+          else
+            flags=(--verify-tag --title "claude-rust $VERSION" --notes-file notes.md --generate-notes)
+            if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+            gh release create "$TAG" "${flags[@]}" assets/*
+          fi
+          echo "Release: $GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  npm:
+    name: npm
+    needs: [prepare, build, assemble]
+    if: ${{ needs.prepare.outputs.npm == 'true' && needs.build.result == 'success' && needs.assemble.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC)
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PACKAGE: ${{ needs.prepare.outputs.npm_package }}
+      DIST_TAG: ${{ needs.prepare.outputs.prerelease == 'true' && 'next' || 'latest' }}
+      # npm provenance needs a public source repository.
+      PROVENANCE: ${{ github.event.repository.private == false }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install -g npm@11
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bucket-${{ needs.prepare.outputs.version }}
+          path: bucket
+
+      - name: Stamp the packages
+        run: python3 scripts/release/npm/build.py --package "$PACKAGE" --version "$VERSION" --dist "bucket/$VERSION" --out npm-out
+
+      # Platform packages first, so the wrapper never points at a missing
+      # version. Versions already on the registry (a re-run) are skipped.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          AUTHORIZED: '1'
+        run: |
+          set -euo pipefail
+          for dir in darwin-arm64 darwin-x64 linux-x64 linux-arm64 linux-x64-musl linux-arm64-musl win32-x64 win32-arm64 main; do
+            name=$(jq -r .name "npm-out/$dir/package.json")
+            if npm view "$name@$VERSION" version > /dev/null 2>&1; then
+              echo "$name@$VERSION is already published"
+              continue
+            fi
+            flags=(--access public --tag "$DIST_TAG")
+            if [ "$PROVENANCE" = true ]; then flags+=(--provenance); fi
+            (cd "npm-out/$dir" && npm publish "${flags[@]}")
+            echo "Published \`$name@$VERSION\` ($DIST_TAG)" >> "$GITHUB_STEP_SUMMARY"
+          done

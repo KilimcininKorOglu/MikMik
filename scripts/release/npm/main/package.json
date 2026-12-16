@@ -1,0 +1,33 @@
+{
+  "name": "__PACKAGE__",
+  "version": "__VERSION__",
+  "description": "claude-rust: a native Rust build of the Claude Code CLI.",
+  "bin": {
+    "claude": "bin/claude.exe"
+  },
+  "scripts": {
+    "postinstall": "node install.cjs",
+    "prepare": "node -e \"if (!process.env.AUTHORIZED) { console.error('ERROR: Direct publishing is not allowed.\\nPublish through the release workflow (docs/RELEASING.md).'); process.exit(1); }\""
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://github.com/dario-codes/dario",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dario-codes/dario.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dario-codes/dario/issues"
+  },
+  "dependencies": {},
+  "optionalDependencies": {},
+  "files": [
+    "bin/claude.exe",
+    "install.cjs",
+    "cli-wrapper.cjs",
+    "resolve.cjs"
+  ]
+}

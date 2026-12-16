@@ -1,0 +1,13 @@
+listen:
+  host: 127.0.0.1
+upstreams:
+  - provider: anthropic
+    auth: {api_key: sk-test}
+session:
+  jwt_secret: "0123456789abcdef0123456789abcdef"
+store:
+  postgres_url: postgres://localhost/gw
+oidc:
+  issuer: https://idp.example.com
+  client_id: gw
+  client_secret: s3cret

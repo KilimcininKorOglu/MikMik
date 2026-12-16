@@ -1,0 +1,62 @@
+listen:
+  host: 127.0.0.1
+upstreams:
+  - provider: anthropic
+    auth: {api_key: sk-test}
+session:
+  jwt_secret: "0123456789abcdef0123456789abcdef"
+store:
+  postgres_url: postgres://localhost/gw
+oidc:
+  issuer: https://idp.example.com
+  client_id: gw
+  token_endpoint_auth_method: private_key_jwt
+  client_assertion:
+    private_key_pem: |
+      -----BEGIN PRIVATE KEY-----
+      MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDwrnk8Kh9J/BBq
+      piQa9GdgkwcFNxRZ4tFwC/oa0wzGwlT2d47Z7alanHX8T/n3v2muMi3rYHahsvNw
+      wDMDpe/e4S4p9sP3OyNqdac6p3XGI4BEk/Ye9Zf0xBjV0TK0e+kTfFIfqzsueqGS
+      Tqn9dIfg2e+GXJJ+VKc66nsdwgcqRJXS7tEFw06C0hKLwN38WQuIKtUnrtNeS82l
+      X3JPtahe7sz5Uvu0FkhnHLtTDMWJCA6ubG1INO4YEU0/6iny31078/a9yfqV7VyI
+      EG/cFEypNjVzbGX9iRGt9n4qnW88/6QRum1D+QA9y2YbCrbx1j94eKvxH+uoILnv
+      gylpBAVdAgMBAAECggEAIaTaCKQrZzMHnnORX305CDcf8kWD9ZlZxTZqD0mKTdce
+      JlffIwKbEQdcYi6nLCUt4i5chzx0SN/ph3eD32eDnkh5pLRnKg5dFzAmy3Gw6nIi
+      /N3MDVbabNo5TdumTAl4MtjxkpYOj02QJry9UX3yfTwpxJf4gxVVTSHi9O10Wp7M
+      sZzKwMCLs0rsAJzEXe3i53AhCQrl+JcJVM5IFAOWHqMJmPuBMH4UHyPbywWubxGY
+      aEtCB3krDI82dgr3bKHh8y/fTRrU9VNyZJogyM96utP9X0PR+CAeFj6aaGg0omzf
+      Njm2qrGNJU0nSXIWp7RxRPHKYWmFUiIf4VJ15VuuZwKBgQD5LfgTVqG/lrHg65pp
+      dTAFFnIpFBKf3KkcfUauU3XO6xBLLNunEuW2OQCipwTLktL5NBB7X64JTYhwWlNB
+      ulNAaztosl6R513GVF/D8AmSxSFKPhTqaRXlYw2L9WROxHZ5w/iT0Es/s6BAShuq
+      HVFnB5AjSV/s99yVESjhBiwkIwKBgQD3RPU0AKnXuvzGnhpPNmisIRx4bAIhoI9e
+      9E8CGMCcoEzqrA/qCYVHufcvJaFfLWj1QJSKjjOdfX/jOnPw0yv20ZxcEm4He8Li
+      x/vgdpTBLP2rHJGRM2XXqc12q/MVfWXb2R7ysBxleDTFoBYghcK1qvg/dtPPXGq+
+      YXFOpV8IfwKBgH6OsH7x8zkhyrqYL1b8pCURX24pucPkCShlIG8OCLnNffsQj4dt
+      +6nvjbkO50qWCf10SiK/V991t6SI29x4TCxdylDEt2+XeXNwCyuzUMlwwhW5LlpY
+      gTx+cLTzL70p35q8xBYfJvj1vKCqgx6FwYB4wOaLL+NliG1Vx9NylRzNAoGBAOFh
+      4X68/BK/RZhkk+aP2WjL5X9+M5MjHouWdE2c8jPRiUp9+yN/+hQe1cgLrMNsSLcD
+      XmHMrA9pTSB5LyTb1r7q4HKr+c6oaEL9tgArFfveXnmRWL3Y84NYKwd4Q+HaovV5
+      OlRLYha7Mp7QBFswkQG2DQEL9pST0FgnyXe+FJlRAoGBAMpgtd+aoKCpg2JHLbpk
+      fMUyeEf4y308VhQy8KPK6AvTjE8XxTA1qhB1ruV64vZ7ShBi7BkW+bjzRSXMSem+
+      kcrFNYP48mp88j4/w4JioXkgWBpBhHHIdmlGRVrA6VxDjXwr/BDtw2df4dN9j+j+
+      sq0OmVcjMsQ+xM1VaMYTiyD+
+      -----END PRIVATE KEY-----
+    certificate_pem: |
+      -----BEGIN CERTIFICATE-----
+      MIIC5DCCAcygAwIBAgIUJ8oXCc4ydjEKgvpti8eJW4tokjUwDQYJKoZIhvcNAQEL
+      BQAwEjEQMA4GA1UEAwwHZ3ctdGVzdDAeFw0yNjEyMDgxNDMzMzdaFw0zNjEyMDUx
+      NDMzMzdaMBIxEDAOBgNVBAMMB2d3LXRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IB
+      DwAwggEKAoIBAQDwrnk8Kh9J/BBqpiQa9GdgkwcFNxRZ4tFwC/oa0wzGwlT2d47Z
+      7alanHX8T/n3v2muMi3rYHahsvNwwDMDpe/e4S4p9sP3OyNqdac6p3XGI4BEk/Ye
+      9Zf0xBjV0TK0e+kTfFIfqzsueqGSTqn9dIfg2e+GXJJ+VKc66nsdwgcqRJXS7tEF
+      w06C0hKLwN38WQuIKtUnrtNeS82lX3JPtahe7sz5Uvu0FkhnHLtTDMWJCA6ubG1I
+      NO4YEU0/6iny31078/a9yfqV7VyIEG/cFEypNjVzbGX9iRGt9n4qnW88/6QRum1D
+      +QA9y2YbCrbx1j94eKvxH+uoILnvgylpBAVdAgMBAAGjMjAwMB0GA1UdDgQWBBQy
+      z8j7WWmsfDEGTJkQ8JWoAGzptjAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEB
+      CwUAA4IBAQBOZB3o+6TedmJDuR7nQWJsmHc7X/JLso11my4n0BA9WfMHz9rb0D7p
+      GWc1vnk79VrehFgXokxE5sKC89p1dCrBldt7/OeNkPwvC1DHbT5xTFJnJMCOcaXW
+      Se964RIImsdwTFut9Tk2tTRAFMsOqLoN8gV1neaStaiUjAxezWylezXKRPnulUoz
+      HYQsTG2FdoAsCRXrsh13IXeAld8BnZKdraKKFtQ6Gp9zxMSKU6pV2GTvg99FnWs3
+      DdMPv4VcUImq8684Oy1IcyZT53JvRR1h8QbKqWEN+MXCjOO3vfb1w3QKikRdOEs4
+      +25qMZJbjt/4nT4wFU9lEM7g6/ql14dn
+      -----END CERTIFICATE-----

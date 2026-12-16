@@ -1,0 +1,7 @@
+Usage: claude edit-hook [options]
+
+Apply one hook edit read as JSON from stdin (used by the VS Code extension)
+
+Options:
+  -h, --help  Display help for command
+  --json      Read the edit as JSON from stdin

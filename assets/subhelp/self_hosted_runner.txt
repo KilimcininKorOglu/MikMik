@@ -1,0 +1,540 @@
+Usage: claude self-hosted-runner [options]
+       claude self-hosted-runner <command> [args]
+
+A self-hosted runner runs your organization's Claude Code cloud sessions on this computer. An
+environment is a group of runners. You make environments and their secrets on claude.ai.
+
+Commands (each has its own --help):
+  setup         Guides an organization Owner through making an environment and starting a first
+                runner on this computer. Needs a claude.ai sign-in here ('claude auth login').
+  doctor        Helps you find out why a runner or its sessions fail.
+  orchestrator  Starts runners on demand by running a spawn-runner script that you write.
+  decode-token  Prints what is in a session's token, for your own scripts.
+
+With no command, the options below start a runner.
+
+Connection:
+  --api-url <url>             API base URL (default: https://api.anthropic.com)
+  --environment-secret-file <path>
+                              Path to environment secret file (or set SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET)
+                              (--pool-secret-file / SELF_HOSTED_RUNNER_POOL_SECRET are deprecated aliases.)
+  --lock-to-account <id>      Lock runner to a single account at registration (webhook-driven on-demand
+                              spawn). Only that account's sessions are assigned.
+                              [env: SELF_HOSTED_RUNNER_LOCK_TO_ACCOUNT]
+  --client-label <label>      Observability label sent at registration (default: hostname). Shown
+                              beside the runner in the Anthropic console; never used for
+                              authorization or routing. Set it when the hostname is not
+                              meaningful, e.g. to a VM or container name.
+                              [env: SELF_HOSTED_RUNNER_CLIENT_LABEL]
+  --proxy-authorization-command <shell command>
+                              For egress proxies that require a Proxy-Authorization header (for
+                              example a short-lived bearer token) on every CONNECT. The command's
+                              stdout is the full header value (e.g. "Bearer <token>"); it is run
+                              afresh for each new connection to the proxy, so rotating tokens stay
+                              current. Requires HTTPS_PROXY (or HTTP_PROXY) to name that upstream
+                              proxy; ALL_PROXY alone is not consulted. When set, the runner starts a
+                              small forward proxy on 127.0.0.1 that adds the header, and points
+                              itself and every session it runs at it (HTTPS_PROXY/HTTP_PROXY are
+                              rewritten for child processes, other proxy variables incl. ALL_PROXY
+                              are cleared for them; NO_PROXY is unchanged). The value is never
+                              logged. Not supported with the orchestrator subcommand yet.
+                              [env: SELF_HOSTED_RUNNER_PROXY_AUTHORIZATION_COMMAND]
+  --proxy-authorization-file <path>
+                              Same, but the header value is read from a file (re-read for each new
+                              connection, so a file rotated in place is picked up). Set only one of
+                              the two. [env: SELF_HOSTED_RUNNER_PROXY_AUTHORIZATION_FILE]
+  --agent-proxy-url <url>     Route every session this runner runs through the agent proxy at <url>
+                              (https:// only, no user name or password). The runner also clones
+                              http(s) repositories through it, without this machine's git login,
+                              so save a credential for the git host at the proxy (needs git 2.31
+                              or newer; not with --use-anthropic-git-proxy). Anthropic-managed git
+                              sessions need git 2.32 or newer and go through it too, except on
+                              Windows and when the server sends no git setup for them, which are
+                              refused. For them to work, a claude started through --exec-path or a
+                              command hook must be this version or newer, so keep it updated (with
+                              an older one, git and gh fail if its traffic goes through the proxy,
+                              or else use this machine's own network access and credentials). While
+                              it is set the runner refuses sessions that the environment's relay
+                              mode sends through Anthropic's relay, and it cannot be combined with
+                              --proxy-authorization-command or --proxy-authorization-file. Sessions
+                              receive the URL under the variable's name. The flag wins over the
+                              variable when both are set. Before each session starts, the runner
+                              tries for up to 5 seconds to connect to the proxy and complete a TLS
+                              handshake with the runner's CA list and client certificate, and fails
+                              the session with the proxy's address if it can't;
+                              SELF_HOSTED_RUNNER_SKIP_AGENT_PROXY_CHECK=1 skips that check, and turns
+                              on --no-agent-proxy-session-tokens unless its variable is 0.
+                              [env: SELF_HOSTED_RUNNER_AGENT_PROXY_URL]
+  --no-agent-proxy-session-tokens
+                              Register directly, not through the agent proxy, so this runner and its
+                              sessions hold real tokens. Sessions still go through the proxy.
+                              [env: SELF_HOSTED_RUNNER_NO_AGENT_PROXY_SESSION_TOKENS=1]
+
+Runtime:
+  --capacity <n>              Max concurrent sessions (default: 1)
+  --base-dir <path>           Base directory for repo checkouts (default: /workspace;
+                              required on Windows, which has no default)
+                              [env: SELF_HOSTED_RUNNER_BASE_DIR]
+  --exec-path <path>          Binary to spawn for child sessions. Default: this process's own binary.
+                              [env: SELF_HOSTED_RUNNER_EXEC_PATH]
+  --hooks-dir <path>          Directory of lifecycle hook scripts (checkout, command, post-session).
+                              Absent hooks fall through to built-in behavior.
+                              [env: SELF_HOSTED_RUNNER_HOOKS_DIR]
+  [env: CLAUDE_RUNNER_SKIP_GIT_VERIFY=1]
+                              Skip the check that a checkout hook left a .git in the checkout
+                              path. Set it when what your hook checks out is not a git repository.
+  --session-stop-grace-sec <n>
+                              How long to wait for the Claude process to exit cleanly after a
+                              session ends, before force-killing it. The post-session hook runs
+                              after this. Default: 5.
+                              [env: SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS, in ms]
+  --post-session-hook-timeout-sec <n>
+                              SIGTERM budget for the post-session lifecycle hook, on every session
+                              end including runner shutdown. Default: 60.
+                              [env: SELF_HOSTED_RUNNER_POST_SESSION_HOOK_TIMEOUT_MS, in ms]
+  [env: SELF_HOSTED_RUNNER_SIGKILL_GRACE_MS, in ms]
+                              After the runner sends SIGKILL to a session's process: how long it
+                              waits for that process to end before the runner itself exits.
+                              The wait is the larger of this value (30000 when unset) and
+                              --post-session-hook-timeout-sec + 15s (+ 30s with
+                              --push-outcome-on-release); at defaults that is 75s.
+  --checkout-hook-timeout-min <n>
+                              Wall-clock budget for each run of the checkout lifecycle hook. A hook
+                              still running at the budget is stopped (SIGTERM, then SIGKILL) and the
+                              session fails setup with a "checkout hook timed out" error instead of
+                              staying at "Preparing…". Default: 30. 0 disables. Max: 10080.
+                              [env: SELF_HOSTED_RUNNER_CHECKOUT_HOOK_TIMEOUT_MS, in ms]
+  --drain-wait-sec <n>        On SIGTERM/SIGINT, wait up to N seconds for each session's in-flight
+                              turn (a foreground tool call) and running background tasks to finish
+                              before sending the session process its SIGTERM. Adds N to the
+                              advertised shutdown budget.
+                              A background task that has JUST finished also counts as
+                              in-flight until the follow-up turn that reads its result starts
+                              (bounded by SELF_HOSTED_RUNNER_BG_RESULT_GRACE_MS, in ms;
+                              default: 30s; 0 or an unusable value falls back
+                              to the default — the hold cannot be disabled).
+                              A turn that has JUST finished likewise counts as in flight until
+                              the session process has reported its end to the server (bounded by
+                              SELF_HOSTED_RUNNER_POST_TURN_SETTLE_MS, in ms; default: 7s;
+                              normally about two seconds), so its result is not lost to the SIGTERM.
+                              Default: 0 (send SIGTERM immediately). Max: 86400.
+                              [env: SELF_HOSTED_RUNNER_DRAIN_WAIT_MS, in ms]
+                              (--drain-wait-bg-tasks-sec is a deprecated alias for this flag.)
+  --drain-marker-file <path>  For hosts that announce a graceful drain by writing a marker file
+                              inside the machine and then sending the runner SIGTERM: if the
+                              file exists when the drain begins, the runner reports its exit to
+                              the server as a host drain rather than a plain shutdown signal,
+                              with the host's force-delete time when the file's FIRST LINE is
+                              that time as a plain integer in Unix seconds (the time is read only
+                              from a regular file; anything else at the path — unreadable, a
+                              directory, a symlink, a pipe — still counts as a host drain, with
+                              no time). Telemetry only — the drain itself behaves exactly as
+                              without the flag. No file at the path reads as "no host drain".
+                              Name a path on a local filesystem that your sessions cannot write
+                              to (a read that hangs on a network mount cannot delay the drain,
+                              but can keep the exiting process alive until the mount answers).
+                              Default: unset (off). [env: SELF_HOSTED_RUNNER_DRAIN_MARKER_FILE]
+  --git-ssh-rewrite <host>    Rewrite https://<host>/... source URLs to git@<host>:... (repeatable).
+                              For SSH-only git hosts. Listing ssh.bitbucket.org also connects
+                              https://bitbucket.org/... sources to git@ssh.bitbucket.org:...
+  --git-host-rewrite <f>=<t>  Rewrite https://<f>/... source URLs to https://<t>/... (repeatable).
+                              For split-horizon DNS where the runner reaches GHE via a different
+                              hostname than the control plane. Applied before --git-ssh-rewrite.
+  [env: CLAUDE_RUNNER_FETCH_DEPTH]
+                              Git fetch depth for fresh clones: a positive integer, or "full" (or 0)
+                              for the whole history. Default: 50; any other value is ignored.
+  [env: CLAUDE_RUNNER_FETCH_SERVER_PROGRESS_CAP_MS, in ms]
+                              How long, per attempt, a git fetch may wait for its first data while
+                              the git server's own progress numbers keep rising. Default: 600000
+                              (10 minutes). 0 or "off" turns the wait off: the usual limit on
+                              silence (two minutes by default) then applies. A positive whole number
+                              is kept between 120000 and 1800000; anything else is ignored.
+  --use-anthropic-git-proxy   Opt this runner into Anthropic-managed git (clones are authenticated
+                              server-side with the session creator's stored GitHub OAuth token, or
+                              the org's GitHub App installation token for bot/agent sessions; you
+                              don't manage git auth on the runner). Supersedes --git-host-rewrite
+                              and --git-ssh-rewrite.
+                              Refuses to start unless --capacity is 1, git is 2.32 or newer, and the
+                              global git config (GIT_CONFIG_GLOBAL if set, else ~/.gitconfig) is not a
+                              device such as /dev/null. These are checked before the runner registers
+                              or deletes any git config.
+                              WARNING: deletes and replaces the HOME-level git config of the
+                              account running the runner: ~/.gitconfig, the GIT_CONFIG_GLOBAL target
+                              if set, and the whole $XDG_CONFIG_HOME/git directory (default
+                              ~/.config/git; config, ignore, attributes and anything else in it),
+                              at startup and before every session, with no backup, so one session's
+                              git settings cannot reach the next. (If GIT_CONFIG_GLOBAL names another
+                              directory at startup, one that is not empty, cannot be removed or
+                              holds one of these, it is left alone and the value is ignored, with a
+                              warning.)
+                              The replacement holds only this runner's git credential settings for
+                              the Anthropic API host (plus the --configure-git settings, if set) and
+                              is left in place when the runner exits. Before every session the runner
+                              also writes $XDG_CONFIG_HOME/git/ignore, with the one rule that keeps
+                              Claude Code's .claude/settings.local.json out of git. Run this flag only
+                              under a dedicated runner account or container, never a personal login;
+                              keep operator git config in /etc/gitconfig or use --configure-git.
+                              [env: CLAUDE_RUNNER_USE_GIT_PROXY=1]
+  --use-anthropic-gh [bool]   Offer Claude Code's built-in `gh api` to sessions on this runner where
+                              no gh is installed. It reaches github.com's REST API only (no GraphQL,
+                              no other gh command, no GitHub Enterprise host). Its requests go
+                              through Anthropic, which adds the GitHub credential, if any, that
+                              Anthropic holds for the session, for that session's repositories: in
+                              a person's own session, that person's GitHub sign-in. git is untouched,
+                              and an installed gh is left alone. A session that Anthropic-managed git
+                              serves is not affected. Withheld (with true, the log says why) on
+                              Windows, at --capacity above 1, with --agent-proxy-url, with
+                              --exec-path or a command hook, while nonessential traffic is
+                              disabled, with a model provider other than Anthropic's own API, on a
+                              runner started from a Claude Code session's shell, in code reviews,
+                              in tools-only sessions, and where the older git proxy carries a
+                              session's git. With true, the runner's log says for each session
+                              whether it was offered and whether Claude Code set it up. By default it
+                              says so once at start-up, and where Claude Code set it up.
+                              Where Anthropic turns it on for your organization, the `gh api`
+                              commands that Claude itself runs go through Anthropic even with a gh
+                              installed. Scripts and other gh commands keep this machine's sign-in.
+                              Default: on. false, 0, no or off turns it off.
+                              [env: SELF_HOSTED_RUNNER_USE_ANTHROPIC_GH=1]
+  --configure-git             Set global git identity to Claude <noreply@anthropic.com> and enable
+                              commit signing via Anthropic's signing service, matching 1P sessions.
+                              Writes ~/.gitconfig at runner startup. Without this flag, your image
+                              must provide its own git identity.
+                              Refuses to start if git cannot be run or reports a version older than
+                              2.34: that is checked before the runner registers or writes any git
+                              config.
+                              [env: SELF_HOSTED_RUNNER_CONFIGURE_GIT=1]
+  --push-outcome-on-release [bool]
+                              On a runner-initiated non-completed session end (SIGTERM drain,
+                              idle-release, failed), push every tracked outcome branch to origin
+                              before deleting it, so in-flight commits survive a runner restart.
+                              Skipped on server-initiated deassign. On a resumed session (worker
+                              epoch > 1), the prep path fetches any previously pushed outcome
+                              branch from origin and continues from it, unless the source
+                              is a branch that holds its last commit, so histories stay
+                              linear. CAVEAT: the resume-fetch trusts refs/heads/<outcome-branch>
+                              on the source remote — anyone with push access to that ref can
+                              place content into the resumed workspace; if your source revision
+                              is protected but claude/* refs are not, that collaborator write
+                              surface widens on resume. Repos checked out via the checkout
+                              lifecycle hook are NOT pushed — use the post-session hook to
+                              snapshot those. Adds 30s
+                              (total, shared across all pushes) to the advertised
+                              shutdown budget. A push that is still running after 30s
+                              keeps its session and the runner, for 15 minutes at most; at a
+                              shutdown the session waits only as long as the budget allows.
+                              Where Anthropic's service names the commit that a resumed
+                              session last pushed through it, the session starts there at
+                              --capacity 1 without this option too, if the branch still holds
+                              it and the source is no branch that does, unless it differs from
+                              the source in a file that Claude Code or git acts on by itself (.claude,
+                              .mcp.json and the like; not CLAUDE.md); false refuses that.
+                              [env: SELF_HOSTED_RUNNER_PUSH_OUTCOME_ON_RELEASE=1 or =0]
+  --trust-workspace [bool]    Seed persisted trust for each session's repo paths so repo-level
+                              .claude/settings.json permissions.allow and additionalDirectories
+                              are honored by the child. Default: true.
+                              Set to false for cli#44151's stricter gate: repo-committed grants
+                              are dropped with an "Ignoring N permissions.allow" stderr
+                              diagnostic; configure host-level grants via the host-config dir's
+                              settings.json permissions.allow (userSettings source) instead.
+                              The repository's ban of auto mode and its choice of model are
+                              not read. The runner's log names what was ignored.
+                              A session that the server starts without the repository's own
+                              settings gets no workspace trust, as with false, whatever
+                              this flag says.
+                              [env: SELF_HOSTED_RUNNER_TRUST_WORKSPACE=0 to disable]
+  --remove-session-state [bool]
+                              Remove a session's per-session state under <base-dir>/_sessions/
+                              when it ends on this runner, on every outcome: its Claude config
+                              directory (local transcript copy, shell snapshots, session env,
+                              file history, debug log), staged uploads, per-session gitconfig
+                              and session working directory (worktrees, hook checkouts, no-repo
+                              cwd). Default: false. Off: they stay on disk until you recycle it,
+                              readable by any later session this --base-dir serves (same Unix
+                              user). Best-effort: a runner killed before its cleanup leaves
+                              them; canonical clones and files written elsewhere (temp dir) are
+                              not touched; a fresh filesystem per runner remains the primary
+                              control. Copy the debug log from the post-session hook
+                              (CLAUDE_RUNNER_DEBUG_LOG_PATH) if you need it locally.
+                              [env: SELF_HOSTED_RUNNER_REMOVE_SESSION_STATE=1]
+  --diff-finds-nested-repository [bool]
+                              Let the web session's Changes pane show the changes in a repository
+                              that was cloned into a sub-folder of a session's working folder, when
+                              the session was started with no repository. Only while the child's
+                              tool sandbox is off; only one repository (a checkout declared for the
+                              session inside that folder; where none is declared, one in that folder
+                              itself; else, of the repositories directly under it, the one the shell
+                              is in, or the only one);
+                              and only through a copy of its git settings that Claude Code takes and
+                              checks first: a repository whose settings hold any key outside a fixed
+                              list (harmless ones, and a few that Claude Code overrides) is refused
+                              whole.
+                              The pane then stays empty, and this runner's log says why in a
+                              "[changes pane] repository not shown: ..." line with the session's
+                              id.
+                              In exchange, such a session shows none that is in a folder above its
+                              working folder, sandbox on or off: while one is there, and none in the
+                              working folder itself, the pane stays empty. With the option off, that
+                              one is shown. The pane also stays empty, declared checkout included,
+                              while one is in the working folder itself and a checkout is declared
+                              for the session.
+                              Off by default: with it on, Claude Code's own git commands read a
+                              repository that the session itself could have written, on this host,
+                              with no tool sandbox.
+                              Requires --capacity 1: another session's process, run by the same
+                              Unix user at the same time, could rewrite the checked copy after the
+                              check. Under the copy Claude Code runs no "git diff", only git
+                              commands that look things up. In its tests none of them started a
+                              program with each setting that git documents written into the copy.
+                              That is a measurement (git 2.55, Linux), not a proof: if it misses
+                              a case, a rewritten setting starts a program as that user. Hence
+                              the limit. Use git 2.45 or later. A rewrite can still stall the
+                              pane or make it show false rows. A session of another runner
+                              started as that user on this host, or a process an earlier session
+                              left on a reused host, could rewrite the copy too: the runner
+                              cannot prevent those two. The copy (in
+                              _sessions/<session id>.diff-copies) can hold a secret from the
+                              repository's settings. If the session's process is killed the copy
+                              stays behind; the runner removes it when the session ends.
+                              Default: false.
+                              [env: SELF_HOSTED_RUNNER_DIFF_FINDS_NESTED_REPOSITORY=1]
+  --nested-model-access [bool]
+                              Let a command that a session runs start a Claude Code of its own
+                              ('claude -p') that can use the model. Off (the default): no
+                              socket. On: the runner opens a private socket for each session
+                              and puts the session's model credential on the model calls that
+                              arrive there; the commands are handed no model credential. Needs
+                              --nested-model-allow: the runner will not start without a list of
+                              models. With the option on, a session's commands can spend as the
+                              session's owner: on the listed models, at any length, at standard
+                              speed, up to --nested-model-call-budget calls per session. The
+                              runner does not apply the model restrictions of managed settings,
+                              and does not ask for the confirmation that Claude Code asks for
+                              before it uses a model billed to usage credits. Those calls are
+                              not recorded in the session. Any process of this Unix user that
+                              holds the session's token can use the socket while the session
+                              lasts, so give each person's sessions a Unix user of their own
+                              on a host. No socket is opened for a session whose organization
+                              is under HIPAA or has server-managed settings (the runner asks
+                              the API as each session starts, a wait of at most 3 seconds, and
+                              opens nothing without a clear answer), for a session that uses
+                              governed git, which a nested Claude Code would break, or for
+                              some others; the runner's log says which
+                              ("nested model access NOT OPENED"). The settings and HIPAA are
+                              asked again at each renewal of the model token: a refusal ends
+                              the access ("ENDED"); two failed reads in a row suspend it. The
+                              rest is judged once, as a session starts. Uses --agent-proxy-url.
+                              Refuses --proxy-authorization-* and ANTHROPIC_UNIX_SOCKET.
+                              Default: false.
+                              [env: SELF_HOSTED_RUNNER_NESTED_MODEL_ACCESS=1]
+  --nested-model-call-budget <n>
+                              Most model calls that --nested-model-access forwards for one
+                              session; further ones are refused, and 0 refuses every one. A
+                              call is one request, whatever its model and length: the number
+                              bounds calls, not spend. Token counts spend none of it. The
+                              count is kept while this runner runs: it begins again when the
+                              runner restarts, or when the session moves to another runner.
+                              Default: 200.
+                              [env: SELF_HOSTED_RUNNER_NESTED_MODEL_CALL_BUDGET]
+  --nested-model-allow <models>
+                              The only models that --nested-model-access forwards calls to: a
+                              comma-separated list of model ids. An id ending in * matches
+                              every id with that prefix (<prefix>*). Repeatable. Checked
+                              against the request's model, each fallback's and the advisor's;
+                              a call that names another model, or none, is refused. List
+                              every model a nested Claude Code uses: main, small (side
+                              tasks), subagents', fallback and advisor. Required with
+                              --nested-model-access: without it the runner will not start.
+                              Limits which models, not how many tokens.
+                              [env: SELF_HOSTED_RUNNER_NESTED_MODEL_ALLOW]
+  --repository-folder <owner>/<repo>=<folder>
+                              The folder that sessions use for a repository, such as its
+                              pre-warmed checkout on a volume, in place of <owner>/<repo>
+                              under --base-dir. '<owner>/*=<folder>/*' (quoted) is for each
+                              repository of the owner: the folder in <folder> that has its
+                              name. Repeatable. Each folder must exist when the runner
+                              starts, under its real path. Does nothing at --capacity above
+                              1, where none may lie in the base folder.
+                              [env: SELF_HOSTED_RUNNER_REPOSITORY_FOLDER (comma-separated)]
+  --confine-repo-settings <mode>
+                              Repo-committed-settings confine guard mode: warn (default) logs
+                              a would-refuse diagnostic per violation (up to 50 for a session,
+                              then a line that says so) and still spawns;
+                              enforce refuses to spawn the session; off disables the scan.
+                              Invalid values fail closed at startup.
+                              [env: SELF_HOSTED_RUNNER_CONFINE_REPO_SETTINGS]
+  --start-dir <owner>/<repo>=<folder>
+                              Have Claude start its work in this folder of that repository, for
+                              example acme/web=services/api. Settings, hooks, and MCP servers load
+                              as they do without this flag, not from this folder. Repeatable.
+                              [env: SELF_HOSTED_RUNNER_START_DIR (comma-separated)]
+  --server-auto-mode-lists <mode>
+                              Which of the server's auto mode classifier lists a session may
+                              receive in its launcher settings, when the server asks this
+                              runner to apply them: all applies all three; no-allow (default)
+                              withholds allow, the exceptions to soft block rules, and applies
+                              environment and soft_deny (an environment entry can make the
+                              classifier allow more as well as less); none applies none of
+                              them. The choice is reported to the server at registration. An
+                              invalid value stops the runner at startup.
+                              [env: SELF_HOSTED_RUNNER_SERVER_AUTO_MODE_LISTS]
+  [env: SELF_HOSTED_RUNNER_HOST_CONFIG_DIR]
+                              Directory seeded into each session's CLAUDE_CONFIG_DIR (settings,
+                              agents/, skills/, plugins/, …; runtime state excluded). Default:
+                              ~/.claude. Point at an empty dir, not --base-dir, to disable.
+  --host-config-snapshot <disk|memory>
+                              Where the startup snapshot of that directory is held. disk
+                              (default): copied once into a runner-owned directory under
+                              --base-dir and verified against an in-memory manifest at every
+                              session start — no size limit; a session that finds the copy
+                              modified fails and the runner must be restarted. memory: held on
+                              the heap, limited to 64 MiB in total (over that, sessions start
+                              without host config and say so).
+                              [env: SELF_HOSTED_RUNNER_HOST_CONFIG_SNAPSHOT]
+  --health-port <port>        Port for /healthz HTTP listener (default: 8080). 0 disables.
+                              [env: SELF_HOSTED_RUNNER_HEALTH_PORT]
+  --health-host 127.0.0.1     Serve /healthz and /metrics, which ask for no password, on 127.0.0.1
+                              only. Whatever shares this host's (or pod's) loopback interface can
+                              still read them. No other value is accepted. Default: every network
+                              interface, as probes and Prometheus over the network need.
+  --log-level <level>         Log level: info or debug (default: info)
+  --log-file <path>           Tee runner logs to a file in append mode. Stdout is unchanged.
+                              [env: SELF_HOSTED_RUNNER_LOG_FILE]
+  --log-file-no-follow        Write no log file, and warn on stderr, where --log-file lies behind a
+                              symbolic link or names a hard-linked file.
+
+Runner lifecycle:
+  --exit-if-unused-min <n>    Exit the runner if never assigned work for N min (autoscaler scale-down).
+                              Default: never. Max: 10080.
+                              [env: SELF_HOSTED_RUNNER_IDLE_SHUTDOWN_MS, in ms]
+  --drain-grace-sec <n>       Default: 0 — exit immediately after active sessions finish, WITHOUT
+                              polling for more (one-shot when --capacity=1).
+                              Set a positive value (e.g. 30) to keep the runner warm and re-poll the
+                              locked account's queue for that many seconds before exiting.
+                              At --capacity 1, when the runner clones through the agent proxy, the
+                              repository is cloned again once a different session ran in this process.
+                              Max: 604800. [env: SELF_HOSTED_RUNNER_DRAIN_GRACE_MS, in ms]
+  --retire-at <epoch-seconds> Retire the runner at the given wall-clock time (absolute Unix timestamp, in
+                              seconds): release every active session through the ReleaseSession path that
+                              --release-idle-session-min uses (the session parks server-side and a fresh
+                              runner picks it up on the user's next message), stop taking new work, and
+                              exit 0 once the slots are empty. A session still mid-turn at that time is
+                              released as soon as its turn ends; background work a finished turn left
+                              running gets up to 60s of grace, then the session parks anyway (perpetual
+                              monitor tasks don't hold it at all). Use this when the host hard-kills the
+                              runner at a known time (e.g. a sandbox lifetime cap): set it far enough
+                              before the kill to cover typical turns PLUS the per-session shutdown
+                              budget (--session-stop-grace-sec, the push-outcome window, the full
+                              --post-session-hook-timeout-sec, the 60s background-work grace, one poll)
+                              so sessions park cleanly and the post-session hook isn't truncated by
+                              the kill. Default: never. [env: SELF_HOSTED_RUNNER_RETIRE_AT, in seconds]
+  --defer-shutdown-max-min <m>
+                              On the FIRST SIGTERM/SIGINT, do not drain: stop taking new work (the runner
+                              advertises zero capacity and keeps polling only as its lease heartbeat) and
+                              otherwise keep running as it does today, then finish shutting down M minutes
+                              later. Until then attached sessions are served normally and leave only the way
+                              they would without any signal: an idle limit (--release-idle-session-min, or
+                              one that Anthropic's control plane sends for a session) releases a session
+                              whose user has gone idle (it parks server-side and a fresh runner resumes it on
+                              the user's next message); a session it would not release — it has no idle limit,
+                              Anthropic's limit found changes or new commits in its checkouts or something
+                              in its own folder, or could not check them, or the finished turn still has
+                              background work running — simply stays attached. M minutes after the first
+                              signal every session still attached
+                              is released through that same park path at once regardless of idle time (one
+                              mid-turn as soon as its turn ends; background work a finished turn left running
+                              gets up to 60s), and anything STILL attached 75s later (that 60s + a 15s
+                              margin; --drain-wait-sec + 15s if longer) is drained as on a second signal —
+                              the one path that requeues instead of parking. The runner exits 0 as soon as
+                              it holds no session, before or after M. A SECOND signal drains immediately, as
+                              the first does without this flag; a third force-exits (so does a signal during
+                              that last-resort drain). READ THIS BEFORE ENABLING: your supervisor sends one
+                              SIGTERM and then SIGKILLs at its stop timeout; if that timeout ends first,
+                              every still-attached session is killed WITHOUT its post-session hook or
+                              deregister and is requeued to another runner about a minute later — strictly
+                              worse than the default drain. So set the stop timeout
+                              (terminationGracePeriodSeconds etc.) to at least M minutes + 75s (that post-ceiling
+                              grace; --drain-wait-sec + 15s if longer) + the shutdown budget above — the runner
+                              prints this sum at startup when the flag is set. --startup-timeout-min and
+                              --kill-session-after-min keep working unchanged during the wait. Fractional
+                              minutes are accepted. Default: 0 (off — drain on the first signal).
+                              Max: 10080. [env: SELF_HOSTED_RUNNER_DEFER_SHUTDOWN_MAX_MS, in ms]
+
+Per-session watchdogs:
+  --release-idle-session-min <n>  Release a session slot after N min of no user input (turn finished,
+                                  or parked at a permission prompt, user idle; also a session picked up
+                                  again that loaded with nothing to run, where N min end sooner than
+                                  --startup-timeout-min or that is 0). Runner exits if this drops it to
+                                  zero active sessions.
+                                  Default: never, unless Anthropic's control plane sends a session an
+                                  idle limit. That limit releases sessions only on Linux runners, only
+                                  after a finished turn, never at a permission prompt, and only a session
+                                  whose checkouts hold no uncommitted changes and are still at the
+                                  commit that the runner checked out, and whose own folder
+                                  (<base-dir>/_sessions/<id>) holds only what the runner put there.
+                                  Any value set here, 0 (never) included, overrides it.
+                                  Max: 10080.
+                                  [env: SELF_HOSTED_RUNNER_SESSION_IDLE_MS, in ms]
+  --hold-idle-file <path>         Do not release an idle session (--release-idle-session-min, or an
+                                  idle limit from Anthropic's control plane) while
+                                  <path> is a regular file changed in the last 180s: your host
+                                  keeps it fresh while a process the session left running (nohup,
+                                  tmux) lives. Looked at again every 30s. Does not hold a
+                                  session at startup, at --retire-at, at the --defer-shutdown-max-min
+                                  ceiling or at --kill-session-after-min. Default: off.
+                                  [env: SELF_HOSTED_RUNNER_HOLD_IDLE_FILE]
+  --max-hold-min <n>              With --hold-idle-file: hold a session no longer than N min after it
+                                  went idle. If an idle limit from Anthropic's control plane reaches a
+                                  session that is already idle and has none in force (at first, or
+                                  after one was withdrawn), the N minutes count from then. Afterwards
+                                  the session is handled as it would be without the file.
+                                  Default: 1440. 0 disables the hold.
+                                  Max: 10080. [env: SELF_HOSTED_RUNNER_MAX_HOLD_MS, in ms]
+  --startup-timeout-min <n>       Release a session slot if the child has not finished starting up
+                                  N min after spawn — covers a child hung during --resume hydration or
+                                  MCP connect, and a session assigned with no pending input (sooner where
+                                  --release-idle-session-min ends sooner, see there). Output the
+                                  child writes before it has begun a turn, initialized or reported its
+                                  state restarts the N min. Once the child begins a turn, however long
+                                  that turn works before system:init, it is released only if the runner
+                                  hears nothing from it for N min: a live child writes a line by itself
+                                  several times in N min, so that means frozen, dead or cut off by a
+                                  wrapper (a pinned older Claude Code version: the N min run until
+                                  system:init). Cleared at system:init, after which
+                                  --release-idle-session-min takes over. Default: 15. 0 disables
+                                  it, not the sooner release.
+                                  Max: 10080.
+                                  [env: SELF_HOSTED_RUNNER_STARTUP_TIMEOUT_MS, in ms]
+  [env: CLAUDE_CODE_DISABLE_BOOT_IDLE_REPORT=1]
+                                  Release a session picked up again that loaded with nothing to run
+                                  at --startup-timeout-min, even where --release-idle-session-min
+                                  ends sooner.
+  --kill-session-after-min <n>    Cap a session child's wall-clock life at N min (runaway backstop).
+                                  At the deadline a session that is waiting on its user (idle, parked
+                                  at a permission prompt, or still starting up) is RELEASED — paused
+                                  server-side, resumable — not killed; a turn in flight is released
+                                  when it next parks or finishes; a turn still running (or a release
+                                  the server keeps declining) is SIGTERMed at the hard cap, 15 min past
+                                  the deadline (override: SELF_HOSTED_RUNNER_MAX_LIFETIME_GRACE_MS, in
+                                  ms). Default: never. Max: 10080.
+                                  [env: SELF_HOSTED_RUNNER_MAX_LIFETIME_MS, in ms]
+  [env: CLAUDE_RUNNER_DISABLE_RENEWAL_WARNING=1]
+                                  Turns off what the runner does when the server keeps refusing to
+                                  renew a session's access to the model: it asks again sooner than its
+                                  regular interval, and posts a warning in the session once that
+                                  access has run out.
+
+Passed on to each session's Claude Code, unless the server sets the same name for the session:
+  [env: CLAUDE_CODE_DISABLE_ARTIFACT=1]
+                              Turn the Artifact tool off, even where settings turn it on.
+  [env: FORCE_AUTOUPDATE_PLUGINS=1]
+                              Let plugins and marketplaces that have auto-update on keep updating,
+                              although the runner pins Claude Code's own version.
+
+Debug:
+  --debug-token-dir <path>    DEBUG ONLY — writes live tokens to disk. Do not use in production.
+                              [env: SELF_HOSTED_RUNNER_DEBUG_TOKEN_DIR]
+
+  --help, -h                  Show this help message
+
+New to self-hosted runners? Run 'claude self-hosted-runner setup'. The other commands are at the top of this text.

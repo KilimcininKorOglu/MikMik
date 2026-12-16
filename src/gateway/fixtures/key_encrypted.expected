@@ -1,0 +1,11 @@
+[
+  {
+    "code": "custom",
+    "path": [
+      "oidc",
+      "client_assertion",
+      "private_key_pem"
+    ],
+    "message": "oidc.client_assertion.private_key_pem is encrypted with a passphrase; the gateway needs the key as an unencrypted PEM file"
+  }
+]

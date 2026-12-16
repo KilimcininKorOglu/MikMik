@@ -1,0 +1,9 @@
+Usage: claude design-login [options]
+
+Run the Claude Design sign-in, or report its state, as JSON lines (used by the
+VS Code extension)
+
+Options:
+  -h, --help  Display help for command
+  --json      Write JSON lines to stdout
+  --status    Report whether design-system access is authorized, and exit

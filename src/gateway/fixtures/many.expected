@@ -1,0 +1,711 @@
+[
+  {
+    "code": "invalid_type",
+    "expected": "number",
+    "received": "nan",
+    "path": [
+      "listen",
+      "port"
+    ],
+    "message": "Expected number, received nan"
+  },
+  {
+    "code": "custom",
+    "message": "must be a valid IP or CIDR",
+    "path": [
+      "listen",
+      "trusted_proxies",
+      1
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "must be a valid IP or CIDR",
+    "path": [
+      "listen",
+      "trusted_proxies",
+      2
+    ]
+  },
+  {
+    "code": "custom",
+    "path": [
+      "upstreams",
+      0,
+      "headers",
+      "X-Api-Key"
+    ],
+    "message": "header 'X-Api-Key' is reserved (the gateway or the provider's SDK sets or signs it). Remove it from this upstream's headers."
+  },
+  {
+    "code": "custom",
+    "path": [
+      "upstreams",
+      0,
+      "headers",
+      "Bad Header"
+    ],
+    "message": "header 'Bad Header' is not a valid HTTP header name"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "upstreams",
+      0,
+      "headers",
+      "x-team"
+    ],
+    "message": "header 'x-team' has an empty or invalid value: use printable ASCII with no space at either end (if it comes from a ${VAR}, check that variable's value)"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "upstreams",
+      0,
+      "headers",
+      "X-Team"
+    ],
+    "message": "header 'X-Team' is listed twice (header names ignore case)"
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "array",
+    "inclusive": true,
+    "exact": false,
+    "message": "groups on an upstream must be a list of IdP group names, none empty, for example groups: [team-a]. Only developers in one of them are sent to this upstream. Remove the key to serve everyone.",
+    "path": [
+      "upstreams",
+      0,
+      "groups"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "array",
+    "inclusive": true,
+    "exact": false,
+    "message": "models on an upstream needs at least one entry: the only models to send to this upstream, named as clients send them, for example models: [claude-opus-4-8]. Remove the key to send it every model.",
+    "path": [
+      "upstreams",
+      0,
+      "models"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "base_url targets a metadata endpoint",
+    "path": [
+      "upstreams",
+      0,
+      "base_url"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "aws_session_token requires aws_access_key_id and aws_secret_access_key",
+    "path": [
+      "upstreams",
+      1,
+      "auth"
+    ]
+  },
+  {
+    "validation": "regex",
+    "code": "invalid_string",
+    "message": "must be an IAM role ARN (arn:aws:iam::<account>:role/<name>)",
+    "path": [
+      "upstreams",
+      2,
+      "assume_role",
+      "role_arn"
+    ]
+  },
+  {
+    "received": "user",
+    "code": "invalid_enum_value",
+    "options": [
+      "email",
+      "sub"
+    ],
+    "path": [
+      "upstreams",
+      2,
+      "assume_role",
+      "session_name"
+    ],
+    "message": "Invalid enum value. Expected 'email' | 'sub', received 'user'"
+  },
+  {
+    "validation": "regex",
+    "code": "invalid_string",
+    "message": "must be an AWS region (lowercase alnum + hyphens)",
+    "path": [
+      "upstreams",
+      3,
+      "region"
+    ]
+  },
+  {
+    "code": "invalid_type",
+    "expected": "array",
+    "received": "undefined",
+    "path": [
+      "upstreams",
+      3,
+      "models"
+    ],
+    "message": "a mantle upstream needs a models list: the models your AWS account has on Mantle, named as clients send them, for example models: [claude-opus-4-7, claude-haiku-4-5]. Only these go to this upstream."
+  },
+  {
+    "validation": "regex",
+    "code": "invalid_string",
+    "message": "must be 2-64 letters, digits or hyphens, not starting or ending with a hyphen",
+    "path": [
+      "upstreams",
+      4,
+      "resource"
+    ]
+  },
+  {
+    "code": "invalid_union",
+    "unionErrors": [
+      {
+        "issues": [
+          {
+            "code": "invalid_type",
+            "expected": "string",
+            "received": "undefined",
+            "path": [
+              "upstreams",
+              4,
+              "auth",
+              "api_key"
+            ],
+            "message": "Required"
+          },
+          {
+            "code": "unrecognized_keys",
+            "keys": [
+              "use_azure_ad"
+            ],
+            "path": [
+              "upstreams",
+              4,
+              "auth"
+            ],
+            "message": "Unrecognized key(s) in object: 'use_azure_ad'"
+          }
+        ],
+        "name": "ZodError"
+      },
+      {
+        "issues": [
+          {
+            "received": false,
+            "code": "invalid_literal",
+            "expected": true,
+            "path": [
+              "upstreams",
+              4,
+              "auth",
+              "use_azure_ad"
+            ],
+            "message": "Invalid literal value, expected true"
+          }
+        ],
+        "name": "ZodError"
+      }
+    ],
+    "path": [
+      "upstreams",
+      4,
+      "auth"
+    ],
+    "message": "Invalid input"
+  },
+  {
+    "code": "invalid_union_discriminator",
+    "options": [
+      "anthropic",
+      "bedrock",
+      "mantle",
+      "anthropicAws",
+      "anthropicGoogleCloud",
+      "vertex",
+      "foundry"
+    ],
+    "path": [
+      "upstreams",
+      5,
+      "provider"
+    ],
+    "message": "Invalid discriminator value. Expected 'anthropic' | 'bedrock' | 'mantle' | 'anthropicAws' | 'anthropicGoogleCloud' | 'vertex' | 'foundry'"
+  },
+  {
+    "code": "custom",
+    "message": "upstream_model must set at least one upstream",
+    "path": [
+      "models",
+      0,
+      "upstream_model"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "string",
+    "inclusive": true,
+    "exact": false,
+    "message": "String must contain at least 1 character(s)",
+    "path": [
+      "login_notice"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "oidc.issuer must be an http(s) URL and not target a cloud metadata endpoint",
+    "path": [
+      "oidc",
+      "issuer"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "string",
+    "inclusive": true,
+    "exact": false,
+    "message": "String must contain at least 1 character(s)",
+    "path": [
+      "oidc",
+      "client_id"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "oidc.groups_jsonpath \"$[0]\" is not a JSONPath that the gateway reads: after $ it takes only .name (letters, digits and _, not starting with a digit), ['any other name'], [*] and [?@.field=='value'], and it must start with .name or ['name']. For a plain claim name or a JSON Pointer, use oidc.groups_claim",
+    "path": [
+      "oidc",
+      "groups_jsonpath"
+    ]
+  },
+  {
+    "received": "none",
+    "code": "invalid_enum_value",
+    "options": [
+      "client_secret_basic",
+      "client_secret_post",
+      "private_key_jwt"
+    ],
+    "path": [
+      "oidc",
+      "token_endpoint_auth_method"
+    ],
+    "message": "Invalid enum value. Expected 'client_secret_basic' | 'client_secret_post' | 'private_key_jwt', received 'none'"
+  },
+  {
+    "code": "custom",
+    "message": "oidc.discovery_url must point at the discovery document itself (path containing /.well-known/) — openid-client appends /.well-known/openid-configuration to any other path",
+    "path": [
+      "oidc",
+      "discovery_url"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "must be a single OAuth scope token (no whitespace)",
+    "path": [
+      "oidc",
+      "scopes",
+      1
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "oidc.scopes must include 'openid' — without it the IdP will not return an id_token",
+    "path": [
+      "oidc",
+      "scopes"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "string",
+    "inclusive": true,
+    "exact": false,
+    "message": "String must contain at least 1 character(s)",
+    "path": [
+      "oidc",
+      "extra_auth_params",
+      ""
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "oidc.extra_auth_params must not override protocol parameters the gateway manages (redirect_uri, state, nonce, code_challenge*, scope, response_type, response_mode, client_id) — use oidc.scopes for scope; the gateway callback only reads query-mode responses",
+    "path": [
+      "oidc",
+      "extra_auth_params"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "allowed_email_domains contains only empty entries after normalization",
+    "path": [
+      "oidc",
+      "allowed_email_domains"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "each form_action_origin must be an http(s) URL and not target a cloud metadata endpoint",
+    "path": [
+      "oidc",
+      "form_action_origins",
+      1
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "oidc.allowed_groups contains only empty entries",
+    "path": [
+      "oidc",
+      "allowed_groups"
+    ]
+  },
+  {
+    "validation": "email",
+    "code": "invalid_string",
+    "message": "Invalid email",
+    "path": [
+      "oidc",
+      "google_groups",
+      "admin_email"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 32,
+    "type": "string",
+    "inclusive": true,
+    "exact": false,
+    "message": "String must contain at least 32 character(s)",
+    "path": [
+      "session",
+      "jwt_secret",
+      0
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "number",
+    "inclusive": true,
+    "exact": false,
+    "message": "Number must be greater than or equal to 1",
+    "path": [
+      "store",
+      "connect_timeout_seconds"
+    ]
+  },
+  {
+    "code": "invalid_union",
+    "unionErrors": [
+      {
+        "issues": [
+          {
+            "code": "invalid_type",
+            "expected": "number",
+            "received": "string",
+            "path": [
+              "store",
+              "readiness_grace_seconds"
+            ],
+            "message": "Expected number, received string"
+          }
+        ],
+        "name": "ZodError"
+      },
+      {
+        "issues": [
+          {
+            "validation": "regex",
+            "code": "invalid_string",
+            "message": "must be a whole number of seconds",
+            "path": [
+              "store",
+              "readiness_grace_seconds"
+            ]
+          }
+        ],
+        "name": "ZodError"
+      }
+    ],
+    "path": [
+      "store",
+      "readiness_grace_seconds"
+    ],
+    "message": "Invalid input"
+  },
+  {
+    "code": "custom",
+    "message": "forward_to.url must be https:// (http:// allowed for loopback only)",
+    "path": [
+      "telemetry",
+      "forward_to",
+      0,
+      "url"
+    ]
+  },
+  {
+    "code": "custom",
+    "path": [
+      "telemetry",
+      "resource_attributes",
+      "user.id"
+    ],
+    "message": "label 'user.id' is reserved: the gateway or Claude sets it. Use another name"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "telemetry",
+      "resource_attributes",
+      "team"
+    ],
+    "message": "label 'team' needs a non-empty value of printable ASCII with no space and none of , ; = \\ \" % (if it comes from a ${VAR}, check that variable's value)"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "telemetry",
+      "resource_attributes",
+      "bad name"
+    ],
+    "message": "label name 'bad name' may use only letters, digits, \".\", \"_\" and \"-\", 255 characters at most"
+  },
+  {
+    "received": "mixed",
+    "code": "invalid_enum_value",
+    "options": [
+      "first_match",
+      "layered"
+    ],
+    "path": [
+      "managed",
+      "policy_mode"
+    ],
+    "message": "Invalid enum value. Expected 'first_match' | 'layered', received 'mixed'"
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "string",
+    "inclusive": true,
+    "exact": false,
+    "message": "match.groups contains an empty entry — set a group name or remove the entry",
+    "path": [
+      "managed",
+      "policies",
+      0,
+      "match",
+      "groups",
+      0
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "match.email_domain is blank after normalization — set a domain or remove the key",
+    "path": [
+      "managed",
+      "policies",
+      0,
+      "match",
+      "email_domain"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "match.email_domain contains \"@\", whitespace, or \",\" — write one bare domain (e.g. acme.com, not a full email address or a list); the matcher compares a single domain exactly",
+    "path": [
+      "managed",
+      "policies",
+      1,
+      "match",
+      "email_domain"
+    ]
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "extra"
+    ],
+    "path": [
+      "managed",
+      "policies",
+      1
+    ],
+    "message": "Unrecognized key(s) in object: 'extra'"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "managed",
+      "policies",
+      0,
+      "cli"
+    ],
+    "message": "this policy has a `code` block and a `cli` block. Put all its settings into the one `code` block"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "managed",
+      "policies",
+      1,
+      "settings"
+    ],
+    "message": "this file has a `code` block, so this `settings` block's rules would not reach Claude Desktop's Code tab. Write every block under `code`, or every block under `cli` (terminal Claude Code only). See \"Choose cli or code\" in the gateway configuration docs"
+  },
+  {
+    "code": "too_small",
+    "minimum": 32,
+    "type": "string",
+    "inclusive": true,
+    "exact": false,
+    "message": "String must contain at least 32 character(s)",
+    "path": [
+      "admin",
+      "read_keys",
+      0,
+      "key"
+    ]
+  },
+  {
+    "validation": "regex",
+    "code": "invalid_string",
+    "message": "must be 1 to 64 characters, each an ASCII letter, a digit or one of _ . : / = + - @, and must not start with \"anthropic\" in any letter case",
+    "path": [
+      "admin",
+      "billing_group_tag"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "admin key id 'k1' is repeated; key ids must be unique for audit attribution",
+    "path": [
+      "admin"
+    ]
+  },
+  {
+    "code": "custom",
+    "path": [
+      "admin",
+      "pooled_priority_order"
+    ],
+    "message": "admin.pooled_conflict_rule: priority_list needs at least one group in admin.pooled_priority_order"
+  },
+  {
+    "code": "invalid_type",
+    "expected": "boolean",
+    "received": "string",
+    "path": [
+      "load_test_mode",
+      "enabled"
+    ],
+    "message": "Expected boolean, received string"
+  },
+  {
+    "code": "too_small",
+    "minimum": 1,
+    "type": "number",
+    "inclusive": true,
+    "exact": false,
+    "message": "Number must be greater than or equal to 1",
+    "path": [
+      "load_test_mode",
+      "reply_tokens"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "cri.jwks_url must be a loopback URL — it exists for tests against local mocks, and honoring an external URL here would let it substitute the admission authority (its keys would mint CRI principals); remove it to use the pinned Anthropic JWKS",
+    "path": [
+      "cri",
+      "jwks_url"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "cri.issuer targets loopback but CLAUDE_GATEWAY_ALLOW_LOOPBACK is not set — safeFetch would block every derived-JWKS fetch at runtime, so as configured the CRI wall could never admit anyone",
+    "path": [
+      "cri",
+      "issuer"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "cri.issuer must not end with '/' — the gateway pins the token's iss claim to this exact string and derives the verification JWKS URL as {issuer}/jwks.json",
+    "path": [
+      "cri",
+      "issuer"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "cri.policy.webhook.url must be https:// (http:// allowed for loopback only)",
+    "path": [
+      "cri",
+      "policy",
+      "webhook",
+      "url"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 0,
+    "type": "number",
+    "inclusive": false,
+    "exact": false,
+    "message": "Number must be greater than 0",
+    "path": [
+      "cri",
+      "policy",
+      "webhook",
+      "timeout_ms"
+    ]
+  },
+  {
+    "code": "too_small",
+    "minimum": 0,
+    "type": "number",
+    "inclusive": false,
+    "exact": false,
+    "message": "Number must be greater than 0",
+    "path": [
+      "pricing",
+      "multiplier"
+    ]
+  },
+  {
+    "code": "custom",
+    "message": "set cache_write_5m and cache_write_1h, or cache_write as the price for whichever of them is not set",
+    "fatal": true,
+    "path": [
+      "pricing",
+      "overrides",
+      0
+    ]
+  },
+  {
+    "code": "unrecognized_keys",
+    "keys": [
+      "stray"
+    ],
+    "path": [],
+    "message": "Unrecognized key(s) in object: 'stray'"
+  }
+]

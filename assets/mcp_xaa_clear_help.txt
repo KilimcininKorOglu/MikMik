@@ -1,0 +1,6 @@
+Usage: claude mcp xaa clear [options]
+
+Clear the IdP connection config and cached id_token
+
+Options:
+  -h, --help  Display help for command

@@ -1,0 +1,12 @@
+Usage: claude project purge [options] [path]
+
+`claude project purge` is now `claude purge`. Delete a project's Claude Code
+data (transcripts, tasks, file history, and its entry in ~/.claude.json) from
+this computer only
+
+Options:
+  --all              Delete data for every project (can't be used with [path])
+  --dry-run          List what would be deleted without deleting anything
+  -h, --help         Display help for command
+  -i, --interactive  Ask before deleting each item
+  -y, --yes          Skip confirmation prompt

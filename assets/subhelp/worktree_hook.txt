@@ -1,0 +1,13 @@
+Usage: claude worktree-hook [options]
+
+Run the WorktreeCreate or WorktreeRemove hooks for the current directory and
+report as JSON (used by Claude Desktop)
+
+Options:
+  --event <event>              Which hooks to run (choices: "create", "remove")
+  -h, --help                   Display help for command
+  --json                       Write one JSON object as the last line of stdout
+  --name <slug>                create: the name the hook is given
+  --path <absolute>            remove: the real path of the worktree
+  --trusted-folder <absolute>  The current directory, which the host says a
+                               person trusted

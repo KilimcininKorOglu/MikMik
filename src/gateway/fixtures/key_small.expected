@@ -1,0 +1,11 @@
+[
+  {
+    "code": "custom",
+    "path": [
+      "oidc",
+      "client_assertion",
+      "private_key_pem"
+    ],
+    "message": "oidc.client_assertion.private_key_pem must be an RSA key of at least 2048 bits; got 1024"
+  }
+]

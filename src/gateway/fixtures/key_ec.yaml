@@ -1,0 +1,39 @@
+listen:
+  host: 127.0.0.1
+upstreams:
+  - provider: anthropic
+    auth: {api_key: sk-test}
+session:
+  jwt_secret: "0123456789abcdef0123456789abcdef"
+store:
+  postgres_url: postgres://localhost/gw
+oidc:
+  issuer: https://idp.example.com
+  client_id: gw
+  token_endpoint_auth_method: private_key_jwt
+  client_assertion:
+    private_key_pem: |
+      -----BEGIN PRIVATE KEY-----
+      MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgWIktQspBapcFqpoK
+      gPkjUrCa5ytr7qFOrOuaMCPn2YOhRANCAATap3tRN9JcLDlzv4k+oD+VwWBV6jad
+      iqp/SJ/h+45oWBZkHlJrzlqyEITDwhnMeKFuxcsSLbHXqW/ZJitcGFat
+      -----END PRIVATE KEY-----
+    certificate_pem: |
+      -----BEGIN CERTIFICATE-----
+      MIIC5DCCAcygAwIBAgIUJ8oXCc4ydjEKgvpti8eJW4tokjUwDQYJKoZIhvcNAQEL
+      BQAwEjEQMA4GA1UEAwwHZ3ctdGVzdDAeFw0yNjEyMDgxNDMzMzdaFw0zNjEyMDUx
+      NDMzMzdaMBIxEDAOBgNVBAMMB2d3LXRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IB
+      DwAwggEKAoIBAQDwrnk8Kh9J/BBqpiQa9GdgkwcFNxRZ4tFwC/oa0wzGwlT2d47Z
+      7alanHX8T/n3v2muMi3rYHahsvNwwDMDpe/e4S4p9sP3OyNqdac6p3XGI4BEk/Ye
+      9Zf0xBjV0TK0e+kTfFIfqzsueqGSTqn9dIfg2e+GXJJ+VKc66nsdwgcqRJXS7tEF
+      w06C0hKLwN38WQuIKtUnrtNeS82lX3JPtahe7sz5Uvu0FkhnHLtTDMWJCA6ubG1I
+      NO4YEU0/6iny31078/a9yfqV7VyIEG/cFEypNjVzbGX9iRGt9n4qnW88/6QRum1D
+      +QA9y2YbCrbx1j94eKvxH+uoILnvgylpBAVdAgMBAAGjMjAwMB0GA1UdDgQWBBQy
+      z8j7WWmsfDEGTJkQ8JWoAGzptjAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEB
+      CwUAA4IBAQBOZB3o+6TedmJDuR7nQWJsmHc7X/JLso11my4n0BA9WfMHz9rb0D7p
+      GWc1vnk79VrehFgXokxE5sKC89p1dCrBldt7/OeNkPwvC1DHbT5xTFJnJMCOcaXW
+      Se964RIImsdwTFut9Tk2tTRAFMsOqLoN8gV1neaStaiUjAxezWylezXKRPnulUoz
+      HYQsTG2FdoAsCRXrsh13IXeAld8BnZKdraKKFtQ6Gp9zxMSKU6pV2GTvg99FnWs3
+      DdMPv4VcUImq8684Oy1IcyZT53JvRR1h8QbKqWEN+MXCjOO3vfb1w3QKikRdOEs4
+      +25qMZJbjt/4nT4wFU9lEM7g6/ql14dn
+      -----END CERTIFICATE-----

@@ -1,0 +1,9 @@
+Usage: claude workspace-trust [options]
+
+Report whether the current directory holds a persisted workspace trust record,
+as JSON (used by the VS Code extension)
+
+Options:
+  -h, --help    Display help for command
+  --json        Write one JSON object to stdout
+  --trust-only  Leave out whether the sandbox limits files here

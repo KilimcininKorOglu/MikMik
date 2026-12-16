@@ -1,0 +1,6 @@
+Usage: claude mcp xaa show [options]
+
+Show the current IdP connection config
+
+Options:
+  -h, --help  Display help for command

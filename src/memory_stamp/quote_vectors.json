@@ -1,0 +1,642 @@
+[
+{
+"s": "a#b",
+"q": true
+},
+{
+"s": "a #b",
+"q": true
+},
+{
+"s": "a# b",
+"q": true
+},
+{
+"s": "x#",
+"q": true
+},
+{
+"s": "a:b",
+"q": false
+},
+{
+"s": "a: b",
+"q": true
+},
+{
+"s": "a:",
+"q": true
+},
+{
+"s": "a b",
+"q": false
+},
+{
+"s": "a'b",
+"q": true
+},
+{
+"s": "a\"b",
+"q": true
+},
+{
+"s": "a\\b",
+"q": false
+},
+{
+"s": "a,b",
+"q": true
+},
+{
+"s": "a[b",
+"q": true
+},
+{
+"s": "a]b",
+"q": true
+},
+{
+"s": "a{b",
+"q": true
+},
+{
+"s": "a}b",
+"q": true
+},
+{
+"s": "a&b",
+"q": false
+},
+{
+"s": "a*b",
+"q": false
+},
+{
+"s": "a!b",
+"q": false
+},
+{
+"s": "a|b",
+"q": false
+},
+{
+"s": "a>b",
+"q": false
+},
+{
+"s": "a%b",
+"q": false
+},
+{
+"s": "a@b",
+"q": false
+},
+{
+"s": "a`b",
+"q": true
+},
+{
+"s": "a?b",
+"q": false
+},
+{
+"s": "a-b",
+"q": false
+},
+{
+"s": "a - b",
+"q": false
+},
+{
+"s": "- a",
+"q": true
+},
+{
+"s": "-a",
+"q": true
+},
+{
+"s": "? a",
+"q": true
+},
+{
+"s": "a ? b",
+"q": false
+},
+{
+"s": "+1",
+"q": true
+},
+{
+"s": "+a",
+"q": false
+},
+{
+"s": "1_0",
+"q": false
+},
+{
+"s": "0b1",
+"q": false
+},
+{
+"s": "0xZ",
+"q": false
+},
+{
+"s": "1.2.3",
+"q": false
+},
+{
+"s": "1e",
+"q": true
+},
+{
+"s": "e1",
+"q": false
+},
+{
+"s": "1,000",
+"q": true
+},
+{
+"s": "$1",
+"q": false
+},
+{
+"s": "(a)",
+"q": false
+},
+{
+"s": "a=b",
+"q": false
+},
+{
+"s": "a;b",
+"q": false
+},
+{
+"s": "a~b",
+"q": false
+},
+{
+"s": "~a",
+"q": false
+},
+{
+"s": "a~",
+"q": false
+},
+{
+"s": "=",
+"q": false
+},
+{
+"s": "<<",
+"q": true
+},
+{
+"s": "<",
+"q": true
+},
+{
+"s": "~~",
+"q": false
+},
+{
+"s": "Yes",
+"q": true
+},
+{
+"s": "yes",
+"q": true
+},
+{
+"s": "YES",
+"q": true
+},
+{
+"s": "nO",
+"q": false
+},
+{
+"s": "On",
+"q": true
+},
+{
+"s": "oFf",
+"q": false
+},
+{
+"s": "Y",
+"q": true
+},
+{
+"s": "N",
+"q": true
+},
+{
+"s": "y",
+"q": true
+},
+{
+"s": "n",
+"q": true
+},
+{
+"s": "NULL",
+"q": true
+},
+{
+"s": "nUll",
+"q": false
+},
+{
+"s": "True",
+"q": true
+},
+{
+"s": "tRUE",
+"q": false
+},
+{
+"s": "TRUE",
+"q": true
+},
+{
+"s": "inf",
+"q": false
+},
+{
+"s": ".inf",
+"q": true
+},
+{
+"s": ".Inf",
+"q": true
+},
+{
+"s": ".INF",
+"q": true
+},
+{
+"s": "-.inf",
+"q": true
+},
+{
+"s": "+.inf",
+"q": true
+},
+{
+"s": ".nan",
+"q": true
+},
+{
+"s": ".NaN",
+"q": true
+},
+{
+"s": "nan",
+"q": false
+},
+{
+"s": "NaN",
+"q": false
+},
+{
+"s": "Infinity",
+"q": false
+},
+{
+"s": "0o7",
+"q": true
+},
+{
+"s": "0o8",
+"q": true
+},
+{
+"s": "0x1f",
+"q": true
+},
+{
+"s": "0X1f",
+"q": true
+},
+{
+"s": "12:30",
+"q": false
+},
+{
+"s": "1:2:3",
+"q": false
+},
+{
+"s": "2026-01-01",
+"q": false
+},
+{
+"s": "2026-01-01T10:00:00Z",
+"q": false
+},
+{
+"s": "a b",
+"q": true
+},
+{
+"s": " a",
+"q": true
+},
+{
+"s": "a b",
+"q": true
+},
+{
+"s": "é",
+"q": false
+},
+{
+"s": "😀",
+"q": false
+},
+{
+"s": "\u0000",
+"q": true
+},
+{
+"s": "",
+"q": true
+},
+{
+"s": "",
+"q": false
+},
+{
+"s": "a\rb",
+"q": true
+},
+{
+"s": "a\tb",
+"q": true
+},
+{
+"s": "\ta",
+"q": true
+},
+{
+"s": "a\nb",
+"q": true
+},
+{
+"s": "a  b",
+"q": false
+},
+{
+"s": " ",
+"q": true
+},
+{
+"s": "\t",
+"q": true
+},
+{
+"s": "<tag>",
+"q": true
+},
+{
+"s": "!",
+"q": true
+},
+{
+"s": "!!str",
+"q": true
+},
+{
+"s": "&",
+"q": true
+},
+{
+"s": "*",
+"q": true
+},
+{
+"s": "[",
+"q": true
+},
+{
+"s": "]",
+"q": true
+},
+{
+"s": "{",
+"q": true
+},
+{
+"s": "}",
+"q": true
+},
+{
+"s": "|",
+"q": true
+},
+{
+"s": ">",
+"q": true
+},
+{
+"s": "'",
+"q": true
+},
+{
+"s": "\"",
+"q": true
+},
+{
+"s": "%",
+"q": true
+},
+{
+"s": "@",
+"q": true
+},
+{
+"s": "`",
+"q": true
+},
+{
+"s": "...",
+"q": true
+},
+{
+"s": "---",
+"q": true
+},
+{
+"s": "--- a",
+"q": true
+},
+{
+"s": "--",
+"q": true
+},
+{
+"s": "-- a",
+"q": true
+},
+{
+"s": "a --- b",
+"q": true
+},
+{
+"s": "a...b",
+"q": false
+},
+{
+"s": "#",
+"q": true
+},
+{
+"s": "# a",
+"q": true
+},
+{
+"s": "a:b:c",
+"q": false
+},
+{
+"s": "http://x.y/z",
+"q": false
+},
+{
+"s": "a/b",
+"q": false
+},
+{
+"s": "\\",
+"q": false
+},
+{
+"s": "a\\",
+"q": false
+},
+{
+"s": "~/x",
+"q": false
+},
+{
+"s": "./x",
+"q": false
+},
+{
+"s": "<a>",
+"q": true
+},
+{
+"s": "a <b>",
+"q": false
+},
+{
+"s": "(x) y",
+"q": false
+},
+{
+"s": "x ()",
+"q": false
+},
+{
+"s": "1 2",
+"q": false
+},
+{
+"s": "1.",
+"q": true
+},
+{
+"s": "1.0",
+"q": true
+},
+{
+"s": ".",
+"q": true
+},
+{
+"s": "..",
+"q": false
+},
+{
+"s": "1e5",
+"q": true
+},
+{
+"s": "1E5",
+"q": true
+},
+{
+"s": "-",
+"q": true
+},
+{
+"s": "--1",
+"q": true
+},
+{
+"s": "-1",
+"q": true
+},
+{
+"s": "-1.5",
+"q": true
+},
+{
+"s": "- 1",
+"q": true
+},
+{
+"s": "0123",
+"q": true
+},
+{
+"s": "1_000",
+"q": false
+},
+{
+"s": "0.5.",
+"q": false
+},
+{
+"s": "08",
+"q": true
+},
+{
+"s": "09",
+"q": true
+},
+{
+"s": "0b101",
+"q": false
+},
+{
+"s": "00",
+"q": true
+},
+{
+"s": "-0",
+"q": true
+},
+{
+"s": "+0",
+"q": true
+},
+{
+"s": ".5",
+"q": true
+},
+{
+"s": ".5e3",
+"q": true
+},
+{
+"s": "5.e3",
+"q": true
+}
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "code": "custom",
+    "path": [
+      "oidc",
+      "client_assertion",
+      "private_key_pem"
+    ],
+    "message": "oidc.client_assertion.private_key_pem is not a PEM private key the gateway can read — expected a key beginning with \"-----BEGIN PRIVATE KEY-----\" (PKCS#8) or \"-----BEGIN RSA PRIVATE KEY-----\" (PKCS#1)"
+  }
+]

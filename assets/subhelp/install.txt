@@ -1,0 +1,8 @@
+Usage: claude install [options] [target]
+
+Install the Claude Code native build. Use [target] to pick a version (stable,
+latest, or a version number)
+
+Options:
+  --force     Install even if already installed
+  -h, --help  Display help for command

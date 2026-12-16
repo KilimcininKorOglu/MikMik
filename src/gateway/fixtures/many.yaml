@@ -1,0 +1,92 @@
+listen:
+  host: 0.0.0.0
+  port: "8x"
+  trusted_proxies: [10.0.0.0/8, 300.1.1.1, "::1/129"]
+access_control:
+  allow_cidrs: [192.168.0.0/16]
+upstreams:
+  - provider: anthropic
+    name: a
+    base_url: http://169.254.169.254/
+    headers: {"X-Api-Key": k, "Bad Header": v, "x-team": " pad", "X-Team": ok}
+    groups: []
+    models: []
+    auth: {api_key: k}
+    forward_user_identity: true
+  - provider: bedrock
+    name: a
+    region: us-east-1
+    guardrail: {id: g1, version: "1", input_tagging: last_message}
+    auth: {aws_session_token: t}
+  - provider: bedrock
+    name: b2
+    region: eu-west-1
+    assume_role: {role_arn: "arn:aws:iam::123:role/x", session_name: user}
+  - provider: mantle
+    region: US-EAST-1
+  - provider: foundry
+    resource: -bad
+    auth: {use_azure_ad: false}
+  - provider: openai
+models:
+  - id: m1
+    upstream_model: {}
+  - id: m2
+    upstream_model: {nowhere: x}
+login_notice: "\u001b[31m   \u001b[0m"
+oidc:
+  issuer: ftp://idp
+  client_id: ""
+  client_secret: s
+  groups_jsonpath: "$[0]"
+  scopes: [profile, "two words"]
+  extra_auth_params: {state: x, "": y}
+  allowed_email_domains: ["  ", "@"]
+  form_action_origins: ["https://ok.example.com/path", "javascript:x"]
+  allowed_groups: [" "]
+  google_groups: {service_account_json_path: /x, admin_email: "a..b@x.io"}
+  discovery_url: https://idp.example.com/auth
+  token_endpoint_auth_method: none
+session:
+  jwt_secret: [short]
+  ttl_hours: "2"
+store:
+  postgres_url: postgres://db/gw
+  connect_timeout_seconds: 0
+  readiness_grace_seconds: "1.5"
+telemetry:
+  forward_to:
+    - url: http://collector:4318
+      auth: {google: {}}
+      headers: {Authorization: x}
+  resource_attributes: {"user.id": x, "team": "a b", "bad name": x}
+managed:
+  policy_mode: mixed
+  policies:
+    - match: {groups: [""], email_domain: "  "}
+      code: {model: opus}
+      cli: {}
+    - match: {email_domain: "a@b.com"}
+      settings: {x: 1}
+      extra: true
+admin:
+  read_keys: [{id: k1, key: short}]
+  write_keys: [{id: k1, key: "0123456789abcdef0123456789abcdef"}]
+  pooled_conflict_rule: priority_list
+  pooled_priority_order: []
+  billing_group_tag: AnthropicTeam
+enforcement: {fail_closed_on_error: true}
+load_test_mode: {enabled: yes, reply_tokens: 0}
+cri:
+  enabled: true
+  jwks_url: https://jwks.example.com/keys
+  issuer: http://localhost:9/iss/
+  org_allowlist: [" ACME "]
+  policy: {webhook: {url: http://hook.example.com, timeout_ms: 0}}
+pricing:
+  multiplier: 0
+  overrides:
+    - {upstream: a, model: m1, input: 1, output: 2, cache_read: 0.1}
+    - {upstream: zz, model: m1, input: 1, output: 2, cache_read: 0.1, cache_write: 1}
+    - {upstream: zz, model: M1, input: 1, output: 2, cache_read: 0.1, cache_write: 1}
+stray: 1

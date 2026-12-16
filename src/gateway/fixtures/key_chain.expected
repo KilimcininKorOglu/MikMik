@@ -1,0 +1,11 @@
+[
+  {
+    "code": "custom",
+    "path": [
+      "oidc",
+      "client_assertion",
+      "certificate_pem"
+    ],
+    "message": "oidc.client_assertion.certificate_pem must contain only the client certificate, not a chain — keep the one certificate issued for private_key_pem (with openssl pkcs12, add -clcerts)"
+  }
+]

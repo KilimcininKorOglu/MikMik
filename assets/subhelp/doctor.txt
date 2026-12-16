@@ -1,0 +1,7 @@
+Usage: claude doctor [options]
+
+Check the health of your Claude Code installation. Reads settings files in the
+current directory without a trust prompt.
+
+Options:
+  -h, --help  Display help for command

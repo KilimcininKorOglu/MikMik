@@ -1,0 +1,1045 @@
+[
+{
+"d": "# lead\nname: x\ndescription: d\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d"
+}
+},
+{
+"d": "name: x\ndescription: d\n# tail\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d"
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  # inner\n  type: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"type": "user"
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  type: user # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"type": "user"
+}
+}
+},
+{
+"d": "name: x\ndescription: d\ntype: user # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"type": "user"
+}
+},
+{
+"d": "name: x\ndescription: \"d\" # note\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d"
+}
+},
+{
+"d": "name: x\ndescription: d\ncount: 5 # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"count": 5
+}
+},
+{
+"d": "name: x\ndescription: d\nflag: true # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"flag": true
+}
+},
+{
+"d": "name: x\ndescription: d\ntags: [a, b] # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"tags": [
+"a",
+"b"
+]
+}
+},
+{
+"d": "name: x\ndescription: d\nkey: # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"key": null
+}
+},
+{
+"d": "# only\n",
+"ok": true,
+"v": null
+},
+{
+"d": "",
+"ok": true,
+"v": null
+},
+{
+"d": "name: x\n\n# c\n\ndescription: d\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d"
+}
+},
+{
+"d": "name: x\ndescription: a#b\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "a#b"
+}
+},
+{
+"d": "name: x\ndescription: |-\n  one\n  two\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one\ntwo"
+}
+},
+{
+"d": "name: x\ndescription: |+\n  one\n  two\n\ntype: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one\ntwo\n\n",
+"type": "user"
+}
+},
+{
+"d": "name: x\ndescription: >\n  one\n  two\ntype: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one two\n",
+"type": "user"
+}
+},
+{
+"d": "name: x\ndescription: |2\n    one\n   two\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "  one\n two\n"
+}
+},
+{
+"d": "name: x\ndescription: |\n  one\n\n  two\ntype: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one\n\ntwo\n",
+"type": "user"
+}
+},
+{
+"d": "name: x\ntype: user\ndescription: |\n  last one\n",
+"ok": true,
+"v": {
+"name": "x",
+"type": "user",
+"description": "last one\n"
+}
+},
+{
+"d": "name: x\ndescription: |  # c\n  one\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one\n"
+}
+},
+{
+"d": "name: x\ndescription: >-\n  one\n  two\n\n  three\n  four\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one two\nthree four"
+}
+},
+{
+"d": "name: x\ndescription: d\nitems:\n  - |\n    a\n    b\n  - c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"items": [
+"a\nb\n",
+"c"
+]
+}
+},
+{
+"d": "name: x\ndescription: |\n  one\n    two\n  three\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one\n  two\nthree\n"
+}
+},
+{
+"d": "name: x\ndescription: d\ncfg: {a: [1, 2], b: {c: d}}\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"cfg": {
+"a": [
+1,
+2
+],
+"b": {
+"c": "d"
+}
+}
+}
+},
+{
+"d": "name: x\ndescription: d\na: {}\nb: []\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"a": {},
+"b": []
+}
+},
+{
+"d": "name: x\ndescription: d\ntags: [\"a b\", 'c']\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"tags": [
+"a b",
+"c"
+]
+}
+},
+{
+"d": "name: x\ndescription: d\ntags: [{a: 1}, {b: 2}]\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"tags": [
+{
+"a": 1
+},
+{
+"b": 2
+}
+]
+}
+},
+{
+"d": "name: x\ndescription: d\ntags: [a,\n  b]\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"tags": [
+"a",
+"b"
+]
+}
+},
+{
+"d": "name: x\ndescription: d\ntags: {a, b}\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"tags": {
+"a": null,
+"b": null
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  tags: [a, b]\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"tags": [
+"a",
+"b"
+]
+}
+}
+},
+{
+"d": "name: x\ndescription: [a, b]\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": [
+"a",
+"b"
+]
+}
+},
+{
+"d": "name: [a]\ndescription: d\n",
+"ok": true,
+"v": {
+"name": [
+"a"
+],
+"description": "d"
+}
+},
+{
+"d": "name: x\ndescription: d\na:\n  b:\n    c: 1\n    d: [x]\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"a": {
+"b": {
+"c": 1,
+"d": [
+"x"
+]
+}
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nm:\n  - - a\n    - b\n  - - c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"m": [
+[
+"a",
+"b"
+],
+[
+"c"
+]
+]
+}
+},
+{
+"d": "name: x\ndescription: d\n\"key one\": 1\n'key two': 2\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"key one": 1,
+"key two": 2
+}
+},
+{
+"d": "name: x\ndescription: d\nk1:\nk2: ~\nk3: null\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"k1": null,
+"k2": null,
+"k3": null
+}
+},
+{
+"d": "name: x\ndescription: d\nn: 007\nf: 1.0\nb: yes\ne: 1e3\nt: 2026-01-01\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"n": 7,
+"f": 1,
+"b": "yes",
+"e": 1000,
+"t": "2026-01-01"
+}
+},
+{
+"d": "name: x\ndescription: a\n  continued\ntype: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "a continued",
+"type": "user"
+}
+},
+{
+"d": "name: x\ndescription: \"a\\tb\\u00e9\\\\\"\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "a\tbé\\"
+}
+},
+{
+"d": "name: x\ndescription: 'it''s'\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "it's"
+}
+},
+{
+"d": "name: Ünï — x\ndescription: é — ü\n",
+"ok": true,
+"v": {
+"name": "Ünï — x",
+"description": "é — ü"
+}
+},
+{
+"d": "description: d\ntype: user\n",
+"ok": true,
+"v": {
+"description": "d",
+"type": "user"
+}
+},
+{
+"d": "name: x\ntype: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"type": "user"
+}
+},
+{
+"d": "name: x\r\ndescription: |\r\n  one\r\n  two\r\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "one\ntwo\n"
+}
+},
+{
+"d": "- a\n- b\n",
+"ok": true,
+"v": [
+"a",
+"b"
+]
+},
+{
+"d": "just text\n",
+"ok": true,
+"v": "just text"
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n\ttype: user\n",
+"ok": false
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": null
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata: foo\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": "foo"
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  - a\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": [
+"a"
+]
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  originSessionId: abc\n  # c\n  modified: old # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"originSessionId": "abc",
+"modified": "old"
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata: {originSessionId: abc, modified: old}\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"originSessionId": "abc",
+"modified": "old"
+}
+}
+},
+{
+"d": "name: x\ndescription: d # c\nmetadata:\n  originSessionId: abc\n  modified: 2020\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"originSessionId": "abc",
+"modified": 2020
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  originSessionId: abc\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"originSessionId": "abc"
+}
+}
+},
+{
+"d": "name: x\ndescription: d\noriginSessionId: abc\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"originSessionId": "abc"
+}
+},
+{
+"d": "name: x\ndescription: d\na: 1\na: 2\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"a": 2
+}
+},
+{
+"d": "name: x\ndescription: a: b\n",
+"ok": false
+},
+{
+"d": "name: x\ndescription: d\nnote: # c\n  sub: 1\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"note": {
+"sub": 1
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nmodified: old\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"modified": "old"
+}
+},
+{
+"d": "name: x\ndescription: \"a\n",
+"ok": false
+},
+{
+"d": "name: x\ndescription: d\ntags: [a, 'b # c']\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"tags": [
+"a",
+"b # c"
+]
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  node_type: other\n  type: user\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"node_type": "other",
+"type": "user"
+}
+}
+},
+{
+"d": "name: x\ndescription: d\nmetadata:\n  type: user\n  extra: 1\nother: 2 # c\n",
+"ok": true,
+"v": {
+"name": "x",
+"description": "d",
+"metadata": {
+"type": "user",
+"extra": 1
+},
+"other": 2
+}
+},
+{
+"d": "a: 1\nb:\n- x\n- y\n",
+"ok": true,
+"v": {
+"a": 1,
+"b": [
+"x",
+"y"
+]
+}
+},
+{
+"d": "a:\n  - b\n  -\n    c: 1\n",
+"ok": true,
+"v": {
+"a": [
+"b",
+{
+"c": 1
+}
+]
+}
+},
+{
+"d": "k: 'a\n  b'\n",
+"ok": true,
+"v": {
+"k": "a b"
+}
+},
+{
+"d": "k: \"a\n\n  b\"\n",
+"ok": true,
+"v": {
+"k": "a\nb"
+}
+},
+{
+"d": "a: b\n  c\n",
+"ok": true,
+"v": {
+"a": "b c"
+}
+},
+{
+"d": "a: [1, 2\n  ,3]\n",
+"ok": true,
+"v": {
+"a": [
+1,
+2,
+3
+]
+}
+},
+{
+"d": "a: {b: 1,\n  c: 2}\n",
+"ok": true,
+"v": {
+"a": {
+"b": 1,
+"c": 2
+}
+}
+},
+{
+"d": "- a\n- b: 1\n  c: 2\n- - d\n",
+"ok": true,
+"v": [
+"a",
+{
+"b": 1,
+"c": 2
+},
+[
+"d"
+]
+]
+},
+{
+"d": "k: |\n\n  x\n\n  y\n\nz: 1\n",
+"ok": true,
+"v": {
+"k": "\nx\n\ny\n",
+"z": 1
+}
+},
+{
+"d": "k: >\n  a\n\n   b\n  c\nz: 1\n",
+"ok": true,
+"v": {
+"k": "a\n\n b\nc\n",
+"z": 1
+}
+},
+{
+"d": "k: >+\n  a\n\n",
+"ok": true,
+"v": {
+"k": "a\n\n"
+}
+},
+{
+"d": "k: |1\n  a\n",
+"ok": true,
+"v": {
+"k": " a\n"
+}
+},
+{
+"d": "k: |-\n\n",
+"ok": true,
+"v": {
+"k": ""
+}
+},
+{
+"d": "a: b: c\n",
+"ok": false
+},
+{
+"d": "a: b:\n",
+"ok": false
+},
+{
+"d": "key: a:b\n",
+"ok": true,
+"v": {
+"key": "a:b"
+}
+},
+{
+"d": "k: -x\n",
+"ok": true,
+"v": {
+"k": "-x"
+}
+},
+{
+"d": "k: 'it''s' # c\n",
+"ok": true,
+"v": {
+"k": "it's"
+}
+},
+{
+"d": "\"q k\": 1\n'r': 2\n",
+"ok": true,
+"v": {
+"q k": 1,
+"r": 2
+}
+},
+{
+"d": "a: 1\na: 2\n",
+"ok": true,
+"v": {
+"a": 2
+}
+},
+{
+"d": "1: x\nb: y\n",
+"ok": true,
+"v": {
+"1": "x",
+"b": "y"
+}
+},
+{
+"d": "a: [ ]\n",
+"ok": true,
+"v": {
+"a": []
+}
+},
+{
+"d": "a: { }\n",
+"ok": true,
+"v": {
+"a": {}
+}
+},
+{
+"d": "a: [a, [b, [c]]]\n",
+"ok": true,
+"v": {
+"a": [
+"a",
+[
+"b",
+[
+"c"
+]
+]
+]
+}
+},
+{
+"d": "a: {x: [1, 2], y: {z: null}}\n",
+"ok": true,
+"v": {
+"a": {
+"x": [
+1,
+2
+],
+"y": {
+"z": null
+}
+}
+}
+},
+{
+"d": "a: ~\nb:\nc: null\n",
+"ok": true,
+"v": {
+"a": null,
+"b": null,
+"c": null
+}
+},
+{
+"d": "a: 0x1F\nb: 0o17\nc: 1e3\nd: .5\ne: 5.\nf: -.inf\ng: .NaN\nh: +1\ni: 1_000\nj: 0b11\n",
+"ok": true,
+"v": {
+"a": 31,
+"b": 15,
+"c": 1000,
+"d": 0.5,
+"e": 5,
+"f": null,
+"g": null,
+"h": 1,
+"i": "1_000",
+"j": "0b11"
+}
+},
+{
+"d": "a: yes\nb: no\nc: on\nd: y\n",
+"ok": true,
+"v": {
+"a": "yes",
+"b": "no",
+"c": "on",
+"d": "y"
+}
+},
+{
+"d": "t: 2026-01-01T00:00:00Z\n",
+"ok": true,
+"v": {
+"t": "2026-01-01T00:00:00Z"
+}
+},
+{
+"d": "a: x # c\nb: 2 #c\n",
+"ok": true,
+"v": {
+"a": "x",
+"b": 2
+}
+},
+{
+"d": "a: x#c\n",
+"ok": true,
+"v": {
+"a": "x#c"
+}
+},
+{
+"d": "a:\n  b: 1\n c: 2\n",
+"ok": false
+},
+{
+"d": "a: 1\n b: 2\n",
+"ok": false
+},
+{
+"d": "  a: 1\n  b: 2\n",
+"ok": true,
+"v": {
+"a": 1,
+"b": 2
+}
+},
+{
+"d": "a: 1\n  # c\nb: 2\n",
+"ok": true,
+"v": {
+"a": 1,
+"b": 2
+}
+},
+{
+"d": "k: \"a\\tb\\u00e9\\x41\"\n",
+"ok": true,
+"v": {
+"k": "a\tbéA"
+}
+},
+{
+"d": "k: \"bad \\q\"\n",
+"ok": false
+},
+{
+"d": "k: [a, b\n",
+"ok": false
+},
+{
+"d": "k: 'x\n",
+"ok": false
+},
+{
+"d": "\ta: 1\n",
+"ok": false
+},
+{
+"d": "a:\n\tb: 1\n",
+"ok": false
+},
+{
+"d": "just a scalar\n",
+"ok": true,
+"v": "just a scalar"
+},
+{
+"d": "- a\n-b\n",
+"ok": false
+},
+{
+"d": "a: @x\n",
+"ok": false
+},
+{
+"d": "a: `x\n",
+"ok": false
+},
+{
+"d": "a: %x\n",
+"ok": false
+},
+{
+"d": "a: |\n  x\n y\n",
+"ok": false
+},
+{
+"d": "a: [a b, c d]\n",
+"ok": true,
+"v": {
+"a": [
+"a b",
+"c d"
+]
+}
+},
+{
+"d": "a: [a: 1, b]\n",
+"ok": true,
+"v": {
+"a": [
+{
+"a": 1
+},
+"b"
+]
+}
+},
+{
+"d": "a: [?x]\n",
+"ok": true,
+"v": {
+"a": [
+"?x"
+]
+}
+},
+{
+"d": "a: {a, b: }\n",
+"ok": true,
+"v": {
+"a": {
+"a": null,
+"b": null
+}
+}
+},
+{
+"d": "a: \"x\" y\n",
+"ok": false
+},
+{
+"d": "a: 'x' # ok\nb: \"y\"z\n",
+"ok": false
+},
+{
+"d": "a: - b\n",
+"ok": false
+},
+{
+"d": "a: [1,,2]\n",
+"ok": false
+},
+{
+"d": "a: [,]\n",
+"ok": false
+},
+{
+"d": "[a, b]\n",
+"ok": true,
+"v": [
+"a",
+"b"
+]
+},
+{
+"d": "{a: 1}\n",
+"ok": true,
+"v": {
+"a": 1
+}
+}
+]

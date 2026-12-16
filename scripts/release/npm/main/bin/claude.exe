@@ -1,0 +1,13 @@
+echo "Error: the claude-rust native binary is not installed." >&2
+echo "" >&2
+echo "If npm skipped the install script (npm 12), claude won't start until you reinstall." >&2
+echo "Close all Claude Code sessions. If your organization permits the script, run:" >&2
+echo "  npm i -g __PACKAGE__ --allow-scripts=__PACKAGE__" >&2
+echo "To fix future updates too, or to install without npm, see:" >&2
+echo "  https://code.claude.com/docs/en/troubleshoot-install#fix-an-npm-12-install" >&2
+echo "" >&2
+echo "Run the postinstall yourself (path differs for global installs):" >&2
+echo "  node node_modules/__PACKAGE__/install.cjs" >&2
+echo "" >&2
+echo "or reinstall without --ignore-scripts / --omit=optional." >&2
+exit 126

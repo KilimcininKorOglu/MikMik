@@ -1,0 +1,2 @@
+
+**Note:** A new environment (id: `{{ENV_ID}}`) was just created for the user because they had none they could use. Use this id for `job_config.ccr.environment_id` and mention the creation when you confirm the scheduled task config.

@@ -1,0 +1,13618 @@
+{
+ "lines": [
+  {
+   "old": "",
+   "new": "",
+   "changes": [],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": []
+  },
+  {
+   "old": "",
+   "new": "a",
+   "changes": [
+    [
+     "+",
+     1,
+     "a"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     1,
+     [
+      "+a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a",
+   "new": "",
+   "changes": [
+    [
+     "-",
+     1,
+     "a"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     0,
+     [
+      "-a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a",
+   "new": "a\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     1,
+     [
+      "-a",
+      "\\ No newline at end of file",
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n",
+   "new": "a",
+   "changes": [
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "a"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     1,
+     [
+      "-a",
+      "+a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n",
+   "new": "\n\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      " ",
+      "+"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n\n",
+   "new": "\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "a\r\nb",
+   "new": "a\nb",
+   "changes": [
+    [
+     "-",
+     1,
+     "a\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     1,
+     "b"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      "-a\r",
+      "+a",
+      " b",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\r\nb\r\n",
+   "new": "a\r\nc\r\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\r\n"
+    ],
+    [
+     "-",
+     1,
+     "b\r\n"
+    ],
+    [
+     "+",
+     1,
+     "c\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      " a\r",
+      "-b\r",
+      "+c\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\rb\n",
+   "new": "a\rc\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a\rb\n"
+    ],
+    [
+     "+",
+     1,
+     "a\rc\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     1,
+     [
+      "-a\rb",
+      "+a\rc"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\nb\nc\n",
+   "new": "c\nb\na\n",
+   "changes": [
+    [
+     "-",
+     2,
+     "a\nb\n"
+    ],
+    [
+     "=",
+     1,
+     "c\n"
+    ],
+    [
+     "+",
+     2,
+     "b\na\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     3,
+     [
+      "-a",
+      "-b",
+      " c",
+      "+b",
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\na\na\n",
+   "new": "a\na\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a\na\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     2,
+     [
+      " a",
+      " a",
+      "-a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\nb\na\nb\n",
+   "new": "b\na\nb\na\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     3,
+     "b\na\nb\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 1,
+   "hunks": null
+  },
+  {
+   "old": "x\n",
+   "new": "x\ny\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "x\n"
+    ],
+    [
+     "+",
+     1,
+     "y\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      " x",
+      "+y"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "x",
+   "new": "x\ny",
+   "changes": [
+    [
+     "-",
+     1,
+     "x"
+    ],
+    [
+     "+",
+     2,
+     "x\ny"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      "-x",
+      "\\ No newline at end of file",
+      "+x",
+      "+y",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n",
+   "new": "1\n2\nX\n4\n5\n6\n7\n8\n9\n10\nY\n12\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "1\n2\n"
+    ],
+    [
+     "-",
+     1,
+     "3\n"
+    ],
+    [
+     "+",
+     1,
+     "X\n"
+    ],
+    [
+     "=",
+     7,
+     "4\n5\n6\n7\n8\n9\n10\n"
+    ],
+    [
+     "-",
+     1,
+     "11\n"
+    ],
+    [
+     "+",
+     1,
+     "Y\n"
+    ],
+    [
+     "=",
+     1,
+     "12\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 3,
+   "hunks": null
+  },
+  {
+   "old": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n",
+   "new": "1\nX\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\nY\n16\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "1\n"
+    ],
+    [
+     "-",
+     1,
+     "2\n"
+    ],
+    [
+     "+",
+     1,
+     "X\n"
+    ],
+    [
+     "=",
+     12,
+     "3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n"
+    ],
+    [
+     "-",
+     1,
+     "15\n"
+    ],
+    [
+     "+",
+     1,
+     "Y\n"
+    ],
+    [
+     "=",
+     1,
+     "16\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     4,
+     [
+      " 1",
+      "-2",
+      "+X",
+      " 3",
+      " 4"
+     ]
+    ],
+    [
+     13,
+     4,
+     13,
+     4,
+     [
+      " 13",
+      " 14",
+      "-15",
+      "+Y",
+      " 16"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\n  \"a\": 1\n}",
+   "new": "{\n  \"a\": 2\n}\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "{\n"
+    ],
+    [
+     "-",
+     2,
+     "  \"a\": 1\n}"
+    ],
+    [
+     "+",
+     2,
+     "  \"a\": 2\n}\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     3,
+     [
+      " {",
+      "-  \"a\": 1",
+      "-}",
+      "\\ No newline at end of file",
+      "+  \"a\": 2",
+      "+}"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "{\n}\n",
+   "changes": [
+    [
+     "+",
+     2,
+     "{\n}\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     2,
+     [
+      "+{",
+      "+}"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n{\n\n\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n{\n a\n\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\n{\n"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     4,
+     [
+      " <<:AMPERSAND_TOKEN:>>",
+      " {",
+      "+ a",
+      " ",
+      "-"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n  return x;\na & $b\n<<:AMPERSAND_TOKEN:>>\nété\nb\n a\n<<:AMPERSAND_TOKEN:>>\né\n\tindented\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n  return x;\na & $b\n<<:AMPERSAND_TOKEN:>>\nété\nb\n a\n<<:AMPERSAND_TOKEN:>>\né\n\tindented\n",
+   "changes": [
+    [
+     "=",
+     10,
+     "<<:AMPERSAND_TOKEN:>>\n  return x;\na & $b\n<<:AMPERSAND_TOKEN:>>\nété\nb\n a\n<<:AMPERSAND_TOKEN:>>\né\n\tindented\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": []
+  },
+  {
+   "old": "\r\né\r\n\r\n<<:AMPERSAND_TOKEN:>>\r\n\tindented\r\n{\r\n{\r\n😀 emoji\r\né\r\na\r\né\r\n😀 emoji\r\n",
+   "new": "\r\n\r\né\r\n\r\n<<:AMPERSAND_TOKEN:>>\r\n{\r\n{\r\na \r\né\r\na\r\né\r\n😀 emoji",
+   "changes": [
+    [
+     "=",
+     1,
+     "\r\n"
+    ],
+    [
+     "+",
+     1,
+     "\r\n"
+    ],
+    [
+     "=",
+     3,
+     "é\r\n\r\n<<:AMPERSAND_TOKEN:>>\r\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\r\n"
+    ],
+    [
+     "=",
+     2,
+     "{\r\n{\r\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a \r\n"
+    ],
+    [
+     "=",
+     3,
+     "é\r\na\r\né\r\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\r\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 7,
+   "hunks": [
+    [
+     1,
+     12,
+     1,
+     12,
+     [
+      " \r",
+      "+\r",
+      " é\r",
+      " \r",
+      " <<:AMPERSAND_TOKEN:>>\r",
+      "-\tindented\r",
+      " {\r",
+      " {\r",
+      "-😀 emoji\r",
+      "+a \r",
+      " é\r",
+      " a\r",
+      " é\r",
+      "-😀 emoji\r",
+      "+😀 emoji",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \r\na & $b\r\nc\r\nb\r\n😀 emoji\r\n",
+   "new": "a \r\na & $b\r\nb",
+   "changes": [
+    [
+     "=",
+     2,
+     "a \r\na & $b\r\n"
+    ],
+    [
+     "-",
+     3,
+     "c\r\nb\r\n😀 emoji\r\n"
+    ],
+    [
+     "+",
+     1,
+     "b"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     3,
+     [
+      " a \r",
+      " a & $b\r",
+      "-c\r",
+      "-b\r",
+      "-😀 emoji\r",
+      "+b",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\na\né\na \nb\n  return x;\n}\n{\n",
+   "new": "}\na\né\n}\na\na \nb\n  return x;\n}\n{",
+   "changes": [
+    [
+     "=",
+     3,
+     "}\na\né\n"
+    ],
+    [
+     "+",
+     2,
+     "}\na\n"
+    ],
+    [
+     "=",
+     4,
+     "a \nb\n  return x;\n}\n"
+    ],
+    [
+     "-",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     1,
+     "{"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     3,
+     2,
+     3,
+     4,
+     [
+      " é",
+      "+}",
+      "+a",
+      " a "
+     ]
+    ],
+    [
+     7,
+     2,
+     9,
+     2,
+     [
+      " }",
+      "-{",
+      "+{",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\nc\nb\n  return x;\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\na & $b\nc\n  return x;\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     2,
+     "a & $b\nc\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 1,
+   "hunks": null
+  },
+  {
+   "old": "\tindented\n<<:AMPERSAND_TOKEN:>>\n😀 emoji\n",
+   "new": "😀 emoji\n\tindented\n\na & $b\n😀 emoji",
+   "changes": [
+    [
+     "-",
+     2,
+     "\tindented\n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     4,
+     "\tindented\n\na & $b\n😀 emoji"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     5,
+     [
+      "-\tindented",
+      "-<<:AMPERSAND_TOKEN:>>",
+      " 😀 emoji",
+      "+\tindented",
+      "+",
+      "+a & $b",
+      "+😀 emoji",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\nx\r\nété\nx\r\nb\n",
+   "new": "\nx\r\nété\nx\r",
+   "changes": [
+    [
+     "=",
+     3,
+     "\nx\r\nété\n"
+    ],
+    [
+     "-",
+     2,
+     "x\r\nb\n"
+    ],
+    [
+     "+",
+     1,
+     "x\r"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     4,
+     2,
+     3,
+     [
+      " x\r",
+      " été",
+      "-x\r",
+      "-b",
+      "+x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "<<:AMPERSAND_TOKEN:>>\nb\n",
+   "changes": [
+    [
+     "+",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\nb\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     2,
+     [
+      "+<<:AMPERSAND_TOKEN:>>",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "😀 emoji\n",
+   "new": "a\n😀 emoji\na\nb\n😀 emoji\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     3,
+     "a\nb\n😀 emoji\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     5,
+     [
+      "+a",
+      " 😀 emoji",
+      "+a",
+      "+b",
+      "+😀 emoji"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\na\né\n\n",
+   "new": "a & $b\nété\né\n{\n\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ],
+    [
+     "=",
+     1,
+     "é\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     5,
+     [
+      " a & $b",
+      "-a",
+      "+été",
+      " é",
+      "+{",
+      " "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\n<<:AMPERSAND_TOKEN:>>\n\tindented\na \nété\nb\n😀 emoji\n",
+   "new": "{\n<<:AMPERSAND_TOKEN:>>\n\tindented\na \n<<:AMPERSAND_TOKEN:>>\nb\nb\n{\n<<:AMPERSAND_TOKEN:>>",
+   "changes": [
+    [
+     "=",
+     4,
+     "{\n<<:AMPERSAND_TOKEN:>>\n\tindented\na \n"
+    ],
+    [
+     "-",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     3,
+     "b\n{\n<<:AMPERSAND_TOKEN:>>"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 5,
+   "hunks": null
+  },
+  {
+   "old": "\tindented\r\n\r\n😀 emoji\r\nb\r\né\r\na\r\n\tindented\r\na \r\na\r\n{\r\n",
+   "new": "\tindented\n😀 emoji\nb\né\na\n\tindented\na \na\n{",
+   "changes": [
+    [
+     "-",
+     10,
+     "\tindented\r\n\r\n😀 emoji\r\nb\r\né\r\na\r\n\tindented\r\na \r\na\r\n{\r\n"
+    ],
+    [
+     "+",
+     9,
+     "\tindented\n😀 emoji\nb\né\na\n\tindented\na \na\n{"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     9,
+     [
+      "-\tindented\r",
+      "-\r",
+      "-😀 emoji\r",
+      "-b\r",
+      "-é\r",
+      "-a\r",
+      "-\tindented\r",
+      "-a \r",
+      "-a\r",
+      "-{\r",
+      "+\tindented",
+      "+😀 emoji",
+      "+b",
+      "+é",
+      "+a",
+      "+\tindented",
+      "+a ",
+      "+a",
+      "+{",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\nété\na\na \n\tindented\na ",
+   "new": "😀 emoji\nété\n😀 emoji\nété\na\na \n\tindented\na \n",
+   "changes": [
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     2,
+     "😀 emoji\nété\n"
+    ],
+    [
+     "=",
+     3,
+     "a\na \n\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "a "
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     8,
+     [
+      "-b",
+      "+😀 emoji",
+      " été",
+      "+😀 emoji",
+      "+été",
+      " a",
+      " a ",
+      " \tindented",
+      "-a ",
+      "\\ No newline at end of file",
+      "+a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\nété\n\tindented\n  return x;\n<<:AMPERSAND_TOKEN:>>\n a\né\n\tindented\n日本語\n<<:AMPERSAND_TOKEN:>>\na\nété\nb",
+   "new": "\tindented\nété\n\tindented\n  return x;\n<<:AMPERSAND_TOKEN:>>\n a\né\n\tindented\n日本語\n日本語\na\nété\nb\n",
+   "changes": [
+    [
+     "=",
+     9,
+     "\tindented\nété\n\tindented\n  return x;\n<<:AMPERSAND_TOKEN:>>\n a\né\n\tindented\n日本語\n"
+    ],
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     2,
+     "a\nété\n"
+    ],
+    [
+     "-",
+     1,
+     "b"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 4,
+   "hunks": [
+    [
+     9,
+     5,
+     9,
+     5,
+     [
+      " 日本語",
+      "-<<:AMPERSAND_TOKEN:>>",
+      "+日本語",
+      " a",
+      " été",
+      "-b",
+      "\\ No newline at end of file",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\na\n{\na & $b\n  return x;\n{\n",
+   "new": "c\na\n{\na & $b\n  return x;\n{",
+   "changes": [
+    [
+     "=",
+     5,
+     "c\na\n{\na & $b\n  return x;\n"
+    ],
+    [
+     "-",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     1,
+     "{"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     6,
+     [
+      " c",
+      " a",
+      " {",
+      " a & $b",
+      "   return x;",
+      "-{",
+      "+{",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "b\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     1,
+     [
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "  return x;\n  return x;\n\tindented\na & $b\n  return x;\n\tindented\n<<:AMPERSAND_TOKEN:>>\n  return x;\n}\n}\na \n😀 emoji\nc\n",
+   "new": "  return x;\n  return x;\n  return x;\n  return x;\n\tindented\n  return x;\n  return x;\na & $b\nb\n\tindented\n<<:AMPERSAND_TOKEN:>>\n  return x;\n}\n}\na \n😀 emoji\nc\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "  return x;\n  return x;\n"
+    ],
+    [
+     "+",
+     2,
+     "  return x;\n  return x;\n"
+    ],
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     3,
+     "  return x;\na & $b\nb\n"
+    ],
+    [
+     "=",
+     8,
+     "\tindented\n<<:AMPERSAND_TOKEN:>>\n  return x;\n}\n}\na \n😀 emoji\nc\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 6,
+   "hunks": [
+    [
+     1,
+     7,
+     1,
+     11,
+     [
+      "   return x;",
+      "   return x;",
+      "+  return x;",
+      "+  return x;",
+      " \tindented",
+      "-a & $b",
+      "   return x;",
+      "+  return x;",
+      "+a & $b",
+      "+b",
+      " \tindented",
+      " <<:AMPERSAND_TOKEN:>>"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "",
+   "changes": [],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": []
+  },
+  {
+   "old": "日本語\r\na & $b\r\na & $b\r\n",
+   "new": "日本語\r\n\tindented\r\n\r\n\tindented\r\na & $b\r\n\r\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "日本語\r\n"
+    ],
+    [
+     "+",
+     3,
+     "\tindented\r\n\r\n\tindented\r\n"
+    ],
+    [
+     "=",
+     1,
+     "a & $b\r\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\r\n"
+    ],
+    [
+     "+",
+     1,
+     "\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     6,
+     [
+      " 日本語\r",
+      "+\tindented\r",
+      "+\r",
+      "+\tindented\r",
+      " a & $b\r",
+      "-a & $b\r",
+      "+\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\na\n}\nc\na\nété\n\n<<:AMPERSAND_TOKEN:>>\n\nété\nété\na \nb",
+   "new": "<<:AMPERSAND_TOKEN:>>\n}\na\na\n}\nc\na\nété\n\n<<:AMPERSAND_TOKEN:>>\n\nété\nété\na \nb",
+   "changes": [
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     2,
+     "}\na\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     11,
+     "}\nc\na\nété\n\n<<:AMPERSAND_TOKEN:>>\n\nété\nété\na \nb"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     12,
+     [
+      "+<<:AMPERSAND_TOKEN:>>",
+      " }",
+      " a",
+      "+a",
+      " }",
+      " c",
+      " a",
+      " été",
+      " ",
+      " <<:AMPERSAND_TOKEN:>>",
+      " ",
+      " été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\n a\na \na\n",
+   "new": "a & $b\n a\na \nb\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "a & $b\n a\na \n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     4,
+     [
+      " a & $b",
+      "  a",
+      " a ",
+      "-a",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n😀 emoji\n}\n\n{\na & $b\na & $b\n\nx\r\na \n\né\n",
+   "new": "a\na \n}\n\n{\na & $b\n\nx\r\na \n\né\na \n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     4,
+     "}\n\n{\na & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "=",
+     5,
+     "\nx\r\na \n\né\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     8,
+     [
+      " a",
+      "-😀 emoji",
+      "+a ",
+      " }",
+      " ",
+      " {",
+      " a & $b",
+      "-a & $b",
+      " ",
+      " x\r"
+     ]
+    ],
+    [
+     11,
+     2,
+     10,
+     3,
+     [
+      " ",
+      " é",
+      "+a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\r\na\r\n日本語\r\na \r\n\r\n{\r\n a\r\n\r\nb\r\n  return x;\r\nx\r\r\nb\r\n\tindented\r\n",
+   "new": "b\na\n日本語\na \nb\n\n{\n a\n\nb\n  return x;\na & $b\nx\r\nb\n\tindented\n",
+   "changes": [
+    [
+     "-",
+     13,
+     "b\r\na\r\n日本語\r\na \r\n\r\n{\r\n a\r\n\r\nb\r\n  return x;\r\nx\r\r\nb\r\n\tindented\r\n"
+    ],
+    [
+     "+",
+     15,
+     "b\na\n日本語\na \nb\n\n{\n a\n\nb\n  return x;\na & $b\nx\r\nb\n\tindented\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 27,
+   "hunks": null
+  },
+  {
+   "old": "é\nx\r\n\na\n",
+   "new": "é\nx\r\né\nx\r\n\na\né\nx\r",
+   "changes": [
+    [
+     "=",
+     2,
+     "é\nx\r\n"
+    ],
+    [
+     "+",
+     2,
+     "é\nx\r\n"
+    ],
+    [
+     "=",
+     2,
+     "\na\n"
+    ],
+    [
+     "+",
+     2,
+     "é\nx\r"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     3,
+     2,
+     7,
+     [
+      " x\r",
+      "+é",
+      "+x\r",
+      " ",
+      " a",
+      "+é",
+      "+x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "",
+   "changes": [],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": []
+  },
+  {
+   "old": "",
+   "new": "}\n a\n",
+   "changes": [
+    [
+     "+",
+     2,
+     "}\n a\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     2,
+     [
+      "+}",
+      "+ a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\nc\nx\r\na & $b\n<<:AMPERSAND_TOKEN:>>\na\nété\n}\n\n",
+   "new": "a & $b\nc\n\tindented\na\na\nété\n}\n\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a & $b\nc\n"
+    ],
+    [
+     "-",
+     3,
+     "x\r\na & $b\n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     3,
+     "été\n}\n\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     7,
+     [
+      " a & $b",
+      " c",
+      "-x\r",
+      "-a & $b",
+      "-<<:AMPERSAND_TOKEN:>>",
+      "+\tindented",
+      " a",
+      "+a",
+      " été",
+      " }"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\n}\n日本語\n😀 emoji\n",
+   "new": "}\n}\n日本語\n😀 emoji\n}\n  return x;\n}\n",
+   "changes": [
+    [
+     "=",
+     4,
+     "}\n}\n日本語\n😀 emoji\n"
+    ],
+    [
+     "+",
+     3,
+     "}\n  return x;\n}\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     7,
+     [
+      " }",
+      " }",
+      " 日本語",
+      " 😀 emoji",
+      "+}",
+      "+  return x;",
+      "+}"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "  return x;\n a\nc\n{\n\na\n\n",
+   "new": "  return x;\né\nc\n{\n\na\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "-",
+     1,
+     " a\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     4,
+     "c\n{\n\na\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 4,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     3,
+     [
+      "   return x;",
+      "- a",
+      "+é",
+      " c"
+     ]
+    ],
+    [
+     6,
+     2,
+     6,
+     1,
+     [
+      " a",
+      "-"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "😀 emoji\na \n",
+   "new": "😀 emoji\na \nc\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "😀 emoji\na \n"
+    ],
+    [
+     "+",
+     1,
+     "c\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     3,
+     [
+      " 😀 emoji",
+      " a ",
+      "+c"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\na\n{\n\na\n\na\nété\n\n",
+   "new": "\na\n\n\na\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "\na\n"
+    ],
+    [
+     "-",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     2,
+     "\na\n"
+    ],
+    [
+     "-",
+     2,
+     "été\n\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     5,
+     [
+      " ",
+      " a",
+      "-{",
+      " ",
+      "-a",
+      " ",
+      " a",
+      "-été",
+      "-"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\n",
+   "new": "日本語\né\né\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "é\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     3,
+     [
+      "+日本語",
+      " é",
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été",
+   "new": "x\r\nété\na",
+   "changes": [
+    [
+     "-",
+     1,
+     "été"
+    ],
+    [
+     "+",
+     3,
+     "x\r\nété\na"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     3,
+     [
+      "-été",
+      "\\ No newline at end of file",
+      "+x\r",
+      "+été",
+      "+a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\r\na\r\na\r\n}\r\na \r\nb\r\n{\r\n<<:AMPERSAND_TOKEN:>>\r\n<<:AMPERSAND_TOKEN:>>\r\n\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\nb\r\n",
+   "new": "{\na\na\n}\na \nb\n{\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\n\n\tindented\n<<:AMPERSAND_TOKEN:>>\nb\n",
+   "changes": [
+    [
+     "-",
+     12,
+     "{\r\na\r\na\r\n}\r\na \r\nb\r\n{\r\n<<:AMPERSAND_TOKEN:>>\r\n<<:AMPERSAND_TOKEN:>>\r\n\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\nb\r\n"
+    ],
+    [
+     "+",
+     13,
+     "{\na\na\n}\na \nb\n{\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\n\n\tindented\n<<:AMPERSAND_TOKEN:>>\nb\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     12,
+     1,
+     13,
+     [
+      "-{\r",
+      "-a\r",
+      "-a\r",
+      "-}\r",
+      "-a \r",
+      "-b\r",
+      "-{\r",
+      "-<<:AMPERSAND_TOKEN:>>\r",
+      "-<<:AMPERSAND_TOKEN:>>\r",
+      "-\tindented\r",
+      "-<<:AMPERSAND_TOKEN:>>\r",
+      "-b\r",
+      "+{",
+      "+a",
+      "+a",
+      "+}",
+      "+a ",
+      "+b",
+      "+{",
+      "+<<:AMPERSAND_TOKEN:>>",
+      "+<<:AMPERSAND_TOKEN:>>",
+      "+",
+      "+\tindented",
+      "+<<:AMPERSAND_TOKEN:>>",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\n  return x;\n\n\n{\n\nc\nb",
+   "new": "日本語\n  return x;\n\n\n{\n\nc\nb\n",
+   "changes": [
+    [
+     "=",
+     7,
+     "日本語\n  return x;\n\n\n{\n\nc\n"
+    ],
+    [
+     "-",
+     1,
+     "b"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     8,
+     [
+      " 日本語",
+      "   return x;",
+      " ",
+      " ",
+      " {",
+      " ",
+      " c",
+      "-b",
+      "\\ No newline at end of file",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\na \na\na\na \né\né\n a",
+   "new": "a \n}\na \né\né\n a\nété\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "a \n"
+    ],
+    [
+     "-",
+     2,
+     "a\na\n"
+    ],
+    [
+     "+",
+     1,
+     "}\n"
+    ],
+    [
+     "=",
+     3,
+     "a \né\né\n"
+    ],
+    [
+     "-",
+     1,
+     " a"
+    ],
+    [
+     "+",
+     2,
+     " a\nété\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     7,
+     [
+      "-日本語",
+      " a ",
+      "-a",
+      "-a",
+      "+}",
+      " a ",
+      " é",
+      " é",
+      "- a",
+      "\\ No newline at end of file",
+      "+ a",
+      "+été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n\na \na & $b\n}\n a\nb\nb\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n\na \nc\na & $b\n}\n a\nb\nb\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "<<:AMPERSAND_TOKEN:>>\n\na \n"
+    ],
+    [
+     "+",
+     1,
+     "c\n"
+    ],
+    [
+     "=",
+     5,
+     "a & $b\n}\n a\nb\nb\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     4,
+     2,
+     5,
+     [
+      " ",
+      " a ",
+      "+c",
+      " a & $b",
+      " }"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n  return x;",
+   "new": "\n  return x;",
+   "changes": [
+    [
+     "=",
+     2,
+     "\n  return x;"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": []
+  },
+  {
+   "old": "a & $b\nx\r\n\n a\n",
+   "new": "x\r\n\n a\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "=",
+     3,
+     "x\r\n\n a\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     1,
+     [
+      "-a & $b",
+      " x\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n\tindented\n😀 emoji",
+   "new": "a\n😀 emoji\n😀 emoji\na\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "-",
+     2,
+     "\tindented\n😀 emoji"
+    ],
+    [
+     "+",
+     3,
+     "😀 emoji\n😀 emoji\na\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     4,
+     [
+      " a",
+      "-\tindented",
+      "-😀 emoji",
+      "\\ No newline at end of file",
+      "+😀 emoji",
+      "+😀 emoji",
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "  return x;\r\n<<:AMPERSAND_TOKEN:>>\r\na\r\n",
+   "new": "  return x;\r\n<<:AMPERSAND_TOKEN:>>\r\n  return x;\r\n<<:AMPERSAND_TOKEN:>>\r\na\r\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "  return x;\r\n<<:AMPERSAND_TOKEN:>>\r\n"
+    ],
+    [
+     "+",
+     2,
+     "  return x;\r\n<<:AMPERSAND_TOKEN:>>\r\n"
+    ],
+    [
+     "=",
+     1,
+     "a\r\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 1,
+   "hunks": null
+  },
+  {
+   "old": "b\n{\n{\né\nc\na \n",
+   "new": "b\nb\n{\n{\né\na\na \n",
+   "changes": [
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     3,
+     "{\n{\né\n"
+    ],
+    [
+     "-",
+     1,
+     "c\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     1,
+     "a \n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     7,
+     [
+      " b",
+      "+b",
+      " {",
+      " {",
+      " é",
+      "-c",
+      "+a",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n\n",
+   "new": "été\n\n}",
+   "changes": [
+    [
+     "=",
+     2,
+     "été\n\n"
+    ],
+    [
+     "+",
+     1,
+     "}"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     3,
+     [
+      " été",
+      " ",
+      "+}",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \na\n\nété\nx\r\n}\n",
+   "new": "a \na\na \n\né\nété\nx\r\n}\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a \na\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     3,
+     "été\nx\r\n}\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     2,
+     3,
+     2,
+     5,
+     [
+      " a",
+      "+a ",
+      " ",
+      "+é",
+      " été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\na \nb\nété\n a\n  return x;\nx\r\n",
+   "new": "a\nété\na \nb\nété\nb\nété\n a\n  return x;\nx\r\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ],
+    [
+     "=",
+     3,
+     "a \nb\nété\n"
+    ],
+    [
+     "+",
+     2,
+     "b\nété\n"
+    ],
+    [
+     "=",
+     3,
+     " a\n  return x;\nx\r\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     7,
+     1,
+     10,
+     [
+      " a",
+      "+été",
+      " a ",
+      " b",
+      " été",
+      "+b",
+      "+été",
+      "  a",
+      "   return x;",
+      " x\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\nété\n{\n a\né\n  return x;\n\tindented\na \n\tindented\na\na\n",
+   "new": "été\n{\n a\n  return x;\n a\n\tindented\na \n\tindented\n\tindented\na\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     3,
+     "été\n{\n a\n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     3,
+     "\tindented\na \n\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     11,
+     1,
+     10,
+     [
+      "-日本語",
+      " été",
+      " {",
+      "  a",
+      "-é",
+      "   return x;",
+      "+ a",
+      " \tindented",
+      " a ",
+      " \tindented",
+      "+\tindented",
+      " a",
+      "-a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\nb\nb\n  return x;\n{\n  return x;\n😀 emoji\n",
+   "new": "a & $b\nc\nb\nb\n  return x;\n{\n日本語\n  return x;\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "=",
+     5,
+     "c\nb\nb\n  return x;\n{\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 2,
+   "hunks": null
+  },
+  {
+   "old": " a\na\n😀 emoji\nb\na\n  return x;\n",
+   "new": " a\na\nb\n  return x;\n日本語\n",
+   "changes": [
+    [
+     "=",
+     2,
+     " a\na\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     5,
+     [
+      "  a",
+      " a",
+      "-😀 emoji",
+      " b",
+      "-a",
+      "   return x;",
+      "+日本語"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\na\n<<:AMPERSAND_TOKEN:>>\n{\n\tindented\nc\n a\nx\r\n  return x;\n\n",
+   "new": "a\na\n\n{\n\tindented\na\na\na\na\nc\n a\nx\r\n  return x;\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a\na\n"
+    ],
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     2,
+     "{\n\tindented\n"
+    ],
+    [
+     "+",
+     4,
+     "a\na\na\na\n"
+    ],
+    [
+     "=",
+     4,
+     "c\n a\nx\r\n  return x;\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     5,
+     2,
+     9,
+     [
+      " a",
+      "-<<:AMPERSAND_TOKEN:>>",
+      "+",
+      " {",
+      " \tindented",
+      "+a",
+      "+a",
+      "+a",
+      "+a",
+      " c"
+     ]
+    ],
+    [
+     9,
+     2,
+     13,
+     1,
+     [
+      "   return x;",
+      "-"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\r\n",
+   "new": "é\né\né\né\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "é\r\n"
+    ],
+    [
+     "+",
+     4,
+     "é\né\né\né\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 4,
+   "hunks": null
+  },
+  {
+   "old": "\tindented\nc\nb\nb\n",
+   "new": "é\nb\na\n",
+   "changes": [
+    [
+     "-",
+     2,
+     "\tindented\nc\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     3,
+     [
+      "-\tindented",
+      "-c",
+      "+é",
+      " b",
+      "-b",
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\n日本語\na \n\na \nb\n",
+   "new": "é\na \nété\n\na \nb\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "é\n"
+    ],
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "a \n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ],
+    [
+     "=",
+     3,
+     "\na \nb\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     5,
+     [
+      " é",
+      "-日本語",
+      " a ",
+      "+été",
+      " ",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\n a\n}\né\na\na & $b",
+   "new": "b\n a\n}\né\na\na & $b\n",
+   "changes": [
+    [
+     "=",
+     5,
+     "b\n a\n}\né\na\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b"
+    ],
+    [
+     "+",
+     1,
+     "a & $b\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     2,
+     5,
+     2,
+     5,
+     [
+      "  a",
+      " }",
+      " é",
+      " a",
+      "-a & $b",
+      "\\ No newline at end of file",
+      "+a & $b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\né\nb\na\nété\n a\nx\r\né\n{\nb\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\né\n",
+   "new": "a\né\nb\na\na\né\nété\na\né\n a\nx\r\né\n{\nb\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\né\n",
+   "changes": [
+    [
+     "=",
+     4,
+     "a\né\nb\na\n"
+    ],
+    [
+     "+",
+     2,
+     "a\né\n"
+    ],
+    [
+     "=",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     2,
+     "a\né\n"
+    ],
+    [
+     "=",
+     8,
+     " a\nx\r\né\n{\nb\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\né\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     4,
+     3,
+     4,
+     7,
+     [
+      " a",
+      "+a",
+      "+é",
+      " été",
+      "+a",
+      "+é",
+      "  a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\nx\r\n日本語\n<<:AMPERSAND_TOKEN:>>\na & $b\na \na\n日本語\nx\r",
+   "new": "é\nx\r\na\n\n<<:AMPERSAND_TOKEN:>>\na & $b\na \na\n日本語\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "é\nx\r\n"
+    ],
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "+",
+     2,
+     "a\n\n"
+    ],
+    [
+     "=",
+     5,
+     "<<:AMPERSAND_TOKEN:>>\na & $b\na \na\n日本語\n"
+    ],
+    [
+     "-",
+     1,
+     "x\r"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     9,
+     [
+      " é",
+      " x\r",
+      "-日本語",
+      "+a",
+      "+",
+      " <<:AMPERSAND_TOKEN:>>",
+      " a & $b",
+      " a ",
+      " a",
+      " 日本語",
+      "-x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n{\n😀 emoji\n日本語\n",
+   "new": "\n{\n😀 emoji\n日本語\n\n",
+   "changes": [
+    [
+     "=",
+     4,
+     "\n{\n😀 emoji\n日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     2,
+     3,
+     2,
+     4,
+     [
+      " {",
+      " 😀 emoji",
+      " 日本語",
+      "+"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\nété\nc\n\n{\n<<:AMPERSAND_TOKEN:>>\n\n  return x;\n a\nb\na\nx\r\n",
+   "new": "\nété\nc\n\n{\n  return x;\n\n a\nb\n\na\nx\r\n",
+   "changes": [
+    [
+     "=",
+     5,
+     "\nété\nc\n\n{\n"
+    ],
+    [
+     "-",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\n\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     2,
+     " a\nb\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     2,
+     "a\nx\r\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     4,
+     9,
+     4,
+     9,
+     [
+      " ",
+      " {",
+      "-<<:AMPERSAND_TOKEN:>>",
+      "-",
+      "   return x;",
+      "+",
+      "  a",
+      " b",
+      "+",
+      " a",
+      " x\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\nc\n\n<<:AMPERSAND_TOKEN:>>\na & $b\nb\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\nc\n\n<<:AMPERSAND_TOKEN:>>\na & $b",
+   "changes": [
+    [
+     "=",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     3,
+     "c\n\n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "-",
+     2,
+     "a & $b\nb\n"
+    ],
+    [
+     "+",
+     1,
+     "a & $b"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     6,
+     [
+      " <<:AMPERSAND_TOKEN:>>",
+      "+<<:AMPERSAND_TOKEN:>>",
+      " c",
+      " ",
+      " <<:AMPERSAND_TOKEN:>>",
+      "-a & $b",
+      "-b",
+      "+a & $b",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\na & $b\nx\r\n}\n\tindented\n\n\na \n<<:AMPERSAND_TOKEN:>>\na \né\n}\n",
+   "new": "{\na & $b\nx\r\n}\n\tindented\n\na\na \n<<:AMPERSAND_TOKEN:>>\na \né\n}\n",
+   "changes": [
+    [
+     "=",
+     6,
+     "{\na & $b\nx\r\n}\n\tindented\n\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     5,
+     "a \n<<:AMPERSAND_TOKEN:>>\na \né\n}\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     6,
+     3,
+     6,
+     3,
+     [
+      " ",
+      "-",
+      "+a",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n  return x;\n😀 emoji\nc\n a\n",
+   "new": "\n  return x;\n😀 emoji\n\nc\n a\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "\n  return x;\n😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     2,
+     "c\n a\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     6,
+     [
+      " ",
+      "   return x;",
+      " 😀 emoji",
+      "+",
+      " c",
+      "  a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": " a\nc\nété\nb\nb\n\tindented\nété\n  return x;\n",
+   "new": "b\n a\nc\nété\nb\na\n\tindented\nété\n  return x;",
+   "changes": [
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     4,
+     " a\nc\nété\nb\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     2,
+     "\tindented\nété\n"
+    ],
+    [
+     "-",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     9,
+     [
+      "+b",
+      "  a",
+      " c",
+      " été",
+      " b",
+      "-b",
+      "+a",
+      " \tindented",
+      " été",
+      "-  return x;",
+      "+  return x;",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n{\n日本語\n  return x;\n\na \n\n😀 emoji\n}\na & $b\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n{\n日本語\n日本語\n\na \n\n😀 emoji\n}\na & $b\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "<<:AMPERSAND_TOKEN:>>\n{\n日本語\n"
+    ],
+    [
+     "-",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     6,
+     "\na \n\n😀 emoji\n}\na & $b\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     2,
+     5,
+     2,
+     5,
+     [
+      " {",
+      " 日本語",
+      "-  return x;",
+      "+日本語",
+      " ",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \r\n",
+   "new": "a \n  return x;\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a \r\n"
+    ],
+    [
+     "+",
+     2,
+     "a \n  return x;\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      "-a \r",
+      "+a ",
+      "+  return x;"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\nb\n  return x;",
+   "new": "\tindented\n\nb\n\tindented\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     "  return x;"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     4,
+     [
+      " \tindented",
+      "+",
+      " b",
+      "-  return x;",
+      "\\ No newline at end of file",
+      "+\tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\r\n  return x;\r\n\r\n{\r\n",
+   "new": "b\n\tindented\na\n  return x;\nb\n\n{\n",
+   "changes": [
+    [
+     "-",
+     4,
+     "b\r\n  return x;\r\n\r\n{\r\n"
+    ],
+    [
+     "+",
+     7,
+     "b\n\tindented\na\n  return x;\nb\n\n{\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 10,
+   "hunks": null
+  },
+  {
+   "old": "x\r\n😀 emoji\n\tindented\n",
+   "new": "x\r\n😀 emoji\n😀 emoji\n\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "x\r\n😀 emoji\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "+",
+     2,
+     "😀 emoji\n\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     4,
+     [
+      " x\r",
+      " 😀 emoji",
+      "-\tindented",
+      "+😀 emoji",
+      "+"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "é\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "é\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     1,
+     [
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\na\na & $b\nété\n",
+   "new": "}\na\na & $b\na\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "}\na\na & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 1,
+   "hunks": null
+  },
+  {
+   "old": "\n日本語\nété\na \né\n\tindented\na & $b\n",
+   "new": "a\n日本語\nété\na \nété\n\tindented\nb",
+   "changes": [
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     3,
+     "日本語\nété\na \n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ],
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "b"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      "-",
+      "+a",
+      " 日本語"
+     ]
+    ],
+    [
+     4,
+     4,
+     4,
+     4,
+     [
+      " a ",
+      "-é",
+      "+été",
+      " \tindented",
+      "-a & $b",
+      "+b",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\na\n{\n\tindented\n  return x;\na & $b\nx\r\n日本語\n",
+   "new": "\tindented\n<<:AMPERSAND_TOKEN:>>\na\n a\n\tindented\n  return x;\na & $b\n日本語",
+   "changes": [
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "-",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     3,
+     "\tindented\n  return x;\na & $b\n"
+    ],
+    [
+     "-",
+     2,
+     "x\r\n日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     8,
+     [
+      " \tindented",
+      "+<<:AMPERSAND_TOKEN:>>",
+      " a",
+      "-{",
+      "+ a",
+      " \tindented",
+      "   return x;",
+      " a & $b",
+      "-x\r",
+      "-日本語",
+      "+日本語",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\r\n}\r\nété\r\na\r\n日本語\r\n a\r\nc\r\n{\r\na\r\n",
+   "new": "b\r\n}\r\nété\r\na\r\n日本語\r\nc\r\n{\r\na\r\nb\r\n}\r\n",
+   "changes": [
+    [
+     "=",
+     5,
+     "b\r\n}\r\nété\r\na\r\n日本語\r\n"
+    ],
+    [
+     "-",
+     1,
+     " a\r\n"
+    ],
+    [
+     "=",
+     3,
+     "c\r\n{\r\na\r\n"
+    ],
+    [
+     "+",
+     2,
+     "b\r\n}\r\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 2,
+   "hunks": null
+  },
+  {
+   "old": "é\r\n",
+   "new": " a\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "é\r\n"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     1,
+     [
+      "-é\r",
+      "+ a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "  return x;\n😀 emoji\n😀 emoji\n}\n<<:AMPERSAND_TOKEN:>>\né\na & $b\n{\na\n",
+   "new": " a\n😀 emoji\n}\n<<:AMPERSAND_TOKEN:>>\né\na & $b\n{\n  return x;\n😀 emoji\n日本語",
+   "changes": [
+    [
+     "-",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     5,
+     "}\n<<:AMPERSAND_TOKEN:>>\né\na & $b\n{\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     3,
+     "  return x;\n😀 emoji\n日本語"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     10,
+     [
+      "-  return x;",
+      "+ a",
+      " 😀 emoji",
+      "-😀 emoji",
+      " }",
+      " <<:AMPERSAND_TOKEN:>>",
+      " é",
+      " a & $b",
+      " {",
+      "-a",
+      "+  return x;",
+      "+😀 emoji",
+      "+日本語",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\né\nc\na & $b\na\nb\n}\n",
+   "new": "a \na \na\né\nc\na\na & $b\n日本語\na\nb\n}\n",
+   "changes": [
+    [
+     "+",
+     2,
+     "a \na \n"
+    ],
+    [
+     "=",
+     3,
+     "a\né\nc\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     3,
+     "a\nb\n}\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 3,
+   "hunks": null
+  },
+  {
+   "old": "😀 emoji\na & $b\na ",
+   "new": "😀 emoji\na & $b\n😀 emoji\na & $b\na \nx\r\né\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "😀 emoji\na & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "a "
+    ],
+    [
+     "+",
+     5,
+     "😀 emoji\na & $b\na \nx\r\né\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     7,
+     [
+      " 😀 emoji",
+      " a & $b",
+      "-a ",
+      "\\ No newline at end of file",
+      "+😀 emoji",
+      "+a & $b",
+      "+a ",
+      "+x\r",
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": " a\r\né\r\nc\r\na & $b\r\n😀 emoji\r\nb\r\nb\r\n a\r\n a\r\nb\r\n",
+   "new": "é\n日本語\nc\na & $b\n😀 emoji\nb\nb\n a\né\n a\n",
+   "changes": [
+    [
+     "-",
+     10,
+     " a\r\né\r\nc\r\na & $b\r\n😀 emoji\r\nb\r\nb\r\n a\r\n a\r\nb\r\n"
+    ],
+    [
+     "+",
+     10,
+     "é\n日本語\nc\na & $b\n😀 emoji\nb\nb\n a\né\n a\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     10,
+     [
+      "- a\r",
+      "-é\r",
+      "-c\r",
+      "-a & $b\r",
+      "-😀 emoji\r",
+      "-b\r",
+      "-b\r",
+      "- a\r",
+      "- a\r",
+      "-b\r",
+      "+é",
+      "+日本語",
+      "+c",
+      "+a & $b",
+      "+😀 emoji",
+      "+b",
+      "+b",
+      "+ a",
+      "+é",
+      "+ a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\na & $b\na\n  return x;\nx\r\n😀 emoji\n日本語",
+   "new": "é\nété\na & $b\na\nx\r\n😀 emoji\n日本語",
+   "changes": [
+    [
+     "=",
+     1,
+     "é\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ],
+    [
+     "=",
+     2,
+     "a & $b\na\n"
+    ],
+    [
+     "-",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     3,
+     "x\r\n😀 emoji\n日本語"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     6,
+     [
+      " é",
+      "+été",
+      " a & $b",
+      " a",
+      "-  return x;",
+      " x\r",
+      " 😀 emoji"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\na \n<<:AMPERSAND_TOKEN:>>\n{\n",
+   "new": "a & $b\na \n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\n{\na & $b\na \n",
+   "changes": [
+    [
+     "=",
+     3,
+     "a & $b\na \n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     2,
+     "a & $b\na \n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     7,
+     [
+      " a & $b",
+      " a ",
+      " <<:AMPERSAND_TOKEN:>>",
+      "+<<:AMPERSAND_TOKEN:>>",
+      " {",
+      "+a & $b",
+      "+a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\r\nb\r\n}\r\na \r\n<<:AMPERSAND_TOKEN:>>\r\nx\r\r\n",
+   "new": "a & $b\r\nb\r\n}\r\na \r\n<<:AMPERSAND_TOKEN:>>\r\nx\r\r\na & $b\r\nb\r\n\r\n",
+   "changes": [
+    [
+     "=",
+     6,
+     "a & $b\r\nb\r\n}\r\na \r\n<<:AMPERSAND_TOKEN:>>\r\nx\r\r\n"
+    ],
+    [
+     "+",
+     3,
+     "a & $b\r\nb\r\n\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     6,
+     1,
+     6,
+     4,
+     [
+      " x\r\r",
+      "+a & $b\r",
+      "+b\r",
+      "+\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "  return x;\n😀 emoji\nb\n\tindented\n",
+   "new": "  return x;\nb",
+   "changes": [
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "-",
+     3,
+     "😀 emoji\nb\n\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "b"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 3,
+   "hunks": null
+  },
+  {
+   "old": "été\n😀 emoji\n😀 emoji\nx\r\n  return x;\nb\nx\r\n\tindented\na \n}\n😀 emoji\na & $b\n😀 emoji\n",
+   "new": "été\n😀 emoji\n😀 emoji\nx\r\n  return x;\na \n{\n\tindented\na \n}\n😀 emoji\na & $b\n😀 emoji",
+   "changes": [
+    [
+     "=",
+     5,
+     "été\n😀 emoji\n😀 emoji\nx\r\n  return x;\n"
+    ],
+    [
+     "-",
+     2,
+     "b\nx\r\n"
+    ],
+    [
+     "+",
+     2,
+     "a \n{\n"
+    ],
+    [
+     "=",
+     5,
+     "\tindented\na \n}\n😀 emoji\na & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     3,
+     11,
+     3,
+     11,
+     [
+      " 😀 emoji",
+      " x\r",
+      "   return x;",
+      "-b",
+      "-x\r",
+      "+a ",
+      "+{",
+      " \tindented",
+      " a ",
+      " }",
+      " 😀 emoji",
+      " a & $b",
+      "-😀 emoji",
+      "+😀 emoji",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\n日本語\na\n\tindented\n{\na & $b\n{\n\tindented\nc\n😀 emoji\nb\n",
+   "new": "b\n日本語\na\n\tindented\n{\nb\n日本語\n\tindented\nc\n😀 emoji\nb",
+   "changes": [
+    [
+     "=",
+     5,
+     "b\n日本語\na\n\tindented\n{\n"
+    ],
+    [
+     "-",
+     2,
+     "a & $b\n{\n"
+    ],
+    [
+     "+",
+     2,
+     "b\n日本語\n"
+    ],
+    [
+     "=",
+     3,
+     "\tindented\nc\n😀 emoji\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "b"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     4,
+     8,
+     4,
+     8,
+     [
+      " \tindented",
+      " {",
+      "-a & $b",
+      "-{",
+      "+b",
+      "+日本語",
+      " \tindented",
+      " c",
+      " 😀 emoji",
+      "-b",
+      "+b",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\nc\na\nété\nété\né\n😀 emoji\n😀 emoji\nété\na\n",
+   "new": "a & $b\n}\na\nété\nété\né\n😀 emoji\n😀 emoji\nété\na",
+   "changes": [
+    [
+     "=",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "c\n"
+    ],
+    [
+     "+",
+     1,
+     "}\n"
+    ],
+    [
+     "=",
+     7,
+     "a\nété\nété\né\n😀 emoji\n😀 emoji\nété\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "a"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 4,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     10,
+     [
+      " a & $b",
+      "-c",
+      "+}",
+      " a",
+      " été",
+      " été",
+      " é",
+      " 😀 emoji",
+      " 😀 emoji",
+      " été",
+      "-a",
+      "+a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\r\n\r\n😀 emoji\r\n\tindented\r\n}\r\nété\r\n  return x;\r\n}",
+   "new": "{\r\n\r\n😀 emoji\r\n\tindented\r\nété\r\n  return x;\r\n}",
+   "changes": [
+    [
+     "=",
+     4,
+     "{\r\n\r\n😀 emoji\r\n\tindented\r\n"
+    ],
+    [
+     "-",
+     1,
+     "}\r\n"
+    ],
+    [
+     "=",
+     3,
+     "été\r\n  return x;\r\n}"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     4,
+     3,
+     4,
+     2,
+     [
+      " \tindented\r",
+      "-}\r",
+      " été\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\n\tindented\n<<:AMPERSAND_TOKEN:>>\nb\n a\n}\n\tindented\nx\r\nb\na\n\tindented\n",
+   "new": "\tindented\n\tindented\n<<:AMPERSAND_TOKEN:>>\n\tindented\n\tindented\nb\n a\n}\n\tindented\nx\r\nb\na\n\tindented\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "\tindented\n\tindented\n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     2,
+     "\tindented\n\tindented\n"
+    ],
+    [
+     "=",
+     8,
+     "b\n a\n}\n\tindented\nx\r\nb\na\n\tindented\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     11,
+     1,
+     13,
+     [
+      " \tindented",
+      " \tindented",
+      " <<:AMPERSAND_TOKEN:>>",
+      "+\tindented",
+      "+\tindented",
+      " b",
+      "  a",
+      " }",
+      " \tindented",
+      " x\r",
+      " b",
+      " a",
+      " \tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n😀 emoji\n\n",
+   "new": "\n😀 emoji\n a\n😀 emoji\n\n😀 emoji\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "\n😀 emoji\n"
+    ],
+    [
+     "+",
+     2,
+     " a\n😀 emoji\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     6,
+     [
+      " ",
+      " 😀 emoji",
+      "+ a",
+      "+😀 emoji",
+      " ",
+      "+😀 emoji"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\n",
+   "new": "a & $b\né\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      " a & $b",
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \r\n<<:AMPERSAND_TOKEN:>>\r\n日本語\r\na \r\n<<:AMPERSAND_TOKEN:>>\r\n}\r\n  return x;\r\né\r\n a\r\n\r\nété\r\n",
+   "new": "a \r\n<<:AMPERSAND_TOKEN:>>\r\n日本語\r\na \r\nc\r\n<<:AMPERSAND_TOKEN:>>\r\n}\r\né\r\n a\r\n\r\nb\r\nété\r\n",
+   "changes": [
+    [
+     "=",
+     4,
+     "a \r\n<<:AMPERSAND_TOKEN:>>\r\n日本語\r\na \r\n"
+    ],
+    [
+     "+",
+     1,
+     "c\r\n"
+    ],
+    [
+     "=",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\r\n}\r\n"
+    ],
+    [
+     "-",
+     1,
+     "  return x;\r\n"
+    ],
+    [
+     "=",
+     3,
+     "é\r\n a\r\n\r\n"
+    ],
+    [
+     "+",
+     1,
+     "b\r\n"
+    ],
+    [
+     "=",
+     1,
+     "été\r\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     11,
+     1,
+     12,
+     [
+      " a \r",
+      " <<:AMPERSAND_TOKEN:>>\r",
+      " 日本語\r",
+      " a \r",
+      "+c\r",
+      " <<:AMPERSAND_TOKEN:>>\r",
+      " }\r",
+      "-  return x;\r",
+      " é\r",
+      "  a\r",
+      " \r",
+      "+b\r",
+      " été\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\nx\r\nc\n😀 emoji\n\n\nx\r\nc\n😀 emoji\n}\n\n\tindented",
+   "new": "b\nx\r\nc\n😀 emoji\n\n\nx\r\nb\nc\n😀 emoji\n}\n\n\tindented\n  return x;\n",
+   "changes": [
+    [
+     "=",
+     7,
+     "b\nx\r\nc\n😀 emoji\n\n\nx\r\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     4,
+     "c\n😀 emoji\n}\n\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented"
+    ],
+    [
+     "+",
+     2,
+     "\tindented\n  return x;\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 5,
+   "hunks": [
+    [
+     7,
+     2,
+     7,
+     3,
+     [
+      " x\r",
+      "+b",
+      " c"
+     ]
+    ],
+    [
+     11,
+     2,
+     12,
+     3,
+     [
+      " ",
+      "-\tindented",
+      "\\ No newline at end of file",
+      "+\tindented",
+      "+  return x;"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\r\né\r\n a\r\n{\r\n😀 emoji\r\n日本語\r\na\r\né\r\n",
+   "new": "b\nb\né\n a\n{\n😀 emoji\n日本語\nb\na\né\n",
+   "changes": [
+    [
+     "-",
+     8,
+     "b\r\né\r\n a\r\n{\r\n😀 emoji\r\n日本語\r\na\r\né\r\n"
+    ],
+    [
+     "+",
+     10,
+     "b\nb\né\n a\n{\n😀 emoji\n日本語\nb\na\né\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     10,
+     [
+      "-b\r",
+      "-é\r",
+      "- a\r",
+      "-{\r",
+      "-😀 emoji\r",
+      "-日本語\r",
+      "-a\r",
+      "-é\r",
+      "+b",
+      "+b",
+      "+é",
+      "+ a",
+      "+{",
+      "+😀 emoji",
+      "+日本語",
+      "+b",
+      "+a",
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\na",
+   "new": "b\né\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     "a"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      " b",
+      "-a",
+      "\\ No newline at end of file",
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "x\r\r\na\r\nb\r\na\r\nc\r\n a\r\n",
+   "new": "x\r\na\nb\na\nc\n a\n",
+   "changes": [
+    [
+     "-",
+     6,
+     "x\r\r\na\r\nb\r\na\r\nc\r\n a\r\n"
+    ],
+    [
+     "+",
+     6,
+     "x\r\na\nb\na\nc\n a\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 12,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     6,
+     [
+      "-x\r\r",
+      "-a\r",
+      "-b\r",
+      "-a\r",
+      "-c\r",
+      "- a\r",
+      "+x\r",
+      "+a",
+      "+b",
+      "+a",
+      "+c",
+      "+ a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n  return x;\na\n\n日本語\n日本語\n a\nb\nété\nété\nb\nc\n\n",
+   "new": "été\n  return x;\na\n  return x;\n日本語\n日本語\n a\nb\nété\nété\nb\nc\n\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "été\n  return x;\na\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     9,
+     "日本語\n日本語\n a\nb\nété\nété\nb\nc\n\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     8,
+     [
+      " été",
+      "   return x;",
+      " a",
+      "-",
+      "+  return x;",
+      " 日本語",
+      " 日本語",
+      "  a",
+      " b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\n\tindented\na \na \n日本語\na & $b\n\tindented\n",
+   "new": "c\n\tindented\na \na \n日本語\na & $b\n\tindented\nc\n\tindented",
+   "changes": [
+    [
+     "=",
+     7,
+     "c\n\tindented\na \na \n日本語\na & $b\n\tindented\n"
+    ],
+    [
+     "+",
+     2,
+     "c\n\tindented"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     7,
+     1,
+     7,
+     3,
+     [
+      " \tindented",
+      "+c",
+      "+\tindented",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\n\tindented\na\na & $b\na\n😀 emoji\n😀 emoji\na\n{\n",
+   "new": "b\n\tindented\na\na & $b\na\n\n😀 emoji\n😀 emoji\na\n{\n",
+   "changes": [
+    [
+     "=",
+     5,
+     "b\n\tindented\na\na & $b\na\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     4,
+     "😀 emoji\n😀 emoji\na\n{\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     10,
+     [
+      " b",
+      " \tindented",
+      " a",
+      " a & $b",
+      " a",
+      "+",
+      " 😀 emoji",
+      " 😀 emoji",
+      " a",
+      " {"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\n😀 emoji\na \na \nc\n  return x;\na \nb\n\na\na\n\n",
+   "new": "}\n😀 emoji\na \na \nc\n  return x;\n}\na \n}\n😀 emoji\nb\n\na\na\n\n",
+   "changes": [
+    [
+     "=",
+     6,
+     "}\n😀 emoji\na \na \nc\n  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "}\n"
+    ],
+    [
+     "=",
+     1,
+     "a \n"
+    ],
+    [
+     "+",
+     2,
+     "}\n😀 emoji\n"
+    ],
+    [
+     "=",
+     5,
+     "b\n\na\na\n\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     4,
+     7,
+     4,
+     10,
+     [
+      " a ",
+      " c",
+      "   return x;",
+      "+}",
+      " a ",
+      "+}",
+      "+😀 emoji",
+      " b",
+      " ",
+      " a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n",
+   "new": "a\na\na\na\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     3,
+     "a\na\na\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     4,
+     [
+      " a",
+      "+a",
+      "+a",
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "{",
+   "changes": [
+    [
+     "+",
+     1,
+     "{"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "",
+   "new": "c\n}\n",
+   "changes": [
+    [
+     "+",
+     2,
+     "c\n}\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     2,
+     [
+      "+c",
+      "+}"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "x\r\na & $b\na & $b\n",
+   "new": "x\r\na & $b\n\n日本語\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "x\r\na & $b\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     2,
+     "\n日本語\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     4,
+     [
+      " x\r",
+      " a & $b",
+      "-a & $b",
+      "+",
+      "+日本語"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\nx\r\n\na & $b\n\tindented\na\n<<:AMPERSAND_TOKEN:>>\na \na",
+   "new": "}\nx\r\n\na & $b\n\tindented\na \n<<:AMPERSAND_TOKEN:>>\na \na\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "c\n"
+    ],
+    [
+     "+",
+     1,
+     "}\n"
+    ],
+    [
+     "=",
+     4,
+     "x\r\n\na & $b\n\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\na \n"
+    ],
+    [
+     "-",
+     1,
+     "a"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 5,
+   "hunks": null
+  },
+  {
+   "old": "c",
+   "new": "b\na & $b\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "c"
+    ],
+    [
+     "+",
+     2,
+     "b\na & $b\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      "-c",
+      "\\ No newline at end of file",
+      "+b",
+      "+a & $b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "x\r\r\nb\r\n\tindented\r\n a\r\na\r\nc\r\n\tindented\r\nb\r\n\tindented",
+   "new": "  return x;\r\nb\r\nc\r\n\tindented\r\n a\r\na\r\nc\r\nc\r\nb\r\n\tindented\r\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "x\r\r\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\r\n"
+    ],
+    [
+     "=",
+     1,
+     "b\r\n"
+    ],
+    [
+     "+",
+     1,
+     "c\r\n"
+    ],
+    [
+     "=",
+     4,
+     "\tindented\r\n a\r\na\r\nc\r\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\r\n"
+    ],
+    [
+     "+",
+     1,
+     "c\r\n"
+    ],
+    [
+     "=",
+     1,
+     "b\r\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\r\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     10,
+     [
+      "-x\r\r",
+      "+  return x;\r",
+      " b\r",
+      "+c\r",
+      " \tindented\r",
+      "  a\r",
+      " a\r",
+      " c\r",
+      "-\tindented\r",
+      "+c\r",
+      " b\r",
+      "-\tindented",
+      "\\ No newline at end of file",
+      "+\tindented\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\n",
+   "new": "a\na\n😀 emoji\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     3,
+     "a\na\n😀 emoji\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 5,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     3,
+     [
+      "-a & $b",
+      "+a",
+      "+a",
+      "+😀 emoji"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\r\na & $b\r\n",
+   "new": "\r\n}\r\n\r\n}\r\n a\r\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "\r\n"
+    ],
+    [
+     "=",
+     1,
+     "}\r\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\r\n"
+    ],
+    [
+     "+",
+     3,
+     "\r\n}\r\n a\r\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     5,
+     [
+      "+\r",
+      " }\r",
+      "-a & $b\r",
+      "+\r",
+      "+}\r",
+      "+ a\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n",
+   "new": "a \n\n\tindented\n{\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     2,
+     "\tindented\n{\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     4,
+     [
+      "+a ",
+      " ",
+      "+\tindented",
+      "+{"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\r\n}\r\na\r\n",
+   "new": "a\r\n}\r\na\r\n\r\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "a\r\n}\r\na\r\n"
+    ],
+    [
+     "+",
+     1,
+     "\r\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     2,
+     2,
+     2,
+     3,
+     [
+      " }\r",
+      " a\r",
+      "+\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n}\n\tindented\nx\r\nx\r\nx\r\nété\na\na\na\n}\n\n",
+   "new": "été\n}\n\tindented\nété\nété\n}\n}\na\nx\r\na \nété\na\na\na\n}\n\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "été\n}\n\tindented\n"
+    ],
+    [
+     "+",
+     5,
+     "été\nété\n}\n}\na\n"
+    ],
+    [
+     "=",
+     1,
+     "x\r\n"
+    ],
+    [
+     "-",
+     2,
+     "x\r\nx\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     6,
+     "été\na\na\na\n}\n\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     14,
+     [
+      " été",
+      " }",
+      " \tindented",
+      "+été",
+      "+été",
+      "+}",
+      "+}",
+      "+a",
+      " x\r",
+      "-x\r",
+      "-x\r",
+      "+a ",
+      " été",
+      " a",
+      " a",
+      " a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n{\n日本語\na\n<<:AMPERSAND_TOKEN:>>\nété\nété\n{\nb\n\tindented\n{\nc\n a",
+   "new": "a\n{\n日本語\na\n{\na\n<<:AMPERSAND_TOKEN:>>\nété\nété\n{\nb\n\tindented\n{\nc\n a",
+   "changes": [
+    [
+     "=",
+     4,
+     "a\n{\n日本語\na\n"
+    ],
+    [
+     "+",
+     2,
+     "{\na\n"
+    ],
+    [
+     "=",
+     9,
+     "<<:AMPERSAND_TOKEN:>>\nété\nété\n{\nb\n\tindented\n{\nc\n a"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     4,
+     2,
+     4,
+     4,
+     [
+      " a",
+      "+{",
+      "+a",
+      " <<:AMPERSAND_TOKEN:>>"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "\r\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "\r\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": " a\n\na\n\n}",
+   "new": " a\n a\n\na\n\n}\n a",
+   "changes": [
+    [
+     "=",
+     1,
+     " a\n"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     3,
+     "\na\n\n"
+    ],
+    [
+     "-",
+     1,
+     "}"
+    ],
+    [
+     "+",
+     2,
+     "}\n a"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     7,
+     [
+      "  a",
+      "+ a",
+      " ",
+      " a",
+      " ",
+      "-}",
+      "\\ No newline at end of file",
+      "+}",
+      "+ a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n日本語\n\tindented\n😀 emoji\nb\na \n\n<<:AMPERSAND_TOKEN:>>\n😀 emoji\n",
+   "new": "a\n\n日本語\n\tindented\n😀 emoji\nb\na \n<<:AMPERSAND_TOKEN:>>\n😀 emoji\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     6,
+     "\n日本語\n\tindented\n😀 emoji\nb\na \n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     3,
+     [
+      "+a",
+      " ",
+      " 日本語"
+     ]
+    ],
+    [
+     5,
+     5,
+     6,
+     4,
+     [
+      " b",
+      " a ",
+      "-",
+      " <<:AMPERSAND_TOKEN:>>",
+      " 😀 emoji"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n日本語\n😀 emoji\n\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n日本語\n😀 emoji\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "<<:AMPERSAND_TOKEN:>>\n日本語\n😀 emoji\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "",
+   "new": " a\n",
+   "changes": [
+    [
+     "+",
+     1,
+     " a\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     1,
+     [
+      "+ a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\nx\r\n{\nb\nété\n",
+   "new": " a\n{\nx\r\n{\n{\nb\na \na\nété\n",
+   "changes": [
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     3,
+     "{\nx\r\n{\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     2,
+     "a \na\n"
+    ],
+    [
+     "=",
+     1,
+     "été\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     9,
+     [
+      "+ a",
+      " {",
+      " x\r",
+      " {",
+      "+{",
+      " b",
+      "+a ",
+      "+a",
+      " été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \n a\n\tindented\nb\na\n",
+   "new": "a \na \n a\n\tindented\nb\na\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a \n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     4,
+     " a\n\tindented\nb\na\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "",
+   "new": "a\n}",
+   "changes": [
+    [
+     "+",
+     2,
+     "a\n}"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     2,
+     [
+      "+a",
+      "+}",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \n{\nété\n\tindented\n}\n😀 emoji\na \n",
+   "new": "a \n{\nété\n\tindented\n  return x;\n}\n😀 emoji\na \n",
+   "changes": [
+    [
+     "=",
+     4,
+     "a \n{\nété\n\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     3,
+     "}\n😀 emoji\na \n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     7,
+     1,
+     8,
+     [
+      " a ",
+      " {",
+      " été",
+      " \tindented",
+      "+  return x;",
+      " }",
+      " 😀 emoji",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\n{\na \n\tindented\nc\né\na\né\n",
+   "new": "{\n\tindented\n{\na \n<<:AMPERSAND_TOKEN:>>\né\na\n<<:AMPERSAND_TOKEN:>>\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     3,
+     "\tindented\n{\na \n"
+    ],
+    [
+     "-",
+     2,
+     "\tindented\nc\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     2,
+     "é\na\n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 7,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      "+{",
+      " \tindented"
+     ]
+    ],
+    [
+     3,
+     6,
+     4,
+     5,
+     [
+      " a ",
+      "-\tindented",
+      "-c",
+      "+<<:AMPERSAND_TOKEN:>>",
+      " é",
+      " a",
+      "-é",
+      "+<<:AMPERSAND_TOKEN:>>"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\r\nc\r\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\r\nc\r\n}\r\né\r\n}\r\nc",
+   "changes": [
+    [
+     "=",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\r\nc\r\n"
+    ],
+    [
+     "+",
+     4,
+     "}\r\né\r\n}\r\nc"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     6,
+     [
+      " <<:AMPERSAND_TOKEN:>>\r",
+      " c\r",
+      "+}\r",
+      "+é\r",
+      "+}\r",
+      "+c",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\nc\n😀 emoji\nété\nc\n\n\né\n\n\nb\n",
+   "new": "\nété\n😀 emoji\nété\nc\n\n\né\n\n\nb\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "c\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ],
+    [
+     "=",
+     9,
+     "😀 emoji\nété\nc\n\n\né\n\n\nb\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     5,
+     [
+      " ",
+      "-c",
+      "+été",
+      " 😀 emoji",
+      " été",
+      " c"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\nc\nb\nb\n\na\n",
+   "new": "日本語\nc\n日本語\nc\nb\nb\n{\n\nb\n\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "日本語\nc\n"
+    ],
+    [
+     "+",
+     2,
+     "日本語\nc\n"
+    ],
+    [
+     "=",
+     2,
+     "b\nb\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     2,
+     "b\n\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 7,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     10,
+     [
+      " 日本語",
+      " c",
+      "+日本語",
+      "+c",
+      " b",
+      " b",
+      "+{",
+      " ",
+      "-a",
+      "+b",
+      "+"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\r\na\r\n\r\nété\r\n}\r\na\r\n😀 emoji\r\n日本語\r\n\tindented\r\na \r\n日本語\r\n",
+   "new": "été\r\n<<:AMPERSAND_TOKEN:>>\r\na\r\n\r\nété\r\n}\r\na\r\n😀 emoji\r\n日本語\r\n\tindented\r\na ",
+   "changes": [
+    [
+     "+",
+     1,
+     "été\r\n"
+    ],
+    [
+     "=",
+     9,
+     "<<:AMPERSAND_TOKEN:>>\r\na\r\n\r\nété\r\n}\r\na\r\n😀 emoji\r\n日本語\r\n\tindented\r\n"
+    ],
+    [
+     "-",
+     2,
+     "a \r\n日本語\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a "
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     5,
+     [
+      "+été\r",
+      " <<:AMPERSAND_TOKEN:>>\r",
+      " a\r",
+      " \r",
+      " été\r"
+     ]
+    ],
+    [
+     6,
+     6,
+     7,
+     5,
+     [
+      " a\r",
+      " 😀 emoji\r",
+      " 日本語\r",
+      " \tindented\r",
+      "-a \r",
+      "-日本語\r",
+      "+a ",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \nx\r\n\n{\n{\na\na\n日本語\n",
+   "new": "\n日本語\n{\n{\na\na\n日本語",
+   "changes": [
+    [
+     "-",
+     2,
+     "a \nx\r\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     4,
+     "{\n{\na\na\n"
+    ],
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     3,
+     [
+      "-a ",
+      "-x\r",
+      " ",
+      "+日本語",
+      " {"
+     ]
+    ],
+    [
+     7,
+     2,
+     6,
+     2,
+     [
+      " a",
+      "-日本語",
+      "+日本語",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\n a\n😀 emoji\n  return x;\n\n}\n日本語\né\nb\na & $b\n",
+   "new": "}\n a\n😀 emoji\n  return x;\n\n}\n日本語\né\nb\na & $b\nété\n",
+   "changes": [
+    [
+     "=",
+     10,
+     "}\n a\n😀 emoji\n  return x;\n\n}\n日本語\né\nb\na & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     3,
+     8,
+     3,
+     9,
+     [
+      " 😀 emoji",
+      "   return x;",
+      " ",
+      " }",
+      " 日本語",
+      " é",
+      " b",
+      " a & $b",
+      "+été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\r\na\r\n",
+   "new": "{\r\n\tindented\r\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "{\r\n"
+    ],
+    [
+     "=",
+     1,
+     "\tindented\r\n"
+    ],
+    [
+     "-",
+     1,
+     "a\r\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      "+{\r",
+      " \tindented\r",
+      "-a\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n a\n a\nb\na \n\n日本語\n  return x;\nb\n<<:AMPERSAND_TOKEN:>>\na \na \n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n a\n a\nb\na \na & $b\n日本語\n  return x;\nb\n<<:AMPERSAND_TOKEN:>>\na \na \n",
+   "changes": [
+    [
+     "=",
+     6,
+     "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n a\n a\nb\na \n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "=",
+     6,
+     "日本語\n  return x;\nb\n<<:AMPERSAND_TOKEN:>>\na \na \n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     5,
+     5,
+     5,
+     5,
+     [
+      " b",
+      " a ",
+      "-",
+      "+a & $b",
+      " 日本語",
+      "   return x;"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\nb\n a\na & $b\nb\n\n",
+   "new": "{\n{\nb\na & $b\nb\n\n\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     3,
+     "a & $b\nb\n\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     7,
+     [
+      " {",
+      "+{",
+      " b",
+      "- a",
+      " a & $b",
+      " b",
+      " ",
+      "+"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\r\n a\r\n日本語\r\né\r\nété\r\n{\r\nc\r\n a\r\n",
+   "new": "a\r\n日本語\r\né\r\na\r\nété\r\na\r\nc\r\n a\r\n\tindented\r\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\r\n"
+    ],
+    [
+     "-",
+     1,
+     " a\r\n"
+    ],
+    [
+     "=",
+     2,
+     "日本語\r\né\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a\r\n"
+    ],
+    [
+     "=",
+     1,
+     "été\r\n"
+    ],
+    [
+     "-",
+     1,
+     "{\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a\r\n"
+    ],
+    [
+     "=",
+     2,
+     "c\r\n a\r\n"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     9,
+     [
+      " a\r",
+      "- a\r",
+      " 日本語\r",
+      " é\r",
+      "+a\r",
+      " été\r",
+      "-{\r",
+      "+a\r",
+      " c\r",
+      "  a\r",
+      "+\tindented\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\r\nété\r\n\tindented\r\n",
+   "new": "}\n\nc\na\nété\n\tindented",
+   "changes": [
+    [
+     "-",
+     3,
+     "\r\nété\r\n\tindented\r\n"
+    ],
+    [
+     "+",
+     6,
+     "}\n\nc\na\nété\n\tindented"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     6,
+     [
+      "-\r",
+      "-été\r",
+      "-\tindented\r",
+      "+}",
+      "+",
+      "+c",
+      "+a",
+      "+été",
+      "+\tindented",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n}\na\nc\nb\nété\na & $b\n  return x;\nc\nx\r\na \n日本語\n",
+   "new": "a\n}\n日本語\nc\nété\na & $b\n  return x;\nc\na\n}\nx\r\na\n}\na \n日本語\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a\n}\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "c\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     4,
+     "été\na & $b\n  return x;\nc\n"
+    ],
+    [
+     "+",
+     2,
+     "a\n}\n"
+    ],
+    [
+     "=",
+     1,
+     "x\r\n"
+    ],
+    [
+     "+",
+     2,
+     "a\n}\n"
+    ],
+    [
+     "=",
+     2,
+     "a \n日本語\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 7,
+   "hunks": [
+    [
+     1,
+     12,
+     1,
+     15,
+     [
+      " a",
+      " }",
+      "-a",
+      "+日本語",
+      " c",
+      "-b",
+      " été",
+      " a & $b",
+      "   return x;",
+      " c",
+      "+a",
+      "+}",
+      " x\r",
+      "+a",
+      "+}",
+      " a ",
+      " 日本語"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \né\nc\n{\nb\na \na & $b\nété\né\nx\r\n\na \n",
+   "new": "a \né\nc\n{\nb\na \na & $b\nété\nx\r\n  return x;\na \n",
+   "changes": [
+    [
+     "=",
+     8,
+     "a \né\nc\n{\nb\na \na & $b\nété\n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     1,
+     "x\r\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     1,
+     "a \n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     7,
+     6,
+     7,
+     5,
+     [
+      " a & $b",
+      " été",
+      "-é",
+      " x\r",
+      "-",
+      "+  return x;",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\n  return x;\nb\na & $b\n\na & $b\n",
+   "new": "  return x;\nb\na & $b\n\na & $b\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "=",
+     5,
+     "  return x;\nb\na & $b\n\na & $b\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     4,
+     [
+      "-\tindented",
+      "   return x;",
+      " b",
+      " a & $b",
+      " "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\r\nb\r\né\r\nb\r\nc\r\na\r\nété",
+   "new": "b\nb\né\nb\n a\nb\n a\nb\nb\nc\na\nété\n",
+   "changes": [
+    [
+     "-",
+     7,
+     "b\r\nb\r\né\r\nb\r\nc\r\na\r\nété"
+    ],
+    [
+     "+",
+     12,
+     "b\nb\né\nb\n a\nb\n a\nb\nb\nc\na\nété\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 20,
+   "hunks": [
+    [
+     1,
+     7,
+     1,
+     12,
+     [
+      "-b\r",
+      "-b\r",
+      "-é\r",
+      "-b\r",
+      "-c\r",
+      "-a\r",
+      "-été",
+      "\\ No newline at end of file",
+      "+b",
+      "+b",
+      "+é",
+      "+b",
+      "+ a",
+      "+b",
+      "+ a",
+      "+b",
+      "+b",
+      "+c",
+      "+a",
+      "+été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\na\n{\na & $b\n<<:AMPERSAND_TOKEN:>>\né\na\n",
+   "new": "\na\n{\na & $b\n{\n<<:AMPERSAND_TOKEN:>>\né\na\n",
+   "changes": [
+    [
+     "=",
+     4,
+     "\na\n{\na & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     3,
+     "<<:AMPERSAND_TOKEN:>>\né\na\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     7,
+     1,
+     8,
+     [
+      " ",
+      " a",
+      " {",
+      " a & $b",
+      "+{",
+      " <<:AMPERSAND_TOKEN:>>",
+      " é",
+      " a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\na \n{\na \na\na & $b\n\né\nc\nb\n{\nb",
+   "new": " a\nété\na \n{\na \na\na & $b\n\nc\n{\nb\n",
+   "changes": [
+    [
+     "+",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     7,
+     "été\na \n{\na \na\na & $b\n\n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     1,
+     "c\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     "{\n"
+    ],
+    [
+     "-",
+     1,
+     "b"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     4,
+     [
+      "+ a",
+      " été",
+      " a ",
+      " {"
+     ]
+    ],
+    [
+     5,
+     8,
+     6,
+     6,
+     [
+      " a",
+      " a & $b",
+      " ",
+      "-é",
+      " c",
+      "-b",
+      " {",
+      "-b",
+      "\\ No newline at end of file",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\na\n日本語\n\n a",
+   "new": "b\na\n😀 emoji\n\nb\n a",
+   "changes": [
+    [
+     "=",
+     2,
+     "b\na\n"
+    ],
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     " a"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 3,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     6,
+     [
+      " b",
+      " a",
+      "-日本語",
+      "+😀 emoji",
+      " ",
+      "+b",
+      "  a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\nb\n日本語\n\na\nx\r\n  return x;\nété\n",
+   "new": "日本語\n\n日本語\na\nx\r\n  return x;\nété\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "日本語\n"
+    ],
+    [
+     "-",
+     2,
+     "b\n日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     4,
+     "a\nx\r\n  return x;\nété\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     7,
+     [
+      " 日本語",
+      "-b",
+      "-日本語",
+      " ",
+      "+日本語",
+      " a",
+      " x\r",
+      "   return x;",
+      " été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \r\n{\r\nété\r\né\r\nb\r\nc",
+   "new": "\n{\nété\né\nb\nc",
+   "changes": [
+    [
+     "-",
+     5,
+     "a \r\n{\r\nété\r\né\r\nb\r\n"
+    ],
+    [
+     "+",
+     5,
+     "\n{\nété\né\nb\n"
+    ],
+    [
+     "=",
+     1,
+     "c"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     6,
+     [
+      "-a \r",
+      "-{\r",
+      "-été\r",
+      "-é\r",
+      "-b\r",
+      "+",
+      "+{",
+      "+été",
+      "+é",
+      "+b",
+      " c",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n\nb\nc\na \na \n a\n{\n\nété\n  return x;\n",
+   "new": "été\n\nb\nc\n{\na \n a\n{\n\nété",
+   "changes": [
+    [
+     "=",
+     4,
+     "été\n\nb\nc\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "a \n"
+    ],
+    [
+     "-",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     3,
+     " a\n{\n\n"
+    ],
+    [
+     "-",
+     2,
+     "été\n  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "été"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 6,
+   "hunks": [
+    [
+     1,
+     11,
+     1,
+     10,
+     [
+      " été",
+      " ",
+      " b",
+      " c",
+      "+{",
+      " a ",
+      "-a ",
+      "  a",
+      " {",
+      " ",
+      "-été",
+      "-  return x;",
+      "+été",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n}\n<<:AMPERSAND_TOKEN:>>\nc\n<<:AMPERSAND_TOKEN:>>\n日本語\n日本語\na\na & $b\n a\na \n",
+   "new": "\n}\n<<:AMPERSAND_TOKEN:>>\nc\n<<:AMPERSAND_TOKEN:>>\n日本語\n日本語\na\na & $b\n a\na ",
+   "changes": [
+    [
+     "=",
+     10,
+     "\n}\n<<:AMPERSAND_TOKEN:>>\nc\n<<:AMPERSAND_TOKEN:>>\n日本語\n日本語\na\na & $b\n a\n"
+    ],
+    [
+     "-",
+     1,
+     "a \n"
+    ],
+    [
+     "+",
+     1,
+     "a "
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     8,
+     4,
+     8,
+     4,
+     [
+      " a",
+      " a & $b",
+      "  a",
+      "-a ",
+      "+a ",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\na \nété\n😀 emoji\n",
+   "new": "a\na \n😀 emoji",
+   "changes": [
+    [
+     "=",
+     2,
+     "a\na \n"
+    ],
+    [
+     "-",
+     2,
+     "été\n😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     3,
+     [
+      " a",
+      " a ",
+      "-été",
+      "-😀 emoji",
+      "+😀 emoji",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\na & $b\nb\n日本語\n{\nété\n}\n",
+   "new": "b\na & $b\nb\n日本語\n{\nb\n}\nb\na & $b\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     4,
+     "a & $b\nb\n日本語\n{\n"
+    ],
+    [
+     "-",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     "}\n"
+    ],
+    [
+     "+",
+     2,
+     "b\na & $b\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 6,
+   "hunks": [
+    [
+     1,
+     7,
+     1,
+     9,
+     [
+      "-日本語",
+      "+b",
+      " a & $b",
+      " b",
+      " 日本語",
+      " {",
+      "-été",
+      "+b",
+      " }",
+      "+b",
+      "+a & $b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n\tindented\n\tindented",
+   "new": "été\n\tindented\n\tindented\n\tindented\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "été\n\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented"
+    ],
+    [
+     "+",
+     2,
+     "\tindented\n\tindented\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     2,
+     2,
+     3,
+     [
+      " \tindented",
+      "-\tindented",
+      "\\ No newline at end of file",
+      "+\tindented",
+      "+\tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\né\n\tindented\n\tindented\n\n\n\na & $b\n<<:AMPERSAND_TOKEN:>>\na & $b\n}\n\na\n",
+   "new": "\né\n\tindented\n\tindented\n\n\n\n\na & $b\n<<:AMPERSAND_TOKEN:>>\na & $b\n}\n",
+   "changes": [
+    [
+     "=",
+     7,
+     "\né\n\tindented\n\tindented\n\n\n\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     4,
+     "a & $b\n<<:AMPERSAND_TOKEN:>>\na & $b\n}\n"
+    ],
+    [
+     "-",
+     2,
+     "\na\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     13,
+     1,
+     12,
+     [
+      " ",
+      " é",
+      " \tindented",
+      " \tindented",
+      " ",
+      " ",
+      " ",
+      "+",
+      " a & $b",
+      " <<:AMPERSAND_TOKEN:>>",
+      " a & $b",
+      " }",
+      "-",
+      "-a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \r\n{\r\nb\r\na\r\n日本語\r\na\r\n日本語\r\na\r\n}\r\n",
+   "new": "a \n{\nb\na\n日本語\na & $b\n日本語\n}\n",
+   "changes": [
+    [
+     "-",
+     9,
+     "a \r\n{\r\nb\r\na\r\n日本語\r\na\r\n日本語\r\na\r\n}\r\n"
+    ],
+    [
+     "+",
+     8,
+     "a \n{\nb\na\n日本語\na & $b\n日本語\n}\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 17,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     8,
+     [
+      "-a \r",
+      "-{\r",
+      "-b\r",
+      "-a\r",
+      "-日本語\r",
+      "-a\r",
+      "-日本語\r",
+      "-a\r",
+      "-}\r",
+      "+a ",
+      "+{",
+      "+b",
+      "+a",
+      "+日本語",
+      "+a & $b",
+      "+日本語",
+      "+}"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "a\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "a\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     1,
+     [
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\na \nété\nb\n\nc\n  return x;\nx\r",
+   "new": "a \nété\nb\n\nc\nx\r\nx\r\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     5,
+     "a \nété\nb\n\nc\n"
+    ],
+    [
+     "-",
+     2,
+     "  return x;\nx\r"
+    ],
+    [
+     "+",
+     2,
+     "x\r\nx\r\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     7,
+     [
+      "-<<:AMPERSAND_TOKEN:>>",
+      " a ",
+      " été",
+      " b",
+      " ",
+      " c",
+      "-  return x;",
+      "-x\r",
+      "\\ No newline at end of file",
+      "+x\r",
+      "+x\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\r\na\r\n\r\n  return x;\r\nx\r\r\nb\r\n}\r\n😀 emoji\r\nb\r\n<<:AMPERSAND_TOKEN:>>\r\n<<:AMPERSAND_TOKEN:>>\r\n  return x;\r\n",
+   "new": "été\r\nété\r\n\r\n  return x;\r\nx\r\r\nb\r\n}\r\n😀 emoji\r\nb\r\n<<:AMPERSAND_TOKEN:>>\r\na\r\n  return x;\r\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "été\r\n"
+    ],
+    [
+     "-",
+     1,
+     "a\r\n"
+    ],
+    [
+     "+",
+     1,
+     "été\r\n"
+    ],
+    [
+     "=",
+     8,
+     "\r\n  return x;\r\nx\r\r\nb\r\n}\r\n😀 emoji\r\nb\r\n<<:AMPERSAND_TOKEN:>>\r\n"
+    ],
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a\r\n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 5,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     3,
+     [
+      " été\r",
+      "-a\r",
+      "+été\r",
+      " \r"
+     ]
+    ],
+    [
+     10,
+     3,
+     10,
+     3,
+     [
+      " <<:AMPERSAND_TOKEN:>>\r",
+      "-<<:AMPERSAND_TOKEN:>>\r",
+      "+a\r",
+      "   return x;\r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\na & $b\n  return x;\n😀 emoji\né\né\n<<:AMPERSAND_TOKEN:>>\nx\r\n日本語",
+   "new": "<<:AMPERSAND_TOKEN:>>\na & $b\n  return x;\n😀 emoji\né\né\n<<:AMPERSAND_TOKEN:>>\n a\n",
+   "changes": [
+    [
+     "=",
+     7,
+     "<<:AMPERSAND_TOKEN:>>\na & $b\n  return x;\n😀 emoji\né\né\n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "-",
+     2,
+     "x\r\n日本語"
+    ],
+    [
+     "+",
+     1,
+     " a\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     8,
+     [
+      " <<:AMPERSAND_TOKEN:>>",
+      " a & $b",
+      "   return x;",
+      " 😀 emoji",
+      " é",
+      " é",
+      " <<:AMPERSAND_TOKEN:>>",
+      "-x\r",
+      "-日本語",
+      "\\ No newline at end of file",
+      "+ a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n日本語\na\na\nb\n",
+   "new": "\n日本語\nb\n日本語\na\n\nb\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "\n日本語\n"
+    ],
+    [
+     "+",
+     2,
+     "b\n日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     7,
+     [
+      " ",
+      " 日本語",
+      "+b",
+      "+日本語",
+      " a",
+      "-a",
+      "+",
+      " b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\nc\n日本語\nété\na \nx\r\n{\nb",
+   "new": "😀 emoji\nc\n日本語\nété\na \nx\r\n{\nb\n\n\tindented\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     6,
+     "c\n日本語\nété\na \nx\r\n{\n"
+    ],
+    [
+     "-",
+     1,
+     "b"
+    ],
+    [
+     "+",
+     3,
+     "b\n\n\tindented\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 6,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     3,
+     [
+      "-日本語",
+      "+😀 emoji",
+      " c",
+      " 日本語"
+     ]
+    ],
+    [
+     6,
+     3,
+     6,
+     5,
+     [
+      " x\r",
+      " {",
+      "-b",
+      "\\ No newline at end of file",
+      "+b",
+      "+",
+      "+\tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\n\n  return x;\nété\n  return x;\n日本語\na\n{\n\n\tindented\n{\n\tindented\n",
+   "new": "\tindented\n  return x;\nété\n  return x;\n日本語\na\n{\n\nb\n{\n\tindented",
+   "changes": [
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     7,
+     "  return x;\nété\n  return x;\n日本語\na\n{\n\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     "{\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "\tindented"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     12,
+     1,
+     11,
+     [
+      " \tindented",
+      "-",
+      "   return x;",
+      " été",
+      "   return x;",
+      " 日本語",
+      " a",
+      " {",
+      " ",
+      "-\tindented",
+      "+b",
+      " {",
+      "-\tindented",
+      "+\tindented",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\nb\n\n a\n a\na\nc\n a\nété\nc\na & $b\nb\nété\n",
+   "new": "{\nx\r\n\n a\na\nc\n a\nété\nc\na & $b\nb\nb\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "{\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "x\r\n"
+    ],
+    [
+     "=",
+     2,
+     "\n a\n"
+    ],
+    [
+     "-",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     7,
+     "a\nc\n a\nété\nc\na & $b\nb\n"
+    ],
+    [
+     "-",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     5,
+     [
+      " {",
+      "-b",
+      "+x\r",
+      " ",
+      "  a",
+      "- a",
+      " a"
+     ]
+    ],
+    [
+     12,
+     2,
+     11,
+     2,
+     [
+      " b",
+      "-été",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n{\nx\r\na \n  return x;\n  return x;\n\n{\na \n",
+   "new": "a\n{\nx\r\na \n  return x;\n  return x;\n\n{\na \n<<:AMPERSAND_TOKEN:>>\n",
+   "changes": [
+    [
+     "=",
+     9,
+     "a\n{\nx\r\na \n  return x;\n  return x;\n\n{\na \n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     2,
+     8,
+     2,
+     9,
+     [
+      " {",
+      " x\r",
+      " a ",
+      "   return x;",
+      "   return x;",
+      " ",
+      " {",
+      " a ",
+      "+<<:AMPERSAND_TOKEN:>>"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\na\nété\n\tindented\n\tindented\nété\né\nx\r\n\tindented\n\tindented\n a\n",
+   "new": "<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\na\nété\n\tindented\n\tindented\nété\né\nx\r\n\tindented\n a\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "=",
+     8,
+     "a\nété\n\tindented\n\tindented\nété\né\nx\r\n\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "=",
+     1,
+     " a\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     5,
+     [
+      " <<:AMPERSAND_TOKEN:>>",
+      "+<<:AMPERSAND_TOKEN:>>",
+      " a",
+      " été",
+      " \tindented"
+     ]
+    ],
+    [
+     7,
+     5,
+     8,
+     4,
+     [
+      " é",
+      " x\r",
+      " \tindented",
+      "-\tindented",
+      "  a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\na\n<<:AMPERSAND_TOKEN:>>\n😀 emoji\n\nx\r\n<<:AMPERSAND_TOKEN:>>\n\tindented\n\n",
+   "new": "c\na\nc\n<<:AMPERSAND_TOKEN:>>\n😀 emoji\n\nx\r\nc\na\n<<:AMPERSAND_TOKEN:>>\n\tindented\n\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "c\na\n"
+    ],
+    [
+     "+",
+     1,
+     "c\n"
+    ],
+    [
+     "=",
+     4,
+     "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n\nx\r\n"
+    ],
+    [
+     "+",
+     2,
+     "c\na\n"
+    ],
+    [
+     "=",
+     3,
+     "<<:AMPERSAND_TOKEN:>>\n\tindented\n\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     8,
+     1,
+     11,
+     [
+      " c",
+      " a",
+      "+c",
+      " <<:AMPERSAND_TOKEN:>>",
+      " 😀 emoji",
+      " ",
+      " x\r",
+      "+c",
+      "+a",
+      " <<:AMPERSAND_TOKEN:>>",
+      " \tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "😀 emoji\n",
+   "changes": [
+    [
+     "+",
+     1,
+     "😀 emoji\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     1,
+     [
+      "+😀 emoji"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\r\n\r\nx\r\r\nété\r\nété",
+   "new": "\nx\r\nc\nété\nc",
+   "changes": [
+    [
+     "-",
+     5,
+     "c\r\n\r\nx\r\r\nété\r\nété"
+    ],
+    [
+     "+",
+     5,
+     "\nx\r\nc\nété\nc"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     5,
+     [
+      "-c\r",
+      "-\r",
+      "-x\r\r",
+      "-été\r",
+      "-été",
+      "\\ No newline at end of file",
+      "+",
+      "+x\r",
+      "+c",
+      "+été",
+      "+c",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "b\n",
+   "new": "b\nb\n  return x;\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     2,
+     "b\n  return x;\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     3,
+     [
+      " b",
+      "+b",
+      "+  return x;"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\r\n  return x;\r\n\r\nx\r\r\na\r\n😀 emoji\r\né\r\n日本語\r\n😀 emoji\r\né\r\nb\r\na\r\n",
+   "new": "}\n  return x;\n}\n  return x;\n\nx\r\na\na\n😀 emoji\né\n a\n😀 emoji\né\nb\na\n",
+   "changes": [
+    [
+     "-",
+     12,
+     "}\r\n  return x;\r\n\r\nx\r\r\na\r\n😀 emoji\r\né\r\n日本語\r\n😀 emoji\r\né\r\nb\r\na\r\n"
+    ],
+    [
+     "+",
+     15,
+     "}\n  return x;\n}\n  return x;\n\nx\r\na\na\n😀 emoji\né\n a\n😀 emoji\né\nb\na\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 27,
+   "hunks": [
+    [
+     1,
+     12,
+     1,
+     15,
+     [
+      "-}\r",
+      "-  return x;\r",
+      "-\r",
+      "-x\r\r",
+      "-a\r",
+      "-😀 emoji\r",
+      "-é\r",
+      "-日本語\r",
+      "-😀 emoji\r",
+      "-é\r",
+      "-b\r",
+      "-a\r",
+      "+}",
+      "+  return x;",
+      "+}",
+      "+  return x;",
+      "+",
+      "+x\r",
+      "+a",
+      "+a",
+      "+😀 emoji",
+      "+é",
+      "+ a",
+      "+😀 emoji",
+      "+é",
+      "+b",
+      "+a"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "x\r\nx\r\n{\n😀 emoji\né\né\na \n{",
+   "new": "x\r\nx\r\n{\né\né\né\n{\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "x\r\nx\r\n{\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     2,
+     "é\né\n"
+    ],
+    [
+     "-",
+     2,
+     "a \n{"
+    ],
+    [
+     "+",
+     2,
+     "é\n{\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     7,
+     2,
+     6,
+     [
+      " x\r",
+      " {",
+      "-😀 emoji",
+      " é",
+      " é",
+      "-a ",
+      "-{",
+      "\\ No newline at end of file",
+      "+é",
+      "+{"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\nb",
+   "new": "}\nb\n{\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "}\n"
+    ],
+    [
+     "-",
+     1,
+     "b"
+    ],
+    [
+     "+",
+     2,
+     "b\n{\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     3,
+     [
+      " }",
+      "-b",
+      "\\ No newline at end of file",
+      "+b",
+      "+{"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "c\r\nété\r\na\r\na & $b\r\nc\r\n\r\nc\r\n\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\n a\r\na\r\nb\r\na\r\n",
+   "new": "c\nété\na\na & $b\nc\n\nc\na\n\tindented\n<<:AMPERSAND_TOKEN:>>\n a\na\nb\na",
+   "changes": [
+    [
+     "-",
+     13,
+     "c\r\nété\r\na\r\na & $b\r\nc\r\n\r\nc\r\n\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\n a\r\na\r\nb\r\na\r\n"
+    ],
+    [
+     "+",
+     14,
+     "c\nété\na\na & $b\nc\n\nc\na\n\tindented\n<<:AMPERSAND_TOKEN:>>\n a\na\nb\na"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 27,
+   "hunks": [
+    [
+     1,
+     13,
+     1,
+     14,
+     [
+      "-c\r",
+      "-été\r",
+      "-a\r",
+      "-a & $b\r",
+      "-c\r",
+      "-\r",
+      "-c\r",
+      "-\tindented\r",
+      "-<<:AMPERSAND_TOKEN:>>\r",
+      "- a\r",
+      "-a\r",
+      "-b\r",
+      "-a\r",
+      "+c",
+      "+été",
+      "+a",
+      "+a & $b",
+      "+c",
+      "+",
+      "+c",
+      "+a",
+      "+\tindented",
+      "+<<:AMPERSAND_TOKEN:>>",
+      "+ a",
+      "+a",
+      "+b",
+      "+a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\n\nété\nx\r\n{\n{\nété\n a\nb\na\n",
+   "new": "{\n\n\n{\n{\nété\n a\nb\na\n{\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "{\n\n"
+    ],
+    [
+     "-",
+     2,
+     "été\nx\r\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     6,
+     "{\n{\nété\n a\nb\na\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     10,
+     [
+      " {",
+      " ",
+      "-été",
+      "-x\r",
+      "+",
+      " {",
+      " {",
+      " été",
+      "  a",
+      " b",
+      " a",
+      "+{"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\r\n😀 emoji\r\n",
+   "new": "é\n",
+   "changes": [
+    [
+     "-",
+     2,
+     "é\r\n😀 emoji\r\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     1,
+     [
+      "-é\r",
+      "-😀 emoji\r",
+      "+é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "}\r\na \r\n a\r\n}\r\n\tindented\r\n{\r\na\r\na \r\n\r\n",
+   "new": "}\r\na \r\n a\r\n}\r\n\tindented\r\n{\r\na\r\n}\r\na & $b\r\na \r\n\r\n",
+   "changes": [
+    [
+     "=",
+     7,
+     "}\r\na \r\n a\r\n}\r\n\tindented\r\n{\r\na\r\n"
+    ],
+    [
+     "+",
+     2,
+     "}\r\na & $b\r\n"
+    ],
+    [
+     "=",
+     2,
+     "a \r\n\r\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 2,
+   "hunks": [
+    [
+     6,
+     4,
+     6,
+     6,
+     [
+      " {\r",
+      " a\r",
+      "+}\r",
+      "+a & $b\r",
+      " a \r",
+      " \r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "日本語\n\n{\n  return x;\n}\na \n  return x;\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\n\tindented\na \n",
+   "new": "日本語\n\n{\n  return x;\n  return x;\n}\na \n  return x;\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\n\tindented\na ",
+   "changes": [
+    [
+     "=",
+     4,
+     "日本語\n\n{\n  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     6,
+     "}\na \n  return x;\n<<:AMPERSAND_TOKEN:>>\n<<:AMPERSAND_TOKEN:>>\n\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "a \n"
+    ],
+    [
+     "+",
+     1,
+     "a "
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     11,
+     1,
+     12,
+     [
+      " 日本語",
+      " ",
+      " {",
+      "   return x;",
+      "+  return x;",
+      " }",
+      " a ",
+      "   return x;",
+      " <<:AMPERSAND_TOKEN:>>",
+      " <<:AMPERSAND_TOKEN:>>",
+      " \tindented",
+      "-a ",
+      "+a ",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \na\n😀 emoji\n😀 emoji\né\na\n\n\tindented\n日本語\nx\r\na\n\tindented\n",
+   "new": "a \na\n😀 emoji\n😀 emoji\né\n\n\tindented\n日本語\nx\r\na\na \n\tindented\n",
+   "changes": [
+    [
+     "=",
+     5,
+     "a \na\n😀 emoji\n😀 emoji\né\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     5,
+     "\n\tindented\n日本語\nx\r\na\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     5,
+     3,
+     5,
+     2,
+     [
+      " é",
+      "-a",
+      " "
+     ]
+    ],
+    [
+     11,
+     2,
+     10,
+     3,
+     [
+      " a",
+      "+a ",
+      " \tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": " a\nc\nc\n",
+   "changes": [
+    [
+     "+",
+     3,
+     " a\nc\nc\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 4,
+   "hunks": [
+    [
+     1,
+     0,
+     1,
+     3,
+     [
+      "+ a",
+      "+c",
+      "+c"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": " a\nb\na & $b\na \na\n{\n}\n",
+   "new": "  return x;\nb\nc\nété\na \na\n{\n}\n",
+   "changes": [
+    [
+     "-",
+     1,
+     " a\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     1,
+     "b\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     2,
+     "c\nété\n"
+    ],
+    [
+     "=",
+     4,
+     "a \na\n{\n}\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     7,
+     [
+      "- a",
+      "+  return x;",
+      " b",
+      "-a & $b",
+      "+c",
+      "+été",
+      " a ",
+      " a",
+      " {"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "é\nc\n}\nété\n a\na \nc\na\nc\n",
+   "new": "é\nc\n}\nété\n a\na \nc\né\nc\nc\n",
+   "changes": [
+    [
+     "=",
+     7,
+     "é\nc\n}\nété\n a\na \nc\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     1,
+     "c\n"
+    ],
+    [
+     "+",
+     1,
+     "c\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     6,
+     4,
+     6,
+     5,
+     [
+      " a ",
+      " c",
+      "-a",
+      "+é",
+      " c",
+      "+c"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n",
+   "new": "a\n{\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "été\n日本語\n  return x;\n\n\nc\n<<:AMPERSAND_TOKEN:>>\n\na \nx\r\n}\n",
+   "new": "été\n日本語\n  return x;\n\n\nc\nété\n日本語\na \n\nété\n日本語\nété\na \nx\r\n}\n",
+   "changes": [
+    [
+     "=",
+     6,
+     "été\n日本語\n  return x;\n\n\nc\n"
+    ],
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     3,
+     "été\n日本語\na \n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     3,
+     "été\n日本語\nété\n"
+    ],
+    [
+     "=",
+     3,
+     "a \nx\r\n}\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     6,
+     4,
+     6,
+     9,
+     [
+      " c",
+      "-<<:AMPERSAND_TOKEN:>>",
+      "+été",
+      "+日本語",
+      "+a ",
+      " ",
+      "+été",
+      "+日本語",
+      "+été",
+      " a "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\nété\nx\r\na\n\tindented",
+   "new": "{\nété\n{\nx\r\na",
+   "changes": [
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "été\n"
+    ],
+    [
+     "-",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "x\r\n"
+    ],
+    [
+     "-",
+     2,
+     "a\n\tindented"
+    ],
+    [
+     "+",
+     1,
+     "a"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     5,
+     [
+      "+{",
+      " été",
+      "-été",
+      "+{",
+      " x\r",
+      "-a",
+      "-\tindented",
+      "\\ No newline at end of file",
+      "+a",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "😀 emoji\n😀 emoji\n😀 emoji\nc\na\nb\n",
+   "new": "😀 emoji\nb\n😀 emoji\na\n😀 emoji\nc\na\nb",
+   "changes": [
+    [
+     "=",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     3,
+     "😀 emoji\nc\na\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "b"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 5,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     8,
+     [
+      " 😀 emoji",
+      "+b",
+      " 😀 emoji",
+      "+a",
+      " 😀 emoji",
+      " c",
+      " a",
+      "-b",
+      "+b",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "x\r\n😀 emoji\nc\n\tindented\n{\n\tindented\na\n  return x;\n}\nx\r",
+   "new": "x\r\nx\r\n😀 emoji\nc\n\tindented\n日本語\n\tindented\na\n  return x;\nb\n}\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "x\r\n"
+    ],
+    [
+     "+",
+     1,
+     "x\r\n"
+    ],
+    [
+     "=",
+     3,
+     "😀 emoji\nc\n\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     3,
+     "\tindented\na\n  return x;\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     1,
+     "}\n"
+    ],
+    [
+     "-",
+     1,
+     "x\r"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     11,
+     [
+      " x\r",
+      "+x\r",
+      " 😀 emoji",
+      " c",
+      " \tindented",
+      "-{",
+      "+日本語",
+      " \tindented",
+      " a",
+      "   return x;",
+      "+b",
+      " }",
+      "-x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n\tindented\na \n😀 emoji\nété\n{\n  return x;\n\tindented",
+   "new": "\tindented\na \n😀 emoji\nété\n{\n\tindented\na \n  return x;\n\tindented\n",
+   "changes": [
+    [
+     "-",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\n😀 emoji\n"
+    ],
+    [
+     "=",
+     5,
+     "\tindented\na \n😀 emoji\nété\n{\n"
+    ],
+    [
+     "+",
+     2,
+     "\tindented\na \n"
+    ],
+    [
+     "=",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     9,
+     [
+      "-<<:AMPERSAND_TOKEN:>>",
+      "-😀 emoji",
+      " \tindented",
+      " a ",
+      " 😀 emoji",
+      " été",
+      " {",
+      "+\tindented",
+      "+a ",
+      "   return x;",
+      "-\tindented",
+      "\\ No newline at end of file",
+      "+\tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n",
+   "new": "été\nx\r",
+   "changes": [
+    [
+     "=",
+     1,
+     "été\n"
+    ],
+    [
+     "+",
+     1,
+     "x\r"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 1,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     2,
+     [
+      " été",
+      "+x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\n\tindented\n",
+   "new": "\tindented\n\tindented",
+   "changes": [
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "+",
+     1,
+     "\tindented"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      " \tindented",
+      "-\tindented",
+      "+\tindented",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "😀 emoji\nx\r",
+   "new": "{\nx\r",
+   "changes": [
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ],
+    [
+     "=",
+     1,
+     "x\r"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     2,
+     [
+      "-😀 emoji",
+      "+{",
+      " x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\nété\n\n😀 emoji\na \nc\na\né\na\nc\na\n",
+   "new": "a & $b\nété\n  return x;\n\n😀 emoji\na \nc\na\né\n日本語\nc\na\n\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a & $b\nété\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     6,
+     "\n😀 emoji\na \nc\na\né\n"
+    ],
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     2,
+     "c\na\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 5,
+   "hunks": [
+    [
+     1,
+     4,
+     1,
+     5,
+     [
+      " a & $b",
+      " été",
+      "+  return x;",
+      " ",
+      " 😀 emoji"
+     ]
+    ],
+    [
+     7,
+     5,
+     8,
+     6,
+     [
+      " a",
+      " é",
+      "-a",
+      "+日本語",
+      " c",
+      " a",
+      "+"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n  return x;\n\nb\n😀 emoji\n}\nété\n😀 emoji\nx\r",
+   "new": "été\n  return x;\n\nb\n\n}\nété\nx\r",
+   "changes": [
+    [
+     "=",
+     4,
+     "été\n  return x;\n\nb\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "\n"
+    ],
+    [
+     "=",
+     2,
+     "}\nété\n"
+    ],
+    [
+     "-",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     1,
+     "x\r"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     8,
+     [
+      " été",
+      "   return x;",
+      " ",
+      " b",
+      "-😀 emoji",
+      "+",
+      " }",
+      " été",
+      "-😀 emoji",
+      " x\r",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a \r\né\r\n{\r\n\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\na & $b\r\nb\r\n\r\n{\r\nx\r\r\nb\r\n\tindented\r\n",
+   "new": "a \r\né\r\né\r\n\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\na & $b\r\nb\r\nété\r\n\r\n{\r\nx\r\r\nb\r\n\tindented\r\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "a \r\né\r\n"
+    ],
+    [
+     "-",
+     1,
+     "{\r\n"
+    ],
+    [
+     "+",
+     1,
+     "é\r\n"
+    ],
+    [
+     "=",
+     4,
+     "\tindented\r\n<<:AMPERSAND_TOKEN:>>\r\na & $b\r\nb\r\n"
+    ],
+    [
+     "+",
+     1,
+     "été\r\n"
+    ],
+    [
+     "=",
+     5,
+     "\r\n{\r\nx\r\r\nb\r\n\tindented\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     3,
+     2,
+     3,
+     [
+      " é\r",
+      "-{\r",
+      "+é\r",
+      " \tindented\r"
+     ]
+    ],
+    [
+     7,
+     2,
+     7,
+     3,
+     [
+      " b\r",
+      "+été\r",
+      " \r"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "",
+   "new": "",
+   "changes": [],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": []
+  },
+  {
+   "old": "\nb\na & $b\n\n  return x;\n\n😀 emoji\n\na\n",
+   "new": "\n  return x;\na & $b\n\n  return x;\n\n😀 emoji\n\na\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "b\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     7,
+     "a & $b\n\n  return x;\n\n😀 emoji\n\na\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     5,
+     [
+      " ",
+      "-b",
+      "+  return x;",
+      " a & $b",
+      " ",
+      "   return x;"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "été\n\tindented\n  return x;\n日本語\na\n😀 emoji\n",
+   "new": "été\n\tindented\na\n\na\n😀 emoji\nété\n",
+   "changes": [
+    [
+     "=",
+     2,
+     "été\n\tindented\n"
+    ],
+    [
+     "-",
+     2,
+     "  return x;\n日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "+",
+     2,
+     "\na\n"
+    ],
+    [
+     "=",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     6,
+     1,
+     7,
+     [
+      " été",
+      " \tindented",
+      "-  return x;",
+      "-日本語",
+      " a",
+      "+",
+      "+a",
+      " 😀 emoji",
+      "+été"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n}\nb",
+   "new": "\nx\r\na \na\n}",
+   "changes": [
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     2,
+     "}\nb"
+    ],
+    [
+     "+",
+     4,
+     "x\r\na \na\n}"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": 6,
+   "hunks": [
+    [
+     1,
+     3,
+     1,
+     5,
+     [
+      " ",
+      "-}",
+      "-b",
+      "\\ No newline at end of file",
+      "+x\r",
+      "+a ",
+      "+a",
+      "+}",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\na\na\n<<:AMPERSAND_TOKEN:>>\nété\n日本語\na & $b\n{\na\n{\n\n<<:AMPERSAND_TOKEN:>>\n\tindented\n",
+   "new": "\tindented\na\na\n<<:AMPERSAND_TOKEN:>>\nété\n日本語\nb\n{\na\n{\n\na\n}\né\n\tindented\n",
+   "changes": [
+    [
+     "=",
+     6,
+     "\tindented\na\na\n<<:AMPERSAND_TOKEN:>>\nété\n日本語\n"
+    ],
+    [
+     "-",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     4,
+     "{\na\n{\n\n"
+    ],
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     3,
+     "a\n}\né\n"
+    ],
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     6,
+     3,
+     6,
+     3,
+     [
+      " 日本語",
+      "-a & $b",
+      "+b",
+      " {"
+     ]
+    ],
+    [
+     11,
+     3,
+     11,
+     5,
+     [
+      " ",
+      "-<<:AMPERSAND_TOKEN:>>",
+      "+a",
+      "+}",
+      "+é",
+      " \tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\n",
+   "new": "😀 emoji\n\n😀 emoji\n\n  return x;",
+   "changes": [
+    [
+     "+",
+     1,
+     "😀 emoji\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "+",
+     3,
+     "😀 emoji\n\n  return x;"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     5,
+     [
+      "+😀 emoji",
+      " ",
+      "+😀 emoji",
+      "+",
+      "+  return x;",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a & $b\na & $b\nb\n\nb",
+   "new": "\tindented\n\tindented\na & $b\n\tindented\na & $b\nb\n日本語\n\nb\n",
+   "changes": [
+    [
+     "+",
+     2,
+     "\tindented\n\tindented\n"
+    ],
+    [
+     "=",
+     1,
+     "a & $b\n"
+    ],
+    [
+     "+",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "=",
+     2,
+     "a & $b\nb\n"
+    ],
+    [
+     "+",
+     1,
+     "日本語\n"
+    ],
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "b"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": 7,
+   "hunks": [
+    [
+     1,
+     5,
+     1,
+     9,
+     [
+      "+\tindented",
+      "+\tindented",
+      " a & $b",
+      "+\tindented",
+      " a & $b",
+      " b",
+      "+日本語",
+      " ",
+      "-b",
+      "\\ No newline at end of file",
+      "+b"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n\nx\r\n<<:AMPERSAND_TOKEN:>>\na & $b\n😀 emoji\n a\n<<:AMPERSAND_TOKEN:>>\n a\n",
+   "new": "a\n\nx\r\na \n<<:AMPERSAND_TOKEN:>>\na & $b\n😀 emoji\n a\n<<:AMPERSAND_TOKEN:>>\n a\n{\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "a\n\nx\r\n"
+    ],
+    [
+     "+",
+     1,
+     "a \n"
+    ],
+    [
+     "=",
+     6,
+     "<<:AMPERSAND_TOKEN:>>\na & $b\n😀 emoji\n a\n<<:AMPERSAND_TOKEN:>>\n a\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     2,
+     4,
+     2,
+     5,
+     [
+      " ",
+      " x\r",
+      "+a ",
+      " <<:AMPERSAND_TOKEN:>>",
+      " a & $b"
+     ]
+    ],
+    [
+     8,
+     2,
+     9,
+     3,
+     [
+      " <<:AMPERSAND_TOKEN:>>",
+      "  a",
+      "+{"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\né\n😀 emoji\n<<:AMPERSAND_TOKEN:>>\nx\r\n}\n{\n\n{\n",
+   "new": "\n😀 emoji\n<<:AMPERSAND_TOKEN:>>\nb\nx\r\n}\n{\n\nété\n{",
+   "changes": [
+    [
+     "=",
+     1,
+     "\n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ],
+    [
+     "=",
+     2,
+     "😀 emoji\n<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "b\n"
+    ],
+    [
+     "=",
+     4,
+     "x\r\n}\n{\n\n"
+    ],
+    [
+     "-",
+     1,
+     "{\n"
+    ],
+    [
+     "+",
+     2,
+     "été\n{"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     9,
+     1,
+     10,
+     [
+      " ",
+      "-é",
+      " 😀 emoji",
+      " <<:AMPERSAND_TOKEN:>>",
+      "+b",
+      " x\r",
+      " }",
+      " {",
+      " ",
+      "-{",
+      "+été",
+      "+{",
+      "\\ No newline at end of file"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "\tindented\nc\na \na & $b\n\n日本語\n",
+   "new": "\tindented\nc\na \na & $b\n\n日本語\nx\r\n",
+   "changes": [
+    [
+     "=",
+     6,
+     "\tindented\nc\na \na & $b\n\n日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "x\r\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "\tindented\n日本語\né\na \n\tindented\n{\né\na & $b\n a\n\tindented\na \nété\n",
+   "new": "\tindented\n  return x;\né\na \n\tindented\n{\né\na & $b\n a\n\tindented\na \nété\n",
+   "changes": [
+    [
+     "=",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "-",
+     1,
+     "日本語\n"
+    ],
+    [
+     "+",
+     1,
+     "  return x;\n"
+    ],
+    [
+     "=",
+     10,
+     "é\na \n\tindented\n{\né\na & $b\n a\n\tindented\na \nété\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     10,
+     1,
+     10,
+     [
+      " \tindented",
+      "-日本語",
+      "+  return x;",
+      " é",
+      " a ",
+      " \tindented",
+      " {",
+      " é",
+      " a & $b",
+      "  a",
+      " \tindented"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "<<:AMPERSAND_TOKEN:>>\n",
+   "new": "{\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "<<:AMPERSAND_TOKEN:>>\n"
+    ],
+    [
+     "+",
+     1,
+     "{\n"
+    ]
+   ],
+   "context": 3,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     1,
+     1,
+     1,
+     [
+      "-<<:AMPERSAND_TOKEN:>>",
+      "+{"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "{\nété\nx\r\n\tindented\nc\n😀 emoji\n日本語\n{\nété\n}\nb\na\n<<:AMPERSAND_TOKEN:>>\n",
+   "new": "{\nété\nx\r\nc\n😀 emoji\n日本語\n{\nété\n}\nb\na\n<<:AMPERSAND_TOKEN:>>\n",
+   "changes": [
+    [
+     "=",
+     3,
+     "{\nété\nx\r\n"
+    ],
+    [
+     "-",
+     1,
+     "\tindented\n"
+    ],
+    [
+     "=",
+     9,
+     "c\n😀 emoji\n日本語\n{\nété\n}\nb\na\n<<:AMPERSAND_TOKEN:>>\n"
+    ]
+   ],
+   "context": 2,
+   "maxEditLength": 0,
+   "hunks": null
+  },
+  {
+   "old": "a\né\n",
+   "new": "\n\n\na\n",
+   "changes": [
+    [
+     "+",
+     3,
+     "\n\n\n"
+    ],
+    [
+     "=",
+     1,
+     "a\n"
+    ],
+    [
+     "-",
+     1,
+     "é\n"
+    ]
+   ],
+   "context": 4,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     4,
+     [
+      "+",
+      "+",
+      "+",
+      " a",
+      "-é"
+     ]
+    ]
+   ]
+  },
+  {
+   "old": "a\n\n\tindented\n",
+   "new": "\n\tindented\n",
+   "changes": [
+    [
+     "-",
+     1,
+     "a\n"
+    ],
+    [
+     "=",
+     2,
+     "\n\tindented\n"
+    ]
+   ],
+   "context": 1,
+   "maxEditLength": null,
+   "hunks": [
+    [
+     1,
+     2,
+     1,
+     1,
+     [
+      "-a",
+      " "
+     ]
+    ]
+   ]
+  },
+  {
+   "old": " a\n a\n<<:AMPERSAND_TOKEN:>>\na\n",
+   "new": " a\n<<:AMPERSAND_TOKEN:>>\na\nété\n",
+   "changes": [
+    [
+     "=",
+     1,
+     " a\n"
+    ],
+    [
+     "-",
+     1,
+     " a\n"
+    ],
+    [
+     "=",
+     2,
+     "<<:AMPERSAND_TOKEN:>>\na\n"
+    ],
+    [
+     "+",
+     1,
+     "été\n"
+    ]
+   ],
+   "context": 8,
+   "maxEditLength": 1,
+   "hunks": null
+  }
+ ],
+ "words": [
+  {
+   "old": "",
+   "new": "",
+   "tokens": [
+    [],
+    []
+   ],
+   "changes": [],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "",
+   "new": "foo",
+   "tokens": [
+    [],
+    [
+     "foo"
+    ]
+   ],
+   "changes": [
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "foo bar",
+   "new": "foo baz",
+   "tokens": [
+    [
+     "foo",
+     " ",
+     "bar"
+    ],
+    [
+     "foo",
+     " ",
+     "baz"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "a.b(c)",
+   "new": "a.b(d)",
+   "tokens": [
+    [
+     "a",
+     ".",
+     "b",
+     "(",
+     "c",
+     ")"
+    ],
+    [
+     "a",
+     ".",
+     "b",
+     "(",
+     "d",
+     ")"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     5
+    ]
+   ],
+   "added": [
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "old": "x = 1;",
+   "new": "x = 2;",
+   "tokens": [
+    [
+     "x",
+     " ",
+     "=",
+     " ",
+     "1",
+     ";"
+    ],
+    [
+     "x",
+     " ",
+     "=",
+     " ",
+     "2",
+     ";"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     5
+    ]
+   ],
+   "added": [
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "old": " _x😀)",
+   "new": "  _x_x)",
+   "tokens": [
+    [
+     " ",
+     "_x",
+     "😀",
+     ")"
+    ],
+    [
+     "  ",
+     "_x_x",
+     ")"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     3
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": " x1=(日本",
+   "new": " 𝒜=(日本",
+   "tokens": [
+    [
+     " ",
+     "x1",
+     "=",
+     "(",
+     "日本"
+    ],
+    [
+     " ",
+     "𝒜",
+     "=",
+     "(",
+     "日本"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     1,
+     3
+    ]
+   ],
+   "added": [
+    [
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "old": "_xbar𝒜",
+   "new": "_xbar(𝒜",
+   "tokens": [
+    [
+     "_xbar",
+     "𝒜"
+    ],
+    [
+     "_xbar",
+     "(",
+     "𝒜"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  {
+   "old": "  ",
+   "new": "    été",
+   "tokens": [
+    [
+     "  "
+    ],
+    [
+     "    ",
+     "été"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "𝒜naïve$\t (foo(  ",
+   "new": "𝒜naïve$\t 𝒜(foo(  ",
+   "tokens": [
+    [
+     "𝒜",
+     "naïve",
+     "$",
+     "\t ",
+     "(",
+     "foo",
+     "(",
+     "  "
+    ],
+    [
+     "𝒜",
+     "naïve",
+     "$",
+     "\t ",
+     "𝒜",
+     "(",
+     "foo",
+     "(",
+     "  "
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     10,
+     12
+    ]
+   ]
+  },
+  {
+   "old": "_x,x1(&) ",
+   "new": "_x,x1() _x",
+   "tokens": [
+    [
+     "_x",
+     ",",
+     "x1",
+     "(",
+     "&",
+     ")",
+     " "
+    ],
+    [
+     "_x",
+     ",",
+     "x1",
+     "(",
+     ")",
+     " ",
+     "_x"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     6,
+     7
+    ]
+   ],
+   "added": [
+    [
+     8,
+     10
+    ]
+   ]
+  },
+  {
+   "old": "𝒜--😀",
+   "new": "𝒜-😀",
+   "tokens": [
+    [
+     "𝒜",
+     "-",
+     "-",
+     "😀"
+    ],
+    [
+     "𝒜",
+     "-",
+     "😀"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     3,
+     4
+    ]
+   ],
+   "added": []
+  },
+  {
+   "old": "baz ",
+   "new": "baz été",
+   "tokens": [
+    [
+     "baz",
+     " "
+    ],
+    [
+     "baz",
+     " ",
+     "été"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     4,
+     7
+    ]
+   ]
+  },
+  {
+   "old": " baz",
+   "new": "  baz",
+   "tokens": [
+    [
+     " ",
+     "baz"
+    ],
+    [
+     "  ",
+     "baz"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     1
+    ]
+   ],
+   "added": [
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "old": "𝒜𝒜( ",
+   "new": "𝒜𝒜 bar",
+   "tokens": [
+    [
+     "𝒜",
+     "𝒜",
+     "(",
+     " "
+    ],
+    [
+     "𝒜",
+     "𝒜",
+     " ",
+     "bar"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     5
+    ]
+   ],
+   "added": [
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  {
+   "old": "-𝒜.",
+   "new": "-𝒜",
+   "tokens": [
+    [
+     "-",
+     "𝒜",
+     "."
+    ],
+    [
+     "-",
+     "𝒜"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     3,
+     4
+    ]
+   ],
+   "added": []
+  },
+  {
+   "old": "123$.日本=",
+   "new": "123.日本=",
+   "tokens": [
+    [
+     "123",
+     "$",
+     ".",
+     "日本",
+     "="
+    ],
+    [
+     "123",
+     ".",
+     "日本",
+     "="
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     3,
+     4
+    ]
+   ],
+   "added": []
+  },
+  {
+   "old": "$ 😀)",
+   "new": "$ 😀) ",
+   "tokens": [
+    [
+     "$",
+     " ",
+     "😀",
+     ")"
+    ],
+    [
+     "$",
+     " ",
+     "😀",
+     ")",
+     " "
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  {
+   "old": "   日本123bar.　= ",
+   "new": "   123bar.　 foo ",
+   "tokens": [
+    [
+     "   ",
+     "日本123bar",
+     ".",
+     "　",
+     "=",
+     " "
+    ],
+    [
+     "   ",
+     "123bar",
+     ".",
+     "　 ",
+     "foo",
+     " "
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ". ) ",
+   "new": " - 　",
+   "tokens": [
+    [
+     ".",
+     " ",
+     ")",
+     " "
+    ],
+    [
+     " ",
+     "-",
+     " 　"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ")(naïvex1.日本ébarbarbarété",
+   "new": ")(x1.日本ébarbarbarété",
+   "tokens": [
+    [
+     ")",
+     "(",
+     "naïvex1",
+     ".",
+     "日本e",
+     "́",
+     "barbarbarété"
+    ],
+    [
+     ")",
+     "(",
+     "x1",
+     ".",
+     "日本e",
+     "́",
+     "barbarbarété"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [
+    [
+     2,
+     9
+    ]
+   ],
+   "added": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "old": ")été ",
+   "new": ")été =",
+   "tokens": [
+    [
+     ")",
+     "été",
+     " "
+    ],
+    [
+     ")",
+     "été",
+     " ",
+     "="
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     5,
+     6
+    ]
+   ]
+  },
+  {
+   "old": "　 -,(bar",
+   "new": "　 -,)(bazbar",
+   "tokens": [
+    [
+     "　 ",
+     "-",
+     ",",
+     "(",
+     "bar"
+    ],
+    [
+     "　 ",
+     "-",
+     ",",
+     ")",
+     "(",
+     "bazbar"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "　\t",
+   "new": "\t　\t",
+   "tokens": [
+    [
+     "　\t"
+    ],
+    [
+     "\t　\t"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "\t日本日本) ",
+   "new": "日本日本)日本日本日本 ",
+   "tokens": [
+    [
+     "\t",
+     "日本日本",
+     ")",
+     " "
+    ],
+    [
+     "日本日本",
+     ")",
+     "日本日本日本",
+     " "
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     1
+    ]
+   ],
+   "added": [
+    [
+     5,
+     11
+    ]
+   ]
+  },
+  {
+   "old": "  $日本=  bar　",
+   "new": "  $baz日本=  bar　",
+   "tokens": [
+    [
+     "  ",
+     "$",
+     "日本",
+     "=",
+     "  ",
+     "bar",
+     "　"
+    ],
+    [
+     "  ",
+     "$",
+     "baz日本",
+     "=",
+     "  ",
+     "bar",
+     "　"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [
+    [
+     3,
+     5
+    ]
+   ],
+   "added": [
+    [
+     3,
+     8
+    ]
+   ]
+  },
+  {
+   "old": "123_x😀😀()😀",
+   "new": "123😀123　_x😀()😀",
+   "tokens": [
+    [
+     "123_x",
+     "😀",
+     "😀",
+     "(",
+     ")",
+     "😀"
+    ],
+    [
+     "123",
+     "😀",
+     "123",
+     "　",
+     "_x",
+     "😀",
+     "(",
+     ")",
+     "😀"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     3
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": " ",
+   "new": ".",
+   "tokens": [
+    [
+     " "
+    ],
+    [
+     "."
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "(naïvex1x1",
+   "new": "(　naïvex1x1",
+   "tokens": [
+    [
+     "(",
+     "naïvex1x1"
+    ],
+    [
+     "(",
+     "　",
+     "naïvex1x1"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "old": "\t",
+   "new": "\t",
+   "tokens": [
+    [
+     "\t"
+    ],
+    [
+     "\t"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "été-naïve𝒜𝒜,😀naïvex1",
+   "new": "été-naïve𝒜𝒜,😀naïvex1foo",
+   "tokens": [
+    [
+     "été",
+     "-",
+     "naïve",
+     "𝒜",
+     "𝒜",
+     ",",
+     "😀",
+     "naïvex1"
+    ],
+    [
+     "été",
+     "-",
+     "naïve",
+     "𝒜",
+     "𝒜",
+     ",",
+     "😀",
+     "naïvex1foo"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     7
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     16,
+     23
+    ]
+   ],
+   "added": [
+    [
+     16,
+     26
+    ]
+   ]
+  },
+  {
+   "old": "été  ",
+   "new": "été  été",
+   "tokens": [
+    [
+     "été",
+     "  "
+    ],
+    [
+     "été",
+     "  ",
+     "été"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     5,
+     8
+    ]
+   ]
+  },
+  {
+   "old": " 日本$()    ,naïvex1  123",
+   "new": " 日本$)    ,naïve 日本x1  123",
+   "tokens": [
+    [
+     " ",
+     "日本",
+     "$",
+     "(",
+     ")",
+     "    ",
+     ",",
+     "naïvex1",
+     "  ",
+     "123"
+    ],
+    [
+     " ",
+     "日本",
+     "$",
+     ")",
+     "    ",
+     ",",
+     "naïve",
+     " ",
+     "日本x1",
+     "  ",
+     "123"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ],
+    [
+     "=",
+     2
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     5
+    ],
+    [
+     11,
+     18
+    ]
+   ],
+   "added": [
+    [
+     10,
+     20
+    ]
+   ]
+  },
+  {
+   "old": "\tx1𝒜(été 日本bar)",
+   "new": "\tx1𝒜( été 日本bar)日本",
+   "tokens": [
+    [
+     "\t",
+     "x1",
+     "𝒜",
+     "(",
+     "été",
+     " ",
+     "日本bar",
+     ")"
+    ],
+    [
+     "\t",
+     "x1",
+     "𝒜",
+     "(",
+     " ",
+     "été",
+     " ",
+     "日本bar",
+     ")",
+     "日本"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     6,
+     7
+    ],
+    [
+     17,
+     19
+    ]
+   ]
+  },
+  {
+   "old": "baréé=naïvex1--",
+   "new": "baréé=naïvex1--naïvebaré",
+   "tokens": [
+    [
+     "bare",
+     "́",
+     "e",
+     "́",
+     "=",
+     "naïvex1",
+     "-",
+     "-"
+    ],
+    [
+     "bare",
+     "́",
+     "e",
+     "́",
+     "=",
+     "naïvex1",
+     "-",
+     "-",
+     "naïvebare",
+     "́"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     8
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     17,
+     27
+    ]
+   ]
+  },
+  {
+   "old": ") été　&-",
+   "new": ") =-",
+   "tokens": [
+    [
+     ")",
+     " ",
+     "été",
+     "　",
+     "&",
+     "-"
+    ],
+    [
+     ")",
+     " ",
+     "=",
+     "-"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     3
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "😀",
+   "new": "😀baz",
+   "tokens": [
+    [
+     "😀"
+    ],
+    [
+     "😀",
+     "baz"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ".",
+   "new": "",
+   "tokens": [
+    [
+     "."
+    ],
+    []
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "$=_x　 baz= 　𝒜",
+   "new": "$=_x　baz= 　𝒜😀",
+   "tokens": [
+    [
+     "$",
+     "=",
+     "_x",
+     "　 ",
+     "baz",
+     "=",
+     " 　",
+     "𝒜"
+    ],
+    [
+     "$",
+     "=",
+     "_x",
+     "　",
+     "baz",
+     "=",
+     " 　",
+     "𝒜",
+     "😀"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     6
+    ]
+   ],
+   "added": [
+    [
+     4,
+     5
+    ],
+    [
+     13,
+     15
+    ]
+   ]
+  },
+  {
+   "old": "𝒜 $baz)日本foo(123\t",
+   "new": "$日本)日本foo(123\t",
+   "tokens": [
+    [
+     "𝒜",
+     " ",
+     "$",
+     "baz",
+     ")",
+     "日本foo",
+     "(",
+     "123",
+     "\t"
+    ],
+    [
+     "$",
+     "日本",
+     ")",
+     "日本foo",
+     "(",
+     "123",
+     "\t"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     2
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     5
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     3
+    ],
+    [
+     4,
+     7
+    ]
+   ],
+   "added": [
+    [
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "old": "    　",
+   "new": "   baz　",
+   "tokens": [
+    [
+     "    　"
+    ],
+    [
+     "   ",
+     "baz",
+     "　"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ")  ) 123   &_x-",
+   "new": ")  .) 123  &_x-",
+   "tokens": [
+    [
+     ")",
+     "  ",
+     ")",
+     " ",
+     "123",
+     "   ",
+     "&",
+     "_x",
+     "-"
+    ],
+    [
+     ")",
+     "  ",
+     ".",
+     ")",
+     " ",
+     "123",
+     "  ",
+     "&",
+     "_x",
+     "-"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     8,
+     11
+    ]
+   ],
+   "added": [
+    [
+     3,
+     4
+    ],
+    [
+     9,
+     11
+    ]
+   ]
+  },
+  {
+   "old": ",\t _x&_x,😀x1 naïve",
+   "new": ",\t\t_x&日本,😀x1 naïve",
+   "tokens": [
+    [
+     ",",
+     "\t ",
+     "_x",
+     "&",
+     "_x",
+     ",",
+     "😀",
+     "x1",
+     " ",
+     "naïve"
+    ],
+    [
+     ",",
+     "\t\t",
+     "_x",
+     "&",
+     "日本",
+     ",",
+     "😀",
+     "x1",
+     " ",
+     "naïve"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     5
+    ]
+   ],
+   "removed": [
+    [
+     1,
+     3
+    ],
+    [
+     6,
+     8
+    ]
+   ],
+   "added": [
+    [
+     1,
+     3
+    ],
+    [
+     6,
+     8
+    ]
+   ]
+  },
+  {
+   "old": "baz",
+   "new": "123😀",
+   "tokens": [
+    [
+     "baz"
+    ],
+    [
+     "123",
+     "😀"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "=$ )x1&123&",
+   "new": "=$é)x1&123&",
+   "tokens": [
+    [
+     "=",
+     "$",
+     " ",
+     ")",
+     "x1",
+     "&",
+     "123",
+     "&"
+    ],
+    [
+     "=",
+     "$",
+     "e",
+     "́",
+     ")",
+     "x1",
+     "&",
+     "123",
+     "&"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     5
+    ]
+   ],
+   "removed": [
+    [
+     2,
+     3
+    ]
+   ],
+   "added": [
+    [
+     2,
+     4
+    ]
+   ]
+  },
+  {
+   "old": "(",
+   "new": " ",
+   "tokens": [
+    [
+     "("
+    ],
+    [
+     " "
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "  $ (",
+   "new": "  $ (",
+   "tokens": [
+    [
+     "  ",
+     "$",
+     " ",
+     "("
+    ],
+    [
+     "  ",
+     "$",
+     " ",
+     "("
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": " $😀$(",
+   "new": "  😀$(",
+   "tokens": [
+    [
+     " ",
+     "$",
+     "😀",
+     "$",
+     "("
+    ],
+    [
+     "  ",
+     "😀",
+     "$",
+     "("
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     2
+    ]
+   ],
+   "added": [
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "old": "( foo_x-😀123_xbaznaïve_x",
+   "new": "( foo_x-123_xbaznaïve_x",
+   "tokens": [
+    [
+     "(",
+     " ",
+     "foo_x",
+     "-",
+     "😀",
+     "123_xbaznaïve_x"
+    ],
+    [
+     "(",
+     " ",
+     "foo_x",
+     "-",
+     "123_xbaznaïve_x"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     8,
+     10
+    ]
+   ],
+   "added": []
+  },
+  {
+   "old": "étébaz naïvenaïve_x😀日本=",
+   "new": "étébaznaïvenaïve_x)😀日本=",
+   "tokens": [
+    [
+     "étébaz",
+     " ",
+     "naïvenaïve_x",
+     "😀",
+     "日本",
+     "="
+    ],
+    [
+     "étébaznaïvenaïve_x",
+     ")",
+     "😀",
+     "日本",
+     "="
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     3
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "   \t\t  &=\tbar",
+   "new": "   日本 \t\t   &=\tbar",
+   "tokens": [
+    [
+     "   \t\t  ",
+     "&",
+     "=",
+     "\t",
+     "bar"
+    ],
+    [
+     "   ",
+     "日本",
+     " \t\t   ",
+     "&",
+     "=",
+     "\t",
+     "bar"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ") bar$barfoo.",
+   "new": ")) $barfoo.",
+   "tokens": [
+    [
+     ")",
+     " ",
+     "bar",
+     "$",
+     "barfoo",
+     "."
+    ],
+    [
+     ")",
+     ")",
+     " ",
+     "$",
+     "barfoo",
+     "."
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     2,
+     5
+    ]
+   ],
+   "added": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "old": "foo ).&)  　 .baz",
+   "new": "foo -.&)  　 .baz",
+   "tokens": [
+    [
+     "foo",
+     " ",
+     ")",
+     ".",
+     "&",
+     ")",
+     "  　 ",
+     ".",
+     "baz"
+    ],
+    [
+     "foo",
+     " ",
+     "-",
+     ".",
+     "&",
+     ")",
+     "  　 ",
+     ".",
+     "baz"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     6
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     5
+    ]
+   ],
+   "added": [
+    [
+     4,
+     5
+    ]
+   ]
+  },
+  {
+   "old": ",",
+   "new": ",,,,",
+   "tokens": [
+    [
+     ","
+    ],
+    [
+     ",",
+     ",",
+     ",",
+     ","
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "$, -été😀$bar(",
+   "new": "$ étéété😀$bar(",
+   "tokens": [
+    [
+     "$",
+     ",",
+     " ",
+     "-",
+     "été",
+     "😀",
+     "$",
+     "bar",
+     "("
+    ],
+    [
+     "$",
+     " ",
+     "étéété",
+     "😀",
+     "$",
+     "bar",
+     "("
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     7
+    ]
+   ],
+   "added": [
+    [
+     2,
+     8
+    ]
+   ]
+  },
+  {
+   "old": "été$foo日本\tfoo",
+   "new": "été$foo日本\tfooété",
+   "tokens": [
+    [
+     "été",
+     "$",
+     "foo日本",
+     "\t",
+     "foo"
+    ],
+    [
+     "été",
+     "$",
+     "foo日本",
+     "\t",
+     "fooété"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     10,
+     13
+    ]
+   ],
+   "added": [
+    [
+     10,
+     16
+    ]
+   ]
+  },
+  {
+   "old": " &123été日本　　bar-)日本",
+   "new": " =&123été日本　 =　bar-)",
+   "tokens": [
+    [
+     " ",
+     "&",
+     "123été日本",
+     "　　",
+     "bar",
+     "-",
+     ")",
+     "日本"
+    ],
+    [
+     " ",
+     "=",
+     "&",
+     "123été日本",
+     "　 ",
+     "=",
+     "　",
+     "bar",
+     "-",
+     ")"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ],
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     10,
+     12
+    ],
+    [
+     17,
+     19
+    ]
+   ],
+   "added": [
+    [
+     1,
+     2
+    ],
+    [
+     11,
+     15
+    ]
+   ]
+  },
+  {
+   "old": ", 日本",
+   "new": "日本𝒜日本",
+   "tokens": [
+    [
+     ",",
+     " ",
+     "日本"
+    ],
+    [
+     "日本",
+     "𝒜",
+     "日本"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     2
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "日本bar   été -",
+   "new": "日本bar x1 été -",
+   "tokens": [
+    [
+     "日本bar",
+     "   ",
+     "été",
+     " ",
+     "-"
+    ],
+    [
+     "日本bar",
+     " ",
+     "x1",
+     " ",
+     "été",
+     " ",
+     "-"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     5,
+     8
+    ]
+   ],
+   "added": [
+    [
+     5,
+     9
+    ]
+   ]
+  },
+  {
+   "old": "été",
+   "new": "(  étébarété",
+   "tokens": [
+    [
+     "été"
+    ],
+    [
+     "(",
+     "  ",
+     "étébarété"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "　été",
+   "new": " 　été",
+   "tokens": [
+    [
+     "　",
+     "été"
+    ],
+    [
+     " 　",
+     "été"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     1
+    ]
+   ],
+   "added": [
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "old": "$日本$\t123..été$",
+   "new": "$$日本$\t123..été$",
+   "tokens": [
+    [
+     "$",
+     "日本",
+     "$",
+     "\t",
+     "123",
+     ".",
+     ".",
+     "été",
+     "$"
+    ],
+    [
+     "$",
+     "$",
+     "日本",
+     "$",
+     "\t",
+     "123",
+     ".",
+     ".",
+     "été",
+     "$"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     8
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "old": "naïve  　é&baz_x$, \t",
+   "new": "naïvefoo　é&baz_x$, &",
+   "tokens": [
+    [
+     "naïve",
+     "  　",
+     "e",
+     "́",
+     "&",
+     "baz_x",
+     "$",
+     ",",
+     " \t"
+    ],
+    [
+     "naïvefoo",
+     "　",
+     "e",
+     "́",
+     "&",
+     "baz_x",
+     "$",
+     ",",
+     " ",
+     "&"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     6
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "bar)baz  .)  _x ,naïve&",
+   "new": "bar)baz.)  _x ,naïve&",
+   "tokens": [
+    [
+     "bar",
+     ")",
+     "baz",
+     "  ",
+     ".",
+     ")",
+     "  ",
+     "_x",
+     " ",
+     ",",
+     "naïve",
+     "&"
+    ],
+    [
+     "bar",
+     ")",
+     "baz",
+     ".",
+     ")",
+     "  ",
+     "_x",
+     " ",
+     ",",
+     "naïve",
+     "&"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "=",
+     8
+    ]
+   ],
+   "removed": [
+    [
+     7,
+     9
+    ]
+   ],
+   "added": []
+  },
+  {
+   "old": "foo(日本énaïvenaïve 𝒜)= foo",
+   "new": "foo(日本 𝒜)= foo",
+   "tokens": [
+    [
+     "foo",
+     "(",
+     "日本e",
+     "́",
+     "naïvenaïve",
+     " ",
+     "𝒜",
+     ")",
+     "=",
+     " ",
+     "foo"
+    ],
+    [
+     "foo",
+     "(",
+     "日本",
+     " ",
+     "𝒜",
+     ")",
+     "=",
+     " ",
+     "foo"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     3
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     6
+    ]
+   ],
+   "removed": [
+    [
+     4,
+     18
+    ]
+   ],
+   "added": [
+    [
+     4,
+     6
+    ]
+   ]
+  },
+  {
+   "old": "é ))😀 foo😀日本𝒜_x",
+   "new": "é ))😀 foo😀日本𝒜",
+   "tokens": [
+    [
+     "e",
+     "́",
+     " ",
+     ")",
+     ")",
+     "😀",
+     " ",
+     "foo",
+     "😀",
+     "日本",
+     "𝒜",
+     "_x"
+    ],
+    [
+     "e",
+     "́",
+     " ",
+     ")",
+     ")",
+     "😀",
+     " ",
+     "foo",
+     "😀",
+     "日本",
+     "𝒜"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     11
+    ],
+    [
+     "-",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     17,
+     19
+    ]
+   ],
+   "added": []
+  },
+  {
+   "old": "😀= 😀baz 😀naïve123é",
+   "new": "😀= 😀baz　😀naïve123é",
+   "tokens": [
+    [
+     "😀",
+     "=",
+     " ",
+     "😀",
+     "baz",
+     " ",
+     "😀",
+     "naïve123e",
+     "́"
+    ],
+    [
+     "😀",
+     "=",
+     " ",
+     "😀",
+     "baz",
+     "　",
+     "😀",
+     "naïve123e",
+     "́"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     5
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     9,
+     10
+    ]
+   ],
+   "added": [
+    [
+     9,
+     10
+    ]
+   ]
+  },
+  {
+   "old": "naïve ",
+   "new": "naïve ",
+   "tokens": [
+    [
+     "naïve",
+     " "
+    ],
+    [
+     "naïve",
+     " "
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "123",
+   "new": "été123 日本",
+   "tokens": [
+    [
+     "123"
+    ],
+    [
+     "été123",
+     " ",
+     "日本"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "été$x1é -123",
+   "new": "été$x1é (barbar",
+   "tokens": [
+    [
+     "été",
+     "$",
+     "x1e",
+     "́",
+     " ",
+     "-",
+     "123"
+    ],
+    [
+     "été",
+     "$",
+     "x1e",
+     "́",
+     " ",
+     "(",
+     "barbar"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     5
+    ],
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [
+    [
+     9,
+     13
+    ]
+   ],
+   "added": [
+    [
+     9,
+     16
+    ]
+   ]
+  },
+  {
+   "old": " ",
+   "new": "",
+   "tokens": [
+    [
+     " "
+    ],
+    []
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "),naïve  123",
+   "new": "))naïve123$",
+   "tokens": [
+    [
+     ")",
+     ",",
+     "naïve",
+     "  ",
+     "123"
+    ],
+    [
+     ")",
+     ")",
+     "naïve123",
+     "$"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     4
+    ],
+    [
+     "+",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "𝒜123-( ",
+   "new": "𝒜𝒜-( naïve",
+   "tokens": [
+    [
+     "𝒜",
+     "123",
+     "-",
+     "(",
+     " "
+    ],
+    [
+     "𝒜",
+     "𝒜",
+     "-",
+     "(",
+     " ",
+     "naïve"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     3
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ".$naïvenaïve",
+   "new": " $naïvenaïve　 ",
+   "tokens": [
+    [
+     ".",
+     "$",
+     "naïvenaïve"
+    ],
+    [
+     " ",
+     "$",
+     "naïvenaïve",
+     "　 "
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     1
+    ]
+   ],
+   "added": [
+    [
+     0,
+     1
+    ],
+    [
+     12,
+     14
+    ]
+   ]
+  },
+  {
+   "old": "\tété",
+   "new": "\tnaïvex1été",
+   "tokens": [
+    [
+     "\t",
+     "été"
+    ],
+    [
+     "\t",
+     "naïvex1été"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "𝒜",
+   "new": ",𝒜,",
+   "tokens": [
+    [
+     "𝒜"
+    ],
+    [
+     ",",
+     "𝒜",
+     ","
+    ]
+   ],
+   "changes": [
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": [
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "old": "bazbaz= été",
+   "new": "\tbaz= été",
+   "tokens": [
+    [
+     "bazbaz",
+     "=",
+     " ",
+     "été"
+    ],
+    [
+     "\t",
+     "baz",
+     "=",
+     " ",
+     "été"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "-& .naïve日本été$ 𝒜日本",
+   "new": "-& -&.naïveété$ 𝒜日本",
+   "tokens": [
+    [
+     "-",
+     "&",
+     " ",
+     ".",
+     "naïve日本été",
+     "$",
+     " ",
+     "𝒜",
+     "日本"
+    ],
+    [
+     "-",
+     "&",
+     " ",
+     "-",
+     "&",
+     ".",
+     "naïveété",
+     "$",
+     " ",
+     "𝒜",
+     "日本"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     4
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "　foox1 , _x 😀é&",
+   "new": "　foox1 , _x 123\té&",
+   "tokens": [
+    [
+     "　",
+     "foox1",
+     " ",
+     ",",
+     " ",
+     "_x",
+     " ",
+     "😀",
+     "e",
+     "́",
+     "&"
+    ],
+    [
+     "　",
+     "foox1",
+     " ",
+     ",",
+     " ",
+     "_x",
+     " ",
+     "123",
+     "\t",
+     "e",
+     "́",
+     "&"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     7
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     3
+    ]
+   ],
+   "removed": [
+    [
+     12,
+     14
+    ]
+   ],
+   "added": [
+    [
+     12,
+     16
+    ]
+   ]
+  },
+  {
+   "old": " ,_x=&é  日本",
+   "new": "  ,,_x=&é  日本",
+   "tokens": [
+    [
+     " ",
+     ",",
+     "_x",
+     "=",
+     "&",
+     "e",
+     "́",
+     "  ",
+     "日本"
+    ],
+    [
+     "  ",
+     ",",
+     ",",
+     "_x",
+     "=",
+     "&",
+     "e",
+     "́",
+     "  ",
+     "日本"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     7
+    ]
+   ],
+   "removed": [
+    [
+     0,
+     1
+    ]
+   ],
+   "added": [
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  {
+   "old": ", ",
+   "new": "naïve",
+   "tokens": [
+    [
+     ",",
+     " "
+    ],
+    [
+     "naïve"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "(.",
+   "new": "=𝒜",
+   "tokens": [
+    [
+     "(",
+     "."
+    ],
+    [
+     "=",
+     "𝒜"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "_xfoo&$\t)😀",
+   "new": "_xfoo&$bar)😀bar",
+   "tokens": [
+    [
+     "_xfoo",
+     "&",
+     "$",
+     "\t",
+     ")",
+     "😀"
+    ],
+    [
+     "_xfoo",
+     "&",
+     "$",
+     "bar",
+     ")",
+     "😀",
+     "bar"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     3
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     2
+    ],
+    [
+     "+",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     7,
+     8
+    ]
+   ],
+   "added": [
+    [
+     7,
+     10
+    ],
+    [
+     13,
+     16
+    ]
+   ]
+  },
+  {
+   "old": "日本_x",
+   "new": "😀日本_xé",
+   "tokens": [
+    [
+     "日本_x"
+    ],
+    [
+     "😀",
+     "日本_xe",
+     "́"
+    ]
+   ],
+   "changes": [
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     3
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "-&   ",
+   "new": "-& -&  ",
+   "tokens": [
+    [
+     "-",
+     "&",
+     "   "
+    ],
+    [
+     "-",
+     "&",
+     " ",
+     "-",
+     "&",
+     "  "
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     4
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": ",😀naïve(été日本x1  bar",
+   "new": ",😀naïve(😀日本x1  bar",
+   "tokens": [
+    [
+     ",",
+     "😀",
+     "naïve",
+     "(",
+     "été日本x1",
+     "  ",
+     "bar"
+    ],
+    [
+     ",",
+     "😀",
+     "naïve",
+     "(",
+     "😀",
+     "日本x1",
+     "  ",
+     "bar"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     2
+    ]
+   ],
+   "removed": [
+    [
+     9,
+     16
+    ]
+   ],
+   "added": [
+    [
+     9,
+     15
+    ]
+   ]
+  },
+  {
+   "old": " 𝒜,foo=.  x1_xbaz)",
+   "new": " 𝒜bar foo=.  x1_xbaz)",
+   "tokens": [
+    [
+     " ",
+     "𝒜",
+     ",",
+     "foo",
+     "=",
+     ".",
+     "  ",
+     "x1_xbaz",
+     ")"
+    ],
+    [
+     " ",
+     "𝒜",
+     "bar",
+     " ",
+     "foo",
+     "=",
+     ".",
+     "  ",
+     "x1_xbaz",
+     ")"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ],
+    [
+     "=",
+     6
+    ]
+   ],
+   "removed": [
+    [
+     3,
+     4
+    ]
+   ],
+   "added": [
+    [
+     3,
+     7
+    ]
+   ]
+  },
+  {
+   "old": "123bar=$baz",
+   "new": "123bar=\tbaz123",
+   "tokens": [
+    [
+     "123bar",
+     "=",
+     "$",
+     "baz"
+    ],
+    [
+     "123bar",
+     "=",
+     "\t",
+     "baz123"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     2
+    ],
+    [
+     "-",
+     2
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [],
+   "added": []
+  },
+  {
+   "old": "𝒜日本123.)&日本.123_x",
+   "new": "𝒜日本123.)&日本𝒜.123bazé",
+   "tokens": [
+    [
+     "𝒜",
+     "日本123",
+     ".",
+     ")",
+     "&",
+     "日本",
+     ".",
+     "123_x"
+    ],
+    [
+     "𝒜",
+     "日本123",
+     ".",
+     ")",
+     "&",
+     "日本",
+     "𝒜",
+     ".",
+     "123baze",
+     "́"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     6
+    ],
+    [
+     "+",
+     1
+    ],
+    [
+     "=",
+     1
+    ],
+    [
+     "-",
+     1
+    ],
+    [
+     "+",
+     2
+    ]
+   ],
+   "removed": [
+    [
+     13,
+     18
+    ]
+   ],
+   "added": [
+    [
+     12,
+     14
+    ],
+    [
+     15,
+     23
+    ]
+   ]
+  },
+  {
+   "old": "$, 123bar ",
+   "new": "$, 123bar",
+   "tokens": [
+    [
+     "$",
+     ",",
+     " ",
+     "123bar",
+     " "
+    ],
+    [
+     "$",
+     ",",
+     " ",
+     "123bar"
+    ]
+   ],
+   "changes": [
+    [
+     "=",
+     4
+    ],
+    [
+     "-",
+     1
+    ]
+   ],
+   "removed": [
+    [
+     9,
+     10
+    ]
+   ],
+   "added": []
+  }
+ ]
+}

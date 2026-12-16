@@ -1,0 +1,11 @@
+[
+  {
+    "code": "custom",
+    "path": [
+      "oidc",
+      "client_assertion",
+      "certificate_pem"
+    ],
+    "message": "oidc.client_assertion.certificate_pem does not match private_key_pem — use the certificate that was issued for this key"
+  }
+]

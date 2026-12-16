@@ -1,0 +1,28 @@
+# pcre2-sys 0.2.9 (https://github.com/BurntSushi/rust-pcre2), patched for
+# claude-rust: `upstream/` holds PCRE2 10.46, the release the 2.1.337
+# reference links into its embedded ripgrep and ugrep ("10.46 2025-08-27"),
+# built statically with the JIT on every target, as the reference's
+# `ugrep --version` reports (`-P:pcre2jit`). `links = "pcre2"` hands the
+# include folder to `vendor/embedded-search`, so ugrep and ripgrep share one
+# copy of the library.
+
+[package]
+edition = "2021"
+name = "pcre2-sys"
+version = "0.2.9"
+authors = ["Andrew Gallant <jamslam@gmail.com>"]
+description = "Low level bindings to PCRE2."
+license = "Unlicense OR MIT"
+links = "pcre2"
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+doctest = false
+test = false
+
+[dependencies]
+libc = "0.2.146"
+
+[build-dependencies]
+cc = { version = "1.0.73", features = ["parallel"] }

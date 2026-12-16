@@ -1,0 +1,924 @@
+{
+ "empty": {
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.337",
+  "startedAt": "2026-12-08T10:11:12.345Z",
+  "durationSeconds": 75,
+  "costUsd": 1.5,
+  "partial": false,
+  "suite": {
+   "root": "/p",
+   "ablation": "none",
+   "threshold": 1,
+   "plugins": [
+    {
+     "name": "hello",
+     "version": "1.2.0",
+     "path": "/p"
+    }
+   ]
+  },
+  "cases": [],
+  "aggregates": {
+   "casesTotal": 0,
+   "casesPassed": 0,
+   "overallScore": 0,
+   "overallPassRate": 0.5
+  }
+ },
+ "single": {
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.337",
+  "startedAt": "2026-12-08T10:11:12.345Z",
+  "durationSeconds": 75,
+  "costUsd": 1.5,
+  "partial": false,
+  "suite": {
+   "root": "/p",
+   "ablation": "none",
+   "threshold": 1,
+   "plugins": [
+    {
+     "name": "hello",
+     "version": "1.2.0",
+     "path": "/p"
+    }
+   ]
+  },
+  "cases": [
+   {
+    "name": "say-hello",
+    "dir": "evals/say-hello",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 2,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        },
+        {
+         "name": "tone",
+         "passed": true,
+         "weight": 0.5,
+         "explanation": "tone held",
+         "withOnly": false,
+         "scored": true,
+         "judgeVotes": [
+          true,
+          false,
+          true
+         ],
+         "evidence": "The agent said hello."
+        }
+       ]
+      },
+      {
+       "score": 0,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": "boom <b>",
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": false,
+         "weight": 1,
+         "explanation": "said <hi>\u0007 and   more",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 0.5,
+     "passRate": 0.5
+    }
+   }
+  ],
+  "aggregates": {
+   "casesTotal": 1,
+   "casesPassed": 0,
+   "overallScore": 0.5,
+   "overallPassRate": 0.5
+  }
+ },
+ "ablation": {
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.337",
+  "startedAt": "2026-12-08T10:11:12.345Z",
+  "durationSeconds": 75,
+  "costUsd": 1.5,
+  "partial": true,
+  "suite": {
+   "root": "/p",
+   "ablation": "with-without",
+   "threshold": 0.8,
+   "plugins": [
+    {
+     "name": "hello",
+     "version": "1.2.0",
+     "path": "/p"
+    },
+    {
+     "name": "weird name\u0001",
+     "version": "not a version!",
+     "path": "/p/sub/inner",
+     "problem": "manifest_invalid"
+    },
+    {
+     "name": "other",
+     "path": "/elsewhere/o",
+     "problem": "identity_unverified"
+    }
+   ],
+   "concurrency": 4,
+   "pluginId": "hello@market",
+   "modelOverride": "haiku",
+   "judgeModel": "sonnet",
+   "caseFilter": "u*",
+   "tagFilters": [
+    "fast",
+    "<x>"
+   ]
+  },
+  "cases": [
+   {
+    "name": "up",
+    "dir": "evals/up",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 2,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      },
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ],
+     "without": [
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      },
+      {
+       "score": 0,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": false,
+         "weight": 1,
+         "explanation": "greets did not hold",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 1,
+     "passRate": 1,
+     "scoreWithout": 0.5,
+     "passRateWithout": 0.5,
+     "delta": 0.5
+    }
+   },
+   {
+    "name": "down",
+    "dir": "evals/down",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 1,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 0,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": true,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": false,
+         "weight": 1,
+         "explanation": "greets did not hold",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ],
+     "without": [
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 0,
+     "passRate": 0,
+     "scoreWithout": 1,
+     "passRateWithout": 1,
+     "delta": -1
+    },
+    "advisories": [
+     "grader \"x\" cannot pass",
+     "second <note>"
+    ]
+   },
+   {
+    "name": "flat",
+    "dir": "evals/flat",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 1,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 0.5,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": false,
+         "weight": 1,
+         "explanation": "greets did not hold",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ],
+     "without": [
+      {
+       "score": 0.5,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": "baseline broke",
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": false,
+         "weight": 1,
+         "explanation": "greets did not hold",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 0.5,
+     "passRate": 0,
+     "scoreWithout": 0.5,
+     "passRateWithout": 0,
+     "delta": 0
+    }
+   },
+   {
+    "name": "single-arm",
+    "dir": "evals/single-arm",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 1,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 0.25,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": false,
+         "weight": 1,
+         "explanation": "greets did not hold",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 0.25,
+     "passRate": 0
+    }
+   }
+  ],
+  "aggregates": {
+   "casesTotal": 4,
+   "casesPassed": 1,
+   "overallScore": 0.4375,
+   "overallPassRate": 0.5,
+   "meanDelta": -0.1666,
+   "pluginHookApprovalRuns": {
+    "approved": 2,
+    "refused": 1
+   }
+  },
+  "partialReason": "cost_ceiling"
+ },
+ "mocks": {
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.337",
+  "startedAt": "2026-12-08T10:11:12.345Z",
+  "durationSeconds": 3725.5,
+  "costUsd": 0,
+  "partial": true,
+  "suite": {
+   "root": "/p",
+   "ablation": "none",
+   "threshold": 1,
+   "plugins": [
+    {
+     "name": "hello",
+     "version": "1.2.0",
+     "path": "/p"
+    }
+   ]
+  },
+  "cases": [
+   {
+    "name": "mocked",
+    "dir": "evals/mocked",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 2,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 0.5,
+       "passed": false,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": true,
+         "scored": true
+        },
+        {
+         "name": "long",
+         "passed": false,
+         "weight": 1,
+         "explanation": "long did not hold",
+         "withOnly": false,
+         "scored": true,
+         "evidence": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        }
+       ],
+       "aborted": {
+        "server": "github",
+        "tool": "create_issue",
+        "reason": "input violates expect: repo"
+       },
+       "pluginHookApprovals": {
+        "approved": [
+         "Bash",
+         "Bash",
+         "Write"
+        ],
+        "refused": [
+         "Edit"
+        ]
+       },
+       "mocks": {
+        "servers": [
+         {
+          "server": "github",
+          "kind": "plugin",
+          "tools": [
+           {
+            "tool": "list",
+            "responder": "fixed"
+           },
+           {
+            "tool": "create_issue",
+            "responder": "agent"
+           }
+          ]
+         },
+         {
+          "server": "db",
+          "kind": "standalone",
+          "tools": [
+           {
+            "tool": "q",
+            "responder": "fixed"
+           }
+          ]
+         }
+        ],
+        "calls": {
+         "total": 3,
+         "errors": 1,
+         "replay": {
+          "hits": 1,
+          "misses": 2
+         },
+         "unmocked": [
+          {
+           "tool": "mcp__x__y",
+           "count": 2
+          }
+         ]
+        },
+        "warnings": [
+         "warn <one>"
+        ]
+       }
+      },
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        }
+       ],
+       "mocks": {
+        "servers": [
+         {
+          "server": "github",
+          "kind": "plugin",
+          "tools": []
+         }
+        ],
+        "calls": {
+         "total": 1,
+         "errors": 0,
+         "unmocked": []
+        },
+        "warnings": []
+       }
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 0.9,
+     "passRate": 0.5
+    }
+   }
+  ],
+  "aggregates": {
+   "casesTotal": 1,
+   "casesPassed": 0,
+   "overallScore": 0.9,
+   "overallPassRate": 0.5
+  },
+  "partialReason": "auth_failed"
+ },
+ "interrupted": {
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.337",
+  "startedAt": "2026-12-08T10:11:12.345Z",
+  "durationSeconds": 0.4,
+  "costUsd": 1.5,
+  "partial": true,
+  "suite": {
+   "root": "/p",
+   "ablation": "none",
+   "threshold": 1,
+   "plugins": []
+  },
+  "cases": [
+   {
+    "name": "x",
+    "dir": "evals/x",
+    "source": "prompt.md",
+    "promptMarkdown": "Say **hello** to <Alex> & co.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n![chart](c.png) [docs](https://e.com \"T\") [bad](javascript:x)\n\n- [x] done\n- todo\n\n```js\nlet a = \"b\";\n```",
+    "runsPerCase": 1,
+    "timeoutSeconds": 120,
+    "maxTurns": 5,
+    "graders": [
+     {
+      "name": "greets",
+      "type": "regex",
+      "weight": 1,
+      "config": {
+       "pattern": "hello",
+       "match": "contains"
+      }
+     },
+     {
+      "name": "tone",
+      "type": "llm",
+      "weight": 0.5,
+      "config": {},
+      "graderMarkdown": "The reply is **polite**.\n\n<script>x</script>"
+     },
+     {
+      "name": "order",
+      "type": "tool_order",
+      "weight": 2,
+      "config": {
+       "before": "Read",
+       "after": "Edit",
+       "nested": {
+        "a": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    ],
+    "arms": {
+     "with": [
+      {
+       "score": 1,
+       "passed": true,
+       "turns": 3,
+       "costUsd": 0.125,
+       "judgeCostUsd": 0,
+       "startedAt": "2026-12-08T10:11:12.000Z",
+       "error": null,
+       "tracePath": "t.jsonl",
+       "skippedPaidGraders": false,
+       "graders": [
+        {
+         "name": "greets",
+         "passed": true,
+         "weight": 1,
+         "explanation": "greets held",
+         "withOnly": false,
+         "scored": true
+        }
+       ]
+      }
+     ]
+    },
+    "aggregates": {
+     "score": 1,
+     "passRate": 1
+    }
+   }
+  ],
+  "aggregates": {
+   "casesTotal": 1,
+   "casesPassed": 0,
+   "overallScore": 0.2,
+   "overallPassRate": 0.5
+  },
+  "partialReason": "interrupted"
+ }
+}

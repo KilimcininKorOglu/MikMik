@@ -1,0 +1,12 @@
+Usage: claude mcp xaa login [options]
+
+Cache an IdP id_token so XAA-enabled MCP servers authenticate silently. Default:
+run the OIDC browser login. With --id-token: write a pre-obtained JWT directly
+(used by conformance/e2e tests where the mock IdP does not serve /authorize).
+
+Options:
+  --force           Ignore any cached id_token and re-login (useful after
+                    IdP-side revocation)
+  -h, --help        Display help for command
+  --id-token <jwt>  Write this pre-obtained id_token directly to cache, skipping
+                    the OIDC browser login

@@ -1,0 +1,111 @@
+name: Set up the Rust build
+description: >-
+  Gives the runner the memory a claude compile needs, installs the pinned Rust
+  toolchain for one target, restores the cargo cache, and adds the extra tools
+  that target needs (clang on Windows arm64, cargo-zigbuild with Zig for the
+  Linux release and musl targets).
+
+inputs:
+  toolchain:
+    description: rustup toolchain to install and make the default
+    required: true
+  target:
+    description: Rust target triple to add
+    required: true
+  components:
+    description: comma-separated rustup components (e.g. clippy)
+    default: ''
+  zig:
+    description: "'true' to install cargo-zigbuild and Zig"
+    default: 'false'
+  zigbuild-version:
+    description: cargo-zigbuild release from PyPI
+    default: '0.24.1'
+  zig-version:
+    description: Zig release from PyPI (the `ziglang` package)
+    default: '0.17.1'
+  cache-key:
+    description: extra cache key, so jobs building the same target differently keep separate caches
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # rustc holds 11.6 GB compiling the claude crate (front end alone, Linux)
+    # and 12.8 GB building its release test binary (macOS, -j 3), while a
+    # private repository's standard runner has 8 GB (Linux, Windows) or 7 GB
+    # (Apple silicon). Linux gets a 16 GB swap file in place of the image's
+    # 3 GB one, made room for by deleting toolchains no job here uses (.NET,
+    # Haskell, CodeQL: about 12 GB of the ~14 GB free disk the runner starts
+    # with). Windows gets a pagefile that can grow to 24 GB on the workspace
+    # drive. macOS pages to disk on its own.
+    - name: Add swap
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+        sudo swapoff -a
+        sudo rm -f /swapfile /mnt/swapfile
+        sudo fallocate -l 16G /swapfile
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile > /dev/null
+        sudo swapon /swapfile
+        free -h
+        df -h /
+
+    - name: Grow the pagefile
+      if: runner.os == 'Windows'
+      uses: al-cheb/configure-pagefile-action@9b6da52fb72a3c6147c1aad2df22d8d905681adc # v1.5
+      with:
+        minimum-size: 8GB
+        maximum-size: 24GB
+        disk-root: ${{ startsWith(github.workspace, 'D:') && 'D:' || 'C:' }}
+
+    - name: Install Rust ${{ inputs.toolchain }} for ${{ inputs.target }}
+      shell: bash
+      env:
+        TOOLCHAIN: ${{ inputs.toolchain }}
+        TARGET: ${{ inputs.target }}
+        COMPONENTS: ${{ inputs.components }}
+      run: |
+        set -euo pipefail
+        args=(--profile minimal --no-self-update --target "$TARGET")
+        if [ -n "$COMPONENTS" ]; then args+=(--component "$COMPONENTS"); fi
+        rustup toolchain install "$TOOLCHAIN" "${args[@]}"
+        rustup default "$TOOLCHAIN"
+        rustc -Vv
+
+    # ring builds its C and assembly for aarch64-pc-windows-msvc with clang,
+    # which the windows-11-arm image installs to C:\Program Files\LLVM.
+    - name: Put LLVM on PATH
+      if: inputs.target == 'aarch64-pc-windows-msvc'
+      shell: pwsh
+      run: Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\LLVM\bin"
+
+    # A venv rather than `pip install --user`: the Ubuntu images refuse
+    # system-wide pip installs (PEP 668), and cargo-zigbuild finds Zig through
+    # `python3 -m ziglang`, so the venv's python3 has to come first on PATH.
+    - name: Install cargo-zigbuild and Zig
+      if: inputs.zig == 'true'
+      shell: bash
+      env:
+        ZIGBUILD_VERSION: ${{ inputs.zigbuild-version }}
+        ZIG_VERSION: ${{ inputs.zig-version }}
+      run: |
+        set -euo pipefail
+        python3 -m venv "$RUNNER_TEMP/zigbuild"
+        "$RUNNER_TEMP/zigbuild/bin/pip" install --disable-pip-version-check --quiet \
+          "cargo-zigbuild==$ZIGBUILD_VERSION" "ziglang==$ZIG_VERSION"
+        echo "$RUNNER_TEMP/zigbuild/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/zigbuild/bin/cargo-zigbuild" --version
+        "$RUNNER_TEMP/zigbuild/bin/python3" -m ziglang version
+
+    - name: Restore the cargo cache
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        shared-key: ${{ inputs.target }}
+        key: ${{ inputs.cache-key }}
+        # Caches written on main are readable from every branch and tag;
+        # caches written elsewhere are not, so only main spends cache quota.
+        save-if: ${{ github.ref == 'refs/heads/main' }}

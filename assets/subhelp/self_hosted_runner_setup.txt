@@ -1,0 +1,12 @@
+Usage: claude self-hosted-runner setup [args...]
+
+Interactive wizard: walks you from zero to a working self-hosted runner
+environment for Claude Code cloud sessions. Helps you create an environment or use
+one you have, starts a local runner, checks that it shows on the Cloud environments
+page, and writes a CHEAT-SHEET.md. That runner takes only sessions started by the account
+you are signed in as, and exits after 60 minutes if none arrives.
+
+With no args, on macOS and Linux, it first asks for the environment key, hides it,
+and saves it in a file in your home folder.
+
+Any extra args are passed to the underlying Claude Code session.

@@ -1,0 +1,9 @@
+Usage: claude gateway [options]
+
+Run the enterprise auth/telemetry gateway
+
+Options:
+  --check <checks...>  Run these checks (comma or space-separated) and exit
+                       without starting. Available: config
+  --config <path>      Path to gateway YAML config
+  -h, --help           Display help for command

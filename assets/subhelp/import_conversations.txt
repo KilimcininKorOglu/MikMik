@@ -1,0 +1,6 @@
+Usage: claude import-conversations [options] <exportPath>
+
+Options:
+  --cwd <dir>  Archive directory the imported sessions anchor to
+  --dry-run    Parse and verify manifest without writing files
+  -h, --help   Display help for command

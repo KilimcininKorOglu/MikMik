@@ -1,0 +1,58 @@
+[
+  {
+    "code": "custom",
+    "message": "forward_to.url must be https:// (http:// allowed for loopback only)",
+    "path": [
+      "telemetry",
+      "forward_to",
+      0,
+      "url"
+    ]
+  },
+  {
+    "code": "custom",
+    "path": [
+      "models",
+      0,
+      "upstream_model",
+      "ghost"
+    ],
+    "message": "references unknown upstream 'ghost'"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cri",
+      "audience"
+    ],
+    "message": "cri.audience must list at least one registered audience value when cri.enabled is true — the audience binding is what stops a CRI JWT minted for another org's gateway from replaying here, so a wall with no expected audience would admit no one"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "cri",
+      "org_allowlist"
+    ],
+    "message": "cri.org_allowlist must list at least one Claude Enterprise organization UUID when cri.enabled is true — an empty allowlist would admit no one"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "telemetry",
+      "forward_to",
+      0,
+      "auth",
+      "google"
+    ],
+    "message": "auth.google needs an https:// url: over http:// the access token would cross the network unencrypted"
+  },
+  {
+    "code": "custom",
+    "path": [
+      "pricing",
+      "overrides",
+      1
+    ],
+    "message": "duplicates the pricing override for 'claude-x' on upstream 'anthropic'"
+  }
+]

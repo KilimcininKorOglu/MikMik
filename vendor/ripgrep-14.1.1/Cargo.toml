@@ -1,0 +1,38 @@
+# ripgrep 14.1.1 (https://github.com/BurntSushi/ripgrep, tag 14.1.1), vendored
+# for claude-rust: `crates/core` builds as a library whose `main` the claude
+# binary runs when it is started as `rg` (`ARGV0=rg`), the way the 2.1.337
+# reference embeds ripgrep 14.1.1 with PCRE2 ("ripgrep 14.1.1 (rev
+# 1ed812db0c)", win32-x64 @105603989). The workspace crates are vendored with
+# it; the upstream [workspace], [[bin]] and test targets are dropped.
+
+[package]
+name = "ripgrep"
+version = "14.1.1"
+authors = ["Andrew Gallant <jamslam@gmail.com>"]
+license = "Unlicense OR MIT"
+build = "build.rs"
+autotests = false
+autobins = false
+autoexamples = false
+autobenches = false
+edition = "2021"
+
+[lib]
+path = "crates/core/main.rs"
+doctest = false
+test = false
+
+[dependencies]
+anyhow = "1.0.75"
+bstr = "1.7.0"
+grep = { version = "0.3.2", path = "crates/grep" }
+ignore = { version = "0.4.23", path = "crates/ignore" }
+lexopt = "0.3.0"
+log = "0.4.5"
+serde_json = "1.0.23"
+termcolor = "1.1.0"
+textwrap = { version = "0.16.0", default-features = false }
+
+[features]
+default = ["pcre2"]
+pcre2 = ["grep/pcre2"]
