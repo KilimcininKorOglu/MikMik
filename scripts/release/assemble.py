@@ -255,7 +255,7 @@ def main() -> int:
     (assets / "SHA256SUMS").write_text(sums, encoding="ascii")
 
     lines = [
-        f"### claude-rust {args.version}",
+        f"### Dario Code {args.version}",
         "",
         "| Platform | Size (bytes) | SHA-256 |",
         "| --- | ---: | --- |",

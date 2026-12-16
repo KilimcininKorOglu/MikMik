@@ -18,6 +18,10 @@ on:
         description: Assemble from whichever targets built (never publishes).
         type: boolean
         default: false
+      reuse_run_id:
+        description: Workflow run ID whose completed build-* artifacts should be reused instead of rebuilding.
+        type: string
+        default: ''
       npm:
         description: Also publish the npm packages (needs NPM_SCOPE plus NPM_TOKEN or trusted publishing).
         type: boolean
@@ -49,6 +53,9 @@ jobs:
   prepare:
     name: prepare
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
     outputs:
       ref: ${{ steps.meta.outputs.ref }}
       tag: ${{ steps.meta.outputs.tag }}
@@ -58,6 +65,8 @@ jobs:
       publish: ${{ steps.meta.outputs.publish }}
       commit: ${{ steps.meta.outputs.commit }}
       build_date: ${{ steps.meta.outputs.build_date }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_builds: ${{ steps.plan.outputs.has_builds }}
       npm: ${{ steps.npm.outputs.npm }}
       npm_package: ${{ steps.npm.outputs.package }}
     steps:
@@ -148,50 +157,101 @@ jobs:
           echo "$note" >> "$GITHUB_STEP_SUMMARY"
           { echo "npm=$npm"; echo "package=$package"; } >> "$GITHUB_OUTPUT"
 
+      - name: Prepare draft release
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            flags=(--draft --verify-tag --title "Dario Code $VERSION" --notes "Building release artifacts for Dario Code $VERSION…")
+            if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+            gh release create "$TAG" "${flags[@]}"
+          fi
+
+      - name: Plan build matrix and reuse completed artifacts
+        id: plan
+        env:
+          REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          PUBLISH: ${{ steps.meta.outputs.publish }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          reused_list=()
+          if [ -n "$REUSE_RUN_ID" ]; then
+            mkdir -p reused-stage/bin reused-stage/status reused-upload reused-tmp
+            names=$(gh api "repos/$GH_REPO/actions/runs/$REUSE_RUN_ID/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.expired == false and (.name | startswith("build-"))) | .name')
+            for name in $names; do
+              rm -rf "reused-tmp/$name"
+              gh run download "$REUSE_RUN_ID" -n "$name" -D "reused-tmp/$name"
+              cp -a "reused-tmp/$name/." reused-stage/
+            done
+            for dir in reused-stage/bin/*; do
+              [ -d "$dir" ] || continue
+              plat=$(basename "$dir")
+              bin_name=$([ "${plat#win32}" != "$plat" ] && echo claude.exe || echo claude)
+              suffix=$([ "$bin_name" = claude.exe ] && echo .exe || true)
+              if [ -f "$dir/$bin_name" ]; then
+                reused_list+=("$plat")
+                [ -z "$suffix" ] && chmod +x "$dir/$bin_name"
+                cp "$dir/$bin_name" "reused-upload/claude-${plat}${suffix}"
+              fi
+            done
+            if [ "$PUBLISH" = true ] && [ "${#reused_list[@]}" -gt 0 ]; then
+              gh release upload "$TAG" reused-upload/* --clobber
+            fi
+          fi
+          reused_csv=$(IFS=,; echo "${reused_list[*]:-}")
+          python3 - "$reused_csv" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          reused = {p for p in sys.argv[1].split(",") if p}
+          all_targets = [
+              {"platform": "darwin-arm64", "runner": "macos-latest", "target": "aarch64-apple-darwin"},
+              {"platform": "darwin-x64", "runner": "macos-15-intel", "target": "x86_64-apple-darwin"},
+              {"platform": "linux-x64", "runner": "ubuntu-24.04", "target": "x86_64-unknown-linux-gnu", "zig": True, "glibc": "2.28"},
+              {"platform": "linux-arm64", "runner": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-gnu", "zig": True, "glibc": "2.28"},
+              {"platform": "linux-x64-musl", "runner": "ubuntu-24.04", "target": "x86_64-unknown-linux-musl", "zig": True},
+              {"platform": "linux-arm64-musl", "runner": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-musl", "zig": True},
+              {"platform": "win32-x64", "runner": "windows-latest", "target": "x86_64-pc-windows-msvc"},
+              {"platform": "win32-arm64", "runner": "windows-11-arm", "target": "aarch64-pc-windows-msvc"},
+          ]
+          missing = [t for t in all_targets if t["platform"] not in reused]
+          print("matrix=" + json.dumps({"include": missing}, separators=(",", ":")))
+          print("has_builds=" + ("true" if missing else "false"))
+          print("reused_any=" + ("true" if reused else "false"))
+          PY
+          if [ "${#reused_list[@]}" -gt 0 ]; then
+            echo "Reused from run $REUSE_RUN_ID: ${reused_list[*]}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.plan.outputs.reused_any == 'true'
+        with:
+          name: build-reused
+          path: reused-stage
+          if-no-files-found: error
+          retention-days: 7
+
   build:
     name: build (${{ matrix.platform }})
     needs: prepare
+    if: ${{ needs.prepare.outputs.has_builds == 'true' }}
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
     # A cold release build of the claude crate on a 2-core runner that pages
     # (see .github/actions/setup-build).
     timeout-minutes: 180
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - platform: darwin-arm64
-            runner: macos-15
-            target: aarch64-apple-darwin
-          - platform: darwin-x64
-            runner: macos-15-intel
-            target: x86_64-apple-darwin
-          # glibc builds go through Zig so the binary runs on glibc 2.28 and
-          # later (RHEL 8, Debian 10, Ubuntu 20.04), not only on the runner's
-          # 2.39. 2.28 is the floor: src/ calls renameat2, added in 2.28.
-          - platform: linux-x64
-            runner: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            zig: true
-            glibc: '2.28'
-          - platform: linux-arm64
-            runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            zig: true
-            glibc: '2.28'
-          - platform: linux-x64-musl
-            runner: ubuntu-24.04
-            target: x86_64-unknown-linux-musl
-            zig: true
-          - platform: linux-arm64-musl
-            runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-musl
-            zig: true
-          - platform: win32-x64
-            runner: windows-latest
-            target: x86_64-pc-windows-msvc
-          - platform: win32-arm64
-            runner: windows-11-arm
-            target: aarch64-pc-windows-msvc
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
     env:
       PLATFORM: ${{ matrix.platform }}
       TARGET: ${{ matrix.target }}
@@ -376,10 +436,25 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload binary to draft release
+        if: ${{ needs.prepare.outputs.publish == 'true' }}
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          suffix=$([ "${BIN_NAME##*.}" = exe ] && echo .exe || true)
+          asset="$RUNNER_TEMP/claude-${PLATFORM}${suffix}"
+          cp "stage/bin/$PLATFORM/$BIN_NAME" "$asset"
+          gh release upload "$TAG" "$asset" --clobber
+          rm -f "$asset"
+
   assemble:
     name: assemble
     needs: [prepare, build]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.build.result == 'success' || inputs.allow_partial) }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped' || inputs.allow_partial) }}
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
@@ -428,7 +503,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            cat out/summary.md
+            sed 's/^### claude-rust /### Dario Code /' out/summary.md
             echo
             echo "| Platform | Signing |"
             echo "| --- | --- |"
@@ -454,7 +529,7 @@ jobs:
   github-release:
     name: GitHub Release
     needs: [prepare, build, assemble]
-    if: ${{ needs.prepare.outputs.publish == 'true' && needs.build.result == 'success' && needs.assemble.result == 'success' }}
+    if: ${{ needs.prepare.outputs.publish == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.assemble.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -470,14 +545,17 @@ jobs:
           name: release-assets
           path: release
 
-      - name: Create or update the release
+      - name: Publish the release
         run: |
           set -euo pipefail
           cd release
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" assets/* --clobber
+            edit_flags=(--draft=false --title "Dario Code $VERSION" --notes-file notes.md)
+            if [ "$PRERELEASE" = true ]; then edit_flags+=(--prerelease); else edit_flags+=(--prerelease=false); fi
+            gh release edit "$TAG" "${edit_flags[@]}"
           else
-            flags=(--verify-tag --title "claude-rust $VERSION" --notes-file notes.md --generate-notes)
+            flags=(--verify-tag --title "Dario Code $VERSION" --notes-file notes.md --generate-notes)
             if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
             gh release create "$TAG" "${flags[@]}" assets/*
           fi
@@ -486,7 +564,7 @@ jobs:
   npm:
     name: npm
     needs: [prepare, build, assemble]
-    if: ${{ needs.prepare.outputs.npm == 'true' && needs.build.result == 'success' && needs.assemble.result == 'success' }}
+    if: ${{ needs.prepare.outputs.npm == 'true' && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.assemble.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
