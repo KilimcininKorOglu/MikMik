@@ -280,6 +280,7 @@ jobs:
           set -euo pipefail
           if [ "$PLATFORM" = darwin-arm64 ]; then
             export CARGO_PROFILE_DIST_LTO=thin
+            export CARGO_PROFILE_DIST_CODEGEN_UNITS=4
           fi
           if [ "$ZIG" = true ]; then
             cargo-zigbuild zigbuild --locked --profile dist --bin claude --target "$TARGET${GLIBC:+.$GLIBC}"
