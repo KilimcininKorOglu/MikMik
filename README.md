@@ -4,6 +4,8 @@ Dario Code (`dario`) is a native Rust implementation of the Claude Code CLI, com
 
 Run `dario --continue` in any existing Claude Code project to pick up where you left off. Your `CLAUDE.md` files, permission rules, hooks, plugins, skills, and MCP servers work as they are. No Node.js or Bun runtime is needed, and Anthropic telemetry is removed.
 
+https://github.com/user-attachments/assets/818942ca-6210-4767-93f7-7edb557da3d4
+
 ## Benchmarks
 
 Paired offline runs (`--model haiku`, excluding model inference time) against Claude Code 2.1.346 across 42 workloads on three hosts: macOS arm64 (Mac Studio), Linux arm64, and Linux x86_64. Dario was faster with lower peak memory across all 126 host-workload pairs.
@@ -117,23 +119,3 @@ cargo build --release --locked --bin claude
 - **No telemetry.** All Anthropic telemetry, analytics, and remote GrowthBook feature-flag fetches are stripped.
 - **Safer crash recovery.** Before any tool with side effects runs, Dario writes a durable safety marker and audit entry so a crash leaves the call marked pending rather than letting `--resume` silently drop or rerun it. `~/.claude.json` uses `F_FULLFSYNC` on macOS.
 - **Stricter file deny rules.** `Write(...)` deny rules are enforced rather than advisory, `Edit(...)` deny rules follow symlinks to their real target, and bare `Edit` / `Edit(*)` denies also block Bash file redirections.
-- **No on-disk PowerShell command staging on Windows.** Pre-started PowerShell helpers receive commands over a private pipe instead of a signed file in `session-env/`.
-- **Branding.** Welcome banners and window titles identify the binary as `Dario Code`.
-
-## Testing
-
-Run the Rust unit and integration test suite:
-
-```sh
-cargo test --locked --bin claude
-```
-
-## Contributing
-
-Issues and pull requests are welcome. Include the command, flags, and minimal reproducer for bug reports. Changes should not weaken existing permission or sandbox checks.
-
-## License
-
-MIT. See [Cargo.toml](Cargo.toml).
-
-Dario Code is an independent open-source project. It is not affiliated with, sponsored by, or endorsed by Anthropic.
