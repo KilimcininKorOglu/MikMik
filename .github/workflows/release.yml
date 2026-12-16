@@ -278,6 +278,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ "$PLATFORM" = darwin-arm64 ]; then
+            export CARGO_PROFILE_DIST_LTO=thin
+          fi
           if [ "$ZIG" = true ]; then
             cargo-zigbuild zigbuild --locked --profile dist --bin claude --target "$TARGET${GLIBC:+.$GLIBC}"
           else
