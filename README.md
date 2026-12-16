@@ -41,6 +41,50 @@ Peak RSS during live Computer Use sessions sits around 98 to 113 MiB, compared t
 
 ## Install
 
+Prebuilt binaries are published on GitHub Releases for macOS (`arm64`, `x64`), Linux (`x64`, `arm64`, glibc and musl), and Windows (`x64`, `arm64`), verified with SHA-256 checksums.
+
+### macOS and Linux
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh
+```
+
+Installs `dario` to `~/.local/bin/dario` and asks whether you also want `claude` to launch Dario. To control that without prompting:
+
+```sh
+# Install only `dario` (leave existing `claude` untouched)
+curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh -s -- --no-alias-claude
+
+# Also alias `claude` -> `dario` (backs up any existing `claude` binary)
+curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh -s -- --alias-claude
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/dario-codes/dario/main/install.ps1 | iex
+```
+
+### Updating and uninstalling
+
+Update in place from GitHub Releases (verifies `manifest.json` SHA-256 before replacing the binary):
+
+```sh
+dario update
+```
+
+Remove Dario and restore any backed-up `claude` binary:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh -s -- --uninstall
+```
+
+### Running side by side with Claude Code
+
+Start a new session with `dario`, or resume one with `dario --resume` or `dario --continue`. Sign in with `dario auth login` if you are not already authenticated.
+
+Both binaries read and write `~/.claude/` and `~/.claude.json`, so sessions, hooks, skills, and MCP servers move back and forth. Set `CLAUDE_CONFIG_DIR` if you want an isolated profile.
+
 ### Build from source
 
 Requires Rust 1.100+ and a C/C++ toolchain (Xcode Command Line Tools on macOS, `cc`/`clang` on Linux, MSVC on Windows).
@@ -58,26 +102,6 @@ On Windows (PowerShell):
 ```powershell
 cargo build --release --locked --bin claude
 .\install.ps1 -Local .\target\release\claude.exe -NoAliasClaude
-```
-
-Prebuilt release workflows target eight platforms (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-arm64`, `linux-x64-musl`, `linux-arm64-musl`, `win32-x64`, `win32-arm64`).
-
-### Running side by side with Claude Code
-
-Start a new session with `dario`, or resume one with `dario --resume` or `dario --continue`. Sign in with `dario auth login` if you are not already authenticated.
-
-Your existing `claude` installation is left untouched by `--no-alias-claude`. Both binaries read and write `~/.claude/` and `~/.claude.json` so sessions and settings move back and forth. Set `CLAUDE_CONFIG_DIR` if you want an isolated profile.
-
-To make `claude` launch Dario as well, pass `--alias-claude` (or `-AliasClaude` on Windows):
-
-```sh
-sh install.sh --local target/release/claude --alias-claude
-```
-
-To remove Dario and restore any backed-up `claude` binary:
-
-```sh
-sh install.sh --uninstall
 ```
 
 ## What is included

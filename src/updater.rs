@@ -6,14 +6,33 @@ use std::time::{Duration, Instant};
 
 use crate::config::{self, VERSION};
 
+pub(crate) const DEFAULT_GITHUB_RELEASES: &str = "https://github.com/dario-codes/dario/releases";
 pub(crate) const CONFIGURED_RELEASES: Option<&str> = option_env!("CLAUDE_RUST_RELEASES_URL");
 
 pub(crate) fn configured_releases_base() -> Option<String> {
-    configured_releases_base_from(CONFIGURED_RELEASES)
+    match CONFIGURED_RELEASES {
+        Some(raw) => configured_releases_base_from(Some(raw)),
+        None => Some(DEFAULT_GITHUB_RELEASES.to_string()),
+    }
 }
 
 fn configured_releases_base_from(raw: Option<&str>) -> Option<String> {
     raw.map(str::trim).filter(|url| !url.is_empty()).map(|url| url.trim_end_matches('/').to_string())
+}
+
+pub(crate) fn github_repo_from_releases_base(base: &str) -> Option<&str> {
+    let trimmed = base.trim().trim_end_matches('/');
+    let rest = trimmed.strip_prefix("https://github.com/")?;
+    let repo = rest.strip_suffix("/releases")?;
+    let (owner, name) = repo.split_once('/')?;
+    (!owner.is_empty() && !name.is_empty() && !name.contains('/')).then_some(repo)
+}
+
+pub(crate) fn parse_github_redirect_tag(location: &str) -> Option<String> {
+    let (_, tail) = location.split_once("/releases/tag/")?;
+    let raw = tail.split(['?', '#']).next()?.trim();
+    let version = raw.strip_prefix('v').unwrap_or(raw);
+    well_formed(version).then(|| version.to_string())
 }
 const FIRST_CHECK_AFTER: Duration = Duration::from_secs(10);
 const CHECK_INTERVAL: Duration = Duration::from_secs(30 * 60);
@@ -181,8 +200,65 @@ pub(crate) async fn resolve_target(target: &str) -> Result<String, String> {
     channel_version(target).await.map_err(|error| error.trim_start_matches("TelemetrySafeError: ").to_string())
 }
 
+async fn github_latest_version(base: &str, repo: &str) -> Result<String, String> {
+    let latest_url = format!("{base}/latest");
+    let no_redirect = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+        .timeout(VERSION_TIMEOUT)
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|error| format!("TelemetrySafeError: Failed to build HTTP client: {error}"))?;
+    if let Ok(response) = no_redirect
+        .get(&latest_url)
+        .header("user-agent", format!("dario-code/{VERSION}"))
+        .send()
+        .await
+    {
+        if response.status().is_redirection() {
+            if let Some(loc) = response.headers().get(reqwest::header::LOCATION).and_then(|v| v.to_str().ok()) {
+                if let Some(version) = parse_github_redirect_tag(loc) {
+                    return Ok(version);
+                }
+            }
+        }
+    }
+    let api_url = format!("https://api.github.com/repos/{repo}/releases/latest");
+    let Some(client) = client(VERSION_TIMEOUT) else {
+        return Err(format!("TelemetrySafeError: Failed to fetch version from {api_url}: client unavailable"));
+    };
+    let response = client
+        .get(&api_url)
+        .header("accept", "application/vnd.github+json")
+        .header("user-agent", format!("dario-code/{VERSION}"))
+        .send()
+        .await
+        .map_err(|error| format!("TelemetrySafeError: Failed to fetch version from {api_url}: {}", request_message(&error, &api_url)))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "TelemetrySafeError: Failed to fetch version from {api_url}: Request failed with status code {}",
+            response.status().as_u16()
+        ));
+    }
+    let doc: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|error| format!("TelemetrySafeError: Failed to parse GitHub release metadata: {error}"))?;
+    let raw = doc.get("tag_name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    let version = raw.strip_prefix('v').unwrap_or(raw);
+    if !well_formed(version) {
+        return Err(format!(
+            "TelemetrySafeError: GitHub latest release tag did not contain a valid version (got {} bytes)",
+            raw.encode_utf16().count()
+        ));
+    }
+    Ok(version.to_string())
+}
+
 async fn version_pointer(channel: &str) -> Result<String, String> {
-    let url = format!("{}/{channel}", crate::release_verify::releases_base()?);
+    let base = crate::release_verify::releases_base()?;
+    if let Some(repo) = github_repo_from_releases_base(&base) {
+        return github_latest_version(&base, repo).await;
+    }
+    let url = format!("{base}/{channel}");
     let failed = |attempts: u32, message: &str| {
         format!("TelemetrySafeError: Failed to fetch version from {url} after {attempts} attempt(s): {message}")
     };
@@ -888,6 +964,14 @@ mod tests {
             configured_releases_base_from(Some("https://releases.example.com/claude/")),
             Some("https://releases.example.com/claude".to_string())
         );
+        assert_eq!(github_repo_from_releases_base(DEFAULT_GITHUB_RELEASES), Some("dario-codes/dario"));
+        assert_eq!(github_repo_from_releases_base("https://releases.example.com/claude"), None);
+        assert_eq!(
+            parse_github_redirect_tag("https://github.com/dario-codes/dario/releases/tag/v2.1.346"),
+            Some("2.1.346".to_string())
+        );
+        assert_eq!(parse_github_redirect_tag("/dario-codes/dario/releases/tag/2.1.350-rc.1?x=1"), Some("2.1.350-rc.1".to_string()));
+        assert_eq!(parse_github_redirect_tag("https://github.com/dario-codes/dario/releases"), None);
     }
 
     #[test]

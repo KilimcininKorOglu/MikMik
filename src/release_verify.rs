@@ -470,7 +470,12 @@ pub(crate) async fn verify_release(version: &str, policy: SignaturePolicy) -> Re
     let Some(client) = updater::client(MANIFEST_TIMEOUT) else {
         return Err(Refusal::error("client unavailable"));
     };
-    let url = format!("{base}/{version}/manifest.json");
+    let is_github = updater::github_repo_from_releases_base(&base).is_some();
+    let url = if is_github {
+        format!("{base}/download/v{version}/manifest.json")
+    } else {
+        format!("{base}/{version}/manifest.json")
+    };
     let bytes = match updater::get(&client, &url).send().await {
         Ok(response) if response.status().is_success() => match response.bytes().await {
             Ok(body) if body.len() <= 1_048_576 => body,
@@ -486,7 +491,12 @@ pub(crate) async fn verify_release(version: &str, policy: SignaturePolicy) -> Re
     let sidecar = if policy == SignaturePolicy::Skip {
         Err(SidecarFailure::Missing)
     } else {
-        fetch_sidecar(&client, &format!("{base}/{version}/manifest.json.raw-sig.json")).await
+        let sidecar_url = if is_github {
+            format!("{base}/download/v{version}/manifest.json.raw-sig.json")
+        } else {
+            format!("{base}/{version}/manifest.json.raw-sig.json")
+        };
+        fetch_sidecar(&client, &sidecar_url).await
     };
     judge_release(&bytes, manifest, sidecar, version, policy, signatures_enforced()).map_err(|error| Refusal {
         skipped_unverified: error.reason == "release_predates_enforcement"
@@ -494,6 +504,26 @@ pub(crate) async fn verify_release(version: &str, policy: SignaturePolicy) -> Re
         force_may_help: false,
         message: error.to_string(),
     })
+}
+
+pub(crate) fn github_asset_url(base: &str, version: &str, platform: &str) -> String {
+    let suffix = if platform.starts_with("win32") { ".exe" } else { "" };
+    format!("{}/download/v{version}/claude-{platform}{suffix}", base.trim_end_matches('/'))
+}
+
+pub(crate) fn github_manifest_url(base: &str, version: &str) -> String {
+    format!("{}/download/v{version}/manifest.json", base.trim_end_matches('/'))
+}
+
+pub(crate) fn manifest_platform_checksum(manifest: &Value, platform: &str) -> Option<String> {
+    let checksum = manifest
+        .get("platforms")?
+        .get(platform)?
+        .get("checksum")?
+        .as_str()?
+        .trim()
+        .to_ascii_lowercase();
+    (checksum.len() == 64 && checksum.bytes().all(|b| b.is_ascii_hexdigit())).then_some(checksum)
 }
 
 pub(crate) fn file_sha256(path: &Path) -> std::io::Result<String> {
