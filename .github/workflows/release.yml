@@ -1,7 +1,7 @@
 name: Release
 
 # Builds dario for eight platforms (darwin/linux/win32 x arm64/x64 + musl),
-# lays them out for the native installer (<version>/<platform>/claude[.exe],
+# lays them out for the native installer (<version>/<platform>/dario[.exe],
 # manifest.json, manifest.zst.json, signed sidecars for published builds), and
 # publishes a GitHub Release with SHA256SUMS. npm publishing is optional.
 
@@ -214,12 +214,12 @@ jobs:
             for dir in reused-stage/bin/*; do
               [ -d "$dir" ] || continue
               plat=$(basename "$dir")
-              bin_name=$([ "${plat#win32}" != "$plat" ] && echo claude.exe || echo claude)
-              suffix=$([ "$bin_name" = claude.exe ] && echo .exe || true)
+              suffix=$([ "${plat#win32}" != "$plat" ] && echo .exe || true)
+              bin_name="dario$suffix"
               if [ -f "$dir/$bin_name" ]; then
                 reused_list+=("$plat")
                 [ -z "$suffix" ] && chmod +x "$dir/$bin_name"
-                cp "$dir/$bin_name" "reused-upload/claude-${plat}${suffix}"
+                cp "$dir/$bin_name" "reused-upload/dario-${plat}${suffix}"
               fi
             done
             if [ "$PUBLISH" = true ] && [ "${#reused_list[@]}" -gt 0 ] && [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
@@ -275,7 +275,7 @@ jobs:
       TARGET: ${{ matrix.target }}
       GLIBC: ${{ matrix.glibc }}
       ZIG: ${{ matrix.zig && 'true' || 'false' }}
-      BIN_NAME: ${{ startsWith(matrix.platform, 'win32') && 'claude.exe' || 'claude' }}
+      BIN_NAME: ${{ startsWith(matrix.platform, 'win32') && 'dario.exe' || 'dario' }}
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
       HAS_NOTARY_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE_PFX != '' }}
@@ -296,13 +296,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Limit concurrent LLVM work on runners that page heavily during the final crate.
+          case "$PLATFORM" in
+            darwin-*|linux-x64-musl)
+              export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DIST_CODEGEN_UNITS=32 CARGO_PROFILE_DIST_LTO=off
+              ;;
+          esac
           if [ "$ZIG" = true ]; then
             cargo-zigbuild zigbuild --locked --profile dist --bin claude --target "$TARGET${GLIBC:+.$GLIBC}"
           else
             cargo build --locked --profile dist --bin claude --target "$TARGET"
           fi
           mkdir -p "stage/bin/$PLATFORM" stage/status
-          cp "target/$TARGET/dist/$BIN_NAME" "stage/bin/$PLATFORM/$BIN_NAME"
+          cp "target/$TARGET/dist/claude${BIN_NAME#dario}" "stage/bin/$PLATFORM/$BIN_NAME"
 
       - name: Check the Linux runtime floor
         if: runner.os == 'Linux'
@@ -388,7 +394,7 @@ jobs:
           set -euo pipefail
           key="$RUNNER_TEMP/notary.p8"
           printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
-          zip="$RUNNER_TEMP/claude-$PLATFORM.zip"
+          zip="$RUNNER_TEMP/dario-$PLATFORM.zip"
           ditto -c -k --keepParent "stage/bin/$PLATFORM/$BIN_NAME" "$zip"
           xcrun notarytool submit "$zip" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
             --wait --timeout 45m --output-format json | tee "$RUNNER_TEMP/notary.json"
@@ -468,7 +474,7 @@ jobs:
             exit 0
           fi
           suffix=$([ "${BIN_NAME##*.}" = exe ] && echo .exe || true)
-          asset="$RUNNER_TEMP/claude-${PLATFORM}${suffix}"
+          asset="$RUNNER_TEMP/dario-${PLATFORM}${suffix}"
           cp "stage/bin/$PLATFORM/$BIN_NAME" "$asset"
           gh release upload "$TAG" "$asset" --clobber
           rm -f "$asset"
@@ -525,7 +531,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            sed 's/^### claude-rust /### Dario Code /' out/summary.md
+            cat out/summary.md
             echo
             echo "| Platform | Signing |"
             echo "| --- | --- |"

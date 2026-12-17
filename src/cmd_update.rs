@@ -825,7 +825,8 @@ fn update_asset<'a>(manifest: &'a crate::release_verify::Manifest, platform: &st
     const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
     let entry = manifest.platforms.get(platform).ok_or_else(|| format!("No update for {platform}"))?;
     let size = entry.size.filter(|size| size.fract() == 0.0 && *size >= 1.0 && *size <= MAX_BINARY_BYTES as f64);
-    if entry.binary.as_deref() != Some(crate::release_verify::binary_name(platform))
+    let binary = if platform.starts_with("win32") { "dario.exe" } else { "dario" };
+    if entry.binary.as_deref() != Some(binary)
         || entry.checksum.len() != 64
         || !entry.checksum.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
     {
@@ -1259,20 +1260,24 @@ mod tests {
         assert!(current_release_platform().is_some());
         assert_eq!(
             crate::release_verify::github_asset_url("https://github.com/dario-codes/dario/releases", "2.1.347", "darwin-arm64"),
-            "https://github.com/dario-codes/dario/releases/download/v2.1.347/claude-darwin-arm64"
+            "https://github.com/dario-codes/dario/releases/download/v2.1.347/dario-darwin-arm64"
         );
         assert_eq!(
             crate::release_verify::github_asset_url("https://github.com/dario-codes/dario/releases", "2.1.347", "win32-x64"),
-            "https://github.com/dario-codes/dario/releases/download/v2.1.347/claude-win32-x64.exe"
+            "https://github.com/dario-codes/dario/releases/download/v2.1.347/dario-win32-x64.exe"
         );
         let manifest = serde_json::json!({
             "version": "2.1.347",
             "platforms": {
-                "darwin-arm64": { "checksum": good_hash, "size": size, "binary": "claude" }
+                "darwin-arm64": { "checksum": good_hash, "size": size, "binary": "dario" },
+                "win32-x64": { "checksum": good_hash, "size": size, "binary": "dario.exe" }
             }
         });
         let mut parsed = crate::release_verify::parse_manifest(&manifest.to_string().into_bytes()).unwrap();
         assert_eq!(update_asset(&parsed, "darwin-arm64").unwrap(), (size, good_hash.as_str()));
+        assert_eq!(update_asset(&parsed, "win32-x64").unwrap(), (size, good_hash.as_str()));
+        parsed.platforms.get_mut("win32-x64").unwrap().binary = Some("dario".into());
+        assert!(update_asset(&parsed, "win32-x64").is_err());
         assert!(update_asset(&parsed, "linux-x64").is_err());
         for bad in [None, Some(0.0), Some(1.5), Some(536_870_913.0)] {
             parsed.platforms.get_mut("darwin-arm64").unwrap().size = bad;
