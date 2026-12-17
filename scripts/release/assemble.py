@@ -1,34 +1,17 @@
 #!/usr/bin/env python3
-"""Assemble a claude-rust release from the per-platform build outputs.
+"""Assemble a Dario release from the per-platform build outputs.
 
-Input: a directory holding `<platform>/claude` (`claude.exe` on Windows) for
+Input: a directory holding `<platform>/dario` (`dario.exe` on Windows) for
 each platform built. Output, under `--out`:
 
   bucket/latest                                   version pointer
   bucket/<version>/manifest.json                  (+ .raw-sig.json when signed)
   bucket/<version>/manifest.zst.json              (+ .raw-sig.json when signed)
-  bucket/<version>/<platform>/claude[.exe]
-  bucket/<version>/<platform>/claude[.exe].zst
+  bucket/<version>/<platform>/dario[.exe]
+  bucket/<version>/<platform>/dario[.exe].zst
   assets/                                         the same files, flat-named for
                                                   a GitHub Release, plus SHA256SUMS
   summary.md                                      table for the run summary
-
-This is the layout the reference installer reads from
-`https://downloads.claude.ai/claude-code-releases`. Offsets are into the
-2.1.337 darwin-arm64 executable:
-
-  343282260  release root `Jn`
-  343282488  `Qn`: `<root>/latest` (or `stable`) holds the bare version
-  343272561  sidecar schema `wn`; 343272670 manifest schema `je`
-  343273214  verifier `Ke`; 343214330 signed prefix `Osd`
-  343292647  `manifest.zst.json` fetched beside `manifest.json`
-  343294102  binary URL `<root>/<version>/<platform>/<binary>`; 343294786 `.zst`
-  343302940  `p3o`: `claude.exe` on win32, `claude` elsewhere
-  343266960  `LQe`: platform key `<os>-<arch>[-musl]`
-
-The manifests carry the keys of the published 2.1.337 manifests in the same
-order. The macOS `claude.app.tar.zst` bundle (`bundle` entry, 343278187) is
-Anthropic's app-bundle install path and is not produced.
 
 Signing: when `MANIFEST_SIGNING_KEY_FILE` names an RSA private key (PEM), each
 manifest gets a `.raw-sig.json` sidecar: RSASSA-PKCS1-v1_5 over SHA-512 of
@@ -70,8 +53,7 @@ ENFORCEMENT_VALUES = ("flag", "always")
 
 
 def binary_name(platform: str) -> str:
-    """`p3o`: `claude.exe` for win32 platforms, `claude` elsewhere."""
-    return "claude.exe" if platform.startswith("win32") else "claude"
+    return "dario.exe" if platform.startswith("win32") else "dario"
 
 
 def sha256_file(path: Path) -> str:
@@ -156,7 +138,7 @@ class Signer:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dist", type=Path, required=True, help="directory with <platform>/claude[.exe]")
+    parser.add_argument("--dist", type=Path, required=True, help="directory with <platform>/dario[.exe]")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--commit", required=True)
@@ -167,7 +149,6 @@ def main() -> int:
     parser.add_argument("--require-signature", action="store_true", help="require the signing key pinned in release binaries")
     parser.add_argument("--allow-partial", action="store_true", help="accept a subset of the 8 platforms")
     parser.add_argument("--zstd-level", type=int, default=19)
-    parser.add_argument("--asset-prefix", default="claude", help="flat release asset name prefix")
     args = parser.parse_args()
 
     present = [p for p in PLATFORMS if (args.dist / p / binary_name(p)).is_file()]
@@ -227,9 +208,9 @@ def main() -> int:
         packed[platform] = {"binary": zst.name, "checksum": sha256_file(zst), "size": zst.stat().st_size}
         rows.append((platform, size, checksum))
 
-        suffix = ".exe" if name.endswith(".exe") else ""
-        flat.append((binary, f"{args.asset_prefix}-{platform}{suffix}"))
-        flat.append((zst, f"{args.asset_prefix}-{platform}{suffix}.zst"))
+        asset = f"dario-{platform}{binary.suffix}"
+        flat.append((binary, asset))
+        flat.append((zst, f"{asset}.zst"))
 
     def document(platforms: dict) -> dict:
         doc = {

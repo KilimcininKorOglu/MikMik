@@ -10,7 +10,7 @@ restricted by `os`/`cpu`/`libc` and listed in the wrapper's
   build.py --package @scope/claude-rust --version 2.1.337 \
            --dist DIR --out OUT
 
-DIR holds `<platform>/claude[.exe]` (the release bucket's version directory
+DIR holds `<platform>/dario[.exe]` (the release bucket's version directory
 works). OUT receives one directory per package; publish the platform
 packages first, then OUT/main.
 """
@@ -69,7 +69,7 @@ def main() -> int:
 
     missing = [
         key for key in PLATFORMS
-        if not (args.dist / key / ("claude.exe" if key.startswith("win32") else "claude")).is_file()
+        if not (args.dist / key / ("dario.exe" if key.startswith("win32") else "dario")).is_file()
     ]
     if missing:
         raise SystemExit(f"missing platform binaries under {args.dist}: {', '.join(missing)}")
@@ -95,7 +95,8 @@ def main() -> int:
         (target / "README.md").write_text(
             stamp((HERE / "platform" / "README.md").read_text(encoding="utf-8"), values), encoding="utf-8"
         )
-        shutil.copy2(args.dist / key / binary, target / binary)
+        source = "dario.exe" if os_name == "win32" else "dario"
+        shutil.copy2(args.dist / key / source, target / binary)
         (target / binary).chmod(0o755)
 
     main_dir = args.out / "main"

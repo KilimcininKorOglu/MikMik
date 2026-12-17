@@ -531,7 +531,7 @@ pub(crate) async fn verify_from(base: &str, version: &str, policy: SignaturePoli
 
 pub(crate) fn github_asset_url(base: &str, version: &str, platform: &str) -> String {
     let suffix = if platform.starts_with("win32") { ".exe" } else { "" };
-    format!("{}/download/v{version}/claude-{platform}{suffix}", base.trim_end_matches('/'))
+    format!("{}/download/v{version}/dario-{platform}{suffix}", base.trim_end_matches('/'))
 }
 
 pub(crate) fn github_manifest_url(base: &str, version: &str) -> String {

@@ -66,7 +66,7 @@ if ($Local) {
     "x64"   { "win32-x64" }
     default { throw "Unsupported Windows architecture: $Arch" }
   }
-  $Asset = "claude-$Platform.exe"
+  $Asset = "dario-$Platform.exe"
   $BaseUrl = if ($Version -eq "latest") {
     "https://github.com/$Repo/releases/latest/download"
   } else {

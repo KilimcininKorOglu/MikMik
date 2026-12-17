@@ -194,7 +194,7 @@ if [ -n "$LOCAL_BIN" ]; then
   say "Installed $BIN_NAME from $LOCAL_BIN -> $DEST"
 else
   PLATFORM=$(detect_platform)
-  ASSET="claude-$PLATFORM"
+  ASSET="$BIN_NAME-$PLATFORM"
   if [ "$VERSION" = "latest" ]; then
     BASE_URL="https://github.com/$REPO/releases/latest/download"
   else
