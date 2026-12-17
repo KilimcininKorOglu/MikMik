@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-use crate::config::{self, VERSION};
+use crate::config::{self, DARIO_VERSION as VERSION};
 use crate::platform::{platform, Platform};
 use crate::updater::{self, Version};
 
@@ -862,9 +862,7 @@ async fn install_from_github_release(base: &str, target: &str) -> Result<(), Str
 }
 
 async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>, String> {
-    static LITERAL: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+)?$").expect("valid regex"));
-    let pointer = !LITERAL.is_match(channel);
+    let pointer = !updater::literal_version(channel);
     let (maximum, force) = max_version_config();
     let forced = force && pointer && maximum.as_deref().is_some_and(|ceiling| newer(VERSION, ceiling));
     let mut target = match (&maximum, forced) {
@@ -899,7 +897,7 @@ async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>
     }
     if let Ok(base) = crate::release_verify::releases_base() {
         if updater::github_repo_from_releases_base(&base).is_some() {
-            if !newer(&target, VERSION) {
+            if !updater::newer_release(&target, VERSION) {
                 return Ok(None);
             }
             install_from_github_release(&base, &target).await?;
@@ -1228,7 +1226,7 @@ mod tests {
     #[tokio::test]
     async fn native_updates_never_install_an_equal_or_older_release() {
         let policy = Policy { minimum: None, required_maximum: None };
-        for version in [VERSION, "1.0.0", &format!("{VERSION}-rc.1")] {
+        for version in [VERSION, crate::config::VERSION, "1.0.0", &format!("{}-rc.1", crate::config::VERSION)] {
             assert_eq!(install_latest(version, &policy).await.unwrap(), None);
         }
     }

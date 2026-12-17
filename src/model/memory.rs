@@ -56,7 +56,7 @@ pub fn fingerprint(provider: &str, parts: &[Option<String>]) -> Option<String> {
         return None;
     }
     let credential = credential_text(provider)?;
-    let mut fields = vec![provider.to_string(), FORMAT.to_string(), env!("CARGO_PKG_VERSION").to_string()];
+    let mut fields = vec![provider.to_string(), FORMAT.to_string(), crate::config::VERSION.to_string()];
     fields.extend(parts.iter().map(|part| part.clone().unwrap_or_default()));
     fields.push(custom_header_names());
     fields.push(credential);

@@ -14,7 +14,7 @@ pub const ROUTING: &[&str] = &["x-gateway-upstream", "x-gateway-upstream-kind", 
 const KEEPALIVE_MS: u64 = 15000;
 const PING: &str = "event: ping\ndata: {\"type\": \"ping\"}\n\n";
 const SDK_TIMEOUT_MS: u64 = 3600000;
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = crate::config::VERSION;
 
 pub fn error_type(status: u16) -> &'static str {
     match status {

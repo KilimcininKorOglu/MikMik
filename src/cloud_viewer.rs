@@ -13,7 +13,7 @@ use crate::cloud;
 use crate::config;
 
 const API: &str = "https://api.anthropic.com";
-const SESSIONS_AGENT: &str = concat!("claude-code/", env!("CARGO_PKG_VERSION"));
+const SESSIONS_AGENT: &str = concat!("claude-code/", env!("CLAUDE_CODE_VERSION"));
 const PRESENCE_AGENT: &str = "axios/1.15.2";
 const HISTORY_LIMIT: u32 = 500;
 const PRESENCE_INTERVAL: Duration = Duration::from_millis(5000);

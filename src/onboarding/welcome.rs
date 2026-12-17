@@ -84,7 +84,7 @@ pub(super) fn rows(theme: &str, asset: &Asset, tall: bool, apple: bool) -> Vec<L
         Ink::FaceOnBody => Style::default().fg(fg(face_color)).bg(bg(body_color)),
         Ink::BodyFill => Style::default().bg(bg(body_color)),
     };
-    let version = if tall { concat!("v", env!("CARGO_PKG_VERSION"), " ") } else { concat!("v", env!("CARGO_PKG_VERSION")) };
+    let version = if tall { concat!("v", env!("CLAUDE_CODE_VERSION"), " ") } else { concat!("v", env!("CLAUDE_CODE_VERSION")) };
     let mut lines = vec![Line::from(vec![Span::styled("Welcome to Dario Code ", claude), Span::styled(version, dim)])];
     if !tall {
         return lines;

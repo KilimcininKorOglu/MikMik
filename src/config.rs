@@ -58,7 +58,8 @@ pub(crate) use settings_guards::downloads_refusal;
 pub(crate) use crate::managed_settings::settings_for_write;
 pub(crate) use settings_write::update_settings_file;
 
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const VERSION: &str = env!("CLAUDE_CODE_VERSION");
+pub(crate) const DARIO_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const GIT_SHA: &str = "196f1b6ab6d552e5b8ada44585a9356eef47b312";
 pub const BUILD_TIME: &str = "2026-12-11T11:58:12Z";
 

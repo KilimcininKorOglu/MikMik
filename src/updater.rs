@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::config::{self, VERSION};
+use crate::config::{self, DARIO_VERSION as VERSION};
 
 pub(crate) const DEFAULT_GITHUB_RELEASES: &str = "https://github.com/dario-codes/dario/releases";
 pub(crate) const CONFIGURED_RELEASES: Option<&str> = option_env!("CLAUDE_RUST_RELEASES_URL");
@@ -32,6 +32,10 @@ pub(crate) fn parse_github_redirect_tag(location: &str) -> Option<String> {
     let (_, tail) = location.split_once("/releases/tag/")?;
     let raw = tail.split(['?', '#']).next()?.trim();
     let version = raw.strip_prefix('v').unwrap_or(raw);
+    if let Some((base, revision)) = version.split_once("%2B").or_else(|| version.split_once("%2b")) {
+        let decoded = format!("{base}+{revision}");
+        return well_formed(&decoded).then_some(decoded);
+    }
     well_formed(version).then(|| version.to_string())
 }
 const FIRST_CHECK_AFTER: Duration = Duration::from_secs(10);
@@ -171,10 +175,21 @@ pub(crate) fn well_formed(version: &str) -> bool {
     FORM.is_match(version) && Version::parse(version).is_some()
 }
 
-pub(crate) async fn channel_version(channel: &str) -> Result<String, String> {
+// SemVer ignores build metadata. Only Dario's native release channel orders its own revisions.
+pub(crate) fn newer_release(target: &str, current: &str) -> bool {
+    let (Some(a), Some(b)) = (Version::parse(target), Version::parse(current)) else { return false };
+    let revision = |s: &str| s.split_once("+dario.").and_then(|(_, n)| n.parse::<u64>().ok()).unwrap_or(0);
+    a.order(&b).then_with(|| revision(target).cmp(&revision(current))).is_gt()
+}
+
+pub(crate) fn literal_version(target: &str) -> bool {
     static LITERAL: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+)?$").expect("valid regex"));
-    if LITERAL.is_match(channel) {
+        LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+|\+dario\.\d+)?$").expect("valid regex"));
+    LITERAL.is_match(target)
+}
+
+pub(crate) async fn channel_version(channel: &str) -> Result<String, String> {
+    if literal_version(channel) {
         let version = channel.strip_prefix('v').unwrap_or(channel);
         if version.starts_with("99.99.") {
             return Err(format!(
@@ -191,9 +206,7 @@ pub(crate) async fn channel_version(channel: &str) -> Result<String, String> {
 }
 
 pub(crate) fn installable_target(target: &str) -> bool {
-    static LITERAL: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+)?$").expect("valid regex"));
-    matches!(target, "stable" | "latest") || LITERAL.is_match(target)
+    matches!(target, "stable" | "latest") || literal_version(target)
 }
 
 pub(crate) async fn resolve_target(target: &str) -> Result<String, String> {
@@ -577,7 +590,7 @@ pub async fn check() -> Check {
 }
 
 fn release_verdict(latest: &str, paths: bool, installed_now: bool) -> Check {
-    if !newer(latest, VERSION) {
+    if !newer_release(latest, VERSION) {
         return Check::Current;
     }
     if paths && installed_now {
@@ -913,6 +926,24 @@ mod tests {
         assert_eq!(UpdateStatus::Success.as_str(), "success");
         assert_eq!(UpdateStatus::NoPermissions.as_str(), "no_permissions");
         assert_eq!(UpdateStatus::InstallFailed.as_str(), "install_failed");
+    }
+
+    #[tokio::test]
+    async fn native_updates_order_dario_revisions_within_an_upstream_version() {
+        let first = "2.1.346+dario.1";
+        let next = "2.1.346+dario.10";
+        assert_eq!(parse_github_redirect_tag("/dario-codes/dario/releases/tag/v2.1.346%2Bdario.1").as_deref(), Some(first));
+        assert_eq!(channel_version("v2.1.346+dario.1").await.unwrap(), first);
+        assert!(newer_release(first, "2.1.346"));
+        assert!(newer_release(next, "2.1.346+dario.9"));
+        assert!(!newer_release(first, next));
+        assert!(!newer_release(first, first));
+        assert!(!newer_release("2.1.346", first));
+        assert!(!newer_release("2.1.346+other.2", first));
+        assert!(!newer_release("invalid+dario.2", first));
+        assert!(!newer_release(next, "2.1.347"));
+        assert!(newer_release("2.1.347", next));
+        assert_eq!(order(first, "2.1.346"), std::cmp::Ordering::Equal);
     }
 
     #[test]

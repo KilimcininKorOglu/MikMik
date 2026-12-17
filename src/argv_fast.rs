@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use serde_json::{json, Map, Value};
 
-use crate::config::VERSION;
+use crate::config::DARIO_VERSION;
 
 pub(crate) const GIT_SHA: &str = "880a43ce831a9c306f0191847d8afc895dd017e8";
 const BUN_TRAILER: &str = "Bun v1.4.6 (macOS arm64)";
@@ -97,7 +97,7 @@ pub(crate) fn entry_early(args: &[String]) -> Option<i32> {
         return Some(computer_use_helper());
     }
     if (args.len() == 1 || args.len() == 2 && args[1] == "--verbose") && matches!(args[0].as_str(), "--version" | "-v" | "-V") {
-        println!("{VERSION} (Claude Code)");
+        println!("{DARIO_VERSION} (Dario Code)");
         if args.len() == 2 {
             println!("Commit: {GIT_SHA}");
         }
