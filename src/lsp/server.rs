@@ -182,7 +182,7 @@ fn report_headless(key: String, text: &str, stream_text: &str) {
     if crate::transcript::interactive() {
         return;
     }
-    let background = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+    let background = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
     match heard_by(crate::skills::print_output_format(), background, crate::tools::task::unhosted_print_session()) {
         Heard::Stderr => crate::console::yellow_warning(text),
         Heard::Stream => STREAM_NOTICES.lock().push((key, stream_text.to_string())),

@@ -1,4 +1,7 @@
 mod credman;
+#[cfg(all(target_os = "macos", not(test)))]
+mod macos;
+mod plaintext;
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -38,7 +41,7 @@ fn now_ms() -> i64 {
 }
 
 pub(crate) fn storage_dir() -> PathBuf {
-    match std::env::var("CLAUDE_SECURESTORAGE_CONFIG_DIR") {
+    match crate::runtime_env::var("CLAUDE_SECURESTORAGE_CONFIG_DIR") {
         Ok(dir) if dir.is_empty() => PathBuf::from(crate::unicode_norm::nfc(&home_claude().to_string_lossy())),
         Ok(dir) => PathBuf::from(crate::unicode_norm::nfc(&dir)),
         Err(_) => config_dir_nfc(),
@@ -54,10 +57,10 @@ fn config_dir_nfc() -> PathBuf {
 }
 
 pub(crate) fn service_for(item: &str) -> String {
-    let steered = std::env::var("CLAUDE_SECURESTORAGE_CONFIG_DIR").ok();
+    let steered = crate::runtime_env::var("CLAUDE_SECURESTORAGE_CONFIG_DIR").ok();
     let unscoped = match &steered {
         Some(dir) => dir.is_empty(),
-        None => std::env::var("CLAUDE_CONFIG_DIR").map_or(true, |dir| dir.is_empty()),
+        None => crate::runtime_env::var("CLAUDE_CONFIG_DIR").map_or(true, |dir| dir.is_empty()),
     };
     let suffix = if unscoped {
         String::new()
@@ -73,7 +76,7 @@ pub(crate) fn service_for(item: &str) -> String {
 }
 
 pub(crate) fn account() -> String {
-    let user = std::env::var("USER").ok().filter(|user| !user.is_empty()).unwrap_or_else(|| "unknown".into());
+    let user = crate::runtime_env::var("USER").ok().filter(|user| !user.is_empty()).unwrap_or_else(|| "unknown".into());
     if user.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) { user } else { "claude-code-user".into() }
 }
 
@@ -105,7 +108,7 @@ pub(crate) fn security_within(args: &[&str], input: Option<&str>, timeout_ms: i6
     }) {
         return run;
     }
-    run_within("security", args, input, timeout_ms)
+    run_within("/usr/bin/security", args, input, timeout_ms)
 }
 
 fn run_within(program: &str, args: &[&str], input: Option<&str>, timeout_ms: i64) -> Run {
@@ -211,7 +214,7 @@ fn spent(started: i64) -> bool {
     now_ms() - started >= TIMEOUT_MS
 }
 
-fn hex_payload(value: &Value) -> String {
+fn ascii_payload(value: &Value) -> String {
     let text = serde_json::to_string(value).unwrap_or_default();
     let mut escaped = String::with_capacity(text.len());
     for unit in text.encode_utf16() {
@@ -221,15 +224,21 @@ fn hex_payload(value: &Value) -> String {
             escaped.push_str(&format!("\\u{unit:04x}"));
         }
     }
-    hex(escaped.as_bytes())
+    escaped
 }
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn add_script(user: &str, service: &str, item: &Value) -> String {
-    format!("add-generic-password -U -a \"{user}\" -s \"{service}\" -X \"{}\"\n", hex_payload(item))
+fn add_script(user: &str, service: &str, item: &Value) -> Option<String> {
+    script_for_payload(user, service, &ascii_payload(item))
+}
+
+fn script_for_payload(user: &str, service: &str, payload: &str) -> Option<String> {
+    let prefix = format!("add-generic-password -U -a \"{user}\" -s \"{service}\" -X \"");
+    (prefix.len() + 2 * payload.len() + 2 <= STDIN_LIMIT)
+        .then(|| format!("{prefix}{}\"\n", hex(payload.as_bytes())))
 }
 
 struct Found {
@@ -866,7 +875,7 @@ fn read_item_strict() -> Said {
             return other;
         }
     };
-    if state.generation == generation && add_script(&user, &service, &data).len() > STDIN_LIMIT {
+    if state.generation == generation && add_script(&user, &service, &data).is_none() {
         state.was_sealed = false;
     }
     let pointer = state.note_pointer(&data, started);
@@ -944,18 +953,45 @@ fn sealing_on(was_sealed: bool) -> bool {
     }
 }
 
+fn native_write(user: &str, service: &str, data: &str, path: Option<&str>) -> Run {
+    #[cfg(test)]
+    {
+        return SECURITY_STUB.with(|stub| {
+            stub.borrow_mut().as_mut().expect("native Keychain writes require a stub")(
+                &["native-write", user, service, path.unwrap_or_default()], Some(data))
+        });
+    }
+    #[cfg(all(not(test), target_os = "macos"))]
+    {
+        // The CLI exposes OSStatus through an eight-bit exit code.
+        let exit = match macos::write(user, service, data, path) {
+            Ok(()) => 0,
+            Err(status) => (status & 255).max(1),
+        };
+        Run { exit: Some(exit), ..Run::unrun() }
+    }
+    #[cfg(all(not(test), not(target_os = "macos")))]
+    {
+        let _ = (user, service, data, path);
+        Run::unrun()
+    }
+}
+
 fn primary_update(value: &Value) -> Primary {
+    primary_update_with(value, sealing_on)
+}
+
+fn primary_update_with(value: &Value, sealing: impl FnOnce(bool) -> bool) -> Primary {
     let (service, user) = (service_for(CREDENTIALS_ITEM), account());
     let mut state = STATE.lock();
     let data = state.cache.data.clone();
     state.expire(data);
     let plain = strip_overflow(value);
-    let mut script = add_script(&user, &service, &plain);
+    let payload = ascii_payload(&plain);
+    let mut script = script_for_payload(&user, &service, &payload);
     let mut sealed_write: Option<Overflow> = None;
-    let too_long = script.len() > STDIN_LIMIT;
-    let use_argv = too_long && !sealing_on(state.was_sealed);
     let mut slot_run: Option<Run> = None;
-    if too_long && !use_argv {
+    if script.is_none() && sealing(state.was_sealed) {
         let started = now_ms();
         let in_use = state.slot_in_use.clone();
         let last = state.last_sealed.clone();
@@ -966,7 +1002,7 @@ fn primary_update(value: &Value) -> Primary {
             .filter(|known| Some(pointer_slot(&known.pointer)) != in_use.slot.as_deref() || Some(pointer_key(&known.pointer)) == in_use.key.as_deref())
             .collect();
         let object = plain.as_object().cloned().unwrap_or_default();
-        let fits = |item: &Value| add_script(&user, &service, item).len() <= STDIN_LIMIT;
+        let fits = |item: &Value| add_script(&user, &service, item).is_some();
         let Some(sealed) = seal(&object, slot, fits, &known) else {
             crate::skills::debug_log_at("WARN", "[keychain] the credentials that have to stay in the item exceed the security -i stdin limit");
             return Primary { success: false, transient: false, locked: false, exit: None, too_long: true };
@@ -989,11 +1025,7 @@ fn primary_update(value: &Value) -> Primary {
             }
             STATE.lock().last_sealed = sealed_write.clone();
             let wrote_at = now_ms();
-            let mut args: Vec<&str> = vec!["add-generic-password", "-U", "-a", &user, "-s", &slot_service, "-w", &sealed.sealed];
-            if let Some(path) = chosen.keychain_path.as_deref() {
-                args.push(path);
-            }
-            let run = security(&args, None);
+            let run = native_write(&user, &slot_service, &sealed.sealed, chosen.keychain_path.as_deref());
             if run.exit == Some(0) && spent(wrote_at) {
                 return Primary::transient();
             }
@@ -1003,13 +1035,13 @@ fn primary_update(value: &Value) -> Primary {
     }
     drop(state);
     let slot_ok = slot_run.as_ref().is_none_or(|run| run.exit == Some(0));
-    let run = if use_argv {
-        crate::skills::debug_log_at("WARN", "[keychain] the credentials exceed the security -i stdin limit; using argv");
-        security(&["add-generic-password", "-U", "-a", &user, "-s", &service, "-X", &hex_payload(&plain)], None)
-    } else if slot_ok {
+    let native = !slot_ok || script.is_none();
+    let run = if !slot_ok {
+        slot_run.take().unwrap_or_else(Run::unrun)
+    } else if let Some(script) = script {
         security(&["-i"], Some(&script))
     } else {
-        slot_run.take().unwrap_or_else(Run::unrun)
+        native_write(&user, &service, &payload, None)
     };
     let mut state = STATE.lock();
     if run.exit != Some(0) {
@@ -1018,7 +1050,11 @@ fn primary_update(value: &Value) -> Primary {
             state.expire(keep);
         }
         drop(state);
-        return Primary::refused(&run);
+        let mut refused = Primary::refused(&run);
+        // A native failure may be an ACL refusal, user cancellation, or
+        // competing creation. Never downgrade or delete the existing item.
+        refused.transient |= native;
+        return refused;
     }
     state.keychain_holds_item = true;
     state.cache = Cache { data: Some(value.clone()), cached_at: now_ms(), expired: false };
@@ -1053,10 +1089,11 @@ fn primary_try_delete() -> Deleted {
     }
 }
 
-fn primary_delete() -> bool {
+fn primary_delete() -> Deleted {
     let started = now_ms();
-    if !matches!(primary_try_delete(), Deleted::Gone) {
-        return false;
+    let result = primary_try_delete();
+    if !matches!(result, Deleted::Gone) {
+        return result;
     }
     let had_overflow = {
         let mut state = STATE.lock();
@@ -1074,7 +1111,7 @@ fn primary_delete() -> bool {
             security_within(&["delete-generic-password", "-a", &user, "-s", &overflow_service(&service, slot)], None, remaining(started));
         }
     }
-    true
+    Deleted::Gone
 }
 
 fn primary_probe_write() -> Proof {
@@ -1120,37 +1157,21 @@ fn plaintext_read_strict(unreadable_fails: bool) -> StrictRead {
 }
 
 fn plaintext_write(value: &Value) -> Result<()> {
-    let path = plaintext_path();
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let text = serde_json::to_string(value)?;
-    let temp = path.with_extension("json.tmp");
-    let _ = std::fs::remove_file(&temp);
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use crate::platform::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let written = (|| -> Result<()> {
-        let mut file = options.open(&temp)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    Ok(plaintext::write(&plaintext_path(), &serde_json::to_vec(value)?)?)
+}
+
+fn fallback(value: &Value, remove_old: bool, delete: impl FnOnce() -> Deleted) -> Result<Option<&'static str>, WriteFailure> {
+    if remove_old {
+        let bytes = serde_json::to_vec(value).map_err(|error| WriteFailure::Failed(error.into()))?;
+        let migrated = plaintext::migrate(&plaintext_path(), &bytes, delete).map_err(|error| WriteFailure::Failed(error.into()))?;
+        if !matches!(migrated, Deleted::Gone) {
+            return Err(WriteFailure::Transient { keychain_locked: false });
         }
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        Ok(())
-    })();
-    if let Err(error) = written {
-        let _ = std::fs::remove_file(&temp);
-        return Err(error);
+    } else {
+        plaintext_write(value).map_err(WriteFailure::Failed)?;
     }
-    std::fs::rename(&temp, &path)?;
-    Ok(())
+    drop_cache();
+    Ok(Some(PLAINTEXT_WARNING))
 }
 
 fn plaintext_remove() -> bool {
@@ -1197,7 +1218,7 @@ pub(crate) fn backend_name() -> &'static str {
 }
 
 pub(crate) fn credman_enabled() -> bool {
-    if std::env::var("CLAUDE_CODE_FORCE_WINDOWS_CREDMAN").as_deref() == Ok("1") {
+    if crate::runtime_env::var("CLAUDE_CODE_FORCE_WINDOWS_CREDMAN").as_deref() == Ok("1") {
         return true;
     }
     static GATE: LazyLock<bool> = LazyLock::new(|| credman_gate().unwrap_or(false));
@@ -1295,12 +1316,7 @@ pub(crate) fn update(value: &Value) -> Result<Option<&'static str>, WriteFailure
     if result.transient {
         return Err(WriteFailure::Transient { keychain_locked: result.locked });
     }
-    plaintext_write(value).map_err(WriteFailure::Failed)?;
-    if held && !primary_delete() {
-        return Err(WriteFailure::Transient { keychain_locked: false });
-    }
-    drop_cache();
-    Ok(Some(PLAINTEXT_WARNING))
+    fallback(value, held, primary_delete)
 }
 
 fn credman_update(value: &Value) -> Result<Option<&'static str>, WriteFailure> {
@@ -1312,18 +1328,15 @@ fn credman_update(value: &Value) -> Result<Option<&'static str>, WriteFailure> {
         }
         return Ok(None);
     }
-    plaintext_write(value).map_err(WriteFailure::Failed)?;
-    if (held || written.may_have_written) && !credman::delete() {
-        return Err(WriteFailure::Transient { keychain_locked: false });
-    }
-    drop_cache();
-    Ok(Some(PLAINTEXT_WARNING))
+    fallback(value, held || written.may_have_written, || {
+        if credman::delete() { Deleted::Gone } else { Deleted::Refused }
+    })
 }
 
 pub(crate) fn delete() -> bool {
     let file_held = plaintext_read().is_some();
     let primary = match store() {
-        Store::Keychain => primary_delete(),
+        Store::Keychain => matches!(primary_delete(), Deleted::Gone),
         Store::CredMan => credman::delete(),
         Store::Plaintext => {
             let file = plaintext_remove();
@@ -1400,35 +1413,27 @@ pub(crate) fn prove_writes() -> Proof {
     if slow(started) {
         return Proof { transient: true, ..refused };
     }
-    if matches!(file_before, StrictRead::Failed) || plaintext_write(&held).is_err() {
+    if matches!(file_before, StrictRead::Failed) {
         return refused;
     }
-    if slow(started) {
-        return Proof { transient: true, ..refused };
-    }
-    match primary_try_delete() {
-        Deleted::Gone => {
-            drop_cache();
-            return Proof::pass();
-        }
-        Deleted::CutShort => {
+    let Ok(bytes) = serde_json::to_vec(&held) else { return refused };
+    let result = plaintext::migrate(&plaintext_path(), &bytes, || {
+        if slow(started) { return Deleted::Refused; }
+        let deleted = primary_try_delete();
+        if !matches!(deleted, Deleted::Gone) {
             PROOF_TRIED.store(true, Ordering::Relaxed);
-            return Proof { transient: true, ..refused };
         }
-        Deleted::Refused => PROOF_TRIED.store(true, Ordering::Relaxed),
-    }
-    if slow(started) {
-        return Proof { transient: true, ..refused };
-    }
-    match file_before {
-        StrictRead::Present(before) => {
-            let _ = plaintext_write(&before);
+        deleted
+    });
+    match result {
+        Ok(Deleted::Gone) => {
+            drop_cache();
+            Proof::pass()
         }
-        _ => {
-            plaintext_remove();
-        }
+        Ok(Deleted::CutShort) => Proof { transient: true, ..refused },
+        _ if slow(started) => Proof { transient: true, ..refused },
+        _ => refused,
     }
-    refused
 }
 
 #[cfg(test)]
@@ -1437,8 +1442,8 @@ mod tests {
 
     #[test]
     fn the_payload_is_printable_ascii_hex() {
-        let text = |value: Value| String::from_utf8(hex_payload(&value).as_bytes().chunks(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect()).unwrap();
-        assert_eq!(text(json!({"name": "caf\u{e9}", "face": "\u{1f600}"})), r#"{"name":"caf\u00e9","face":"\ud83d\ude00"}"#);
+        let value = json!({"name": "caf\u{e9}", "face": "\u{1f600}"});
+        assert_eq!(ascii_payload(&value), r#"{"name":"caf\u00e9","face":"\ud83d\ude00"}"#);
     }
 
     #[test]
@@ -1458,9 +1463,63 @@ mod tests {
     }
 
     #[test]
+    fn large_unsealed_write_preserves_the_whole_item_off_argv() {
+        let value = json!({"claudeAiOauth":{"accessToken": "café".repeat(3000)}});
+        let expected = value.clone();
+        let _stub = stub_security(move |args, input| {
+            assert_eq!(args, ["native-write", &account(), &service_for(CREDENTIALS_ITEM), ""]);
+            let bytes = input.unwrap();
+            assert!(bytes.is_ascii());
+            assert_eq!(serde_json::from_str::<Value>(bytes).unwrap(), expected);
+            Run { exit: Some(0), ..Run::unrun() }
+        });
+        assert!(primary_update_with(&value, |_| false).success);
+        assert_eq!(primary_read(), Some(value));
+    }
+
+    #[test]
+    fn refused_large_write_does_not_authorize_plaintext_fallback() {
+        let _stub = stub_security(|args, _| {
+            assert_eq!(args[0], "native-write");
+            Run { exit: Some(1), ..Run::unrun() }
+        });
+        let result = primary_update_with(&Value::Object(big_item()), |_| false);
+        assert!(!result.success && result.transient);
+    }
+
+    #[test]
+    fn sealed_write_targets_the_same_keychain_without_passing_the_slot_on_argv() {
+        let slot = std::rc::Rc::new(std::cell::RefCell::new(None));
+        let captured = slot.clone();
+        let _stub = stub_security(move |args, input| {
+            let mut run = Run { exit: Some(0), ..Run::unrun() };
+            match args {
+                ["find-generic-password", ..] => run.stdout = "keychain: \"/test/login.keychain-db\"\n".into(),
+                ["native-write", _, service, "/test/login.keychain-db"] => {
+                    assert!(service.contains("-overflow-"));
+                    *captured.borrow_mut() = Some(input.unwrap().to_owned());
+                }
+                ["-i"] => {
+                    let script = input.unwrap();
+                    assert!(script.len() <= STDIN_LIMIT);
+                    let encoded = script.split(" -X \"").nth(1).unwrap().trim_end_matches("\"\n");
+                    let bytes = (0..encoded.len()).step_by(2).map(|i| u8::from_str_radix(&encoded[i..i + 2], 16).unwrap()).collect::<Vec<_>>();
+                    let item: Value = serde_json::from_slice(&bytes).unwrap();
+                    let sections = open_sections(&pointer_of(&item).unwrap(), captured.borrow().as_deref().unwrap()).unwrap();
+                    assert_eq!(merge_sections(&item, &sections), Value::Object(big_item()));
+                }
+                _ => panic!("unexpected keychain command"),
+            }
+            run
+        });
+        assert!(primary_update_with(&Value::Object(big_item()), |_| true).success);
+        assert!(slot.borrow().is_some());
+    }
+
+    #[test]
     fn sealed_overflow_round_trips_what_it_moved() {
         let item = big_item();
-        let fits = |candidate: &Value| add_script("u", "s", candidate).len() <= STDIN_LIMIT;
+        let fits = |candidate: &Value| add_script("u", "s", candidate).is_some();
         let sealed = seal(&item, "a", fits, &[]).expect("seals");
         assert!(fits(&sealed.item));
         let pointer = pointer_of(&sealed.item).expect("pointer");
@@ -1474,7 +1533,7 @@ mod tests {
     #[test]
     fn a_tampered_overflow_does_not_open() {
         let item = big_item();
-        let sealed = seal(&item, "b", |candidate| add_script("u", "s", candidate).len() <= STDIN_LIMIT, &[]).unwrap();
+        let sealed = seal(&item, "b", |candidate| add_script("u", "s", candidate).is_some(), &[]).unwrap();
         let mut bytes = base64::engine::general_purpose::STANDARD.decode(&sealed.sealed).unwrap();
         let last = bytes.len() - 1;
         bytes[last] ^= 1;
@@ -1582,7 +1641,7 @@ mod tests {
     #[test]
     fn a_failed_keychain_read_falls_back_to_the_plaintext_file() {
         const CHILD: &str = "CLAUDE_TEST_KEYCHAIN_PLAINTEXT_FALLBACK";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("keychain-fallback-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())

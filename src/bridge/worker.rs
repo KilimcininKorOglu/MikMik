@@ -364,7 +364,7 @@ impl PoolState {
 }
 
 fn own_client() -> reqwest::Client {
-    super::proxy::configure(crate::onboarding::provider::extra_roots(reqwest::Client::builder()), Duration::from_secs(15))
+    super::proxy::configure(crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()), Duration::from_secs(15))
         .build()
         .unwrap_or_default()
 }
@@ -1199,7 +1199,7 @@ pub fn resume_session_uuid(value: &str) -> Option<String> {
     if scheme.is_empty() || rest.is_empty() {
         return None;
     }
-    if let Some(id) = std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok().map(|id| id.trim().to_string()).filter(|id| !id.is_empty()) {
+    if let Some(id) = crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok().map(|id| id.trim().to_string()).filter(|id| !id.is_empty()) {
         return Some(remote_uuid(&id));
     }
     let (authority, path) = match rest.find(['/', '?', '#']) {
@@ -1609,7 +1609,7 @@ impl SdkChild {
         let epoch = crate::env_registry::env_int("CLAUDE_CODE_WORKER_EPOCH")
             .and_then(|value| u64::try_from(value).ok())
             .ok_or_else(|| anyhow!("CCRClient init failed: missing_epoch"))?;
-        let token = std::env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").unwrap_or_default();
+        let token = crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").unwrap_or_default();
         crate::bridge::activity::open();
         let transport = WorkerTransport::new(WorkerConfig {
             session_url: sdk_url.to_string(),

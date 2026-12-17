@@ -85,7 +85,7 @@ pub fn top_plan_text() -> &'static str {
 }
 
 fn client() -> reqwest::Client {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder()).build().unwrap_or_default()
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).build().unwrap_or_default()
 }
 
 fn base_api_url() -> String {
@@ -105,7 +105,7 @@ fn account_request(builder: reqwest::RequestBuilder, token: &str) -> reqwest::Re
 }
 
 pub(crate) fn client_os() -> &'static str {
-    match std::env::var("CLAUDE_CODE_HOST_PLATFORM").as_deref() {
+    match crate::runtime_env::var("CLAUDE_CODE_HOST_PLATFORM").as_deref() {
         Ok("win32") => "win32",
         Ok("darwin") => "darwin",
         Ok("linux") => "linux",
@@ -150,7 +150,7 @@ pub fn grove_enabled_cached() -> bool {
     if !privacy_enabled() {
         return false;
     }
-    let env_token = std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty());
+    let env_token = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty());
     if !profile_scope() && !env_token {
         return false;
     }
@@ -230,7 +230,7 @@ pub(crate) struct HeldLogin {
 }
 
 fn held_login() -> Result<Option<HeldLogin>, ()> {
-    if let Some(token) = std::env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.is_empty()) {
+    if let Some(token) = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.is_empty()) {
         return Ok(Some(HeldLogin { token, account: None }));
     }
     let root = match crate::oauth::read_credentials_strict(crate::keychain::Inaccessible::FailureIfTransient) {

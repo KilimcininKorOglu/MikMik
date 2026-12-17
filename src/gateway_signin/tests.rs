@@ -531,9 +531,4 @@ fn a_required_gateway_that_cannot_be_reached_points_to_the_network_and_its_certi
     assert_eq!((ended.ended_session, ended.reason), (true, "gateway_signin_required"));
     assert_eq!(ended.message, "Cloud gateway https://gw.corp.example no longer accepts this session. Start `claude` and sign in again with /login.");
     assert_eq!(managed::exit(url, &managed::Failure::Forbidden, true, true).reason, "gateway_access_denied");
-    fresh();
-    assert_eq!(managed::settings_url(), None);
-    hold(Some(expiring("https://gw.corp.example")));
-    assert_eq!(managed::settings_url().as_deref(), Some("https://gw.corp.example/managed/settings"));
-    assert_eq!(managed::authorization().map(|(header, _)| header).as_deref(), Some("Bearer old"));
 }

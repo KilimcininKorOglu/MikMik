@@ -979,7 +979,7 @@ fn heading(out: &mut Vec<Line<'static>>, text: &str) {
 fn status_proxy() -> Option<String> {
     let value = ["https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY"]
         .into_iter()
-        .find_map(|key| std::env::var(key).ok().filter(|value| !value.is_empty()))?;
+        .find_map(|key| crate::runtime_env::var(key).ok().filter(|value| !value.is_empty()))?;
     Some(status_proxy_value(&value))
 }
 
@@ -1156,7 +1156,7 @@ fn status_lines(ctx: &Ctx) -> Vec<Line<'static>> {
         }
     }
     let provider = crate::tips::provider();
-    let env_value = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let env_value = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
     if provider == "firstParty" {
         kv(&mut out, "Auth token:", if ctx.auth_token { "present" } else { "none" }, Style::default(), ctx);
         if let Some(source) = ctx.api_key_source.as_deref() {

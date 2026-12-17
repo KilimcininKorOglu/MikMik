@@ -126,7 +126,7 @@ pub(super) struct Refresher<'a> {
 impl Refresher<'_> {
     async fn deliver(&self, token: &str) {
         if self.export {
-            std::env::set_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN", token);
+            crate::runtime_env::set_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN", token);
         }
         if let Some(file) = &self.ingress {
             super::write_ingress_token(file, token, self.log).await;

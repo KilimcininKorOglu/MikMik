@@ -78,6 +78,10 @@ pub fn rule(content: String) -> Value {
 }
 
 pub fn rule_for_command(e: &str) -> Vec<Value> {
+    super::jsre::checked(|| rule_for_command_inner(e)).unwrap_or_default()
+}
+
+fn rule_for_command_inner(e: &str) -> Vec<Value> {
     if let Some(o) = heredoc_prefix(e) {
         return vec![rule(format!("{o} *"))];
     }

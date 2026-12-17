@@ -10,12 +10,12 @@ const HELP: &str = include_str!("../assets/subhelp/worktree_hook.txt");
 const NONCE: &str = "CLAUDE_CODE_RESULT_NONCE";
 
 pub(crate) fn take_nonce(args: &[String]) -> Option<String> {
-    let nonce = std::env::var(NONCE).ok().filter(|value| !value.is_empty())?;
+    let nonce = crate::runtime_env::var(NONCE).ok().filter(|value| !value.is_empty())?;
     let index = crate::root_subcommand_index(args).0?;
     if args[index] != "worktree-hook" {
         return None;
     }
-    std::env::remove_var(NONCE);
+    crate::runtime_env::remove_var(NONCE);
     Some(nonce)
 }
 
@@ -126,7 +126,7 @@ fn unsafe_path(path: &Path) -> bool {
 
 fn removal_target(cwd: &Path, target: &Path, repo: Option<&Path>) -> Result<PathBuf, &'static str> {
     let real = crate::platform::canonicalize(&target).map_err(|_| "Worktree not removed: the real path could not be verified")?;
-    let home = dirs::home_dir().map(|home| crate::platform::canonicalize(&home).unwrap_or(home));
+    let home = crate::platform::home_dir().map(|home| crate::platform::canonicalize(&home).unwrap_or(home));
     if std::iter::once(cwd).chain(repo).chain(home.as_deref()).any(|protected| protected.starts_with(&real)) {
         return Err("Worktree not removed: the path is or holds the project, its repository or the home directory");
     }
@@ -150,12 +150,12 @@ pub(crate) async fn run(
     let event = options.event;
     let refuse = |reason| refused(event, reason, nonce);
     if std::io::stdout().is_terminal() { return refuse("stdout_is_tty"); }
-    if std::env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some_and(|value| !value.is_empty()) { return refuse("spawned_by_session"); }
+    if crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some_and(|value| !value.is_empty()) { return refuse("spawned_by_session"); }
     let ignore_trust = crate::argv_fast::ignoring_persisted_trust();
     if options.trusted_folder.is_some() == ignore_trust { return refuse("trust_not_stated"); }
     if event == Event::Create && options.trusted_folder.is_none() { return refuse("create_wants_a_trusted_folder"); }
     if alternate_config_root || config::project_config_root().is_some() { return refuse("project_config_root"); }
-    if std::env::var_os("CLAUDE_CODE_SYNC_PLUGIN_INSTALL").is_some_and(|value| !value.is_empty()) { return refuse("sync_plugin_install"); }
+    if crate::runtime_env::var_os("CLAUDE_CODE_SYNC_PLUGIN_INSTALL").is_some_and(|value| !value.is_empty()) { return refuse("sync_plugin_install"); }
     let Ok(cwd) = std::env::current_dir().and_then(|dir| crate::platform::canonicalize(&dir)) else { return refuse("unsafe_path"); };
     if options.trusted_folder.is_some_and(|folder| Some(folder) != cwd.to_str()) { return refuse("trusted_folder_is_not_cwd"); }
     let repo = cwd.ancestors().find(|dir| dir.join(".git").exists());

@@ -134,7 +134,7 @@ impl Drop for Session {
 }
 
 fn serve() -> bool {
-    let Ok(spec) = std::env::var(SESSION) else { return false };
+    let Ok(spec) = crate::runtime_env::var(SESSION) else { return false };
     let spec: Value = serde_json::from_str(&spec).expect("a session spec");
     let socket = PathBuf::from(spec["socket"].as_str().expect("its socket"));
     for slug in spec["wired"].as_array().into_iter().flatten().filter_map(Value::as_str) {

@@ -57,7 +57,7 @@ fn read_denied(path: &str) -> ControlError {
 }
 
 fn expand(path: &str, cwd: &Path) -> PathBuf {
-    let home = || dirs::home_dir().unwrap_or_default();
+    let home = || crate::platform::home_dir().unwrap_or_default();
     let joined = if path == "~" {
         home()
     } else if let Some(rest) = path.strip_prefix("~/") {
@@ -411,7 +411,7 @@ fn mount_dest(request: &Request) -> Result<String, ControlError> {
 }
 
 async fn stage_file(_ctx: Ctx, _request: Request) -> HandlerResult {
-    if std::env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_none() {
+    if crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_none() {
         return Err(ControlError::new("CLAUDE_CODE_REMOTE_SESSION_ID unset"));
     }
     Err(ControlError::new("stage_file is available only inside a managed remote container"))
@@ -422,13 +422,13 @@ async fn add_directory(_ctx: Ctx, request: Request) -> HandlerResult {
     if !dest.starts_with("/uploads/") {
         return Err(ControlError::new("add_directory mount_path must be under /uploads/"));
     }
-    let env_on = std::env::var("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD").is_ok_and(|value| !matches!(value.as_str(), "" | "0" | "false"));
+    let env_on = crate::runtime_env::var("CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD").is_ok_and(|value| !matches!(value.as_str(), "" | "0" | "false"));
     if !env_on {
         return Err(ControlError::new(
             "add_directory requires CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD to be set in the container environment",
         ));
     }
-    if std::env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_none() {
+    if crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_none() {
         return Err(ControlError::new("CLAUDE_CODE_REMOTE_SESSION_ID unset"));
     }
     Err(ControlError::new("add_directory is available only inside a managed remote container"))

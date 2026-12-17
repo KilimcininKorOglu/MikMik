@@ -275,7 +275,7 @@ pub(in crate::tui) fn target(name: &str, cwd: &Path) -> PathBuf {
     let trimmed = path.as_ref();
     let named = if has_extension(trimmed) { trimmed.to_string() } else { format!("{trimmed}.txt") };
     let path = match named.strip_prefix("~/") {
-        Some(rest) => std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join(rest),
+        Some(rest) => crate::runtime_env::var_os("HOME").map(PathBuf::from).unwrap_or_default().join(rest),
         None if Path::new(&named).is_absolute() => PathBuf::from(&named),
         None => cwd.join(&named),
     };

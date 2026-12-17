@@ -22,7 +22,7 @@ const PARTS: [(&[u32], &str, &str); 3] = [
 ];
 
 fn mode() -> Option<String> {
-    if let Ok(value) = std::env::var("CLAUDE_CODE_CURRIED_TRINKET") {
+    if let Ok(value) = crate::runtime_env::var("CLAUDE_CODE_CURRIED_TRINKET") {
         return Some(value);
     }
     let read = crate::config::growthbook_read(GATE, Default::default());

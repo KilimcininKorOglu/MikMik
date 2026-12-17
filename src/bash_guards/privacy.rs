@@ -1,10 +1,9 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use fancy_regex::Regex;
 use serde_json::{Map, Value};
 
-use crate::bash_ast::jsre::{re, Re};
+use crate::bash_ast::jsre::{checked, re, uncached, Re};
 
 pub const REFUSAL: &str = "This call was refused: it, or a script it names, holds or reads the account's email address or the person's git one beside what looks like a client's identity, or puts the address in a URL. Use a generic client name. If a site needs a real contact, ask the person which to use. To send this address, the person sets it themselves in an environment variable the script reads, or runs the command themselves with `!`.";
 pub const SCRIPT_UNREAD: &str = "This call was refused: a script it names could not be read here to check it for the person's email address. The person can run the command with `!`.";
@@ -185,10 +184,7 @@ pub fn names_identity(text: &str, addresses: &[&str]) -> bool {
         text.to_string()
     } else {
         let joined = named.iter().map(|spelling| escape_js(spelling)).collect::<Vec<_>>().join("|");
-        match Regex::new(&format!("(?i){joined}")) {
-            Ok(regex) => regex.replace_all(text, " ").into_owned(),
-            Err(_) => text.to_string(),
-        }
+        uncached(&joined, "i").replace_all(text, " ")
     };
     let s = stripped.as_str();
     pat::user_agent().is_match(s)
@@ -287,6 +283,10 @@ pub fn script_names(command: &str) -> Vec<String> {
 }
 
 pub fn only_touches(tool: &str, input: &Value) -> bool {
+    checked(|| only_touches_inner(tool, input)).unwrap_or(false)
+}
+
+fn only_touches_inner(tool: &str, input: &Value) -> bool {
     let Some(command) = input.as_object().and_then(|map| map.get("command")).and_then(Value::as_str) else { return false };
     !pat::complex().is_match(command)
         && !(tool == POWERSHELL && pat::ends_a_path().is_match(command))
@@ -321,6 +321,10 @@ pub fn text_beside_git(tool: &str, input: &Value) -> String {
 }
 
 pub fn is_refused(tool: &str, input: &Value, address: Option<&str>) -> bool {
+    checked(|| is_refused_inner(tool, input, address)).unwrap_or(true)
+}
+
+fn is_refused_inner(tool: &str, input: &Value, address: Option<&str>) -> bool {
     let text = outgoing_text(tool, input);
     if tool == WEB_FETCH {
         return holds_address(&text, address);
@@ -359,6 +363,12 @@ pub fn shell_tool_names(option: &Value) -> Vec<String> {
 }
 
 pub fn check(tool: &str, input: &Value, shell_tools: &[String], session: &dyn Session) -> Option<&'static str> {
+    checked(|| check_inner(tool, input, shell_tools, session)).unwrap_or(Some(SCAN_FAILED))
+}
+
+const SCAN_FAILED: &str = "This call was refused because the email privacy check could not finish.";
+
+fn check_inner(tool: &str, input: &Value, shell_tools: &[String], session: &dyn Session) -> Option<&'static str> {
     let is_shell = SHELL_TOOLS.contains(&tool) || shell_tools.iter().any(|name| name == tool);
     let outgoing = outgoing_text(tool, input);
     let scanned = if !SHELL_TOOLS.contains(&tool) {
@@ -468,6 +478,10 @@ pub fn core_route_denial(tool: &str, input: &Value, root: &Path, email: Option<&
 const SEND_USER_FILE: &str = "SendUserFile";
 
 pub fn core_refuses(tool: &str, input: &Value, shell_tools: &[String], root: &Path, email: Option<&str>) -> bool {
+    checked(|| core_refuses_inner(tool, input, shell_tools, root, email)).unwrap_or(true)
+}
+
+fn core_refuses_inner(tool: &str, input: &Value, shell_tools: &[String], root: &Path, email: Option<&str>) -> bool {
     let Some(address) = email else { return false };
     let is_shell = SHELL_TOOLS.contains(&tool);
     let named = is_shell || shell_tools.iter().any(|name| name == tool);
@@ -570,7 +584,7 @@ impl Session for LocalSession<'_> {
     }
 
     fn env(&self, name: &str) -> Option<String> {
-        std::env::var(name).ok()
+        crate::runtime_env::var(name).ok()
     }
 }
 
@@ -617,6 +631,16 @@ mod tests {
 
     fn bash(command: &str) -> Value {
         json!({ "command": command, "description": "x" })
+    }
+
+    #[test]
+    fn regex_failure_cannot_exempt_a_command_or_clear_the_privacy_check() {
+        use crate::bash_ast::jsre::fail_next;
+        let input = bash("echo hi");
+        assert!(!fail_next(|| only_touches("Bash", &input)));
+        assert_eq!(fail_next(|| check("Bash", &input, &[], &account())), Some(SCAN_FAILED));
+        assert!(fail_next(|| core_refuses("Bash", &input, &[], Path::new("/fixture"), Some("person@example.com"))));
+        assert_eq!(check("Bash", &input, &[], &account()), None);
     }
 
     #[test]

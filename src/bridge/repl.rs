@@ -59,8 +59,8 @@ pub(crate) fn attribution_url() -> Option<String> {
     if crate::env_registry::env_bool("CLAUDE_CODE_SUPPRESS_SESSION_ATTRIBUTION")
         || crate::config::merged_setting("attribution").is_some_and(|v| v["sessionUrl"] == false) { return None; }
     let id = if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
-        if std::env::var("SESSION_INGRESS_URL").is_ok_and(|s| s.contains("localhost")) { return None; }
-        std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok()?
+        if crate::runtime_env::var("SESSION_INGRESS_URL").is_ok_and(|s| s.contains("localhost")) { return None; }
+        crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok()?
     } else {
         let active = ACTIVE.lock();
         let shared = active.as_ref().filter(|s| !s.torn_down.load(std::sync::atomic::Ordering::SeqCst))?;
@@ -567,12 +567,12 @@ const REATTACH_ENV: [&str; 6] = [
 ];
 
 pub fn take_env_reattach() -> Option<Option<Reattach>> {
-    let read = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let read = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
     let cse = read("CLAUDE_BRIDGE_REATTACH_SESSION")?;
     let outbound_only = read("CLAUDE_BRIDGE_REATTACH_OUTBOUND_ONLY").is_some();
     let owner = Owner { account: read("CLAUDE_BRIDGE_REATTACH_OWNER_ACCT"), organization: read("CLAUDE_BRIDGE_REATTACH_OWNER_ORG") };
     for name in REATTACH_ENV {
-        std::env::remove_var(name);
+        crate::runtime_env::remove_var(name);
     }
     if outbound_only {
         return None;

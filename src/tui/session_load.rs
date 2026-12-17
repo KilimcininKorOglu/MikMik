@@ -96,7 +96,7 @@ impl App {
         let title = title.or_else(|| {
             crate::session::list_sessions(&self.cwd).into_iter().find(|session| session.id == id).and_then(|session| session.title)
         });
-        let kind = std::env::var("CLAUDE_CODE_SESSION_KIND").ok();
+        let kind = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").ok();
         let reason = match openable(job.as_deref(), kind.as_deref(), super::background::agent_view_disabled()) {
             Some(job) if self.request_attach(job).await => {
                 crate::skills::debug_log_line("resume_live_background_open entrypoint=slash_command");

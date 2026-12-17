@@ -15,11 +15,11 @@ const NO_GAP_SHARE: f64 = 0.5;
 const CHARS_PER_TOKEN: u64 = 4;
 
 fn host_managed_desktop() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     set("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST")
         && (entrypoint == "claude-desktop-3p"
-            || entrypoint == "local-agent" && std::env::var("CLAUDE_CODE_DESKTOP_APP_VERSION").is_ok_and(|value| value.is_empty()))
+            || entrypoint == "local-agent" && crate::runtime_env::var("CLAUDE_CODE_DESKTOP_APP_VERSION").is_ok_and(|value| value.is_empty()))
 }
 
 pub fn enabled() -> bool {

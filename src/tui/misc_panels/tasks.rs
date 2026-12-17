@@ -1066,7 +1066,7 @@ fn relative(at: SystemTime, now: SystemTime) -> String {
 }
 
 fn history_enabled() -> bool {
-    if let Ok(value) = std::env::var("CLAUDE_CODE_SUBAGENT_HISTORY") {
+    if let Ok(value) = crate::runtime_env::var("CLAUDE_CODE_SUBAGENT_HISTORY") {
         return !value.is_empty();
     }
     !matches!(crate::config::growthbook_feature("tengu_rustling_crescent"), Some(serde_json::Value::Bool(false)))

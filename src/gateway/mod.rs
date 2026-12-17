@@ -186,7 +186,7 @@ fn fill_text(text: &str) -> Result<String, String> {
             continue;
         }
         let name = &after[..name_len];
-        let value = std::env::var(name).map_err(|_| format!("undefined env var in config: {name}"))?;
+        let value = crate::runtime_env::var(name).map_err(|_| format!("undefined env var in config: {name}"))?;
         out.push_str(&rest[..start]);
         out.push_str(&value);
         rest = &after[name_len + 1..];

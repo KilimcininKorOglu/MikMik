@@ -19,7 +19,7 @@ pub(super) fn source_dir(env: impl Fn(&str) -> Option<String>) -> PathBuf {
     if let Some(dir) = crate::env_registry::env_str("CLAUDE_CONFIG_DIR") {
         return PathBuf::from(dir);
     }
-    dirs::home_dir().unwrap_or_default().join(".claude")
+    crate::platform::home_dir().unwrap_or_default().join(".claude")
 }
 
 pub(super) fn managed_route(env: &mut std::collections::BTreeMap<String, String>, managed: &Map<String, Value>) {

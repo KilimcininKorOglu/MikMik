@@ -66,10 +66,10 @@ impl Env {
             Some(home) => home,
             // Without a launch HOME, a HOME present now came from settings;
             // only the account's own home directory is trusted then.
-            None if std::env::var_os("HOME").is_some_and(|value| !value.is_empty()) => {
+            None if crate::runtime_env::var_os("HOME").is_some_and(|value| !value.is_empty()) => {
                 return Err("Couldn't find your home directory".to_string())
             }
-            None => dirs::home_dir().ok_or_else(|| "Couldn't find your home directory".to_string())?,
+            None => crate::platform::home_dir().ok_or_else(|| "Couldn't find your home directory".to_string())?,
         };
         let markers = |name: &str| match crate::config::launch_env_os(name) {
             None => Some(String::new()),

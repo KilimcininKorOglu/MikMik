@@ -39,7 +39,7 @@ pub fn refusal(flag: bool, sources: &[(String, Value)]) -> Option<String> {
     if !crate::config::setting_source_enabled("userSettings") {
         return Some(format!("Screen reader mode is off: project settings can't turn it on. To turn it on, {how}."));
     }
-    let home = dirs::home_dir().unwrap_or_default().to_string_lossy().into_owned();
+    let home = crate::platform::home_dir().unwrap_or_default().to_string_lossy().into_owned();
     let path = crate::config::config_dir().join("settings.json").to_string_lossy().replace(['\t', '\n'], " ");
     let shown = match path.strip_prefix(&format!("{home}{}", std::path::MAIN_SEPARATOR)) {
         Some(rest) if !home.is_empty() => format!("~{}{rest}", std::path::MAIN_SEPARATOR),
@@ -818,7 +818,7 @@ pub fn frame(buffer: &ratatui::buffer::Buffer, caret: Option<(u16, u16)>, docume
         rewrite_held: crate::env_registry::env_tri("CLAUDE_AX_REWRITE_HELD_ANNOUNCEMENT").unwrap_or(false),
         prepark: prepark(),
         hold: hold_for(),
-        cursor_up_scrolls: std::env::var_os("WT_SESSION").is_some_and(|value| !value.is_empty()),
+        cursor_up_scrolls: crate::runtime_env::var_os("WT_SESSION").is_some_and(|value| !value.is_empty()),
         quiet: quiet_left(now),
     };
     let (out, _) = renderer.render(rows, caret, &settings, now, &mut QUEUE.lock());

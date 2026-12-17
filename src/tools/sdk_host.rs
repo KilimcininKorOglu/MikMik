@@ -234,10 +234,10 @@ async fn owner_check(base: &str, token: &str) -> Result<(), &'static str> {
     static VERIFIED: tokio::sync::OnceCell<Result<(), &'static str>> = tokio::sync::OnceCell::const_new();
     *VERIFIED
         .get_or_init(|| async {
-            let Ok(owner) = std::env::var("CLAUDE_CODE_BRIDGE_OWNER_ACCOUNT_UUID") else {
+            let Ok(owner) = crate::runtime_env::var("CLAUDE_CODE_BRIDGE_OWNER_ACCOUNT_UUID") else {
                 return Err("owner_unverified");
             };
-            let owner_org = std::env::var("CLAUDE_CODE_BRIDGE_OWNER_ORG_UUID").ok().filter(|org| !org.is_empty());
+            let owner_org = crate::runtime_env::var("CLAUDE_CODE_BRIDGE_OWNER_ORG_UUID").ok().filter(|org| !org.is_empty());
             match crate::bridge::api::validate_owner(base, token).await {
                 None => Err("owner_unverified"),
                 Some((account, org)) => {
@@ -258,11 +258,11 @@ async fn read_inbox(file_id: &str) -> Result<Value, String> {
     }
     let api_key = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
         .iter()
-        .any(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()));
+        .any(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty()));
     if api_key || crate::oauth::load().is_none() {
         return Err("no_token".into());
     }
-    let base = std::env::var("CLAUDE_BRIDGE_BASE_URL")
+    let base = crate::runtime_env::var("CLAUDE_BRIDGE_BASE_URL")
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "https://api.anthropic.com".to_string());

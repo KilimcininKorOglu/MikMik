@@ -37,7 +37,7 @@ fn temp_root() -> PathBuf {
         // No `/tmp` on Windows: `CLAUDE_CODE_TMPDIR`, else `%TEMP%`.
         return crate::platform::temp_base();
     }
-    std::env::var_os("CLAUDE_CODE_TMPDIR")
+    crate::runtime_env::var_os("CLAUDE_CODE_TMPDIR")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/tmp"))

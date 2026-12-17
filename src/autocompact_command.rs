@@ -74,7 +74,7 @@ pub fn model_max(model: &str) -> u64 {
 }
 
 fn env_value() -> Option<String> {
-    std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW").ok()
+    crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW").ok()
 }
 
 fn env_window() -> Option<u64> {

@@ -3178,7 +3178,7 @@ mod tests {
 
     #[test]
     fn redact_probe() {
-        let (Ok(i), Ok(o)) = (std::env::var("REDACT_PROBE_IN"), std::env::var("REDACT_PROBE_OUT")) else {
+        let (Ok(i), Ok(o)) = (crate::runtime_env::var("REDACT_PROBE_IN"), crate::runtime_env::var("REDACT_PROBE_OUT")) else {
             return;
         };
         let out = run_lines(&std::fs::read_to_string(i).unwrap());

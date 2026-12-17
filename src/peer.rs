@@ -59,11 +59,11 @@ pub fn socket_path() -> String {
         return path;
     }
     let cwd;
-    let base = std::env::var_os("XDG_RUNTIME_DIR").filter(|value| !value.is_empty())
+    let base = crate::runtime_env::var_os("XDG_RUNTIME_DIR").filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(crate::platform::temp_base);
-    let prefix = std::env::var_os("TERMUX_VERSION").filter(|value| !value.is_empty())
-        .and_then(|_| std::env::var_os("PREFIX").filter(|value| !value.is_empty()))
+    let prefix = crate::runtime_env::var_os("TERMUX_VERSION").filter(|value| !value.is_empty())
+        .and_then(|_| crate::runtime_env::var_os("PREFIX").filter(|value| !value.is_empty()))
         .map(PathBuf::from);
     cwd = if base.is_relative() || prefix.as_ref().is_some_and(|path| path.is_relative()) {
         std::env::current_dir().expect("cannot resolve a relative messaging path without a working directory")
@@ -958,9 +958,9 @@ mod socket_dir {
         if !dir.is_absolute() {
             return Err(Refusal::new(Kind::Internal, "sockets directory must be absolute here", None));
         }
-        let termux_root = std::env::var_os("TERMUX_VERSION")
+        let termux_root = crate::runtime_env::var_os("TERMUX_VERSION")
             .filter(|value| !value.is_empty())
-            .and_then(|_| std::env::var_os("PREFIX").filter(|value| !value.is_empty()))
+            .and_then(|_| crate::runtime_env::var_os("PREFIX").filter(|value| !value.is_empty()))
             .map(|prefix| parent(&parent(Path::new(&prefix))));
         // SAFETY: getuid has no preconditions.
         let vetter = Vetter { uid: unsafe { libc::getuid() }, termux_root };
@@ -1108,7 +1108,7 @@ mod socket_dir {
         let dir = parent(Path::new(socket));
         let Err(refusal) = prepare(&dir) else { return true };
         let fallback = lasting(&refusal).then(|| {
-            let termux = std::env::var_os("TERMUX_VERSION").filter(|value| !value.is_empty()).and_then(|_| std::env::var_os("PREFIX"));
+            let termux = crate::runtime_env::var_os("TERMUX_VERSION").filter(|value| !value.is_empty()).and_then(|_| crate::runtime_env::var_os("PREFIX"));
             let base = termux.map_or_else(|| PathBuf::from("/tmp"), |prefix| PathBuf::from(prefix).join("tmp"));
             // SAFETY: getuid has no preconditions.
             base.join(format!("cc-socks-{}", unsafe { libc::getuid() })).join(format!("{}.sock", std::process::id()))
@@ -1427,17 +1427,17 @@ pub fn publish_session_entry(session_id: &str, cwd: &std::path::Path, entrypoint
         return;
     }
     let now = chrono::Utc::now().timestamp_millis();
-    let started = std::env::var("CLAUDE_SESSION_STARTED_AT")
+    let started = crate::runtime_env::var("CLAUDE_SESSION_STARTED_AT")
         .ok()
         .and_then(|value| value.parse::<i64>().ok())
         .unwrap_or(now);
-    let name_since = std::env::var("CLAUDE_SESSION_NAME_SINCE")
+    let name_since = crate::runtime_env::var("CLAUDE_SESSION_NAME_SINCE")
         .ok()
         .and_then(|value| value.parse::<i64>().ok())
         .unwrap_or(now);
     // A background session lists as such, under its job; it has no derived
     // name (a name the user gives it is added by `rename_session_entry`).
-    let background = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+    let background = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
     let job = background.then(crate::bg_rv::job_id).flatten();
     let mut body = serde_json::json!({
         "pid": pid,
@@ -2159,7 +2159,7 @@ mod tests {
 
     #[test]
     fn refused_listener_reports_to_debug_log_without_stderr() {
-        if std::env::var_os("PEER_REFUSED_CHILD").is_some() {
+        if crate::runtime_env::var_os("PEER_REFUSED_CHILD").is_some() {
             let root = std::env::current_dir().unwrap();
             crate::skills::init_debug_log("peer", None, Some(&root.join("debug.log")));
             let occupied = PathBuf::from(socket_path());
@@ -2282,7 +2282,7 @@ mod tests {
     /// written, `agents --json` shows it without a status, never "idle".
     #[test]
     fn a_registered_session_has_no_status_until_its_presence_is_written() {
-        if std::env::var_os("PEER_REGISTRATION_CHILD").is_none() {
+        if crate::runtime_env::var_os("PEER_REGISTRATION_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("peer-registration-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("cfg")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -2303,7 +2303,7 @@ mod tests {
         let path = crate::config::config_dir().join("sessions").join(format!("{}.json", std::process::id()));
         let read = || serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(&path).unwrap()).unwrap();
         for kind in ["bg", "interactive"] {
-            std::env::set_var("CLAUDE_CODE_SESSION_KIND", kind);
+            crate::runtime_env::set_var("CLAUDE_CODE_SESSION_KIND", kind);
             publish_session_entry("s", &cwd, "cli", "work-1a");
             let record = read();
             assert_eq!(record["kind"], kind);

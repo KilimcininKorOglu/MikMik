@@ -195,7 +195,7 @@ fn failed(app: &mut App, pick: &Pick, error: &str) {
 
 pub(super) fn unsaved_note(error: &impl std::fmt::Display) -> String {
     let path = crate::config::config_dir().join("settings.json").display().to_string();
-    let home = dirs::home_dir().map(|home| home.display().to_string()).unwrap_or_default();
+    let home = crate::platform::home_dir().map(|home| home.display().to_string()).unwrap_or_default();
     let path = if !home.is_empty() && path.starts_with(&home) { format!("~{}", &path[home.len()..]) } else { path };
     format!(" \u{b7} couldn't save it as your default: {path} can't be written ({error})")
 }

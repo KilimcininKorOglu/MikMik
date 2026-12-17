@@ -140,7 +140,7 @@ fn bare(url: &str) -> String {
 }
 
 async fn request(method: reqwest::Method, url: &reqwest::Url, headers: &[(&str, String)], body: &Body) -> Result<super::Answer> {
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder().timeout(REQUEST_TIMEOUT).redirect(reqwest::redirect::Policy::none())).build().unwrap_or_default();
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder().timeout(REQUEST_TIMEOUT).redirect(reqwest::redirect::Policy::none())).build().unwrap_or_default();
     super::fetch(&client, &ServerConfig::default(), method, url, headers, body).await
 }
 
@@ -437,7 +437,7 @@ fn failure_label(error: &anyhow::Error) -> String {
 }
 
 async fn discover_resource(server_url: &str) -> Result<(String, Vec<String>)> {
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder().timeout(REQUEST_TIMEOUT).redirect(reqwest::redirect::Policy::none())).build().unwrap_or_default();
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder().timeout(REQUEST_TIMEOUT).redirect(reqwest::redirect::Policy::none())).build().unwrap_or_default();
     let metadata = super::fetch_resource_metadata(&client, &ServerConfig::default(), server_url, None)
         .await
         .map_err(|error| anyhow!("XAA: PRM discovery failed for {} ({})", shown(server_url), failure_label(&error)))?;
@@ -453,7 +453,7 @@ async fn discover_resource(server_url: &str) -> Result<(String, Vec<String>)> {
 }
 
 async fn discover_authorization_server(issuer: &str) -> Result<Value> {
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder().timeout(REQUEST_TIMEOUT).redirect(reqwest::redirect::Policy::none())).build().unwrap_or_default();
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder().timeout(REQUEST_TIMEOUT).redirect(reqwest::redirect::Policy::none())).build().unwrap_or_default();
     let metadata = super::fetch_as_metadata(&client, &ServerConfig::default(), issuer)
         .await
         .map_err(|error| anyhow!("XAA: AS metadata discovery failed ({})", failure_label(&error)))?;

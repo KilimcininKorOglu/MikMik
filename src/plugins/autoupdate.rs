@@ -215,7 +215,7 @@ fn host_pin() -> HostPin {
     let mut envs = vec![config::read_global_root().get("env").cloned().unwrap_or(Value::Null)];
     envs.extend(sources.iter().filter_map(|(_, settings)| settings.get("env").cloned()));
     HostPin {
-        nested: std::env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|value| !value.is_empty()),
+        nested: crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|value| !value.is_empty()),
         managed_host: matches!(host.as_deref(), Some("managed" | "managed-v2")),
         project_env_steers,
         managed_settings_pending: crate::managed_settings::remote_eligible() && crate::managed_settings::remote_session_raw().is_none(),
@@ -1236,7 +1236,7 @@ mod tests {
     #[test]
     fn turning_auto_update_on_writes_the_entry_and_the_declaring_settings() {
         const CHILD: &str = "CLAUDE_TEST_AUTOUPDATE_TOGGLE_ROOT";
-        if let Some(root) = std::env::var_os(CHILD) {
+        if let Some(root) = crate::runtime_env::var_os(CHILD) {
             let root = std::path::PathBuf::from(root);
             set_marketplace_auto_update("acme", true).unwrap();
             let known: Value = serde_json::from_str(&std::fs::read_to_string(known_path()).unwrap()).unwrap();

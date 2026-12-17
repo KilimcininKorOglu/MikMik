@@ -72,7 +72,7 @@ jobs:
           sandbox="$RUNNER_TEMP/test-home"
           mkdir -p "$sandbox/cfg" "$sandbox/xdg"
           HOME="$sandbox" USERPROFILE="$sandbox" CLAUDE_CONFIG_DIR="$sandbox/cfg" XDG_CONFIG_HOME="$sandbox/xdg" \
-            cargo test --locked --release
+            cargo test --locked --profile ci
 
   compile-check:
     name: check (${{ matrix.platform }})

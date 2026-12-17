@@ -1,6 +1,6 @@
 //! Session-scoped Files API downloads for `--file`.
 
-use std::io::{self, Write};
+use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -9,7 +9,7 @@ use crate::config::{self, VERSION};
 use crate::skills::{debug_log_at, debug_log_line};
 
 pub(super) fn session_token() -> Option<String> {
-    std::env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").ok().filter(|v| !v.is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").ok().filter(|v| !v.is_empty())
         .or_else(crate::mcp::policy::session_ingress_token)
 }
 
@@ -99,7 +99,7 @@ pub(super) fn start(args: &[String], token: String, cwd: &Path, fresh_id: &str, 
     if total == 0 {
         return None;
     }
-    let session = std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok().filter(|id| !id.is_empty()).unwrap_or_else(|| fresh_id.to_owned());
+    let session = crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok().filter(|id| !id.is_empty()).unwrap_or_else(|| fresh_id.to_owned());
     debug_log_line(&format!("[files-api] Downloading {total} file(s) for session {session}"));
     let batch = Batch { cwd: cwd.to_owned(), session, token, print, base: endpoint() };
     Some(tokio::spawn(async move {
@@ -156,17 +156,20 @@ impl Batch {
             let error = match request.try_clone().expect("bodyless GET").send().await {
                 Err(e) => e.without_url().to_string(),
                 Ok(response) => match response.status().as_u16() {
-                    200 => match response.bytes().await {
-                        Ok(bytes) => {
-                            debug_log_line(&format!("[files-api] Downloaded file {id} ({} bytes)", bytes.len()));
-                            if relative.as_os_str().as_encoded_bytes().ends_with(std::path::MAIN_SEPARATOR_STR.as_bytes()) {
-                                return Err(format!("ENOENT: no such file or directory, open '{}'", self.cwd.join(relative).display()));
-                            }
-                            save(&self.cwd, relative, &bytes).map_err(|e| e.to_string())?;
-                            return Ok(bytes.len());
+                    200 => {
+                        if relative.as_os_str().as_encoded_bytes().ends_with(std::path::MAIN_SEPARATOR_STR.as_bytes()) {
+                            return Err(format!("ENOENT: no such file or directory, open '{}'", self.cwd.join(relative).display()));
                         }
-                        Err(e) => e.without_url().to_string(),
-                    },
+                        let limit = crate::mcp::file_uploads::task_files::MAX_SAVED as usize;
+                        match save(&self.cwd, relative, response, limit).await {
+                            Ok(size) => {
+                                debug_log_line(&format!("[files-api] Downloaded file {id} ({size} bytes)"));
+                                return Ok(size);
+                            }
+                            Err(error) if error.is::<reqwest::Error>() => error.to_string(),
+                            Err(error) => return Err(error.to_string()),
+                        }
+                    }
                     401 => return Err("Authentication failed: invalid or missing API key".into()),
                     403 => return Err(format!("Access denied to file: {id}")),
                     404 => return Err(format!("File not found: {id}")),
@@ -186,10 +189,21 @@ impl Batch {
     }
 }
 
+// A download can also be cancelled while awaiting another chunk.
+struct RemovePartial<F: Fn()>(Option<F>);
+
+impl<F: Fn()> Drop for RemovePartial<F> {
+    fn drop(&mut self) {
+        if let Some(remove) = self.0.take() {
+            remove();
+        }
+    }
+}
+
 // The workspace may already contain links. Walk only real directories and
 // replace the leaf atomically rather than truncating a link's target.
 #[cfg(unix)]
-fn save(cwd: &Path, relative: &Path, bytes: &[u8]) -> io::Result<()> {
+async fn save(cwd: &Path, relative: &Path, response: reqwest::Response, limit: usize) -> anyhow::Result<usize> {
     use std::ffi::CString;
     use std::fs::File;
     use std::os::fd::{AsRawFd, FromRawFd};
@@ -201,13 +215,13 @@ fn save(cwd: &Path, relative: &Path, bytes: &[u8]) -> io::Result<()> {
         if unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) } != 0 {
             let error = io::Error::last_os_error();
             if error.kind() != io::ErrorKind::AlreadyExists {
-                return Err(error);
+                return Err(error.into());
             }
         }
         let flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
         let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags) };
         if fd < 0 {
-            return Err(io::Error::last_os_error());
+            return Err(io::Error::last_os_error().into());
         }
         dir = unsafe { File::from_raw_fd(fd) };
     }
@@ -217,45 +231,47 @@ fn save(cwd: &Path, relative: &Path, bytes: &[u8]) -> io::Result<()> {
     let flags = libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC;
     let fd = unsafe { libc::openat(parent, tmp.as_ptr(), flags, 0o600) };
     if fd < 0 {
-        return Err(io::Error::last_os_error());
+        return Err(io::Error::last_os_error().into());
     }
-    let mut file = unsafe { File::from_raw_fd(fd) };
-    let result = file.write_all(bytes).and_then(|_| {
-        if unsafe { libc::renameat(parent, tmp.as_ptr(), parent, leaf.as_ptr()) } == 0 {
-            Ok(())
-        } else {
-            Err(io::Error::last_os_error())
-        }
-    });
-    if result.is_err() {
+    let mut cleanup = RemovePartial(Some(|| {
         unsafe { libc::unlinkat(parent, tmp.as_ptr(), 0) };
+    }));
+    let mut file = unsafe { File::from_raw_fd(fd) };
+    let size = crate::util::copy_bounded_body(response, limit, &mut file).await?;
+    if unsafe { libc::renameat(parent, tmp.as_ptr(), parent, leaf.as_ptr()) } != 0 {
+        return Err(io::Error::last_os_error().into());
     }
-    result
+    cleanup.0 = None;
+    Ok(size)
 }
 
 #[cfg(windows)]
-fn save(cwd: &Path, relative: &Path, bytes: &[u8]) -> io::Result<()> {
+async fn save(cwd: &Path, relative: &Path, response: reqwest::Response, limit: usize) -> anyhow::Result<usize> {
     use std::os::windows::fs::MetadataExt;
     let mut dir = cwd.to_owned();
     for part in relative.parent().unwrap() {
         dir.push(part);
         if let Err(error) = std::fs::create_dir(&dir) {
             if error.kind() != io::ErrorKind::AlreadyExists {
-                return Err(error);
+                return Err(error.into());
             }
         }
         let metadata = dir.symlink_metadata()?;
         if !metadata.is_dir() || metadata.file_attributes() & 0x400 != 0 {
-            return Err(io::ErrorKind::PermissionDenied.into());
+            return Err(io::Error::from(io::ErrorKind::PermissionDenied).into());
         }
     }
     let temp = dir.join(format!(".download-{}", uuid::Uuid::new_v4()));
-    let mut file = std::fs::File::create_new(&temp)?;
-    let result = file.write_all(bytes).and_then(|_| std::fs::rename(&temp, cwd.join(relative)));
-    if result.is_err() {
-        let _ = std::fs::remove_file(temp);
-    }
-    result
+    let file = std::fs::File::create_new(&temp)?;
+    let mut cleanup = RemovePartial(Some(|| {
+        let _ = std::fs::remove_file(&temp);
+    }));
+    let mut file = file;
+    let size = crate::util::copy_bounded_body(response, limit, &mut file).await?;
+    drop(file);
+    std::fs::rename(&temp, cwd.join(relative))?;
+    cleanup.0 = None;
+    Ok(size)
 }
 
 #[cfg(test)]
@@ -331,20 +347,46 @@ mod tests {
         server.await.unwrap();
     }
 
-    #[test]
-    fn nested_downloads_replace_bytes_without_following_links() {
+    #[tokio::test]
+    async fn interrupted_or_oversized_downloads_never_publish_partial_files() {
+        let cwd = crate::util::test_kit::scratch("partial-download");
+        let file = Path::new("session/uploads/item");
+        let first = reqwest::Response::from(http::Response::new("old"));
+        assert_eq!(save(&cwd, file, first, 3).await.unwrap(), 3);
+        let dir = cwd.join(file.parent().unwrap());
+        let check = || {
+            assert_eq!(std::fs::read(cwd.join(file)).unwrap(), b"old");
+            assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        };
+        let chunks = stream::iter([Ok::<_, io::Error>("new"), Ok("!")]);
+        let body = reqwest::Response::from(http::Response::new(reqwest::Body::wrap_stream(chunks)));
+        assert!(save(&cwd, file, body, 3).await.unwrap_err().is::<crate::util::BodyTooLarge>());
+        check();
+        {
+            let pending = stream::iter([Ok::<_, io::Error>("new")]).chain(stream::pending());
+            let body = reqwest::Response::from(http::Response::new(reqwest::Body::wrap_stream(pending)));
+            let mut download = std::pin::pin!(save(&cwd, file, body, 3));
+            assert!(futures_util::poll!(&mut download).is_pending());
+        }
+        check();
+        std::fs::remove_dir_all(cwd).unwrap();
+    }
+
+    #[tokio::test]
+    async fn nested_downloads_replace_bytes_without_following_links() {
+        let response = |bytes: &'static [u8]| reqwest::Response::from(http::Response::new(bytes));
         let cwd = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         std::fs::create_dir(&cwd).unwrap();
         let file = Path::new("session/uploads/sub/file");
-        save(&cwd, file, b"first").unwrap();
+        save(&cwd, file, response(b"first"), 5).await.unwrap();
         std::fs::hard_link(cwd.join(file), cwd.join("original")).unwrap();
-        save(&cwd, file, b"\0\xff").unwrap();
+        save(&cwd, file, response(b"\0\xff"), 5).await.unwrap();
         assert_eq!(std::fs::read(cwd.join(file)).unwrap(), b"\0\xff");
         assert_eq!(std::fs::read(cwd.join("original")).unwrap(), b"first");
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(&cwd, cwd.join("session/uploads/link")).unwrap();
-            assert!(save(&cwd, Path::new("session/uploads/link/other"), b"bad").is_err());
+            assert!(save(&cwd, Path::new("session/uploads/link/other"), response(b"bad"), 5).await.is_err());
             assert!(!cwd.join("other").exists());
         }
         std::fs::remove_dir_all(cwd).unwrap();

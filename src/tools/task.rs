@@ -74,14 +74,14 @@ impl Drop for SubagentSlot {
 }
 
 fn subagent_env_model() -> Option<String> {
-    std::env::var("CLAUDE_CODE_SUBAGENT_MODEL")
+    crate::runtime_env::var("CLAUDE_CODE_SUBAGENT_MODEL")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty() && value != "inherit")
 }
 
 pub(crate) fn workflow_env_model() -> Option<String> {
-    std::env::var("CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL")
+    crate::runtime_env::var("CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty() && !value.eq_ignore_ascii_case("inherit"))
@@ -208,7 +208,7 @@ pub(crate) fn unhosted_print_session() -> bool {
     let child = crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION") || crate::env_registry::env_bool("CLAUDECODE");
     let hosted = !child
         && matches!(
-            std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(),
+            crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(),
             Ok("claude-desktop" | "claude-desktop-3p" | "local-agent" | "claude-vscode")
         );
     !crate::transcript::interactive() && !hosted
@@ -2250,7 +2250,7 @@ fn begin_stop(rt: &Runtime, task_id: &str) -> Option<(Arc<AgentCancellation>, St
 }
 
 pub(crate) fn adopt_enabled() -> bool {
-    std::env::var_os("CLAUDE_DISABLE_ADOPT").is_none_or(|value| value.is_empty())
+    crate::runtime_env::var_os("CLAUDE_DISABLE_ADOPT").is_none_or(|value| value.is_empty())
 }
 
 pub(crate) fn adoptable_agents(rt: &Runtime) -> Vec<Value> {
@@ -4247,7 +4247,7 @@ fn spawn_background<F, Fut>(
                 let asking_agent = crate::teams::name_of_agent(&bg.task_id).unwrap_or_else(|| bg.subagent_type.clone());
                 // A teammate's turns run under its own loop, which has no stall watchdog.
                 let watch = crate::teams::member_by_task(&bg.task_id).is_none().then(|| {
-                    Arc::new(std::sync::Mutex::new(StallWatch::new(stall_timeout_in(&|name| std::env::var(name).ok()), crate::platform::awake_now())))
+                    Arc::new(std::sync::Mutex::new(StallWatch::new(stall_timeout_in(&|name| crate::runtime_env::var(name).ok()), crate::platform::awake_now())))
                 });
                 let event_watch = watch.clone();
                 let mut relay = tokio::spawn(async move {
@@ -4828,7 +4828,7 @@ fn report_tools(messages: &[crate::api::Message]) -> Vec<&str> {
 fn report_tools_line(rt: &Runtime, names: &[&str]) -> Option<String> {
     let mut used: Vec<&str> = names.iter().copied().filter(|name| session_has_tool(rt, name)).collect();
     used.sort_unstable();
-    let enabled = std::env::var("CLAUDE_CODE_HANDBACK_PROVENANCE").ok()
+    let enabled = crate::runtime_env::var("CLAUDE_CODE_HANDBACK_PROVENANCE").ok()
         .map(|value| value != "0" && value != "false")
         .unwrap_or_else(|| crate::config::growthbook_feature("tengu_melodic_wolf") != Some(json!(false)));
     (!used.is_empty() && enabled).then(|| format!("<tools-used-before-summary>{}</tools-used-before-summary>", used.join(", ")))

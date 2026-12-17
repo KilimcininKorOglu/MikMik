@@ -1758,7 +1758,7 @@ fn debug_log_target(session_id: &str, debug_file: Option<&Path>) -> PathBuf {
     if let Some(file) = debug_file {
         return file.to_path_buf();
     }
-    if let Some(path) = std::env::var_os("CLAUDE_CODE_DEBUG_LOGS_DIR").filter(|p| !p.is_empty()) {
+    if let Some(path) = crate::runtime_env::var_os("CLAUDE_CODE_DEBUG_LOGS_DIR").filter(|p| !p.is_empty()) {
         return PathBuf::from(path);
     }
     config::config_dir()
@@ -1785,7 +1785,7 @@ fn debug_logging_enabled() -> bool {
 }
 
 fn env_flag(name: &str) -> bool {
-    let value = std::env::var(name).unwrap_or_default();
+    let value = crate::runtime_env::var(name).unwrap_or_default();
     matches!(
         value.trim().to_ascii_lowercase().as_str(),
         "1" | "true" | "yes" | "on"
@@ -2625,7 +2625,7 @@ pub fn bundled_available(name: &str) -> bool {
 }
 
 fn cowork_host() -> bool {
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| entry == "remote_cowork")
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| entry == "remote_cowork")
 }
 
 pub(crate) fn child_session() -> bool {
@@ -4325,7 +4325,7 @@ pub fn mark_plugins_in_use(cwd: &Path) {
 }
 
 fn plugins_root(cwd: &Path) -> PathBuf {
-    let dir = std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
+    let dir = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| config::config_dir().join("plugins"));
@@ -6252,7 +6252,7 @@ mod slash_boundary_tests {
     fn inline_shell_uses_only_eligible_grants_during_prompt_expansion() {
         use crate::permissions::{Mode, PermissionPolicy};
         const CASE: &str = "CLAUDE_TEST_INLINE_GRANT";
-        if let Ok(case) = std::env::var(CASE) {
+        if let Ok(case) = crate::runtime_env::var(CASE) {
             let root = std::env::current_dir().unwrap();
             crate::builtin_agents::set_print_mode(true);
             let deny = if case == "deny" { vec!["Bash".to_string()] } else { Vec::new() };
@@ -6301,7 +6301,7 @@ mod slash_boundary_tests {
     #[test]
     fn restricted_disk_skill_is_resolved_without_expansion_and_remains_model_visible() {
         const ROOT_ENV: &str = "CLAUDE_TEST_RESTRICTED_SKILL_ROOT";
-        if let Some(root) = std::env::var_os(ROOT_ENV) {
+        if let Some(root) = crate::runtime_env::var_os(ROOT_ENV) {
             let root = PathBuf::from(root);
             let env = SlashEnv { cwd: &root, session_id: "test", model: "haiku", interactive: true, effort: "high" };
             let found = discover(&root);
@@ -6392,7 +6392,7 @@ mod slash_boundary_tests {
     #[test]
     fn disk_skill_selection_uses_ecmascript_boundaries() {
         const ROOT_ENV: &str = "CLAUDE_TEST_SLASH_BOUNDARY_ROOT";
-        if let Some(root) = std::env::var_os(ROOT_ENV) {
+        if let Some(root) = crate::runtime_env::var_os(ROOT_ENV) {
             let root = PathBuf::from(root);
             let env = SlashEnv {
                 cwd: &root,
@@ -6595,7 +6595,7 @@ mod skills_dir_plugin_tests {
 
     #[test]
     fn a_skills_folder_with_a_plugin_manifest_loads_as_a_plugin_beside_its_skill() {
-        if let Some(root) = std::env::var_os(ROOT_ENV) {
+        if let Some(root) = crate::runtime_env::var_os(ROOT_ENV) {
             let root = PathBuf::from(root);
             let lane = skills_dir_lane(&root);
             let names: Vec<(&str, bool)> = lane.plugins.iter().map(|plugin| (plugin.name.as_str(), plugin.enabled)).collect();
@@ -6655,7 +6655,7 @@ mod doctor_prompt_audit_tests {
     #[test]
     fn doctor_prompt_audit_hands_off_to_the_claude_api_audit() {
         const ROOT_ENV: &str = "CLAUDE_TEST_PROMPT_AUDIT_ROOT";
-        if let Some(root) = std::env::var_os(ROOT_ENV) {
+        if let Some(root) = crate::runtime_env::var_os(ROOT_ENV) {
             let root = PathBuf::from(root);
             let env = SlashEnv { cwd: &root, session_id: "test", model: "haiku", interactive: true, effort: "high" };
             let bare = render_bundled("doctor", "Prompt-Audit", &env).unwrap().unwrap();
@@ -7082,7 +7082,7 @@ mod install_probe_tests {
         }
         let dir = std::env::current_dir().unwrap();
         let config = dir.join("cfg");
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         let plugins = config.join("plugins");
         let market = dir.join("market");
         let catalog = market.join(".claude-plugin/marketplace.json");
@@ -7137,7 +7137,7 @@ mod install_probe_tests {
         }
         let dir = std::env::current_dir().unwrap();
         let config = dir.join("cfg");
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         std::fs::create_dir_all(config.join("plugins")).unwrap();
         let mut enabled = serde_json::Map::new();
         let mut installs = serde_json::Map::new();
@@ -7173,7 +7173,7 @@ mod install_probe_tests {
         std::fs::create_dir_all(manifest.parent().unwrap()).unwrap();
         std::fs::write(&manifest, r#"{"name":"probe","version":"1.0.0"}"#).unwrap();
         write_config(&config, &plugin, true);
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         crate::listing_watch::start(&dir, &[]);
         settle();
         let listed = vec![("probe".to_string(), plugin.clone(), "probe@market".to_string())];
@@ -7214,16 +7214,16 @@ mod install_probe_tests {
 
         let other = dir.join("other");
         std::fs::create_dir_all(&other).unwrap();
-        std::env::set_var("CLAUDE_CONFIG_DIR", &other);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &other);
         assert_eq!(loaded(), none);
         if cfg!(unix) {
             let home = dir.join("home");
             write_config(&home.join(".claude"), &moved, true);
-            std::env::remove_var("CLAUDE_CONFIG_DIR");
-            std::env::set_var("HOME", &home);
+            crate::runtime_env::remove_var("CLAUDE_CONFIG_DIR");
+            crate::runtime_env::set_var("HOME", &home);
             assert_eq!(loaded(), vec![("probe".to_string(), moved.clone(), "probe@market".to_string())]);
         }
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         assert_eq!(loaded(), listed);
 
         settle();
@@ -7242,7 +7242,7 @@ mod install_probe_tests {
         use serde_json::json;
         let dir = std::env::current_dir().unwrap();
         let config = dir.join("cfg");
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         let plugins = config.join("plugins");
         std::fs::create_dir_all(&plugins).unwrap();
         let mut records = serde_json::Map::new();
@@ -7298,7 +7298,7 @@ mod install_probe_tests {
         let plugins = config.join("plugins");
         let market = dir.join("work/market");
         let name = if snapshot { "snapshot-skills" } else { "anthropic-agent-skills" };
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         std::fs::create_dir_all(&plugins).unwrap();
         let catalog = json!({"name":name,"owner":{"name":"test"},"plugins":[
             {"name":"document-skills","source":"./","strict":false,"skills":["./skills/xlsx","./skills/docx","./skills/pptx","./skills/pdf"]},
@@ -7367,7 +7367,7 @@ mod install_probe_tests {
     }
 
     fn in_child(name: &str) -> bool {
-        if std::env::var_os("INSTALL_PROBE_CHILD").is_some() {
+        if crate::runtime_env::var_os("INSTALL_PROBE_CHILD").is_some() {
             return true;
         }
         let dir = std::env::temp_dir().join(format!("install-probe-{}", uuid::Uuid::new_v4()));
@@ -7409,7 +7409,7 @@ mod install_probe_tests {
         std::fs::create_dir_all(config.join("plugins")).unwrap();
         std::fs::write(config.join("settings.json"), serde_json::json!({"enabledPlugins": enabled}).to_string()).unwrap();
         std::fs::write(config.join("plugins").join("installed_plugins.json"), serde_json::json!({"version": 2, "plugins": records}).to_string()).unwrap();
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         settle();
         let calls = 200u32;
         let time = |label: &str| {

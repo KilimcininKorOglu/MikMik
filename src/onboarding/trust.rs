@@ -117,7 +117,7 @@ impl Facts {
             }
         }
 
-        let home = dirs::home_dir();
+        let home = crate::platform::home_dir();
         facts.is_home = home.as_deref().is_some_and(|home| same_path(home, cwd));
         if !facts.is_home {
             let key = crate::config::trust_key(cwd);

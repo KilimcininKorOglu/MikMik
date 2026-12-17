@@ -16,7 +16,7 @@ pub fn notice(model: &str) -> Option<Notice> {
     if crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT") || !crate::compact::auto_enabled() {
         return None;
     }
-    let env_window = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW").ok().and_then(|value| value.trim().parse::<u64>().ok()).filter(|window| *window > 0);
+    let env_window = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW").ok().and_then(|value| value.trim().parse::<u64>().ok()).filter(|window| *window > 0);
     if env_window.is_some() || crate::compact::settings_window(model).is_some() {
         return None;
     }
@@ -64,7 +64,7 @@ fn first_party_anthropic() -> bool {
     if crate::env_registry::env_tri("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL") == Some(true) {
         return true;
     }
-    std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_none_or(|url| {
+    crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_none_or(|url| {
         reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none())
     })
 }
@@ -79,7 +79,7 @@ fn suggestion(model: &str, first_party: bool) -> Option<String> {
     if !first_party || (lower.starts_with("claude-") && lower.len() > "claude-".len() && !lower.contains(char::is_whitespace)) {
         return None;
     }
-    let custom = std::env::var("ANTHROPIC_CUSTOM_MODEL_OPTION").ok().is_some_and(|option| strip_1m(&option).eq_ignore_ascii_case(strip_1m(trimmed)));
+    let custom = crate::runtime_env::var("ANTHROPIC_CUSTOM_MODEL_OPTION").ok().is_some_and(|option| strip_1m(&option).eq_ignore_ascii_case(strip_1m(trimmed)));
     if custom {
         return None;
     }

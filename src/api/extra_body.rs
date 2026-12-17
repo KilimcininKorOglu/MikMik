@@ -6,7 +6,7 @@ const EFFORT_BETA: &str = "effort-2025-11-24";
 const DISPLAY_UPDATES_BETA: &str = "thinking-display-updates-2026-08-18";
 
 pub(crate) fn parse() -> Option<Map<String, Value>> {
-    let text = std::env::var("CLAUDE_CODE_EXTRA_BODY").ok()?;
+    let text = crate::runtime_env::var("CLAUDE_CODE_EXTRA_BODY").ok()?;
     if !text.is_empty() && crate::policy_limits::tainted("hipaa") {
         crate::skills::debug_log_line("CLAUDE_CODE_EXTRA_BODY ignored: experimental betas are disabled by your organization's policy");
         return None;
@@ -15,14 +15,14 @@ pub(crate) fn parse() -> Option<Map<String, Value>> {
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var_os(name).is_some_and(|value| !value.is_empty())
+    crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty())
 }
 
 const RESERVED_USER_ID_KEYS: [&str; 4] = ["tk", "cd", "fallback_check", "cc_entrypoint"];
 
 /// The `metadata.user_id` CLAUDE_CODE_EXTRA_BODY puts on requests, as merged.
 static USER_ID: LazyLock<Option<String>> = LazyLock::new(|| {
-    let text = std::env::var("CLAUDE_CODE_EXTRA_BODY").ok()?;
+    let text = crate::runtime_env::var("CLAUDE_CODE_EXTRA_BODY").ok()?;
     parse_text(&text)?.get("metadata")?.get("user_id")?.as_str().map(str::to_string)
 });
 

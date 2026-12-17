@@ -72,7 +72,7 @@ pub fn autoload_texts(
     earlier: &[crate::api::Message],
 ) -> Option<(String, String)> {
     const NAME: &str = "workflow-authoring";
-    if bare || !crate::tools::workflows_enabled() || std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("local-agent") {
+    if bare || !crate::tools::workflows_enabled() || crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("local-agent") {
         return None;
     }
     let off = crate::config::skills_settings_shared(cwd)
@@ -315,7 +315,7 @@ fn ultracode_arg(arg: &str) -> Option<bool> {
 /// `auto` or `unset`, `Some(Some(_))` for a level or an integer, `None` when
 /// it is empty or names neither.
 pub fn env_override() -> Option<Option<String>> {
-    let raw = std::env::var("CLAUDE_CODE_EFFORT_LEVEL").ok().filter(|value| !value.is_empty())?;
+    let raw = crate::runtime_env::var("CLAUDE_CODE_EFFORT_LEVEL").ok().filter(|value| !value.is_empty())?;
     env_effort(&raw)
 }
 
@@ -628,7 +628,7 @@ fn auto(model: &str, as_default: bool) -> Reply {
     }
     let scope = if as_default { "" } else { " (this session only)" };
     if let Some(forced) = env_override().flatten() {
-        let name = std::env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap_or(forced);
+        let name = crate::runtime_env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap_or(forced);
         let head = if as_default { "Cleared effort from settings, but" } else { "Effort set to auto for this session, but" };
         return Reply {
             message: format!("{head} CLAUDE_CODE_EFFORT_LEVEL={name} still controls this session"),
@@ -652,7 +652,7 @@ fn level_reply(typed: &str, asked: &'static str, model: &str, as_default: bool) 
     }
     if let Some(forced) = env_override() {
         if forced.as_deref() != Some(level) {
-            let name = std::env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap_or_default();
+            let name = crate::runtime_env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap_or_default();
             let text = if !savable(level) {
                 format!("Not applied: CLAUDE_CODE_EFFORT_LEVEL={name} overrides effort this session, and {level} is session-only (nothing saved)")
             } else {

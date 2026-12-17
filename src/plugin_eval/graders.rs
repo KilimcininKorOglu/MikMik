@@ -158,7 +158,7 @@ fn is_alias(name: &str) -> bool {
 }
 
 pub(crate) fn small_fast_model() -> String {
-    match std::env::var("ANTHROPIC_SMALL_FAST_MODEL") {
+    match crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL") {
         Ok(model) if !model.trim().is_empty() => model,
         _ => crate::model::family_default("haiku"),
     }

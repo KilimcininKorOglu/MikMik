@@ -90,7 +90,7 @@ fn unknown_cd() -> Entry {
 }
 
 fn env_flag(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn sp(e: &str) -> String {
@@ -944,8 +944,8 @@ fn wht(env: &Env, input: &str, e: &str, a: Option<Reading>, s: &mut Vec<Entry>, 
             let fo: Vec<&Entry> = pe.iter().filter(|co| xo.is_some_and(|x| co.names.iter().any(|n| n == x || n == ANY_NAME))).collect();
             *ut = *ut || (lt && !fo.is_empty());
             let Some(xo) = xo else { return FI.to_string() };
-            let assign = super::jsre::re(&format!(r#"(?:^|\s){xo}(\+?)=(?:"([^"$`\\]*)"|'([^']*)'|([^\s"'$`\\]*))(?:\s|$)"#), "");
-            let assigns = super::jsre::re(&format!(r"(?:^|\s){xo}\+?="), "");
+            let assign = super::jsre::uncached(&format!(r#"(?:^|\s){xo}(\+?)=(?:"([^"$`\\]*)"|'([^']*)'|([^\s"'$`\\]*))(?:\s|$)"#), "");
+            let assigns = super::jsre::uncached(&format!(r"(?:^|\s){xo}\+?="), "");
             let mut uo = String::new();
             for co in fo.iter().rev() {
                 if co.unread {

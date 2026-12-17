@@ -50,10 +50,10 @@ pub(crate) fn uuid(value: &str) -> Option<String> {
 }
 
 fn host_hybrid_organization() -> Option<String> {
-    if std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() != Ok("claude-desktop-3p") {
+    if crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() != Ok("claude-desktop-3p") {
         return None;
     }
-    uuid(&std::env::var("CLAUDE_CODE_HOST_HYBRID_ORGANIZATION_UUID").ok()?)
+    uuid(&crate::runtime_env::var("CLAUDE_CODE_HOST_HYBRID_ORGANIZATION_UUID").ok()?)
 }
 
 fn stored_hybrid_organization() -> Option<String> {
@@ -136,7 +136,7 @@ fn residency_current_org() -> Option<String> {
         return None;
     }
     crate::oauth::load().and_then(|credential| credential.organization_uuid).map(|id| id.to_lowercase())
-        .or_else(|| std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().map(|id| id.to_lowercase()))
+        .or_else(|| crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().map(|id| id.to_lowercase()))
 }
 
 pub(crate) fn current_credential_org() -> Option<String> {
@@ -144,7 +144,7 @@ pub(crate) fn current_credential_org() -> Option<String> {
         return None;
     }
     let raw = if crate::config::env_set("CLAUDE_CODE_OAUTH_TOKEN") {
-        std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok()
+        crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok()
     } else {
         crate::config::global_oauth_account()
             .and_then(|account| account.get("organizationUuid").and_then(Value::as_str).map(str::to_owned))

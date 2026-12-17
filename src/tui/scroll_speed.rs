@@ -40,11 +40,11 @@ struct Key {
 static PROFILE: Mutex<Option<Profile>> = Mutex::new(None);
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var_os(name).is_some_and(|value| !value.is_empty())
+    crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty())
 }
 
 fn platform() -> &'static str {
@@ -65,7 +65,7 @@ fn packed_version(version: &str) -> Option<u64> {
 }
 
 fn wheel_flood(xtversion: Option<&str>) -> bool {
-    if std::env::var_os("CURSOR_TRACE_ID").is_some() {
+    if crate::runtime_env::var_os("CURSOR_TRACE_ID").is_some() {
         return true;
     }
     if env("VSCODE_GIT_ASKPASS_MAIN").is_some_and(|askpass| askpass.contains("cursor")) {
@@ -188,8 +188,8 @@ fn invalidate() {
 
 fn set_env(value: Option<&str>) {
     match value {
-        Some(value) => std::env::set_var(ENV, value),
-        None => std::env::remove_var(ENV),
+        Some(value) => crate::runtime_env::set_var(ENV, value),
+        None => crate::runtime_env::remove_var(ENV),
     }
     invalidate();
 }
@@ -409,7 +409,7 @@ fn lines_word(value: f64) -> &'static str {
 }
 
 fn terminal_label(profile: &Profile) -> String {
-    if std::env::var_os("CURSOR_TRACE_ID").is_some() {
+    if crate::runtime_env::var_os("CURSOR_TRACE_ID").is_some() {
         return "Cursor".into();
     }
     let askpass = env("VSCODE_GIT_ASKPASS_MAIN").unwrap_or_default();

@@ -2634,7 +2634,7 @@ fn remote_entrypoint() -> bool {
         "remote_aibo_trigger", "remote_desktop", "remote_mobile", "remote_projects", "claude_in_slack",
         "claude-in-slack", "claude-in-teams",
     ];
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| REMOTE.contains(&entry.as_str()) || entry.starts_with("remote"))
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| REMOTE.contains(&entry.as_str()) || entry.starts_with("remote"))
 }
 
 fn lowered_by_flag(code_ms: u64, served: Option<&Value>) -> u64 {
@@ -2712,7 +2712,7 @@ fn scaled(ms: u64, unit: u64) -> String {
 }
 
 fn env_millis(name: &str) -> Option<u64> {
-    let value = std::env::var(name).ok()?;
+    let value = crate::runtime_env::var(name).ok()?;
     let value = value.trim_start();
     let number = value.char_indices().map(|(index, _)| index).chain(std::iter::once(value.len()))
         .rev()
@@ -3044,7 +3044,7 @@ pub fn tool_enabled(name: &str) -> bool {
         // traffic allowed, both rollouts defaulting on).
         "FetchInboxMessage" => sdk_host() && bridge_child(),
         "SendUserFile" => {
-            let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+            let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
             let by_path = crate::env_registry::env_bool("CLAUDE_CODE_ATTACHMENTS_BY_PATH");
             let uploads_allowed = by_path
                 || (crate::tips::provider() == "firstParty"
@@ -3147,7 +3147,7 @@ pub fn prompt_host() -> bool {
 }
 
 pub fn bridge_child() -> bool {
-    std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "bridge")
+    crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "bridge")
 }
 
 static SDK_HOST_ASSET: std::sync::LazyLock<Vec<ToolDef>> =
@@ -3174,12 +3174,12 @@ pub fn inline_deferred() -> bool {
 pub fn tool_search_standard() -> bool {
     (crate::api::experimental_betas_off()
         && (crate::policy_limits::tainted("hipaa")
-            || !(crate::tips::provider() == "firstParty" && std::env::var("ENABLE_TOOL_SEARCH").as_deref() == Ok("force"))))
+            || !(crate::tips::provider() == "firstParty" && crate::runtime_env::var("ENABLE_TOOL_SEARCH").as_deref() == Ok("force"))))
         || tool_search_env_standard()
 }
 
 fn tool_search_env_standard() -> bool {
-    let Ok(value) = std::env::var("ENABLE_TOOL_SEARCH") else { return false };
+    let Ok(value) = crate::runtime_env::var("ENABLE_TOOL_SEARCH") else { return false };
     let value = value.trim();
     if let Some(rest) = value.strip_prefix("auto:") {
         if rest.trim().parse::<f64>().is_ok_and(|percent| percent >= 100.0) {
@@ -5251,7 +5251,7 @@ mod unloaded_schema_note_tests {
 
     #[test]
     fn an_mcp_error_from_a_tool_called_before_it_was_loaded_returns_its_schema() {
-        if std::env::var_os("UNLOADED_SCHEMA_NOTE_CHILD").is_none() {
+        if crate::runtime_env::var_os("UNLOADED_SCHEMA_NOTE_CHILD").is_none() {
             let home = std::env::temp_dir().join(format!("unloaded-schema-home-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&home).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

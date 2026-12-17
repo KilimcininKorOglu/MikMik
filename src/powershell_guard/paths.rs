@@ -747,7 +747,7 @@ fn cmd_vars(e: &str) -> String {
     if !e.contains('%') {
         return e.to_string();
     }
-    let env: Vec<(String, String)> = std::env::vars().map(|(k, v)| (k.to_lowercase(), v)).collect();
+    let env: Vec<(String, String)> = crate::runtime_env::vars().map(|(k, v)| (k.to_lowercase(), v)).collect();
     re(r"%([^%:]+)%", "").replace_with(e, |c| {
         let name = c[1].to_lowercase();
         env.iter().find(|(k, _)| *k == name).map(|(_, v)| v.clone()).unwrap_or_else(|| c[0].to_string())

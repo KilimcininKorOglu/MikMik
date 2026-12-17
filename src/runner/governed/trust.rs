@@ -355,7 +355,7 @@ pub(in crate::runner) fn config_parameters(env: &serde_json::Map<String, serde_j
         other => other.to_string(),
     };
     served_value(env, "GIT_CONFIG_PARAMETERS", windows).filter(|v| !v.is_null()).map(text).or_else(|| {
-        let own: Vec<(String, String)> = std::env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
+        let own: Vec<(String, String)> = crate::runtime_env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
         own.iter().find(|(k, _)| k == "GIT_CONFIG_PARAMETERS").or_else(|| own.iter().find(|(k, _)| windows && k.to_uppercase() == "GIT_CONFIG_PARAMETERS")).map(|(_, v)| v.clone())
     })
 }
@@ -537,7 +537,7 @@ pub(in crate::runner) fn hosts_covered_by_no_proxy(governed: &[String], no_proxy
 }
 
 pub(in crate::runner) fn no_proxy() -> Option<String> {
-    let get = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
+    let get = |name: &str| crate::runtime_env::var(name).ok().filter(|v| !v.is_empty());
     let (lower, upper) = (get("no_proxy"), get("NO_PROXY"));
     if lower.as_deref() == Some("*") || upper.as_deref() == Some("*") {
         return Some("*".into());

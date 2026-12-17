@@ -341,7 +341,7 @@ impl Bridge {
             .and_then(Value::as_str)
             .filter(|id| !id.is_empty())
             .map(str::to_string)
-            .or_else(|| std::env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().filter(|id| !id.is_empty()));
+            .or_else(|| crate::runtime_env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().filter(|id| !id.is_empty()));
         if crate::tips::provider() != "firstParty" {
             self.lock().account_mismatch = false;
             return persisted;
@@ -1000,7 +1000,7 @@ impl Bridge {
         if let Some(scope) = &options.session_scope {
             let sessions = self.sessions.lock().unwrap_or_else(|error| error.into_inner());
             let key = sessions.host_key.as_deref().unwrap_or(scope);
-            let from = if std::env::var("CLAUDE_CODE_CHROME_SIDE_PANEL").as_deref() == Ok("1") {
+            let from = if crate::runtime_env::var("CLAUDE_CODE_CHROME_SIDE_PANEL").as_deref() == Ok("1") {
                 "none"
             } else if sessions.host_key.is_some() || super::cowork_chat() {
                 "chat"
@@ -1253,8 +1253,8 @@ type Writer = tokio::io::WriteHalf<Box<dyn Io>>;
 
 fn proxy_for(host: &str, secure: bool) -> Option<reqwest::Url> {
     let names: &[&str] = if secure { &["HTTPS_PROXY", "https_proxy"] } else { &["HTTP_PROXY", "http_proxy"] };
-    let proxy = names.iter().find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))?;
-    let exempt = ["NO_PROXY", "no_proxy"].iter().find_map(|name| std::env::var(name).ok()).unwrap_or_default();
+    let proxy = names.iter().find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()))?;
+    let exempt = ["NO_PROXY", "no_proxy"].iter().find_map(|name| crate::runtime_env::var(name).ok()).unwrap_or_default();
     for entry in exempt.split(',').map(str::trim).filter(|entry| !entry.is_empty()) {
         if entry == "*" {
             return None;

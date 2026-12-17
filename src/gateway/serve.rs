@@ -283,7 +283,7 @@ pub async fn start(path: &str, config: Js, options: Options) -> Result<Running, 
     let oidc_config = config.get("oidc");
     let allow_loopback = options.allow_loopback.unwrap_or_else(net::loopback_allowed);
     let discovery = options.discovery.clone();
-    let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
+    let mut builder = crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none());
     if let Some(pem) = oidc_config.get("ca_cert_pem").as_str() {
         match reqwest::Certificate::from_pem_bundle(pem.as_bytes()) {
             Ok(certificates) if !certificates.is_empty() => {
@@ -444,7 +444,7 @@ pub async fn start(path: &str, config: Js, options: Options) -> Result<Running, 
     }
     if !allow_loopback && !options.skip_metadata_probe {
         tokio::spawn(async {
-            let probe = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_millis(200)).build();
+            let probe = crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_millis(200)).build();
             if let Ok(probe) = probe {
                 if probe.get("http://169.254.169.254/").send().await.is_ok() {
                     log("warn", "pod can reach cloud metadata endpoint (169.254.169.254); apply egress NetworkPolicy (see src/gateway/docs/docker/network-policy.yaml)");

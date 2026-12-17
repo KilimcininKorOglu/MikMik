@@ -9,7 +9,7 @@ pub async fn print_notice() -> bool {
     }
     let account = crate::config::global_oauth_account()
         .and_then(|v| v.get("accountUuid").and_then(Value::as_str).map(str::to_lowercase))
-        .or_else(|| std::env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().map(|s| s.to_lowercase()));
+        .or_else(|| crate::runtime_env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().map(|s| s.to_lowercase()));
     let now = chrono::Utc::now().timestamp_millis();
     let root = crate::config::read_global_root();
     if account.as_ref().and_then(|id| root.get("groveChoiceSeenAt")?.get(id))
@@ -45,7 +45,7 @@ pub async fn print_notice() -> bool {
             (Some(_), None) => false,
             (None, _) => true,
         };
-        if !due || std::env::var("CLAUDE_CODE_CONFIG_PROBE").is_ok_and(|value| !value.is_empty()) { return true; }
+        if !due || crate::runtime_env::var("CLAUDE_CODE_CONFIG_PROBE").is_ok_and(|value| !value.is_empty()) { return true; }
         println!("\nAn update to our Consumer Terms and Privacy Policy will take effect on October 8, 2025. Run `claude` to review the updated terms.\n");
         crate::account_commands::mark_grove_notice_viewed().await;
         true

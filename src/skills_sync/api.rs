@@ -64,7 +64,7 @@ impl Client {
         std::thread::spawn(move || {
             let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|error| Failure::Http(error.to_string()))?;
             runtime.block_on(async move {
-                let client = crate::bridge::proxy::configure_for(crate::onboarding::provider::extra_roots(reqwest::Client::builder()), "tengu_smooth_avalanche")
+                let client = crate::bridge::proxy::configure_for(crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()), "tengu_smooth_avalanche")
                     .timeout(timeout)
                     .build()
                     .map_err(|error| Failure::Http(error.to_string()))?;

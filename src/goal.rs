@@ -154,7 +154,7 @@ pub fn sentinel(met: bool, condition: &str) -> Value {
 }
 
 pub fn desktop_own_session() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p"))
+    matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p"))
         && !crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION")
         && !crate::env_registry::env_bool("CLAUDECODE")
 }
@@ -568,7 +568,7 @@ mod tests {
     #[test]
     fn clearing_a_deferred_goal_does_not_reinstall_its_stop_hook() {
         const CHILD: &str = "CLAUDE_TEST_DEFERRED_GOAL";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "goal::tests::clearing_a_deferred_goal_does_not_reinstall_its_stop_hook"])
                 .env(CHILD, "1").status().unwrap();

@@ -10,7 +10,7 @@ const DEFAULT_TIMEOUT_MS: u64 = 3000;
 const DESCRIPTION_LIMIT: usize = 100;
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 pub(crate) fn enabled() -> bool {

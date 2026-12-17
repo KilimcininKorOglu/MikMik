@@ -21,7 +21,7 @@ pub(super) fn token() -> Option<String> {
 }
 
 fn truthy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn reads_directly() -> bool {
@@ -29,8 +29,8 @@ fn reads_directly() -> bool {
 }
 
 fn read() -> Option<String> {
-    let read_path = std::env::var_os("CLAUDE_SESSION_INGRESS_TOKEN_FILE").map_or_else(|| PathBuf::from(WELL_KNOWN), PathBuf::from);
-    let Some(value) = std::env::var(VAR).ok().filter(|value| !value.is_empty()) else {
+    let read_path = crate::runtime_env::var_os("CLAUDE_SESSION_INGRESS_TOKEN_FILE").map_or_else(|| PathBuf::from(WELL_KNOWN), PathBuf::from);
+    let Some(value) = crate::runtime_env::var(VAR).ok().filter(|value| !value.is_empty()) else {
         return from_file(&read_path);
     };
     let Some(fd) = parse_int(&value) else {
@@ -41,7 +41,7 @@ fn read() -> Option<String> {
     if is_socket(fd) {
         let token = if direct { read_inherited(fd) } else { from_file(&read_path) };
         if direct {
-            std::env::remove_var(VAR);
+            crate::runtime_env::remove_var(VAR);
             if let Some(token) = &token {
                 persist(token);
             }
@@ -66,7 +66,7 @@ fn read() -> Option<String> {
             }
             if matches!(crate::platform::errno(&error), Some(libc::EACCES | libc::EPERM)) && direct {
                 let token = read_inherited(fd);
-                std::env::remove_var(VAR);
+                crate::runtime_env::remove_var(VAR);
                 if let Some(token) = &token {
                     persist(token);
                 }
@@ -216,7 +216,7 @@ fn persist(token: &str) {
     if !truthy("CLAUDE_CODE_REMOTE") {
         return;
     }
-    if std::env::var("CLAUDE_CODE_REMOTE_SESSION_ORIGIN").as_deref() == Ok("review") {
+    if crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ORIGIN").as_deref() == Ok("review") {
         debug_log_line("Skipping session ingress token disk persistence in review-origin session");
         return;
     }

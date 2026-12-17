@@ -16,7 +16,7 @@ fn sign_in_stale(expires_at: Option<i64>) -> bool {
 }
 
 fn may_renew_sign_in() -> bool {
-    if std::env::var_os("ANTHROPIC_API_KEY").is_some_and(|key| !key.is_empty()) || std::env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some_and(|key| !key.is_empty()) {
+    if crate::runtime_env::var_os("ANTHROPIC_API_KEY").is_some_and(|key| !key.is_empty()) || crate::runtime_env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some_and(|key| !key.is_empty()) {
         return true;
     }
     match crate::oauth::load() {

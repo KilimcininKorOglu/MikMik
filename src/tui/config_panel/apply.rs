@@ -530,7 +530,7 @@ impl App {
             "autoConnectIde" => save_global_setting(&["autoConnectIde"], Some(json!(value))),
             "autoInstallIdeExtension" => save_global_setting(&["autoInstallIdeExtension"], Some(json!(value))),
             "chrome" => save_global_setting(&["claudeInChromeDefaultEnabled"], Some(json!(value))),
-            "apiKey" => match std::env::var("ANTHROPIC_API_KEY") {
+            "apiKey" => match crate::runtime_env::var("ANTHROPIC_API_KEY") {
                 Ok(key) if !key.is_empty() => config::record_key_response_checked(&key, value),
                 _ => Err(anyhow::anyhow!("No API key to update")),
             },

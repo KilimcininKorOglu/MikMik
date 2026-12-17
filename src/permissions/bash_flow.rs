@@ -872,7 +872,7 @@ mod tests {
     #[test]
     fn copying_a_definition_checks_the_destination_and_keeps_read_denies() {
         const CHILD: &str = "PLUGIN_DEFINITION_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "permissions::bash_flow::tests::copying_a_definition_checks_the_destination_and_keeps_read_denies"])
                 .env(CHILD, "1").status().unwrap();

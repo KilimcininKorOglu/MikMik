@@ -58,7 +58,7 @@ pub struct Task {
 }
 
 fn env_flag(name: &str) -> Option<bool> {
-    let value = std::env::var(name).ok()?;
+    let value = crate::runtime_env::var(name).ok()?;
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
@@ -124,7 +124,7 @@ pub fn todo_write_enabled(model: &str) -> bool {
 }
 
 pub fn list_id(rt: &Runtime) -> String {
-    if let Ok(id) = std::env::var("CLAUDE_CODE_TASK_LIST_ID") {
+    if let Ok(id) = crate::runtime_env::var("CLAUDE_CODE_TASK_LIST_ID") {
         let id = id.trim();
         if !id.is_empty() {
             return id.to_string();

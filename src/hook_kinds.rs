@@ -484,7 +484,7 @@ fn spellings(written: &str) -> (String, Option<String>) {
         let target = named(&resolved);
         let deployed = ["ANTHROPIC_DEFAULT_FABLE_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL"]
             .iter()
-            .filter_map(|var| std::env::var(var).ok())
+            .filter_map(|var| crate::runtime_env::var(var).ok())
             .any(|model| named(&model) == target)
             || (!target.is_empty()
                 && crate::model::access::override_maps().iter().any(|overrides| overrides.values().filter_map(Value::as_str).any(|model| named(model) == target)));
@@ -1039,7 +1039,7 @@ fn header_value(value: &str, allowed: &[String], policy_allowed: &[String]) -> S
             crate::skills::debug_log_line(&format!("Hooks: env var ${name} not in allowedEnvVars, skipping interpolation"));
             return String::new();
         }
-        let value = std::env::var(name).ok();
+        let value = crate::runtime_env::var(name).ok();
         let trusted = policy_allowed.iter().any(|allowed| allowed == name);
         if crate::mcp::policy::http_header_withholds(name, value.as_deref(), trusted) {
             crate::skills::debug_log_line(&format!("Hooks: env var ${name} is a credential and is not interpolated into an HTTP hook header"));
@@ -1051,12 +1051,12 @@ fn header_value(value: &str, allowed: &[String], policy_allowed: &[String]) -> S
 }
 
 fn env_first(names: &[&str]) -> Option<String> {
-    names.iter().find_map(|name| std::env::var(name).ok().filter(|value| !value.trim().is_empty()))
+    names.iter().find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty()))
 }
 
 fn proxy_for(url: &reqwest::Url) -> Option<String> {
     // A CGI environment's request must not be proxied.
-    if std::env::var_os("REQUEST_METHOD").is_some() {
+    if crate::runtime_env::var_os("REQUEST_METHOD").is_some() {
         return None;
     }
     let raw = if url.scheme() == "https" {
@@ -1154,7 +1154,7 @@ pub(crate) async fn post(hook: &HookCommand, body: &str, timeout: Duration) -> R
     let env_proxy = proxy_for(&url);
     let policy = crate::sandbox::Policy::session();
     let sandboxed = policy.active();
-    let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
+    let mut builder = crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none());
     let proxy = if sandboxed && (env_proxy.is_some() || policy.http_proxy_port.is_some()) {
         if let Err(message) = check_hook_destination(&policy, &url) {
             crate::skills::debug_log_line(message);
@@ -1446,7 +1446,7 @@ mod tests {
     }
 
     fn ran_in_child(name: &str) -> bool {
-        if std::env::var_os("POST_TOOL_ABORT_CHILD").is_some() {
+        if crate::runtime_env::var_os("POST_TOOL_ABORT_CHILD").is_some() {
             return false;
         }
         let dir = std::env::temp_dir().join(format!("post-tool-abort-{}", uuid::Uuid::new_v4()));
@@ -1461,7 +1461,7 @@ mod tests {
             .current_dir(&dir);
         #[cfg(windows)]
         for key in ["PATH", "SystemRoot", "TEMP", "TMP"] {
-            if let Some(value) = std::env::var_os(key) {
+            if let Some(value) = crate::runtime_env::var_os(key) {
                 child.env(key, value);
             }
         }

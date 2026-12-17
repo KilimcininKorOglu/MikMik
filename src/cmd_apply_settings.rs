@@ -66,7 +66,7 @@ pub fn run(_rest: &[String]) -> i32 {
         console::cli_failure(&refusal);
         return 1;
     }
-    let store = Store { dir: join(&dirs::home_dir().unwrap_or_default().to_string_lossy(), ".claude/state/served-calls") };
+    let store = Store { dir: join(&crate::platform::home_dir().unwrap_or_default().to_string_lossy(), ".claude/state/served-calls") };
     let config_home = resolve(&config_home());
     let own: Vec<(Slot, String)> = vec![(Slot::Own, join(&config_home, OWN_SETTINGS[0])), (Slot::OwnCowork, join(&config_home, OWN_SETTINGS[1]))];
     let gate = Gate::load(&config_home, &slots.cwd);
@@ -213,7 +213,7 @@ fn config_home_in_folder(slots: &Slots) -> bool {
     folders.extend([&slots.project, &slots.local, &slots.legacy].into_iter().flatten().map(|path| dirname(&dirname(path))));
     let forms: Vec<String> = folders.iter().flat_map(|folder| spellings(folder)).collect();
     let inside = |path: &str| forms.iter().any(|folder| within(path, folder));
-    let user_home = dirs::home_dir().map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_default();
+    let user_home = crate::platform::home_dir().map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_default();
     if resolve(&home) != join(&resolve(&user_home), ".claude") && spellings(&home).iter().any(|form| inside(form)) {
         return true;
     }

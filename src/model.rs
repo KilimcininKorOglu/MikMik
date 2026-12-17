@@ -154,7 +154,7 @@ pub fn family_default(family: &str) -> String {
         _ => latest,
     }};
     let key = format!("ANTHROPIC_DEFAULT_{}_MODEL", family.to_ascii_uppercase());
-    let Ok(value) = std::env::var(&key) else {
+    let Ok(value) = crate::runtime_env::var(&key) else {
         return served::family_alias(family).unwrap_or_else(|| latest.to_string());
     };
     let value = value.trim();
@@ -271,7 +271,7 @@ fn family_label(family: &str) -> &'static str {
 
 pub fn env_model(family: &str) -> Option<String> {
     let key = format!("ANTHROPIC_DEFAULT_{}_MODEL", family.to_ascii_uppercase());
-    std::env::var(key)
+    crate::runtime_env::var(key)
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -731,7 +731,7 @@ pub fn pinned_capability(model: &str, capability: &str) -> Option<bool> {
     ];
     for (model_var, capabilities_var) in PINS {
         let Some(pinned) = crate::env_registry::env_str(model_var) else { continue };
-        let Ok(list) = std::env::var(capabilities_var) else { continue };
+        let Ok(list) = crate::runtime_env::var(capabilities_var) else { continue };
         if !same_pinned_id(model, &pinned) {
             continue;
         }
@@ -1116,7 +1116,7 @@ fn provider() -> Provider {
     if let Some(route) = crate::gateway_signin::idp::active() {
         return if route.provider() == "vertex" { Provider::Vertex } else { Provider::Foundry };
     }
-    let set = |name: &str| matches!(std::env::var(name), Ok(value) if !value.is_empty());
+    let set = |name: &str| matches!(crate::runtime_env::var(name), Ok(value) if !value.is_empty());
     if set("CLAUDE_CODE_USE_BEDROCK") {
         Provider::Bedrock
     } else if set("CLAUDE_CODE_USE_FOUNDRY") {
@@ -1834,7 +1834,7 @@ mod effort_switch_tests {
     #[test]
     fn org_caps_hold_auto_unset_and_numeric_turn_effort() {
         const TEST: &str = "model::effort_switch_tests::org_caps_hold_auto_unset_and_numeric_turn_effort";
-        if std::env::var_os("EFFORT_CAP_CHILD").is_none() {
+        if crate::runtime_env::var_os("EFFORT_CAP_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("effort-cap-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&dir).unwrap();
             let cache = serde_json::json!({"modelAccessCache": [
@@ -1860,7 +1860,7 @@ mod effort_switch_tests {
             return;
         }
 
-        let raw = std::env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap();
+        let raw = crate::runtime_env::var("CLAUDE_CODE_EFFORT_LEVEL").unwrap();
         let numeric = raw == "32000";
         let session = if numeric { raw.as_str() } else { "max" };
         for (model, expected) in [

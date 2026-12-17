@@ -17,13 +17,13 @@ const LIST_ROWS: usize = 3;
 const ANSWER_TIMEOUT: Duration = Duration::from_millis(300_000);
 
 pub(crate) fn inside_session() -> bool {
-    if std::env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some_and(|value| !value.is_empty()) {
         return true;
     }
-    if std::env::var_os("CLAUDECODE").is_none_or(|value| value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDECODE").is_none_or(|value| value.is_empty()) {
         return false;
     }
-    std::env::var_os("CLAUDE_CODE_SKIP_PROMPT_HISTORY").is_some_and(|value| !value.is_empty())
+    crate::runtime_env::var_os("CLAUDE_CODE_SKIP_PROMPT_HISTORY").is_some_and(|value| !value.is_empty())
         || (!std::io::stdin().is_terminal() && !std::io::stdout().is_terminal())
 }
 

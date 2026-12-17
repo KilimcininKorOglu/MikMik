@@ -738,7 +738,7 @@ async fn mcp_authenticate(_ctx: Ctx, request: Request) -> HandlerResult {
             let (Some(org), Some(id)) = (org, id) else {
                 return Err(ControlError::new("Unable to build claude.ai connector auth URL (missing org or server id)"));
             };
-            let origin = std::env::var("CLAUDE_AI_ORIGIN").unwrap_or_else(|_| "https://claude.ai".to_string());
+            let origin = crate::runtime_env::var("CLAUDE_AI_ORIGIN").unwrap_or_else(|_| "https://claude.ai".to_string());
             let url = format!("{origin}/api/organizations/{org}/mcp/start-auth/{id}?product_surface={}", crate::transcript::entrypoint());
             return Ok(Reply::body(json!({ "authUrl": url, "requiresUserAction": true, "callbackExpected": false })));
         }
@@ -910,7 +910,7 @@ async fn reload_connectors(ctx: Ctx, _request: Request) -> HandlerResult {
         return Err(ControlError::new("The list of claude.ai connectors could not be read, so nothing changed."));
     }
     let list = crate::startup_fetch::claude_ai_connectors(&session).await;
-    let session_id = std::env::var("CLAUDE_SESSION_ID").unwrap_or_default();
+    let session_id = crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default();
     mcp::remount_claudeai_connectors(list, &session_id).await;
     Ok(Reply::ack())
 }

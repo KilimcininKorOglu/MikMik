@@ -156,7 +156,7 @@ fn on() -> bool {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 pub fn configure(builder: reqwest::ClientBuilder, connect: Duration) -> reqwest::ClientBuilder {
@@ -181,6 +181,7 @@ fn tunnelled_with(builder: reqwest::ClientBuilder, get: fn(&str) -> Option<Strin
     match tunnel_in(&get) {
         Tunnel::Unset => direct_bound(builder, connect),
         Tunnel::Through(proxy) => builder
+            .no_proxy()
             .proxy(reqwest::Proxy::custom(move |url| {
                 // `http:` targets keep going through it as axios's own forwarding sends them.
                 let via = (!exempt_in(&get, url)).then(|| proxy.clone());
@@ -194,7 +195,7 @@ fn tunnelled_with(builder: reqwest::ClientBuilder, get: fn(&str) -> Option<Strin
         // host: it is pointed at a proxy that no connection can reach (port
         // 0), and [`refusal`] names why. The rest go direct.
         Tunnel::NotHttp => {
-            let builder = builder.proxy(reqwest::Proxy::custom(move |url| {
+            let builder = builder.no_proxy().proxy(reqwest::Proxy::custom(move |url| {
                 (url.scheme() == "https" && !exempt_in(&get, url)).then(|| "http://127.0.0.1:0".to_string())
             }));
             direct_bound(builder, connect)

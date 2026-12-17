@@ -132,7 +132,7 @@ fn expand(word: &str, cwd: &Path) -> Option<PathBuf> {
     if word.contains('\0') {
         return None;
     }
-    let home = || dirs::home_dir().unwrap_or_default();
+    let home = || crate::platform::home_dir().unwrap_or_default();
     let path = if word == "~" {
         home()
     } else if let Some(rest) = word.strip_prefix("~/") {

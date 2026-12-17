@@ -1499,6 +1499,11 @@ pub fn strip_wrappers(e: &str) -> String {
 }
 
 pub fn check(command: &str, cd_before: bool) -> RoVerdict {
+    super::jsre::checked(|| check_inner(command, cd_before))
+        .unwrap_or_else(|_| RoVerdict::Ask(crate::permissions::UNFINISHED_CHECK_MSG.into()))
+}
+
+fn check_inner(command: &str, cd_before: bool) -> RoVerdict {
     if command.len() > MAX_COMMAND {
         return pass("Command too long for read-only analysis");
     }
@@ -1638,6 +1643,14 @@ mod tests {
 
     fn read_only(c: &str) -> bool {
         matches!(check(c, false), RoVerdict::Allow)
+    }
+
+    #[test]
+    fn regex_failure_cannot_grant_read_only_or_poison_the_parse_cache() {
+        let command = "ls regex-check";
+        let result = crate::bash_ast::jsre::fail_next(|| check(command, false));
+        assert!(matches!(result, RoVerdict::Ask(_)));
+        assert!(read_only(command));
     }
 
     #[test]

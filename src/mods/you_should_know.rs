@@ -295,8 +295,8 @@ impl Observer {
         if !self.bridge && note::asks_about_notes(text) { context.push(HELP.into()); }
         if self.session.view.is_none() { return Ok(false) }
         if let Some(View::Offer { line, .. }) = &self.session.view {
-            let driven = ["CLAUDE_CODE_SESSION_KIND", "CLAUDE_JOB_DIR", "CLAUDE_CODE_CHILD_SESSION"].iter().any(|k| std::env::var_os(k).is_some())
-                || (std::env::var_os("CLAUDECODE").is_some() && std::env::var_os("CLAUDE_CODE_SKIP_PROMPT_HISTORY").is_some());
+            let driven = ["CLAUDE_CODE_SESSION_KIND", "CLAUDE_JOB_DIR", "CLAUDE_CODE_CHILD_SESSION"].iter().any(|k| crate::runtime_env::var_os(k).is_some())
+                || (crate::runtime_env::var_os("CLAUDECODE").is_some() && crate::runtime_env::var_os("CLAUDE_CODE_SKIP_PROMPT_HISTORY").is_some());
             if text.trim().chars().count() == 1 && text.trim().chars().all(|c| c.is_ascii_digit() || ('０'..='９').contains(&c)) {
                 self.armed.set(false);
             }

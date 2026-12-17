@@ -267,7 +267,7 @@ fn dial(connector: &Connector) -> (String, u16) {
 }
 
 async fn client(connector: &Connector, ca: Option<&str>) -> reqwest::Client {
-    let mut builder = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none());
+    let mut builder = crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none());
     if let Some(pem) = ca {
         match reqwest::Certificate::from_pem_bundle(pem.as_bytes()) {
             Ok(certificates) => {

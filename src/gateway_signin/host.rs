@@ -225,7 +225,7 @@ fn network_text(error: &reqwest::Error) -> String {
 async fn host_check(deployment: &str, host: &str, timeout_ms: u64) -> Result<Value, CheckFailure> {
     let mut url = reqwest::Url::parse(&format!("https://{deployment}{HOST_CHECK_PATH}")).map_err(|error| CheckFailure::NotAnswer(error.to_string()))?;
     url.query_pairs_mut().append_pair("host", host);
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_millis(timeout_ms)))
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_millis(timeout_ms)))
         .build()
         .unwrap_or_default();
     let response = client

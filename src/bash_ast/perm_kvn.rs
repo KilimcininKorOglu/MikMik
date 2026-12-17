@@ -895,5 +895,5 @@ pub fn lyt(env: &Env, text: &str, cd_flag: bool, ast: Option<&Cmd>, bare_names: 
 }
 
 pub(crate) fn unsafe_bare(names: &[String]) -> bool {
-    names.iter().any(|n| n == "PWD" || n == "OLDPWD" || n == "ANTHROPIC_API_KEY" || (!readonly::SAFE_ENV.contains(&n.as_str()) && std::env::var_os(n).is_some()))
+    names.iter().any(|n| n == "PWD" || n == "OLDPWD" || n == "ANTHROPIC_API_KEY" || (!readonly::SAFE_ENV.contains(&n.as_str()) && crate::runtime_env::var_os(n).is_some()))
 }

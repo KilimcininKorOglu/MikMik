@@ -415,12 +415,12 @@ pub fn trust_dialog_would_trust(agent: &AgentDef) -> bool {
     };
     if crate::builtin_agents::print_mode()
         || crate::demo_mode::rke()
-        || std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
-        || std::env::var_os("CLAUDE_BRIDGE_REATTACH_SESSION").is_some()
+        || crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
+        || crate::runtime_env::var_os("CLAUDE_BRIDGE_REATTACH_SESSION").is_some()
         || session_trusted()
         || !held_back(agent)
         || crate::argv_fast::ignoring_persisted_trust()
-        || dirs::home_dir().is_some_and(|home| home == cwd)
+        || crate::platform::home_dir().is_some_and(|home| home == cwd)
     {
         return false;
     }

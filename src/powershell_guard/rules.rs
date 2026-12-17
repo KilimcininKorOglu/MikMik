@@ -150,7 +150,7 @@ pub(crate) fn rule_text(rule: &str) -> (&'static str, String) {
 }
 
 pub(crate) fn rule_covers(rule: &str, command: &str, mode: Mode, allow: bool) -> bool {
-    covers(rule, command, mode, allow, Fold::current())
+    crate::bash_ast::jsre::checked(|| covers(rule, command, mode, allow, Fold::current())).unwrap_or(!allow)
 }
 
 pub(crate) fn covers(rule: &str, command: &str, mode: Mode, allow: bool, fold: Fold) -> bool {

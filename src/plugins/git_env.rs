@@ -54,7 +54,7 @@ pub(crate) struct SshSettings {
 }
 
 fn env_var(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn non_blank(value: Option<String>) -> Option<String> {
@@ -147,7 +147,7 @@ impl EnvChanges {
 
 fn config_command(dir: &Path, ceiling: &Path) -> Command {
     let mut env = EnvChanges::default();
-    for (name, _) in std::env::vars() {
+    for (name, _) in crate::runtime_env::vars() {
         let upper = name.to_ascii_uppercase();
         let config_entry = upper.starts_with("GIT_CONFIG_KEY_") || upper.starts_with("GIT_CONFIG_VALUE_");
         if REPOSITORY_VARS.contains(&upper.as_str()) || ["GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG"].contains(&upper.as_str()) || config_entry {
@@ -301,7 +301,7 @@ fn already_batch(command: &str) -> bool {
 }
 
 fn home() -> String {
-    dirs::home_dir().map(|home| home.display().to_string()).filter(|home| home.starts_with('/')).unwrap_or_else(|| "/".into())
+    crate::platform::home_dir().map(|home| home.display().to_string()).filter(|home| home.starts_with('/')).unwrap_or_else(|| "/".into())
 }
 
 pub(super) fn bitbucket_ssh(url: &str) -> bool {
@@ -407,7 +407,7 @@ pub(crate) fn ssh_settings(url: &str) -> SshSettings {
 const TEMPLATE_REFUSAL: &str = "plugin fetch refused: a git template's URL rewrite could not be used or checked";
 
 fn template_path(dir: &Path, ceiling: &Path) -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("GIT_TEMPLATE_DIR") {
+    if let Some(path) = crate::runtime_env::var_os("GIT_TEMPLATE_DIR") {
         return Some(path.into());
     }
     let run = |args: &[&str]| {
@@ -524,7 +524,7 @@ fn template_rules(entries: &str, url: &str, trusted: bool) -> Option<Vec<(String
 }
 
 pub(super) fn download_git(ceiling: &Path, url: &str, pinned: bool) -> Result<PluginGit, &'static str> {
-    let base = if cfg!(windows) { std::env::temp_dir() } else { temp_base() };
+    let base = if cfg!(windows) { crate::runtime_env::temp_dir() } else { temp_base() };
     let options = make_temp(&base, "claude-template-").and_then(|dir| {
         let options = template_options(&dir, ceiling, url);
         let _ = std::fs::remove_dir_all(dir);
@@ -565,7 +565,7 @@ pub(crate) struct PluginGit {
 
 pub(crate) fn plugin_git(ceiling: &Path, settings: &SshSettings) -> PluginGit {
     let mut env = EnvChanges::default();
-    for (name, _) in std::env::vars() {
+    for (name, _) in crate::runtime_env::vars() {
         if REPOSITORY_VARS.contains(&name.to_ascii_uppercase().as_str()) {
             env.remove(&name);
         }
@@ -776,7 +776,7 @@ mod tests {
         let git = plugin_git(Path::new("/tmp/ceiling"), &SshSettings { command: Some("ssh -i /k".into()), variant: None });
         let ssh = git.env.get("GIT_SSH_COMMAND").unwrap();
         assert!(ssh.starts_with("CDPATH= cd -- "), "{ssh}");
-        if std::env::var("GIT_SSH_COMMAND").is_err() {
+        if crate::runtime_env::var("GIT_SSH_COMMAND").is_err() {
             assert!(ssh.ends_with("; ssh -i /k -o BatchMode=yes -o StrictHostKeyChecking=yes"), "{ssh}");
         }
         assert_eq!(git.env.get("GIT_CEILING_DIRECTORIES").as_deref(), Some("/tmp/ceiling"));

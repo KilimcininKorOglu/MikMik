@@ -1667,7 +1667,7 @@ fn home_relative(path: &Path, cwd: &Path) -> String {
         }
     }
     let spelled = path.to_string_lossy().into_owned();
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         let home = home.to_string_lossy().into_owned();
         if let Some(rest) = spelled.strip_prefix(&format!("{home}/")) {
             return format!("~/{rest}");

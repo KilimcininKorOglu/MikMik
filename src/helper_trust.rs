@@ -42,7 +42,7 @@ fn named_by_owned_source(sources: &[(String, Value)], setting: &str, command: &s
 }
 
 fn is_home_folder(cwd: &Path) -> bool {
-    let Some(home) = dirs::home_dir() else { return false };
+    let Some(home) = crate::platform::home_dir() else { return false };
     let canonical = |path: &Path| crate::platform::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     canonical(&home) == canonical(cwd)
 }

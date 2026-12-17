@@ -10,14 +10,17 @@ name = "claude"
 path = "src/main.rs"
 
 [dependencies]
+aes = { version = "0.8", features = ["zeroize"] }
 anyhow = "1"
 fancy-regex = "=0.16.2"
 base64 = "0.22"
+base64ct = "1"
 boa_engine = { version = "=0.22.0", default-features = false, features = ["float16", "xsum"] }
 # Bun's stringWidth and the ICU grapheme clusters, shared with the vendored ratatui.
 bun-width = { path = "vendor/bun-width" }
 # The search tools the reference embeds: bfs, ugrep and ripgrep (`embedded_search`).
 claude-embedded-search = { path = "vendor/embedded-search" }
+cbc = { version = "0.1", features = ["zeroize"] }
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "string"] }
 # Palette PNGs for image input (`.png({ palette: true })`); already in the lock through image's GIF codec.
@@ -45,6 +48,10 @@ image = { version = "0.25", default-features = false, features = ["gif", "jpeg",
 indexmap = { version = "2", features = ["serde"] }
 jsonschema = { version = "=0.33.0", default-features = false }
 libc = "0.2"
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+p384 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+p521 = { version = "0.13", default-features = false, features = ["ecdsa", "getrandom", "std"] }
+pkcs8 = { version = "0.10", features = ["pkcs5", "pem"] }
 # Already in the lock through tokio; lock guards without a poisoning path.
 parking_lot = "=0.12.5"
 oxc_allocator = "=0.161.0"
@@ -69,10 +76,13 @@ regex-syntax = "=0.8.11"
 regress = { version = "=0.12.0", features = ["utf16"] }
 ring = "=0.17.14"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "gzip", "brotli", "deflate", "zstd"] }
+sec1 = { version = "0.7", features = ["der"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value", "float_roundtrip", "unbounded_depth"] }
 sha2 = "0.10"
 shlex = "1.3"
+subtle = "2.6"
+tempfile = "3"
 thiserror = "2"
 tokio = { version = "1", features = ["full"] }
 tokio-util = { version = "=0.7.20", features = ["rt"] }
@@ -85,6 +95,7 @@ tower-service = "=0.3.3"
 unicode-width = "0.2"
 uuid = { version = "1", features = ["v4", "serde"] }
 webpki-roots = "=1.0.11"
+zeroize = "1"
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 # Decodes the assets `build.rs` embeds zstd-compressed (`src/bundled_assets.rs`);
 # already in the lock through reqwest's decoders, patched below.
@@ -142,13 +153,17 @@ opt-level = 3
 [profile.release.package.aho-corasick]
 opt-level = 3
 
-# Shipping/distribution profile: full fat LTO + single codegen unit shrinks
-# the binary further and trims clean __text pages without slowing iterative
-# release tests.
+# Keep release semantics in CI without whole-program optimization of the test harness.
+[profile.ci]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 256
+
+# Avoid a single LLVM module for the whole binary on memory-limited builders.
 [profile.dist]
 inherits = "release"
-lto = "fat"
-codegen-units = 1
+codegen-units = 4
 
 [patch.crates-io]
 # The input parser must consume terminal color-scheme notifications.

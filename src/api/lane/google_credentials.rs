@@ -96,7 +96,7 @@ fn validate_source(source: &Value, windows_sandbox: bool) -> Result<(), String> 
         }
     }
     let aws = source.get("environment_id").and_then(Value::as_str).is_some_and(|id| id.starts_with("aws"));
-    if aws && ["AWS_REGION", "AWS_DEFAULT_REGION"].into_iter().filter_map(|key| std::env::var(key).ok()).any(|value| !value.is_empty() && !region(&value)) {
+    if aws && ["AWS_REGION", "AWS_DEFAULT_REGION"].into_iter().filter_map(|key| crate::runtime_env::var(key).ok()).any(|value| !value.is_empty() && !region(&value)) {
         return Err("AWS_REGION and AWS_DEFAULT_REGION must name an AWS region".into());
     }
     for field in ["url", "region_url", "imdsv2_session_token_url", "regional_cred_verification_url"] {
@@ -137,9 +137,9 @@ pub(crate) fn validate(doc: &Value) -> Result<(), String> {
 // selected file, even when the two sources don't coincide.
 pub(super) fn check_adc() -> Result<(), String> {
     let explicit = ["GOOGLE_APPLICATION_CREDENTIALS", "google_application_credentials"].into_iter()
-        .find_map(|name| std::env::var_os(name).filter(|value| !value.is_empty())).map(PathBuf::from);
-    let dir = std::env::var_os("CLOUDSDK_CONFIG").filter(|value| !value.is_empty()).map(PathBuf::from)
-        .or_else(|| std::env::var_os("APPDATA").filter(|_| cfg!(windows)).map(|base| PathBuf::from(base).join("gcloud")))
+        .find_map(|name| crate::runtime_env::var_os(name).filter(|value| !value.is_empty())).map(PathBuf::from);
+    let dir = crate::runtime_env::var_os("CLOUDSDK_CONFIG").filter(|value| !value.is_empty()).map(PathBuf::from)
+        .or_else(|| crate::runtime_env::var_os("APPDATA").filter(|_| cfg!(windows)).map(|base| PathBuf::from(base).join("gcloud")))
         .or_else(|| crate::platform::home_dir().map(|home| home.join(".config/gcloud")));
     let default = dir.map(|dir| dir.join("application_default_credentials.json"));
     let policy = Policy::load();

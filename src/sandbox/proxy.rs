@@ -1,9 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 use base64::Engine;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use subtle::ConstantTimeEq;
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 
 use super::network::{self, Answer, Asks, Rules, Verdict};
@@ -326,12 +327,11 @@ fn authenticate(header: Option<&str>, token: Option<&str>) -> Result<Option<Stri
         return Err(());
     }
     let decoded = base64::engine::general_purpose::STANDARD.decode(value).map_err(|_| ())?;
-    let text = String::from_utf8_lossy(&decoded);
-    let colon = text.find(':').filter(|at| *at > 0).ok_or(())?;
-    if &text[colon + 1..] != token {
+    let colon = decoded.iter().position(|&b| b == b':').filter(|&at| at > 0).ok_or(())?;
+    if !bool::from(decoded[colon + 1..].ct_eq(token.as_bytes())) {
         return Err(());
     }
-    Ok(id_from_user(&text[..colon]))
+    Ok(id_from_user(std::str::from_utf8(&decoded[..colon]).map_err(|_| ())?))
 }
 
 async fn serve(mut stream: TcpStream, state: Arc<State>, token: Option<String>) {
@@ -405,16 +405,11 @@ fn in_cidr(address: IpAddr, cidr: &str) -> bool {
 }
 
 fn address_refusal(rules: &Rules, name: &str, address: IpAddr, port: u16) -> Option<&'static str> {
-    let mapped = match address {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4),
-        IpAddr::V4(_) => None,
-    };
+    let address = address.to_canonical();
     let listed = |entries: &[String]| {
         entries.iter().any(|entry| {
             let (host, entry_port) = network::parse_entry(entry);
-            entry_port.is_none_or(|wanted| wanted == port)
-                && host.parse::<IpAddr>().is_ok()
-                && [Some(address), mapped].into_iter().flatten().any(|candidate| in_cidr(candidate, &host))
+            entry_port.is_none_or(|wanted| wanted == port) && host.parse::<IpAddr>() == Ok(address)
         })
     };
     if listed(&rules.denied_domains) {
@@ -426,7 +421,7 @@ fn address_refusal(rules: &Rules, name: &str, address: IpAddr, port: u16) -> Opt
     if name.eq_ignore_ascii_case("localhost") {
         return if address.is_loopback() { None } else { Some("a non-loopback address") };
     }
-    let any = |ranges: &[&str]| [Some(address), mapped].into_iter().flatten().any(|candidate| ranges.iter().any(|range| in_cidr(candidate, range)));
+    let any = |ranges: &[&str]| ranges.iter().any(|range| in_cidr(address, range));
     if any(&["127.0.0.0/8", "::1/128"]) {
         return Some("a loopback address");
     }
@@ -461,12 +456,7 @@ enum Dial {
 
 async fn dial(rules: &Rules, host: &str, port: u16) -> Dial {
     let bare = network::unbracket(host);
-    if let Ok(ip) = bare.parse::<IpAddr>() {
-        return match TcpStream::connect(SocketAddr::new(ip, port)).await {
-            Ok(stream) => Dial::Connected(stream),
-            Err(_) => Dial::Failed,
-        };
-    }
+    // lookup_host handles literals too. Always check the actual socket address before connecting.
     let Ok(resolved) = tokio::net::lookup_host((bare, port)).await else { return Dial::Failed };
     let mut permitted = Vec::new();
     let mut reasons = Vec::new();
@@ -498,23 +488,147 @@ async fn dial(rules: &Rules, host: &str, port: u16) -> Dial {
     Dial::Failed
 }
 
-async fn read_head(stream: &mut TcpStream) -> Option<(String, Vec<u8>)> {
+async fn read_head(stream: &mut (impl AsyncRead + Unpin)) -> Option<(Vec<u8>, usize)> {
     let mut buf = Vec::with_capacity(4096);
     let mut chunk = [0u8; 4096];
-    loop {
-        if let Some(end) = buf.windows(4).position(|window| window == b"\r\n\r\n") {
-            let head = String::from_utf8_lossy(&buf[..end]).into_owned();
-            let rest = buf[end + 4..].to_vec();
-            return Some((head, rest));
-        }
-        if buf.len() > HEAD_CAP {
-            return None;
-        }
+    while buf.len() < HEAD_CAP {
         let read = stream.read(&mut chunk).await.ok()?;
         if read == 0 {
             return None;
         }
+        let start = buf.len();
         buf.extend_from_slice(&chunk[..read]);
+        for i in start..buf.len().min(HEAD_CAP) {
+            let after_cr = i > 0 && buf[i - 1] == b'\r';
+            if after_cr != (buf[i] == b'\n') {
+                return None;
+            }
+            if after_cr && i >= 3 && &buf[i - 3..i - 1] == b"\r\n" {
+                return Some((buf, i + 1));
+            }
+        }
+    }
+    None
+}
+
+fn is_token(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
+}
+
+#[derive(Clone, Copy)]
+enum Body {
+    Empty,
+    Length(u64),
+    Chunked,
+}
+
+struct Request<'a> {
+    method: &'a str,
+    target: &'a str,
+    version: &'a str,
+    authorization: Option<&'a str>,
+    headers: Vec<(&'a str, &'a str)>,
+    connection: HashSet<String>,
+    body: Body,
+}
+
+fn parse_head(head: &[u8]) -> Option<Request<'_>> {
+    let mut lines = std::str::from_utf8(head).ok()?.split("\r\n");
+    let mut parts = lines.next()?.split(' ');
+    let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
+    if !is_token(method) || target.is_empty() || target.bytes().any(|b| b.is_ascii_control())
+        || !matches!(version, "HTTP/1.0" | "HTTP/1.1") || parts.next().is_some()
+    {
+        return None;
+    }
+    let mut headers = Vec::new();
+    let mut authorization = None;
+    let mut connection = HashSet::new();
+    let mut body = None;
+    let mut has_host = false;
+    for line in lines {
+        let (name, value) = line.split_once(':')?;
+        if !is_token(name) || value.bytes().any(|b| b.is_ascii_control() && b != b'\t') {
+            return None;
+        }
+        let value = value.trim_matches([' ', '\t']);
+        match name.to_ascii_lowercase().as_str() {
+            "content-length" => {
+                if body.is_some() || !value.bytes().all(|b| b.is_ascii_digit()) {
+                    return None;
+                }
+                body = Some(Body::Length(value.parse().ok()?));
+            }
+            "transfer-encoding" => {
+                if body.is_some() || version != "HTTP/1.1" || !value.eq_ignore_ascii_case("chunked") {
+                    return None;
+                }
+                body = Some(Body::Chunked);
+            }
+            "connection" | "proxy-connection" => {
+                for option in value.split(',') {
+                    let option = option.trim_matches([' ', '\t']).to_ascii_lowercase();
+                    if !is_token(&option) || matches!(option.as_str(), "content-length" | "transfer-encoding") {
+                        return None;
+                    }
+                    connection.insert(option);
+                }
+            }
+            "proxy-authorization" => {
+                if authorization.replace(value).is_some() {
+                    return None;
+                }
+            }
+            "host" => {
+                if has_host {
+                    return None;
+                }
+                has_host = true;
+            }
+            lower if !HOP_BY_HOP.contains(&lower) => headers.push((name, value)),
+            _ => {}
+        }
+    }
+    if method == "CONNECT" && !matches!(body, None | Some(Body::Length(0))) {
+        return None;
+    }
+    Some(Request { method, target, version, authorization, headers, connection, body: body.unwrap_or(Body::Empty) })
+}
+
+// Forward one request only. Bytes after its body are not part of the authorized request.
+async fn forward_body(mut input: impl AsyncRead + Unpin, output: &mut (impl AsyncWrite + Unpin), body: Body) -> std::io::Result<()> {
+    if matches!(body, Body::Empty | Body::Length(0)) {
+        return Ok(());
+    }
+    if let Body::Length(length) = body {
+        if tokio::io::copy(&mut input.take(length), output).await? != length {
+            return Err(std::io::ErrorKind::UnexpectedEof.into());
+        }
+        return Ok(());
+    }
+    let mut input = BufReader::new(&mut input);
+    let mut line = Vec::with_capacity(18);
+    let mut end = [0; 2];
+    loop {
+        line.clear();
+        (&mut input).take(18).read_until(b'\n', &mut line).await?;
+        let size = line.strip_suffix(b"\r\n").filter(|s| !s.is_empty() && s.iter().all(u8::is_ascii_hexdigit))
+            .and_then(|s| u64::from_str_radix(std::str::from_utf8(s).ok()?, 16).ok())
+            .ok_or(std::io::ErrorKind::InvalidData)?;
+        if size > 0 {
+            output.write_all(&line).await?;
+            if tokio::io::copy_buf(&mut (&mut input).take(size), output).await? != size {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+        }
+        input.read_exact(&mut end).await?;
+        if end != *b"\r\n" {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        if size == 0 {
+            return output.write_all(b"0\r\n\r\n").await;
+        }
+        output.write_all(&end).await?;
     }
 }
 
@@ -526,30 +640,33 @@ const HOP_BY_HOP: [&str; 9] = [
 fn split_host_port(authority: &str, default_port: u16) -> Option<(String, u16)> {
     if let Some(rest) = authority.strip_prefix('[') {
         let close = rest.find(']')?;
-        let host = rest[..close].to_string();
-        let port = match rest[close + 1..].strip_prefix(':') {
-            Some(port) => port.parse().ok()?,
-            None => default_port,
+        let host = &rest[..close];
+        host.parse::<Ipv6Addr>().ok()?;
+        let port = match &rest[close + 1..] {
+            "" => default_port,
+            suffix => network::port_of(suffix.strip_prefix(':')?)?,
         };
-        return Some((host, port));
+        return Some((host.to_string(), port));
     }
     match authority.rsplit_once(':') {
-        Some((host, port)) if !host.contains(':') => Some((host.to_string(), port.parse().ok()?)),
-        _ => Some((authority.to_string(), default_port)),
+        Some((host, port)) if !host.contains(':') => Some((host.to_string(), network::port_of(port)?)),
+        Some(_) => None,
+        None => Some((authority.to_string(), default_port)),
     }
 }
 
 async fn http(stream: &mut TcpStream, state: Arc<State>, token: Option<String>) {
-    let Some((head, rest)) = read_head(stream).await else { return };
-    let mut lines = head.split("\r\n");
-    let request_line = lines.next().unwrap_or("");
-    let headers: Vec<(String, String)> = lines
-        .filter_map(|line| line.split_once(':').map(|(name, value)| (name.trim().to_string(), value.trim().to_string())))
-        .collect();
-    let header = |name: &str| headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str());
-    let mut parts = request_line.split(' ');
-    let (method, target, version) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or("HTTP/1.1"));
-    let command = match authenticate(header("proxy-authorization"), token.as_deref()) {
+    let bad_request = b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n";
+    let Some((buf, end)) = read_head(stream).await else {
+        let _ = stream.write_all(bad_request).await;
+        return;
+    };
+    let Some(Request { method, target, version, authorization, headers, connection, body }) = parse_head(&buf[..end - 4]) else {
+        let _ = stream.write_all(bad_request).await;
+        return;
+    };
+    let rest = &buf[end..];
+    let command = match authenticate(authorization, token.as_deref()) {
         Ok(id) => id,
         Err(()) => {
             let answer = if method == "CONNECT" {
@@ -586,7 +703,7 @@ async fn http(stream: &mut TcpStream, state: Arc<State>, token: Option<String>) 
         if stream.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n").await.is_err() {
             return;
         }
-        if !rest.is_empty() && upstream.write_all(&rest).await.is_err() {
+        if !rest.is_empty() && upstream.write_all(rest).await.is_err() {
             return;
         }
         let _ = tokio::io::copy_bidirectional(stream, &mut upstream).await;
@@ -637,26 +754,35 @@ async fn http(stream: &mut TcpStream, state: Arc<State>, token: Option<String>) 
             return;
         }
     };
-    let connection_listed: Vec<String> = header("connection")
-        .map(|value| value.split(',').map(|name| name.trim().to_ascii_lowercase()).collect())
-        .unwrap_or_default();
-    let host_header = if port == default_port { host.clone() } else { format!("{host}:{port}") };
-    let mut out = format!("{method} {path} {version}\r\nhost: {host_header}\r\n");
-    for (name, value) in &headers {
-        let lower = name.to_ascii_lowercase();
-        if lower == "host" || HOP_BY_HOP.contains(&lower.as_str()) || connection_listed.contains(&lower) {
+    let mut out = format!("{method} {path} {version}\r\nhost: {authority}\r\n");
+    for (name, value) in headers {
+        if !connection.is_empty() && connection.contains(&name.to_ascii_lowercase()) {
             continue;
         }
         out.push_str(&format!("{name}: {value}\r\n"));
     }
-    if header("transfer-encoding").is_some() {
-        out.push_str(&format!("Transfer-Encoding: {}\r\n", header("transfer-encoding").unwrap_or("chunked")));
+    match body {
+        Body::Empty => {}
+        Body::Length(length) => out.push_str(&format!("Content-Length: {length}\r\n")),
+        Body::Chunked => out.push_str("Transfer-Encoding: chunked\r\n"),
     }
     out.push_str("Connection: close\r\n\r\n");
-    if upstream.write_all(out.as_bytes()).await.is_err() || (!rest.is_empty() && upstream.write_all(&rest).await.is_err()) {
+    if upstream.write_all(out.as_bytes()).await.is_err() {
         return;
     }
-    let _ = tokio::io::copy_bidirectional(stream, &mut upstream).await;
+    let (client_read, mut client_write) = stream.split();
+    let (mut server_read, mut server_write) = upstream.split();
+    // Relay interim and early responses even while the client is still uploading.
+    let response = tokio::io::copy(&mut server_read, &mut client_write);
+    tokio::pin!(response);
+    tokio::select! {
+        _ = &mut response => {}
+        result = forward_body(rest.chain(client_read), &mut server_write, body) => {
+            if result.is_ok() {
+                let _ = response.await;
+            }
+        }
+    }
 }
 
 async fn socks(mut stream: TcpStream, state: Arc<State>, token: Option<String>) {
@@ -702,7 +828,7 @@ async fn socks(mut stream: TcpStream, state: Arc<State>, token: Option<String>) 
         return;
     }
     let user = String::from_utf8_lossy(&user).into_owned();
-    if !(user == USER || user.starts_with(&format!("{USER}."))) || password != token.as_bytes() {
+    if !(user == USER || user.starts_with(&format!("{USER}."))) || !bool::from(password.as_slice().ct_eq(token.as_bytes())) {
         crate::skills::debug_log_line("SOCKS auth rejected");
         let _ = stream.write_all(&[1, 1]).await;
         return;
@@ -788,6 +914,108 @@ async fn socks_request(mut stream: TcpStream, state: Arc<State>, command: Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn literal_addresses_pass_through_the_same_filter_as_dns_answers() {
+        let rules = Rules::default();
+        for host in ["127.0.0.1", "::1", "::ffff:7f00:1", "[::ffff:127.0.0.1]"] {
+            assert!(matches!(dial(&rules, host, 80).await, Dial::Refused { reason, .. } if reason == "resolved to a loopback address"));
+        }
+        for (ip, reason) in [
+            ("::ffff:0.0.0.0", "an unspecified address"),
+            ("::ffff:169.254.169.254", "a link-local address"),
+            ("::ffff:100.100.100.200", "a cloud metadata address"),
+            ("::ffff:224.0.0.1", "a multicast address"),
+            ("::ffff:255.255.255.255", "the broadcast address"),
+        ] {
+            assert_eq!(address_refusal(&rules, ip, ip.parse().unwrap(), 80), Some(reason));
+        }
+        let mapped = "::ffff:127.0.0.1".parse().unwrap();
+        assert_eq!(address_refusal(&rules, "localhost", mapped, 80), None);
+        let rules = Rules {
+            allowed_domains: vec!["127.0.0.1:80".into(), "127.0.0.1:443".into()],
+            denied_domains: vec!["[::ffff:7f00:1]:443".into()],
+            ..rules
+        };
+        assert_eq!(address_refusal(&rules, "test.example", mapped, 80), None);
+        assert_eq!(address_refusal(&rules, "test.example", mapped, 8080), Some("a loopback address"));
+        assert_eq!(address_refusal(&rules, "test.example", IpAddr::V4(Ipv4Addr::LOCALHOST), 443), Some("a deny-listed address"));
+    }
+
+    #[tokio::test]
+    async fn only_crlf_terminates_lines_and_body_bytes_are_opaque() {
+        for bad in ["GET / HTTP/1.1\nX: x", "GET / HTTP/1.1\r\nX: a\rb", "GET / HTTP/1.1\r\nX: a\nb"] {
+            let wire = format!("{bad}\r\n\r\n");
+            assert!(read_head(&mut wire.as_bytes()).await.is_none());
+        }
+        let mut wire = vec![b'a'; HEAD_CAP - 4];
+        wire.extend_from_slice(b"\r\n\r\n");
+        assert_eq!(read_head(&mut wire.as_slice()).await.unwrap().1, HEAD_CAP);
+        wire.insert(0, b'a');
+        assert!(read_head(&mut wire.as_slice()).await.is_none());
+        let prefix = &b"GET / HTTP/1.1\r\nX: test\r"[..];
+        let mut input = prefix.chain(&b"\n\r\n\n\r\xff"[..]);
+        let (buf, end) = read_head(&mut input).await.unwrap();
+        assert_eq!(&buf[end..], b"\n\r\xff");
+    }
+
+    #[test]
+    fn ambiguous_request_framing_is_rejected_before_dialing() {
+        for fields in [
+            "Content-Length: 1\r\nTransfer-Encoding: chunked",
+            "Transfer-Encoding: chunked\r\ncontent-length: 0",
+            "Content-Length: 1\r\nCONTENT-LENGTH: 1",
+            "Content-Length: 0, 1",
+            "Content-Length: +1",
+            "Content-Length: 18446744073709551616",
+            "Content-Length : 1",
+            "Content-Length: 1\r\nConnection: close, Content-Length",
+            "Transfer-Encoding: chunked\r\nTransfer-Encoding: chunked",
+            "Transfer-Encoding: gzip, chunked",
+            "Transfer-Encoding: chunked\r\nProxy-Connection: transfer-encoding",
+            "X: a\r\n Content-Length: 1",
+            "X: a\0b",
+            "Host: a\r\nHost: b",
+            "Proxy-Authorization: Basic x\r\nProxy-Authorization: Basic y",
+            "Missing colon",
+        ] {
+            let head = format!("POST http://test.example/ HTTP/1.1\r\n{fields}");
+            assert!(parse_head(head.as_bytes()).is_none(), "{fields}");
+        }
+        assert!(parse_head(b"CONNECT test.example:443 HTTP/1.1\r\nContent-Length: 1").is_none());
+        assert!(parse_head(b"GET http://test.example/ HTTP/1.1 extra").is_none());
+        assert!(split_host_port("[::1]junk", 80).is_none());
+        assert_eq!(split_host_port("[::1]:443", 80), Some(("::1".into(), 443)));
+    }
+
+    #[tokio::test]
+    async fn only_one_framed_body_reaches_the_upstream() {
+        for (header, data) in [
+            ("Content-Length: 3", "x\ny"),
+            ("Transfer-Encoding: Chunked", "3\r\nx\ny\r\n0\r\n\r\n"),
+            ("Host: test.example", ""),
+        ] {
+            let head = format!("POST http://test.example/ HTTP/1.1\r\n{header}");
+            let request = parse_head(head.as_bytes()).unwrap();
+            let wire = format!("{data}GET / HTTP/1.1\r\n\r\n");
+            let mut sent = Vec::new();
+            forward_body(wire.as_bytes(), &mut sent, request.body).await.unwrap();
+            assert_eq!(sent, data.as_bytes());
+        }
+        for malformed in ["+1\r\nx\r\n0\r\n\r\n", "1\nx\r\n0\r\n\r\n", "1\r\nx\n\n", "0\r\nX: trailer\r\n\r\n"] {
+            assert!(forward_body(malformed.as_bytes(), &mut Vec::new(), Body::Chunked).await.is_err());
+        }
+        assert!(forward_body(&b"x"[..], &mut Vec::new(), Body::Length(2)).await.is_err());
+    }
+
+    #[test]
+    fn basic_auth_requires_the_entire_token() {
+        for password in ["t0ken", "T0ken", "t0keN", "t0ke", "t0ken:"] {
+            let value = base64::engine::general_purpose::STANDARD.encode(format!("srt.id:{password}"));
+            let result = authenticate(Some(&format!("Basic {value}")), Some("t0ken"));
+            assert_eq!(result, if password == "t0ken" { Ok(Some("id".into())) } else { Err(()) });
+        }
+    }
 
     #[test]
     fn the_command_id_is_base64_of_the_first_hundred_units() {
@@ -906,6 +1134,27 @@ mod tests {
         assert_eq!(var(&env, "HTTP_PROXY"), Some(format!("http://{user}:t0ken@127.0.0.1:4000").as_str()));
         assert_eq!(var(&env, "RSYNC_PROXY"), Some("127.0.0.1:4000"));
         assert_eq!(var(&env, "GIT_CONFIG_PARAMETERS"), Some("'http.proxyAuthMethod=basic'"));
+    }
+
+    #[tokio::test]
+    async fn socks_auth_requires_the_entire_token() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let state = Arc::new(State { rules: Rules::default(), ignore: HashMap::new(), asks: Arc::new(Asks::default()) });
+        for password in ["t0ken", "T0ken", "t0keN", "t0ke"] {
+            let mut client = TcpStream::connect(listener.local_addr().unwrap()).await.unwrap();
+            let (server, _) = listener.accept().await.unwrap();
+            let task = tokio::spawn(socks(server, state.clone(), Some("t0ken".into())));
+            client.write_all(&[5, 1, 2]).await.unwrap();
+            let mut reply = [0; 2];
+            client.read_exact(&mut reply).await.unwrap();
+            assert_eq!(reply, [5, 2]);
+            client.write_all(&[1, 3, b's', b'r', b't', password.len() as u8]).await.unwrap();
+            client.write_all(password.as_bytes()).await.unwrap();
+            client.read_exact(&mut reply).await.unwrap();
+            assert_eq!(reply, [1, u8::from(password != "t0ken")]);
+            drop(client);
+            task.await.unwrap();
+        }
     }
 
     #[tokio::test]

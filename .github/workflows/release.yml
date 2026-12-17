@@ -2,7 +2,7 @@ name: Release
 
 # Builds dario for eight platforms (darwin/linux/win32 x arm64/x64 + musl),
 # lays them out for the native installer (<version>/<platform>/claude[.exe],
-# manifest.json, manifest.zst.json, optional .raw-sig.json sidecars), and
+# manifest.json, manifest.zst.json, signed sidecars for published builds), and
 # publishes a GitHub Release with SHA256SUMS. npm publishing is optional.
 
 on:
@@ -43,6 +43,7 @@ env:
   RUST_TOOLCHAIN: '1.100.1'
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: '0'
+  DARIO_MANIFEST_PUBLIC_KEY: ${{ vars.DARIO_MANIFEST_PUBLIC_KEY }}
   # The reference macOS binaries declare macOS 13.0 as their minimum.
   MACOSX_DEPLOYMENT_TARGET: '13.0'
   # The reference Windows binaries import no VC++ runtime DLL; link it statically.
@@ -157,6 +158,16 @@ jobs:
           echo "$note" >> "$GITHUB_STEP_SUMMARY"
           { echo "npm=$npm"; echo "package=$package"; } >> "$GITHUB_OUTPUT"
 
+      - name: Require release signing before publishing
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          HAS_MANIFEST_KEY: ${{ secrets.MANIFEST_SIGNING_KEY != '' }}
+        run: |
+          if [ "$HAS_MANIFEST_KEY" != true ] || [ -z "$DARIO_MANIFEST_PUBLIC_KEY" ]; then
+            echo "::error::Set MANIFEST_SIGNING_KEY and DARIO_MANIFEST_PUBLIC_KEY before publishing."
+            exit 1
+          fi
+
       - name: Prepare draft release
         if: steps.meta.outputs.publish == 'true'
         env:
@@ -177,6 +188,7 @@ jobs:
         id: plan
         env:
           REUSE_RUN_ID: ${{ inputs.reuse_run_id }}
+          RELEASE_COMMIT: ${{ steps.meta.outputs.commit }}
           PUBLISH: ${{ steps.meta.outputs.publish }}
           TAG: ${{ steps.meta.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
@@ -185,6 +197,12 @@ jobs:
           set -euo pipefail
           reused_list=()
           if [ -n "$REUSE_RUN_ID" ]; then
+            [[ "$REUSE_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
+            gh api "repos/$GH_REPO/actions/runs/$REUSE_RUN_ID" |
+              jq -e --arg sha "$RELEASE_COMMIT" --arg repo "$GH_REPO" '
+                .head_sha == $sha and .head_repository.full_name == $repo and
+                .path == ".github/workflows/release.yml" and .event == "push"
+              ' > /dev/null || { echo "::error::Reuse requires a release tag build of this commit."; exit 1; }
             mkdir -p reused-stage/bin reused-stage/status reused-upload reused-tmp
             names=$(gh api "repos/$GH_REPO/actions/runs/$REUSE_RUN_ID/artifacts?per_page=100" \
               --jq '.artifacts[] | select(.expired == false and (.name | startswith("build-"))) | .name')
@@ -278,10 +296,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$PLATFORM" = darwin-arm64 ]; then
-            export CARGO_PROFILE_DIST_LTO=thin
-            export CARGO_PROFILE_DIST_CODEGEN_UNITS=4
-          fi
           if [ "$ZIG" = true ]; then
             cargo-zigbuild zigbuild --locked --profile dist --bin claude --target "$TARGET${GLIBC:+.$GLIBC}"
           else
@@ -466,7 +480,6 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
-      HAS_MANIFEST_KEY: ${{ secrets.MANIFEST_SIGNING_KEY != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -480,7 +493,7 @@ jobs:
           path: dist
 
       - name: Write the manifest signing key
-        if: env.HAS_MANIFEST_KEY == 'true'
+        if: needs.prepare.outputs.publish == 'true'
         env:
           MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
         run: |
@@ -494,11 +507,12 @@ jobs:
           COMMIT: ${{ needs.prepare.outputs.commit }}
           BUILD_DATE: ${{ needs.prepare.outputs.build_date }}
           ALLOW_PARTIAL: ${{ inputs.allow_partial || false }}
-          ENFORCEMENT: ${{ vars.MANIFEST_SIGNATURE_ENFORCEMENT || 'flag' }}
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
         run: |
           set -euo pipefail
           command -v zstd > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q zstd; }
-          args=(--dist dist/bin --out out --version "$VERSION" --commit "$COMMIT" --build-date "$BUILD_DATE" --enforcement "$ENFORCEMENT")
+          args=(--dist dist/bin --out out --version "$VERSION" --commit "$COMMIT" --build-date "$BUILD_DATE" --enforcement always)
+          if [ "$PUBLISH" = true ]; then args+=(--require-signature); fi
           if [ "$ALLOW_PARTIAL" = true ]; then args+=(--allow-partial); fi
           if [ -f scripts/release/sdk-compat.json ]; then args+=(--sdk-compat scripts/release/sdk-compat.json); fi
           python3 scripts/release/assemble.py "${args[@]}"

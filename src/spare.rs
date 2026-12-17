@@ -410,7 +410,7 @@ fn shown(text: &str) -> String {
 }
 
 fn expand_home(raw: &str) -> PathBuf {
-    let home = || dirs::home_dir().unwrap_or_default();
+    let home = || crate::platform::home_dir().unwrap_or_default();
     if raw == "~" {
         home()
     } else if let Some(rest) = raw.strip_prefix("~/") {
@@ -560,7 +560,7 @@ fn claimed_folder_refusal(dir: &Path, host: &dyn ClaimHost, mode_supplied: bool,
 }
 
 fn parking_folder_keys(dir: &Path) -> Vec<(&'static str, &'static str)> {
-    let home = dirs::home_dir();
+    let home = crate::platform::home_dir();
     let mut found = Vec::new();
     for (label, path) in settings_files(dir) {
         // The home folder's settings.json is the person's own settings.
@@ -943,18 +943,18 @@ impl ClaimHost for LiveSession {
     }
 
     fn env(&self, key: &str) -> Option<String> {
-        std::env::var(key).ok()
+        crate::runtime_env::var(key).ok()
     }
 
     fn set_env(&self, key: &str, value: Option<&str>) {
         match value {
-            Some(value) => std::env::set_var(key, value),
-            None => std::env::remove_var(key),
+            Some(value) => crate::runtime_env::set_var(key, value),
+            None => crate::runtime_env::remove_var(key),
         }
     }
 
     fn scrub(&self) -> bool {
-        crate::env_registry::env_tri_in(&|name| std::env::var(name).ok(), "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") == Some(true)
+        crate::env_registry::env_tri_in(&|name| crate::runtime_env::var(name).ok(), "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") == Some(true)
     }
 
     fn windows_sandbox(&self) -> bool {
@@ -1083,7 +1083,7 @@ impl ClaimHost for LiveSession {
         if crate::config::project_config_key(&named) != key {
             return refuse("other_key");
         }
-        if dirs::home_dir().is_some_and(|home| Path::new(&key) == home) {
+        if crate::platform::home_dir().is_some_and(|home| Path::new(&key) == home) {
             return refuse("home_directory");
         }
         crate::config::trust_project(cwd);

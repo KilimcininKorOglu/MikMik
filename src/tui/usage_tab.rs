@@ -739,7 +739,7 @@ fn loop_rows(loops: &[contributing::LoopRow], width: usize, theme: &Theme) -> Ve
 }
 
 fn footprint(view: &View) -> Vec<Line<'static>> {
-    let enabled = flag("tengu_lantern_prism") || std::env::var("CLAUDE_CODE_LANTERN_PRISM").is_ok_and(|value| !value.is_empty());
+    let enabled = flag("tengu_lantern_prism") || crate::runtime_env::var("CLAUDE_CODE_LANTERN_PRISM").is_ok_and(|value| !value.is_empty());
     if !enabled {
         return Vec::new();
     }
@@ -1313,7 +1313,7 @@ mod tests {
     #[test]
     fn fullscreen_usage_puts_plan_limits_before_the_session_cost() {
         const CHILD: &str = "CLAUDE_TEST_USAGE_ORDER";
-        if std::env::var_os(CHILD).is_some() {
+        if crate::runtime_env::var_os(CHILD).is_some() {
             let theme = Theme::default();
             let limits = PlanLimits::default();
             let plan_first = |fullscreen: bool, opened_for_cost: bool| {
@@ -1333,7 +1333,7 @@ mod tests {
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "tui::usage_tab::tests::fullscreen_usage_puts_plan_limits_before_the_session_cost"])
             .env_clear()
-            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+            .env("PATH", crate::runtime_env::var_os("PATH").unwrap_or_default())
             .env("HOME", &root)
             .env("CLAUDE_CONFIG_DIR", root.join("config"))
             .env("CLAUDE_CODE_OAUTH_TOKEN", "test-token")

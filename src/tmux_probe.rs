@@ -8,7 +8,7 @@ const FOCUS_HINT: &str =
     "tmux focus-events off \u{b7} add 'set -g focus-events on' to ~/.tmux.conf and reattach for focus tracking";
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn inside() -> bool {
@@ -83,10 +83,10 @@ impl OptionProbe {
 static FOCUS_EVENTS: OptionProbe = OptionProbe::new(["show", "-gv", "focus-events"]);
 
 fn assumed_control_mode() -> bool {
-    if !inside() || std::env::var("TERM_PROGRAM").as_deref() != Ok("iTerm.app") {
+    if !inside() || crate::runtime_env::var("TERM_PROGRAM").as_deref() != Ok("iTerm.app") {
         return false;
     }
-    let term = std::env::var("TERM").unwrap_or_default();
+    let term = crate::runtime_env::var("TERM").unwrap_or_default();
     !term.starts_with("screen") && !term.starts_with("tmux")
 }
 
@@ -94,7 +94,7 @@ static CONTROL_MODE: LazyLock<bool> = LazyLock::new(|| {
     if assumed_control_mode() {
         return true;
     }
-    if !inside() || std::env::var_os("TERM_PROGRAM").is_some() {
+    if !inside() || crate::runtime_env::var_os("TERM_PROGRAM").is_some() {
         return false;
     }
     tmux(&["display-message", "-p", "#{client_control_mode}"], Duration::from_secs(2)).as_deref() == Some("1")

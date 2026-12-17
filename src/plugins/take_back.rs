@@ -333,7 +333,7 @@ mod tests {
 
     #[test]
     fn a_declared_name_standing_elsewhere_is_taken_back_and_its_plugin_set_aside() {
-        if std::env::var_os("TAKE_BACK_CHILD").is_none() {
+        if crate::runtime_env::var_os("TAKE_BACK_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("take-back-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("config")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

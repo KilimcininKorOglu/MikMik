@@ -3,7 +3,7 @@
 //! @83,326,959-83,327,190). One helper per process, spawned on first use from
 //! this same binary, one request at a time.
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -92,7 +92,7 @@ impl Helper {
                 self.binary_missing = true;
                 unavailable("binary_missing", error.to_string())
             })?;
-            let mut child = Command::new(exe).arg("--computer-use-helper")
+            let mut child = crate::runtime_env::command(exe).arg("--computer-use-helper")
                 .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped())
                 .spawn().map_err(|error| {
                     if error.kind() == std::io::ErrorKind::NotFound {

@@ -16,7 +16,7 @@ pub(super) fn tildify(path: &str, home: Option<&str>, exact: bool) -> String {
 }
 
 pub(super) fn home() -> Option<String> {
-    dirs::home_dir().map(|home| home.to_string_lossy().into_owned())
+    crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned())
 }
 
 /// `Fu` (325619982): the longest grapheme prefix that fits `width` columns.

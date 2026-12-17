@@ -116,7 +116,7 @@ pub fn parse_url(url: &str, username: Option<&str>, password: Option<&str>, conn
             };
         }
     }
-    let user = username.map(str::to_string).or(url_user).unwrap_or_else(|| std::env::var("USER").unwrap_or_else(|_| "postgres".into()));
+    let user = username.map(str::to_string).or(url_user).unwrap_or_else(|| crate::runtime_env::var("USER").unwrap_or_else(|_| "postgres".into()));
     let database = match percent_decode(path.trim_start_matches('/'))? {
         name if name.is_empty() => user.clone(),
         name => name,

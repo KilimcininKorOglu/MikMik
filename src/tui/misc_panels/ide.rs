@@ -504,9 +504,9 @@ fn open_project(runner: &dyn ide_install::Runner, name: &str, path: &str, worktr
 }
 
 fn empty_detail() -> String {
-    if std::env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm") {
+    if crate::runtime_env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm") {
         "Install the plugin and restart your IDE: https://code.claude.com/docs/en/jetbrains".into()
-    } else if std::env::var("TERM_PROGRAM").is_ok_and(|value| value == "vscode") {
+    } else if crate::runtime_env::var("TERM_PROGRAM").is_ok_and(|value| value == "vscode") {
         "Make sure your IDE has the Claude Code extension installed and is running.\nTo install it yourself, see https://code.claude.com/docs/en/vs-code#install-the-extension".into()
     } else {
         "Make sure your IDE has the Claude Code extension or plugin installed and is running.".into()

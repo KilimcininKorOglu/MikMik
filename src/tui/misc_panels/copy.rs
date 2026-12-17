@@ -267,8 +267,8 @@ pub(super) fn run(app: &mut App, args: &str) {
 }
 
 pub(super) fn complete(app: &mut App, args: &str, text: &str, filename: &str, always: bool, write_only: bool) -> String {
-    let root = std::env::var_os("CLAUDE_CODE_TMPDIR").filter(|value| !value.is_empty())
-        .map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    let root = crate::runtime_env::var_os("CLAUDE_CODE_TMPDIR").filter(|value| !value.is_empty())
+        .map(PathBuf::from).unwrap_or_else(crate::runtime_env::temp_dir);
     let output = if write_only {
         match write_response(&root, filename, text) {
             Ok(path) => format!("Written to {}", path.display()),

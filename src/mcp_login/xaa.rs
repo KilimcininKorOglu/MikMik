@@ -168,7 +168,7 @@ async fn setup(args: &[String]) -> i32 {
         None => None,
     };
     let secret = if parsed.flag("client-secret") {
-        match std::env::var("MCP_XAA_IDP_CLIENT_SECRET").ok().filter(|secret| !secret.is_empty()) {
+        match crate::runtime_env::var("MCP_XAA_IDP_CLIENT_SECRET").ok().filter(|secret| !secret.is_empty()) {
             Some(secret) => Some(secret),
             None => return fail("Error: --client-secret needs MCP_XAA_IDP_CLIENT_SECRET to be set"),
         }

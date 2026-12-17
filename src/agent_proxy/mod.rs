@@ -97,7 +97,7 @@ impl Runtime {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn child_var(name: &str) -> Option<String> {
@@ -603,7 +603,7 @@ enum Attempt {
 
 async fn fetch_ca(base: &str, budget: Duration, tries: u32) -> Result<String, Attempt> {
     let url = format!("{base}{AGENT_PROXY_PATH}/ca-cert");
-    let client = reqwest::Client::builder().build().map_err(|e| Attempt::Retry { detail: format!("ca-cert fetch exhausted ({e})"), retry_after: None })?;
+    let client = crate::runtime_env::http_builder().build().map_err(|e| Attempt::Retry { detail: format!("ca-cert fetch exhausted ({e})"), retry_after: None })?;
     let deadline = tokio::time::Instant::now() + budget;
     let (mut last, mut retry_after) = (String::new(), None);
     for _ in 0..tries {
@@ -857,7 +857,7 @@ pub(crate) async fn init() {
 
 async fn bring_up() {
     for name in ["AGENT_PROXY_URL", "AGENT_PROXY_AUTH_TOKEN"] {
-        std::env::remove_var(name);
+        crate::runtime_env::remove_var(name);
     }
     let mode = env("CCR_AGENT_PROXY_RELAY_MODE");
     let include = env("CCR_AGENT_PROXY_INCLUDE_HOSTS");
@@ -867,7 +867,7 @@ async fn bring_up() {
     let local_only = flag("CCR_AGENT_PROXY_NO_PROXY_LOCAL_ONLY");
     let env_ca_text = env("CCR_AGENT_PROXY_CA_CERT_B64");
     for name in ["CCR_AGENT_PROXY_RELAY_MODE", "CCR_AGENT_PROXY_INCLUDE_HOSTS", "CCR_AGENT_PROXY_RECEIVE_GATE_DISABLED", "CCR_AGENT_PROXY_UPLOAD_GATE_DISABLED", "CCR_AGENT_PROXY_CA_CERT_B64"] {
-        std::env::remove_var(name);
+        crate::runtime_env::remove_var(name);
     }
     if !crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
         return;

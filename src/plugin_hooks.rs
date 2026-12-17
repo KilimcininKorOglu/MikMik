@@ -16,7 +16,7 @@ const GUARDS: [&str; 2] = ["PreToolUse", "PermissionRequest"];
 const HOOK_TYPES: [&str; 5] = ["command", "prompt", "mcp_tool", "http", "agent"];
 
 pub(crate) fn plugins_dir() -> PathBuf {
-    std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
+    crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| crate::config::config_dir().join("plugins"))
 }

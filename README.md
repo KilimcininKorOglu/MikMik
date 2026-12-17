@@ -69,7 +69,7 @@ irm https://raw.githubusercontent.com/dario-codes/dario/main/install.ps1 | iex
 
 ### Updating and uninstalling
 
-Update in place from GitHub Releases (verifies `manifest.json` SHA-256 before replacing the binary):
+`dario update` installs only newer releases. It checks the manifest against the public key built into Dario, then verifies the download's size and SHA-256 before replacing the binary. Source builds without `DARIO_MANIFEST_PUBLIC_KEY` cannot self-update.
 
 ```sh
 dario update

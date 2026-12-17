@@ -12,7 +12,7 @@ fn recorded() -> std::sync::MutexGuard<'static, HashMap<PathBuf, PathBuf>> {
 
 pub(crate) fn record_from_env(sdk_url: Option<&str>, launched_in: &Path, working_dirs: &[PathBuf]) {
     let named = crate::env_registry::env_str("CLAUDE_RUNNER_START_FOLDER");
-    std::env::remove_var("CLAUDE_RUNNER_START_FOLDER");
+    crate::runtime_env::remove_var("CLAUDE_RUNNER_START_FOLDER");
     let Some(named) = named.filter(|named| !named.is_empty()) else { return };
     if sdk_url.is_none_or(str::is_empty) || !self_hosted() {
         return;

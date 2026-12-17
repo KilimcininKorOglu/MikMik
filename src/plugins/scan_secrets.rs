@@ -749,7 +749,7 @@ fn plural(count: usize, one: &str, many: &str) -> String {
 }
 
 fn linux_console() -> bool {
-    std::env::var("TERM").is_ok_and(|term| term == "linux")
+    crate::runtime_env::var("TERM").is_ok_and(|term| term == "linux")
 }
 
 fn cross() -> &'static str {

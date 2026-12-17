@@ -104,7 +104,7 @@ pub(super) fn agent_view_disabled() -> bool {
 }
 
 pub(super) fn background_session() -> bool {
-    std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
 }
 
 pub(super) enum LeftClass {
@@ -306,7 +306,7 @@ pub(super) fn capture_handoff(rt: &crate::tools::Runtime) -> anyhow::Result<Opti
     if !background_session() {
         return Ok(None);
     }
-    let Some(dir) = std::env::var_os("CLAUDE_JOB_DIR") else { return Ok(None) };
+    let Some(dir) = crate::runtime_env::var_os("CLAUDE_JOB_DIR") else { return Ok(None) };
     capture_handoff_path(std::path::PathBuf::from(dir).join("adopt.json"), || rt.current_conversation_id()).map(Some)
 }
 
@@ -1418,7 +1418,7 @@ impl App {
         if !background_session() || self.backgrounded.is_some() {
             return;
         }
-        let Some(dir) = std::env::var_os("CLAUDE_JOB_DIR").map(std::path::PathBuf::from) else { return };
+        let Some(dir) = crate::runtime_env::var_os("CLAUDE_JOB_DIR").map(std::path::PathBuf::from) else { return };
         let path = dir.join("adopt.json");
         let crons: Vec<Value> = self
             .rt
@@ -1576,7 +1576,7 @@ pub(super) fn adopt_cron_claims(rt: &crate::tools::Runtime, records: &[Value], r
     if !background_session() {
         return adoption;
     }
-    let dir = std::env::var_os("CLAUDE_JOB_DIR").map(std::path::PathBuf::from);
+    let dir = crate::runtime_env::var_os("CLAUDE_JOB_DIR").map(std::path::PathBuf::from);
     let claims = dir
         .as_ref()
         .and_then(|dir| std::fs::read_to_string(dir.join("adopt.json")).ok())

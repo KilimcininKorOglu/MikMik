@@ -505,7 +505,7 @@ impl App {
     }
 
     fn autocompact_set(&mut self, args: &str) -> String {
-        let usable_env = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
+        let usable_env = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
             .ok()
             .is_some_and(|raw| crate::localcmd::compact_window(raw.trim()).is_some());
         if usable_env {

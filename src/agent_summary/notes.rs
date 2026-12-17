@@ -77,7 +77,7 @@ pub(super) fn writer_model(config: Option<Served>, writer_failed: bool, agent_mo
 }
 
 pub(super) fn small_fast_writer(api_key: bool) -> Option<String> {
-    let set = |name: &str| std::env::var_os(name).is_some();
+    let set = |name: &str| crate::runtime_env::var_os(name).is_some();
     if set("ANTHROPIC_SMALL_FAST_MODEL") || set("ANTHROPIC_DEFAULT_HAIKU_MODEL") || crate::tips::provider() != "firstParty" {
         return None;
     }

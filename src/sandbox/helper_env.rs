@@ -239,7 +239,7 @@ fn host_keys(process: &[(String, String)], env: &[(String, String)]) -> Vec<Stri
 }
 
 fn process_env() -> Vec<(String, String)> {
-    std::env::vars_os()
+    crate::runtime_env::vars_os()
         .filter_map(|(key, value): (OsString, OsString)| Some((key.into_string().ok()?, value.into_string().unwrap_or_default())))
         .collect()
 }

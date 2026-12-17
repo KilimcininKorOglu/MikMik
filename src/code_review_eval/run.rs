@@ -925,8 +925,8 @@ fn random_unit() -> f64 {
 
 fn work_root() -> std::io::Result<PathBuf> {
     use crate::platform::DirBuilderExt;
-    let cache = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|dir| dir.is_absolute());
-    let base = cache.unwrap_or_else(|| dirs::home_dir().unwrap_or_default().join(".cache"));
+    let cache = crate::runtime_env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|dir| dir.is_absolute());
+    let base = cache.unwrap_or_else(|| crate::platform::home_dir().unwrap_or_default().join(".cache"));
     let dir = base.join("claude").join("tmp");
     std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir)?;
     crate::platform::set_mode(&dir, 0o700)?;

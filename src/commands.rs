@@ -722,7 +722,7 @@ pub fn login_command_enabled() -> bool {
 
 pub fn install_github_app_enabled() -> bool {
     let console = crate::mcp_login::first_party_provider()
-        && std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_none_or(|url| {
+        && crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_none_or(|url| {
             reqwest::Url::parse(&url).ok().is_some_and(|url| {
                 url.host_str() == Some("api.anthropic.com") && url.port().is_none()
             })
@@ -751,7 +751,7 @@ pub fn cloud_plugins_enabled() -> bool {
 }
 
 fn setup_listed(env: &str) -> bool {
-    std::env::var(env).is_ok_and(|value| !value.trim().is_empty())
+    crate::runtime_env::var(env).is_ok_and(|value| !value.trim().is_empty())
 }
 
 pub fn brief_command_enabled() -> bool {
@@ -1499,7 +1499,7 @@ mod tests {
     fn the_code_review_hint_offers_ultra_while_the_review_is_rolled_out() {
         const CHILD: &str = "CLAUDE_TEST_CODE_REVIEW_HINT";
         let hint = || SLASH_COMMANDS.iter().find(|command| command.name == "/code-review").and_then(SlashCommand::argument_hint).unwrap_or_default();
-        if let Some(expect) = std::env::var_os(CHILD) {
+        if let Some(expect) = crate::runtime_env::var_os(CHILD) {
             assert!(!crate::ultrareview::available(), "the cloud-session rollout is off in the child");
             assert_eq!(hint().contains("|ultra]"), expect == "ultra", "{}", hint());
             return;
@@ -1512,7 +1512,7 @@ mod tests {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "commands::tests::the_code_review_hint_offers_ultra_while_the_review_is_rolled_out"])
                 .env_clear()
-                .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+                .env("PATH", crate::runtime_env::var_os("PATH").unwrap_or_default())
                 .env("HOME", &root)
                 .env("CLAUDE_CONFIG_DIR", root.join("config"))
                 .env("CLAUDE_CODE_OAUTH_TOKEN", "test-token")

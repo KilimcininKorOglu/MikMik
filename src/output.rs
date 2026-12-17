@@ -367,7 +367,7 @@ pub fn write_stdout_line(line: &str) {
 }
 
 fn logical_cwd(cwd: &std::path::Path) -> PathBuf {
-    if let Ok(pwd) = std::env::var("PWD") {
+    if let Ok(pwd) = crate::runtime_env::var("PWD") {
         let candidate = PathBuf::from(&pwd);
         if candidate.is_absolute()
             && crate::platform::canonicalize(&candidate)
@@ -558,8 +558,8 @@ fn init_event(cfg: &PrintConfig, tools: &[String]) -> Value {
         "analytics_disabled": analytics_off,
         "product_feedback_disabled": feedback_off,
         "served_by_anthropic": crate::tips::provider() == "firstParty"
-            && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none()
-            && std::env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty())
+            && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none()
+            && crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty())
                 .map_or(true, |base| reqwest::Url::parse(&base).is_ok_and(|url| url.host_str() == Some("api.anthropic.com"))),
         "uuid": Uuid::new_v4().to_string(),
         "sandbox_enabled": false,
@@ -2153,7 +2153,7 @@ pub fn note_unchecked_actions_host(format: OutputFormat, sdk_url: bool) {
         "claude-in-slack", "claude_in_slack", "claude-in-teams", "claude-coworker", "claude-coworker-terminal",
     ];
     let background = matches!(
-        std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref(),
+        crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref(),
         Ok("bg" | "daemon" | "daemon-worker")
     );
     let entrypoint = crate::config::startup_entrypoint(true);
@@ -2235,7 +2235,7 @@ pub fn unchecked_actions_exit(format: OutputFormat) -> bool {
 }
 
 pub fn full_disk_exit(format: OutputFormat, sdk_url: bool, session_id: &str, cwd: &std::path::Path, code: i32) -> i32 {
-    let desktop = std::env::var("CLAUDE_CODE_ENTRYPOINT")
+    let desktop = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT")
         .is_ok_and(|entrypoint| matches!(entrypoint.as_str(), "claude-desktop" | "claude-desktop-3p" | "local-agent"));
     if sdk_url || desktop || crate::config::growthbook_feature("tengu_rosy_crab") == Some(Value::Bool(false)) {
         return code;

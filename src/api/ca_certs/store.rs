@@ -348,7 +348,7 @@ pub(crate) struct Key {
 
 impl Key {
     pub(crate) fn now() -> Key {
-        let var = |name: &str| std::env::var(name).ok();
+        let var = |name: &str| crate::runtime_env::var(name).ok();
         Key {
             store: crate::env_registry::env_str("CLAUDE_CODE_CERT_STORE"),
             node_options: var("NODE_OPTIONS"),
@@ -886,7 +886,7 @@ pub(crate) fn read_served_chain(base_url: &str) -> bool {
 }
 
 fn read_served_chain_with(key: &Key, base_url: &str) -> bool {
-    if std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|socket| !socket.is_empty()) {
+    if crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|socket| !socket.is_empty()) {
         return false;
     }
     let Ok(url) = reqwest::Url::parse(base_url) else { return false };
@@ -908,7 +908,7 @@ fn read_served_chain_with(key: &Key, base_url: &str) -> bool {
         if let Some(restored) = slot.reads.get(&(generation, at.clone())) {
             return *restored;
         }
-        if let Some((outcome, why)) = served_chain_proxy(&|name| std::env::var(name).ok(), base_url) {
+        if let Some((outcome, why)) = served_chain_proxy(&|name| crate::runtime_env::var(name).ok(), base_url) {
             if outcome == ProxyRead::Nothing {
                 slot.reads.insert((generation, at.clone()), false);
             }
@@ -1010,4 +1010,4 @@ pub(crate) fn signer_missing_text(code: &str, desktop: bool) -> String {
 
 #[cfg(test)]
 #[path = "store_tests.rs"]
-mod tests;
+pub(crate) mod tests;

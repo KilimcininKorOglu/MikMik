@@ -97,7 +97,7 @@ fn no_means_exit(onboarding_shown: bool) -> bool {
 }
 
 fn expand_home(value: &str) -> PathBuf {
-    match (value.strip_prefix('~'), dirs::home_dir()) {
+    match (value.strip_prefix('~'), crate::platform::home_dir()) {
         (Some(""), Some(home)) => home,
         (Some(rest), Some(home)) if rest.starts_with('/') => home.join(&rest[1..]),
         _ => PathBuf::from(value),
@@ -114,7 +114,7 @@ fn untrusted_folder(path: &Path, session_cwd: &Path) -> Option<Folder> {
         return None;
     }
     let real = crate::platform::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let home = dirs::home_dir();
+    let home = crate::platform::home_dir();
     if crate::config::persisted_project_trust(&real)
         || home.as_deref().is_some_and(|home| holds(home, &real) && holds(&real, home) && crate::config::project_trusted(&real))
     {

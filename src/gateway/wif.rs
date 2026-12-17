@@ -77,7 +77,7 @@ impl Federation {
             organization_id: text("organization_id").unwrap_or_default(),
             service_account_id: text("service_account_id"),
             workspace_id: text("workspace_id"),
-            client: reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap_or_default(),
+            client: crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap_or_default(),
             allow_loopback,
             state: Mutex::new(State::default()),
             refreshing: tokio::sync::Mutex::new(()),

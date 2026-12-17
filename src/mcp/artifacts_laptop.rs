@@ -191,12 +191,12 @@ fn entry_config(url: String, inherited: Option<&serde_json::Map<String, Value>>,
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn cloud() -> bool {
-    let byoc = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc");
-    let bridge = std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("bridge");
+    let byoc = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc");
+    let bridge = crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("bridge");
     !byoc
         && (crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
             || env_set("CLAUDE_CODE_REMOTE_SESSION_ID")
@@ -204,12 +204,12 @@ fn cloud() -> bool {
 }
 
 fn bridge_child() -> bool {
-    let bridge = std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("bridge");
+    let bridge = crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("bridge");
     crate::env_registry::env_bool("CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO") || crate::env_registry::env_bool("CLAUDE_CODE_BRIDGE_CHILD_ARTIFACT") && !bridge
 }
 
 fn desktop_entrypoint() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
+    matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
 }
 
 fn org_policy() -> Option<&'static str> {
@@ -366,8 +366,8 @@ fn account_key() -> Option<String> {
     let (account, organization) = match field(saved.as_ref(), "accountUuid") {
         Some(account) => (account, field(saved.as_ref(), "organizationUuid")),
         None => {
-            let account = std::env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().filter(|account| !account.is_empty())?;
-            (account, std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().filter(|org| !org.is_empty()))
+            let account = crate::runtime_env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().filter(|account| !account.is_empty())?;
+            (account, crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().filter(|org| !org.is_empty()))
         }
     };
     Some(format!("{account}|{}", organization.as_deref().unwrap_or("undefined")).to_lowercase())

@@ -74,7 +74,7 @@ fn share_enabled() -> bool {
 
 fn login_alone() -> bool {
     crate::org_state::claude_ai_auth()
-        && std::env::var("ANTHROPIC_CUSTOM_HEADERS").map_or(true, |headers| headers.trim().is_empty())
+        && crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").map_or(true, |headers| headers.trim().is_empty())
         && crate::tips::first_party_base_url()
 }
 
@@ -192,7 +192,7 @@ impl Owner {
 }
 
 fn owner() -> Option<Owner> {
-    let set = |key: &str| std::env::var(key).is_ok_and(|value| !value.is_empty());
+    let set = |key: &str| crate::runtime_env::var(key).is_ok_and(|value| !value.is_empty());
     if !crate::org_state::claude_ai_auth() {
         if crate::tips::provider() != "firstParty" || set("CLAUDE_CODE_HOST_AUTH_ENV_VAR") || set("ANTHROPIC_UNIX_SOCKET") {
             return None;
@@ -212,7 +212,7 @@ fn owner() -> Option<Owner> {
     if set("CLAUDE_CODE_OAUTH_TOKEN") {
         return Some(Owner {
             account: "CLAUDE_CODE_OAUTH_TOKEN".to_string(),
-            organization: std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().map(|org| org.to_lowercase()),
+            organization: crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().map(|org| org.to_lowercase()),
         });
     }
     let account = crate::config::global_oauth_account()?;

@@ -288,7 +288,7 @@ fn host_withheld(env: &BTreeMap<String, String>) -> Vec<String> {
 }
 
 fn federation_cache_dir() -> Option<PathBuf> {
-    if let Some(dir) = std::env::var("CLAUDE_CODE_FEDERATION_CACHE_DIR").ok().filter(|dir| !dir.is_empty()) {
+    if let Some(dir) = crate::runtime_env::var("CLAUDE_CODE_FEDERATION_CACHE_DIR").ok().filter(|dir| !dir.is_empty()) {
         return Some(std::path::absolute(&dir).unwrap_or_else(|_| PathBuf::from(dir)));
     }
     Some(crate::oauth::anthropic_config_dir()?.join("credentials").join("federation"))
@@ -306,7 +306,7 @@ pub(crate) fn child_env(
     flag_overrides: Option<&Map<String, Value>>,
     mocked: bool,
 ) -> Result<BTreeMap<String, String>, String> {
-    let process: Vec<(String, String)> = std::env::vars().filter(|(name, value)| super::credentials::inherited_key(name, value)).collect();
+    let process: Vec<(String, String)> = crate::runtime_env::vars().filter(|(name, value)| super::credentials::inherited_key(name, value)).collect();
     child_env_from(&process, case_name, case_env, sandbox, artifact_publish, flag_overrides, mocked)
 }
 
@@ -396,14 +396,14 @@ fn child_env_from(
         env.insert(format!("GIT_CONFIG_VALUE_{index}"), value);
     }
     if !host_manages {
-        let real_home = dirs::home_dir().unwrap_or_default();
+        let real_home = crate::platform::home_dir().unwrap_or_default();
         let defaults = [
             ("AWS_SHARED_CREDENTIALS_FILE", real_home.join(".aws").join("credentials")),
             ("AWS_CONFIG_FILE", real_home.join(".aws").join("config")),
             (
                 "CLOUDSDK_CONFIG",
                 if platform() == "windows" {
-                    std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| real_home.join("AppData").join("Roaming")).join("gcloud")
+                    crate::runtime_env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| real_home.join("AppData").join("Roaming")).join("gcloud")
                 } else {
                     real_home.join(".config").join("gcloud")
                 },
@@ -464,7 +464,7 @@ pub(crate) fn link_sso_caches(sandbox: &Sandbox, env: &BTreeMap<String, String>)
     if !named {
         return;
     }
-    let Some(real_home) = dirs::home_dir() else { return };
+    let Some(real_home) = crate::platform::home_dir() else { return };
     for dir in SSO_CACHE_DIRS {
         let source = real_home.join(dir);
         if !std::fs::metadata(&source).is_ok_and(|meta| meta.is_dir()) {
@@ -746,7 +746,7 @@ pub(crate) fn credential_handoff(credential: &Credential) -> Result<Handoff, Str
         return Ok(Handoff { env, via_fd: true, cleanup_dir: None });
     }
     super::credentials::sweep_auth_snapshots();
-    let dir = super::trust::make_temp_dir(&std::env::temp_dir(), super::credentials::AUTH_SNAPSHOT_PREFIX).map_err(|error| error.to_string())?;
+    let dir = super::trust::make_temp_dir(&crate::runtime_env::temp_dir(), super::credentials::AUTH_SNAPSHOT_PREFIX).map_err(|error| error.to_string())?;
     let snapshot = dir.join("snapshot.json");
     let body = match credential {
         Credential::Gateway { jwt, .. } => json!({ "gatewayToken": jwt }),

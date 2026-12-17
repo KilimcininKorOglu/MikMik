@@ -19,7 +19,7 @@ pub(crate) fn register_once() {
 }
 
 fn bundle() -> PathBuf {
-    dirs::home_dir().unwrap_or_default().join("Applications").join(format!("{HANDLER_NAME}.app"))
+    crate::platform::home_dir().unwrap_or_default().join("Applications").join(format!("{HANDLER_NAME}.app"))
 }
 
 fn bundle_executable() -> PathBuf {

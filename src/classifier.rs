@@ -892,7 +892,7 @@ fn select_delegated_model(
 }
 
 fn delegated_model(main: &str) -> Option<String> {
-    let allowed = std::env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_ALLOWED_CHECK_MODELS")
+    let allowed = crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_ALLOWED_CHECK_MODELS")
         .ok().map(|text| {
             let mut names = Vec::new();
             for name in text.split(',').map(str::trim).filter(|name| !name.is_empty()) {
@@ -905,8 +905,8 @@ fn delegated_model(main: &str) -> Option<String> {
         }).filter(|names| !names.is_empty())
         .unwrap_or_else(|| DEFAULT_CHECK_MODELS.iter().map(|name| (*name).to_string()).collect());
     let byoc = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
-        && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc")
-        && std::env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Ok("self_hosted");
+        && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc")
+        && crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Ok("self_hosted");
     let any = byoc && crate::config::env_flag("CLAUDE_CODE_USER_DELEGATED_SESSION_ANY_CHECK_MODEL") == Some(true);
     let rollout = crate::config::growthbook_feature("tengu_auto_mode_config");
     let configured = rollout.as_ref().and_then(|value| value.get("model")).and_then(Value::as_str);
@@ -971,8 +971,8 @@ fn probe_model(main: &str) -> Option<String> {
     if !probe_eligible(main) {
         return None;
     }
-    let written = std::env::var("CLAUDE_CODE_3P_PROBE_WROTE_SONNET_DEFAULT").ok();
-    let mut pin = std::env::var("ANTHROPIC_DEFAULT_SONNET_MODEL").ok().filter(|pin| Some(pin) != written.as_ref());
+    let written = crate::runtime_env::var("CLAUDE_CODE_3P_PROBE_WROTE_SONNET_DEFAULT").ok();
+    let mut pin = crate::runtime_env::var("ANTHROPIC_DEFAULT_SONNET_MODEL").ok().filter(|pin| Some(pin) != written.as_ref());
     if let Some(named) = pin.as_deref().filter(|named| UNPROBED.contains(&crate::model::canonical(named).as_str())) {
         static WARNED: std::sync::Once = std::sync::Once::new();
         let line = format!("Auto mode classifier: ANTHROPIC_DEFAULT_SONNET_MODEL={named} cannot serve as the classifier; using the Sonnet 5 default instead");

@@ -618,7 +618,7 @@ impl Approvals {
     /// A failure is logged and the action goes on.
     fn prepare_display(&mut self, native: &impl Desktop) {
         let allowed: Vec<&String> = self.apps.iter().map(|g| &g.app.bundle_id).collect();
-        let host = std::env::var("__CFBundleIdentifier").unwrap_or_default();
+        let host = crate::runtime_env::var("__CFBundleIdentifier").unwrap_or_default();
         let display = self.desktop.pinned_display.or(self.desktop.selected_display);
         let answer = match native.invoke("apps.prepareDisplay", json!([allowed, host, display])) {
             Ok(answer) => answer,

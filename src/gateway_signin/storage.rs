@@ -77,6 +77,18 @@ pub(crate) fn pinned_fingerprint(hostname: &str) -> Result<Option<String>, Strin
     }
 }
 
+pub(crate) fn request_pin(url: &str, pinned: bool) -> Result<Option<String>, String> {
+    if !pinned {
+        return Ok(None);
+    }
+    let host = super::address::hostname(url);
+    if url.starts_with("http://") && super::address::loopback_name(&host) {
+        return Ok(Some(super::tls::HTTP_LOOPBACK.into()));
+    }
+    let pin = pinned_fingerprint(&host)?.ok_or_else(|| PIN_STORE_UNREADABLE.to_string())?;
+    Ok(Some(pin))
+}
+
 pub(crate) fn save_pin(hostname: &str, fingerprint: &str) -> Result<(), String> {
     mutate(|root| {
         let map = root.as_object_mut().expect("object");

@@ -292,12 +292,11 @@ pub(crate) fn not_saved_text(reason: &str) -> &'static str {
 }
 
 pub(crate) fn session_only_reason(rule: &str, destination: Source, sources: &[(String, Value)], cwd: &Path) -> Option<&'static str> {
-    let reason = if holds_secret(rule) {
-        "holds_secret"
-    } else if destination == Source::Local && config::local_settings_tracked(cwd) {
-        "tracked_by_git"
-    } else {
-        return None;
+    let reason = match crate::bash_ast::jsre::checked(|| holds_secret(rule)) {
+        Err(()) => "scan_failed",
+        Ok(true) => "holds_secret",
+        Ok(false) if destination == Source::Local && config::local_settings_tracked(cwd) => "tracked_by_git",
+        Ok(false) => return None,
     };
     let saved = sources
         .iter()
@@ -315,8 +314,7 @@ fn claude_folder_grant(content: &str) -> bool {
 fn holds_secret(rule: &str) -> bool {
     use crate::bash_ast::jsre::{re, Re};
     use std::sync::LazyLock;
-    static QUOTED: LazyLock<fancy_regex::Regex> =
-        LazyLock::new(|| fancy_regex::Regex::new(r#"'([^'\s]*[^'\s:])'(?!:\s)|'(?=-)"#).expect("quoted word pattern"));
+    static QUOTED: LazyLock<Re> = LazyLock::new(|| re(r#"'([^'\s]*[^'\s:])'(?!:\s)|'(?=-)"#, ""));
     static SPELLINGS: LazyLock<Vec<Re>> = LazyLock::new(|| {
         let names = "(?:password|passwd|passphrase|_pass|(?<![a-z])(?<!--)secret(?:[_-]?key(?:_base)?)?|(?<!max[_-])(?<!min[_-])(?<!next[_-])(?<!starting[_-])(?<!page[_-])(?<!continuation[_-])token|api[_-]?key|access[_-]?key|private[_-]?key)";
         let flag_names = names.replace("|private[_-]?key", "");
@@ -337,8 +335,8 @@ fn holds_secret(rule: &str) -> bool {
     });
     let parsed = parse_rule(rule);
     let text = format!("{} {}", parsed.tool, parsed.content.as_deref().unwrap_or(""));
-    let unquoted = QUOTED.replace_all(&text, |caps: &fancy_regex::Captures<'_>| caps.get(1).map_or(String::new(), |m| m.as_str().to_string()));
-    [text.as_str(), unquoted.as_ref()]
+    let unquoted = QUOTED.replace_all(&text, "$1");
+    [text.as_str(), unquoted.as_str()]
         .iter()
         .any(|text| crate::agentview::contains_secret(text) || text.contains('\0') && crate::agentview::contains_secret(&text.replace('\0', "")) || SPELLINGS.iter().any(|pattern| pattern.is_match(text)))
 }
@@ -500,6 +498,14 @@ mod tests {
         policy.drop_turn_rules();
         switch(&mut policy, Mode::Default);
         assert!(!held.runs(&policy, "python3 -c 'print(1)'"));
+    }
+
+    #[test]
+    fn regex_failure_keeps_unscanned_rules_out_of_settings() {
+        let reason = crate::bash_ast::jsre::fail_next(|| {
+            super::session_only_reason("Bash(npm test)", super::Source::User, &[], std::path::Path::new("/fixture"))
+        });
+        assert_eq!(reason, Some("scan_failed"));
     }
 
     #[test]

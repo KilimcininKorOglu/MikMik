@@ -890,7 +890,7 @@ fn canonical_local_store_root(cwd: &Path) -> PathBuf {
     if root == here || crate::platform::canonicalize(&here).is_ok_and(|real| real == root) {
         return here;
     }
-    let Some(home) = dirs::home_dir().and_then(|home| crate::platform::canonicalize(home).ok()) else { return here };
+    let Some(home) = crate::platform::home_dir().and_then(|home| crate::platform::canonicalize(home).ok()) else { return here };
     if PathBuf::from(crate::unicode_norm::nfc(&home.to_string_lossy())) == root {
         return here;
     }
@@ -1170,7 +1170,7 @@ pub fn load_settings(
     // settings `env` block (a repository's included) is applied over it.
     std::sync::LazyLock::force(&LAUNCH_ENV);
     for (k, v) in &merged.env {
-        std::env::set_var(k, v);
+        crate::runtime_env::set_var(k, v);
     }
     SETTINGS_LOADED.store(true, std::sync::atomic::Ordering::SeqCst);
     LoadedSettings { merged, sources, per_source }
@@ -1195,7 +1195,7 @@ pub(crate) fn safe_mode() -> bool {
 pub(crate) fn leave_safe_mode() -> &'static str {
     if !crate::argv::args().any(|arg| arg == "--safe-mode") {
         "unset CLAUDE_CODE_SAFE_MODE"
-    } else if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
+    } else if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
         "run /stop, then claude --resume from your shell"
     } else {
         "restart without --safe-mode"
@@ -1342,7 +1342,7 @@ pub(crate) fn own_settings_write(path: &Path) -> bool {
 }
 
 static LAUNCH_ENV: std::sync::LazyLock<std::collections::HashMap<std::ffi::OsString, std::ffi::OsString>> =
-    std::sync::LazyLock::new(|| std::env::vars_os().collect());
+    std::sync::LazyLock::new(|| crate::runtime_env::vars_os().collect());
 
 pub(crate) fn launch_env(name: &str) -> Option<String> {
     LAUNCH_ENV.get(std::ffi::OsStr::new(name)).and_then(|value| value.to_str()).map(str::to_string)
@@ -1367,7 +1367,7 @@ pub(crate) fn launch_env_vars() -> Vec<(String, String)> {
 }
 
 pub fn logical_path(path: &std::path::Path) -> PathBuf {
-    if let Ok(pwd) = std::env::var("PWD") {
+    if let Ok(pwd) = crate::runtime_env::var("PWD") {
         let candidate = PathBuf::from(&pwd);
         if candidate.is_absolute()
             && crate::platform::canonicalize(&candidate)
@@ -1695,7 +1695,7 @@ pub fn analytics_disabled() -> bool {
         || (crate::tips::provider() != "firstParty" && !env_truthy("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST"))
         || env_truthy("CLAUDE_CODE_USE_GATEWAY")
         || crate::api::allowed_providers::gateway_required()
-        || std::env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL").is_ok_and(|url| !url.trim().is_empty())
+        || crate::runtime_env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL").is_ok_and(|url| !url.trim().is_empty())
 }
 
 pub fn skills_settings(cwd: &Path) -> serde_json::Map<String, Value> {
@@ -1805,7 +1805,7 @@ pub fn context_cap_warning(model: &str, betas: &[String]) -> Option<String> {
         return None;
     }
     let model_max = context_window(model);
-    let asked = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
+    let asked = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
         .ok()
         .and_then(|raw| crate::localcmd::compact_window(raw.trim()))
         .or_else(|| crate::compact::settings_window(model));
@@ -1957,7 +1957,7 @@ pub fn extra_anthropic_betas() -> Vec<String> {
     if env_flag("CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS").unwrap_or(false) {
         return Vec::new();
     }
-    std::env::var("ANTHROPIC_BETAS")
+    crate::runtime_env::var("ANTHROPIC_BETAS")
         .unwrap_or_default()
         .split(',')
         .map(str::trim)
@@ -2002,7 +2002,7 @@ pub fn observer_origin_directions_enabled() -> bool {
 }
 
 pub fn lazy_worktree_pending() -> bool {
-    std::env::var_os("CLAUDE_CODE_LAZY_WORKTREE").is_some()
+    crate::runtime_env::var_os("CLAUDE_CODE_LAZY_WORKTREE").is_some()
 }
 
 pub fn thinking_resumption_override(squishy_pearl: bool) -> Option<bool> {
@@ -2070,9 +2070,9 @@ pub fn otel_signal_timeout_ms(signal: &str) -> Option<u64> {
         "traces" => "OTEL_EXPORTER_OTLP_TRACES_TIMEOUT",
         _ => return None,
     };
-    std::env::var(specific)
+    crate::runtime_env::var(specific)
         .ok()
-        .or_else(|| std::env::var("OTEL_EXPORTER_OTLP_TIMEOUT").ok())
+        .or_else(|| crate::runtime_env::var("OTEL_EXPORTER_OTLP_TIMEOUT").ok())
         .and_then(|v| v.trim().parse::<u64>().ok())
 }
 
@@ -2131,11 +2131,11 @@ pub(crate) fn saved_feature_flags(root: &Value) -> Option<&Value> {
 }
 
 pub fn env_set(name: &str) -> bool {
-    matches!(std::env::var(name), Ok(value) if !value.is_empty())
+    matches!(crate::runtime_env::var(name), Ok(value) if !value.is_empty())
 }
 
 fn env_truthy(name: &str) -> bool {
-    std::env::var(name).ok().is_some_and(|value| {
+    crate::runtime_env::var(name).ok().is_some_and(|value| {
         matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on")
     })
 }
@@ -2299,7 +2299,7 @@ fn growthbook_attributes(session_id: &str, print: bool) -> serde_json::Map<Strin
             ("repositoryOwner", "GITHUB_REPOSITORY_OWNER"),
             ("repositoryOwnerId", "GITHUB_REPOSITORY_OWNER_ID"),
         ] {
-            if let Ok(value) = std::env::var(env) {
+            if let Ok(value) = crate::runtime_env::var(env) {
                 let value = value.trim();
                 if !value.is_empty() {
                     metadata.insert(key.into(), Value::String(value.to_string()));
@@ -2311,7 +2311,7 @@ fn growthbook_attributes(session_id: &str, print: bool) -> serde_json::Map<Strin
     if let Some(entrypoint) = entrypoint_attribute(print) {
         attributes.insert("entrypoint".into(), Value::String(entrypoint));
     }
-    if std::env::var("CLAUDE_CODE_SESSION_ORIGIN").is_ok_and(|value| value.trim() == "claude_ai_chat") {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_ORIGIN").is_ok_and(|value| value.trim() == "claude_ai_chat") {
         attributes.insert("sessionOrigin".into(), Value::String("claude_ai_chat".into()));
     }
     if let Some(root) = read_json_cached(&global_config_path()) {
@@ -2367,7 +2367,7 @@ fn entrypoint_attribute(print: bool) -> Option<String> {
 }
 
 pub(crate) fn startup_entrypoint(print: bool) -> String {
-    match std::env::var("CLAUDE_CODE_ENTRYPOINT")
+    match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -2396,7 +2396,7 @@ pub(crate) fn startup_entrypoint(print: bool) -> String {
 
 #[cfg(test)]
 fn host_platform() -> String {
-    match std::env::var("CLAUDE_CODE_HOST_PLATFORM").as_deref() {
+    match crate::runtime_env::var("CLAUDE_CODE_HOST_PLATFORM").as_deref() {
         Ok("win32") => "win32".into(),
         Ok("darwin") => "darwin".into(),
         Ok("linux") => "linux".into(),
@@ -2410,7 +2410,7 @@ fn host_platform() -> String {
 
 #[cfg(test)]
 fn non_default_api_host() -> Option<String> {
-    let url = reqwest::Url::parse(&std::env::var("ANTHROPIC_BASE_URL").ok()?).ok()?;
+    let url = reqwest::Url::parse(&crate::runtime_env::var("ANTHROPIC_BASE_URL").ok()?).ok()?;
     let host = url.host_str()?;
     if host == "api.anthropic.com" && url.port().is_none() {
         return None;
@@ -2431,7 +2431,7 @@ fn account_uuid(account: &Option<Value>, signed_in: bool) -> Option<String> {
             return Some(id.to_string());
         }
     }
-    std::env::var("CLAUDE_CODE_ACCOUNT_UUID")
+    crate::runtime_env::var("CLAUDE_CODE_ACCOUNT_UUID")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -2450,7 +2450,7 @@ fn organization_uuid(account: &Option<Value>, signed_in: bool) -> Option<String>
             return Some(id.to_string());
         }
     }
-    std::env::var("CLAUDE_CODE_ORGANIZATION_UUID")
+    crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -2495,7 +2495,7 @@ async fn fetch_bootstrap_document(print: bool, entrypoint: Option<&str>, model: 
     if crate::env_registry::js_truthy("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") {
         return None;
     }
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(std::time::Duration::from_millis(5000))
         .build()
         .ok()?;
@@ -2520,7 +2520,7 @@ async fn fetch_bootstrap_document(print: bool, entrypoint: Option<&str>, model: 
             let fetched = match headers {
                 Err(_) => Err("bp".to_string()),
                 Ok(headers) => {
-                    let base = std::env::var("ANTHROPIC_BASE_URL")
+                    let base = crate::runtime_env::var("ANTHROPIC_BASE_URL")
                         .ok()
                         .filter(|url| !url.is_empty())
                         .or_else(crate::wif::profile_base_url)
@@ -2609,7 +2609,7 @@ pub(crate) fn client_data_slot_state(key: &str) -> (bool, bool) {
 fn reads_client_data() -> bool {
     match crate::tips::provider() {
         "firstParty" => true,
-        "anthropicAws" => std::env::var_os("ANTHROPIC_AWS_BASE_URL").is_none(),
+        "anthropicAws" => crate::runtime_env::var_os("ANTHROPIC_AWS_BASE_URL").is_none(),
         _ => false,
     }
 }
@@ -2682,7 +2682,7 @@ fn write_client_data_slot(payload: &Value, entrypoint: Option<&str>, model: &str
 }
 
 fn bootstrap_api_key() -> bool {
-    std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty())
+    crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty())
         || load_settings(&std::env::current_dir().unwrap_or_default(), None, None, false).merged.api_key_helper.is_some()
         || crate::oauth::stored_api_key().is_some()
 }
@@ -2691,7 +2691,7 @@ fn first_party_provider() -> bool {
     !env_set("CLAUDE_CODE_USE_BEDROCK")
         && !env_set("CLAUDE_CODE_USE_VERTEX")
         && !env_set("CLAUDE_CODE_USE_FOUNDRY")
-        && std::env::var("ANTHROPIC_BASE_URL")
+        && crate::runtime_env::var("ANTHROPIC_BASE_URL")
             .ok()
             .filter(|url| !url.trim().is_empty())
             .is_none_or(|url| {
@@ -2702,13 +2702,13 @@ fn first_party_provider() -> bool {
 }
 
 fn bootstrap_auth() -> Option<BootstrapAuth> {
-    if let Ok(key) = std::env::var("ANTHROPIC_API_KEY") {
+    if let Ok(key) = crate::runtime_env::var("ANTHROPIC_API_KEY") {
         let key = key.trim();
         if !key.is_empty() {
             return Some(BootstrapAuth::ApiKey(key.to_string()));
         }
     }
-    if let Ok(token) = std::env::var("ANTHROPIC_AUTH_TOKEN") {
+    if let Ok(token) = crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN") {
         let token = token.trim();
         if !token.is_empty() {
             return Some(BootstrapAuth::Bearer(token.to_string()));
@@ -2726,7 +2726,7 @@ fn bootstrap_auth() -> Option<BootstrapAuth> {
             }
         }
     }
-    if let Ok(token) = std::env::var("CLAUDE_CODE_OAUTH_TOKEN") {
+    if let Ok(token) = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN") {
         let token = token.trim();
         if !token.is_empty() {
             return Some(BootstrapAuth::Bearer(token.to_string()));
@@ -2737,7 +2737,7 @@ fn bootstrap_auth() -> Option<BootstrapAuth> {
 
 fn bootstrap_model() -> String {
     let requested = cli_model_argument()
-        .or_else(|| std::env::var("ANTHROPIC_MODEL").ok())
+        .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
         .or_else(|| {
             load_settings(&std::env::current_dir().unwrap_or_default(), None, None, false)
                 .merged
@@ -3136,23 +3136,23 @@ pub fn account_email() -> Option<String> {
 }
 
 pub fn config_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("CLAUDE_CONFIG_DIR") {
+    if let Ok(dir) = crate::runtime_env::var("CLAUDE_CONFIG_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
     }
-    dirs::home_dir()
+    crate::platform::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join(".claude")
 }
 
 pub fn global_config_path() -> PathBuf {
-    if let Ok(dir) = std::env::var("CLAUDE_CONFIG_DIR") {
+    if let Ok(dir) = crate::runtime_env::var("CLAUDE_CONFIG_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir).join(".claude.json");
         }
     }
-    dirs::home_dir()
+    crate::platform::home_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join(".claude.json")
 }
@@ -3258,7 +3258,7 @@ pub fn seed_feature_cache() -> String {
 
 pub fn record_interactive_plugin_usage() {
     const DIFF: &str = "cc-plugin-diff@builtin";
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     if entrypoint == "local-agent" || entrypoint.starts_with("remote") {
         return;
     }
@@ -3781,7 +3781,7 @@ pub fn auto_memory_enabled() -> bool {
     if safe_mode() || restricted() {
         return false;
     }
-    if let Ok(value) = std::env::var("CLAUDE_CODE_DISABLE_AUTO_MEMORY") {
+    if let Ok(value) = crate::runtime_env::var("CLAUDE_CODE_DISABLE_AUTO_MEMORY") {
         match value.trim().to_ascii_lowercase().as_str() {
             "1" | "true" | "yes" | "on" => return false,
             "0" | "false" | "no" | "off" => return true,
@@ -3841,7 +3841,7 @@ pub fn auto_memory_path(cwd: &Path, bare: bool) -> Option<PathBuf> {
     }
     let project = memory_project_dir(cwd);
     let name = project.file_name().map(|name| name.to_os_string()).unwrap_or_default();
-    let remote = std::env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty());
+    let remote = crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty());
     Some(match remote {
         Some(remote) => PathBuf::from(remote).join("projects").join(name).join("memory"),
         None => project.join("memory"),
@@ -3868,11 +3868,14 @@ pub(crate) fn repo_root(cwd: &Path) -> Option<PathBuf> {
 /// linked worktree whose admin folder checks out, or the common directory of
 /// the bare repository a linked worktree belongs to. No git process is started.
 fn git_common_dir(cwd: &Path) -> Option<PathBuf> {
-    let root = git_root(cwd)?;
-    Some(match git_state::repository(&root) {
+    Some(checkout_common_dir(&git_root(cwd)?))
+}
+
+pub(crate) fn checkout_common_dir(root: &Path) -> PathBuf {
+    match git_state::repository(root) {
         git_state::Repository::Checkout(root) => root.join(".git"),
         git_state::Repository::Bare(common) => common,
-    })
+    }
 }
 
 type PathStamp = Option<(u64, u64, u32, u32, u64, i64, i64, i64, i64)>;
@@ -3906,7 +3909,7 @@ impl DiscoveryFootprint {
 }
 
 fn discovery_footprint(cwd: &Path) -> DiscoveryFootprint {
-    let mut env: Vec<(std::ffi::OsString, std::ffi::OsString)> = std::env::vars_os()
+    let mut env: Vec<(std::ffi::OsString, std::ffi::OsString)> = crate::runtime_env::vars_os()
         .filter(|(name, _)| {
             let name = name.to_string_lossy();
             name.starts_with("GIT_") || matches!(name.as_ref(), "HOME" | "XDG_CONFIG_HOME" | "PATH")
@@ -3947,7 +3950,7 @@ fn discovery_footprint(cwd: &Path) -> DiscoveryFootprint {
         }
     }
     let home = crate::platform::home_dir();
-    let xdg = std::env::var_os("XDG_CONFIG_HOME").filter(|dir| !dir.is_empty()).map(PathBuf::from).or_else(|| home.as_ref().map(|home| home.join(".config")));
+    let xdg = crate::runtime_env::var_os("XDG_CONFIG_HOME").filter(|dir| !dir.is_empty()).map(PathBuf::from).or_else(|| home.as_ref().map(|home| home.join(".config")));
     for config in [home.map(|home| home.join(".gitconfig")), xdg.map(|xdg| xdg.join("git").join("config")), Some(PathBuf::from("/etc/gitconfig"))].into_iter().flatten() {
         paths.push(path_stamp(&config, true, false));
     }
@@ -4004,7 +4007,7 @@ fn backstop_eligible(cwd: &Path) -> bool {
 
 fn backstop_eligible_with(cwd: &Path, trusted: impl FnOnce() -> bool, explicit: impl FnOnce() -> bool) -> bool {
     let sandboxed = launch_env("CLAUDE_CODE_SANDBOXED").is_some_and(|value| !matches!(value.as_str(), "" | "0" | "false"));
-    let home = dirs::home_dir().is_some_and(|home| gate_key(&home) == gate_key(cwd));
+    let home = crate::platform::home_dir().is_some_and(|home| gate_key(&home) == gate_key(cwd));
     !sandboxed && !home && trusted() && !explicit()
 }
 
@@ -4169,7 +4172,7 @@ pub fn project_dirs(cwd: &Path) -> Vec<PathBuf> {
     if let Some((checkout, folder)) = CHECKOUTS.get().and_then(|map| map.pairs.iter().find(|(checkout, _)| cwd.starts_with(checkout))) {
         return cwd.ancestors().map_while(|dir| dir.strip_prefix(checkout).ok().map(|suffix| folder.join(suffix))).collect();
     }
-    let home = dirs::home_dir();
+    let home = crate::platform::home_dir();
     let home_canon = home.as_deref().and_then(|path| std::fs::canonicalize(path).ok());
     let user_cfg = config_dir();
     let mut dirs = Vec::new();
@@ -4515,7 +4518,7 @@ pub(crate) fn agents_md_deprecation() -> Option<String> {
 }
 
 fn managed_folder_held() -> bool {
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
 }
 
 fn managed_file_unverified(path: &Path) -> bool {
@@ -5555,7 +5558,7 @@ pub fn key_fingerprint(key: &str) -> String {
 }
 
 pub fn env_key_approved() -> bool {
-    let key = std::env::var("ANTHROPIC_API_KEY").unwrap_or_default();
+    let key = crate::runtime_env::var("ANTHROPIC_API_KEY").unwrap_or_default();
     !key.trim().is_empty() && key_response(&key) == Some(true)
 }
 
@@ -6033,7 +6036,7 @@ mod growthbook_attribute_tests {
 
     #[test]
     fn capture_oracle_cases() {
-        if let Ok(case) = std::env::var("GROWTHBOOK_ATTRIBUTE_CASE") {
+        if let Ok(case) = crate::runtime_env::var("GROWTHBOOK_ATTRIBUTE_CASE") {
             let attrs = growthbook_attributes("test-session", true);
             let mut expected = json!({
                 "id": "a".repeat(64),
@@ -6294,7 +6297,7 @@ mod private_write_tests {
         const CHILD: &str = "PROVIDER_ENV_BATCH_TEST";
         const ROOT: &str = "PROVIDER_ENV_BATCH_ROOT";
         const TEST: &str = "config::private_write_tests::provider_env_batch_preserves_order_and_refuses_symlinks";
-        let Some(nonce) = std::env::var_os(CHILD) else {
+        let Some(nonce) = crate::runtime_env::var_os(CHILD) else {
             let nonce = uuid::Uuid::new_v4().simple().to_string();
             let dir = std::env::temp_dir().join(format!("provider-env-{nonce}"));
             std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
@@ -6318,7 +6321,7 @@ mod private_write_tests {
         let nonce = nonce.to_str().expect("invalid child nonce");
         assert!(nonce.len() == 32 && nonce.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()));
         assert!(crate::argv::args().skip(1).eq(["--exact", TEST]));
-        let root = std::path::PathBuf::from(std::env::var_os(ROOT).expect("missing child root"));
+        let root = std::path::PathBuf::from(crate::runtime_env::var_os(ROOT).expect("missing child root"));
         assert_eq!(root, std::env::temp_dir().join(format!("provider-env-{nonce}")));
         assert_eq!(super::config_dir(), root);
         assert!(std::fs::symlink_metadata(&root).unwrap().file_type().is_dir());
@@ -6392,7 +6395,7 @@ mod cleanup_sweep_tests {
         const CHILD: &str = "CLEANUP_SWEEP_TEST";
         const ROOT: &str = "CLEANUP_SWEEP_ROOT";
         const TEST: &str = "config::cleanup_sweep_tests::the_sweep_takes_only_transcripts_older_than_cleanup_period_days";
-        let Some(_) = std::env::var_os(CHILD) else {
+        let Some(_) = crate::runtime_env::var_os(CHILD) else {
             let nonce = uuid::Uuid::new_v4().simple().to_string();
             let dir = std::env::temp_dir().join(format!("cleanup-sweep-{nonce}"));
             std::fs::create_dir_all(&dir).unwrap();
@@ -6412,7 +6415,7 @@ mod cleanup_sweep_tests {
             );
             return;
         };
-        let root = std::path::PathBuf::from(std::env::var_os(ROOT).expect("missing child root"));
+        let root = std::path::PathBuf::from(crate::runtime_env::var_os(ROOT).expect("missing child root"));
         assert_eq!(super::config_dir(), root);
         std::fs::create_dir_all(root.join("projects/project-a")).unwrap();
         std::fs::write(root.join("projects/project-a/expired.jsonl"), "{}").unwrap();
@@ -6806,7 +6809,7 @@ mod plugin_hook_order_tests {
 
     #[test]
     fn the_plugin_order_decides_the_hook_order() {
-        let Some(root) = std::env::var_os(ROOT) else {
+        let Some(root) = crate::runtime_env::var_os(ROOT) else {
             let root = std::env::temp_dir().join(format!("plugin-order-{}", uuid::Uuid::new_v4().simple()));
             std::fs::create_dir_all(&root).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -6854,7 +6857,7 @@ mod plugin_hook_order_tests {
 
     #[test]
     fn a_second_plugin_of_a_name_runs_no_hooks_and_is_noted_with_the_first() {
-        let Some(root) = std::env::var_os(ROOT) else {
+        let Some(root) = crate::runtime_env::var_os(ROOT) else {
             let root = std::env::temp_dir().join(format!("plugin-same-name-{}", uuid::Uuid::new_v4().simple()));
             std::fs::create_dir_all(&root).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -7111,7 +7114,7 @@ mod bootstrap_write_tests {
 
     #[test]
     fn an_unchanged_bootstrap_answer_leaves_the_config_file_alone() {
-        if std::env::var_os("BOOTSTRAP_WRITE_CHILD").is_none() {
+        if crate::runtime_env::var_os("BOOTSTRAP_WRITE_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("bootstrap-write-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("config")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -7148,7 +7151,7 @@ mod assumed_window_tests {
     fn a_model_the_catalog_does_not_know_is_sized_at_a_million() {
         let env_sized = ["CLAUDE_CODE_DISABLE_1M_CONTEXT", "CLAUDE_CODE_MAX_CONTEXT_TOKENS", "DISABLE_COMPACT"]
             .iter()
-            .any(|name| std::env::var_os(name).is_some());
+            .any(|name| crate::runtime_env::var_os(name).is_some());
         if env_sized {
             return;
         }
@@ -7179,7 +7182,7 @@ mod global_batch_tests {
 
     #[test]
     fn saves_held_together_write_what_saves_one_by_one_write() {
-        if std::env::var_os("GLOBAL_BATCH_CHILD").is_none() {
+        if crate::runtime_env::var_os("GLOBAL_BATCH_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("global-batch-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -7216,7 +7219,7 @@ mod global_batch_tests {
         let run = |name: &str, together: bool| {
             let config = std::env::current_dir().unwrap().join(name);
             std::fs::create_dir_all(&config).unwrap();
-            std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+            crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
             std::fs::write(config.join(".claude.json"), fixture).unwrap();
             if together { coalesced(&saves) } else { saves() }
             std::fs::read_to_string(config.join(".claude.json")).unwrap()
@@ -7226,7 +7229,7 @@ mod global_batch_tests {
 
         let config = std::env::current_dir().unwrap().join("seed");
         std::fs::create_dir_all(&config).unwrap();
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         std::fs::write(config.join(".claude.json"), fixture).unwrap();
         init_global_config();
         let written: Value = serde_json::from_str(&std::fs::read_to_string(config.join(".claude.json")).unwrap()).unwrap();
@@ -7247,7 +7250,7 @@ mod global_root_shared_tests {
     use std::sync::Arc;
 
     fn in_child(name: &str) -> bool {
-        if std::env::var_os("GLOBAL_ROOT_CHILD").is_some() {
+        if crate::runtime_env::var_os("GLOBAL_ROOT_CHILD").is_some() {
             return true;
         }
         let dir = std::env::temp_dir().join(format!("global-root-{}", uuid::Uuid::new_v4()));
@@ -7270,7 +7273,7 @@ mod global_root_shared_tests {
         let config = std::env::current_dir().unwrap().join(name);
         std::fs::create_dir_all(&config).unwrap();
         std::fs::write(config.join(".claude.json"), text).unwrap();
-        std::env::set_var("CLAUDE_CONFIG_DIR", &config);
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &config);
         config.join(".claude.json")
     }
 
@@ -7345,17 +7348,17 @@ mod global_root_shared_tests {
         let a = config_with("a", r#"{"n":"a"}"#);
         let b = config_with("b", r#"{"n":"b"}"#);
         for _ in 0..3 {
-            std::env::set_var("CLAUDE_CONFIG_DIR", a.parent().unwrap());
+            crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", a.parent().unwrap());
             assert_eq!(n(), "a");
-            std::env::set_var("CLAUDE_CONFIG_DIR", b.parent().unwrap());
+            crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", b.parent().unwrap());
             assert_eq!(n(), "b");
         }
         if cfg!(unix) {
-            std::env::remove_var("CLAUDE_CONFIG_DIR");
+            crate::runtime_env::remove_var("CLAUDE_CONFIG_DIR");
             assert_eq!(*global_root_shared(), serde_json::json!({}));
             std::fs::write(std::env::current_dir().unwrap().join(".claude.json"), r#"{"n":"home"}"#).unwrap();
             assert_eq!(n(), "home");
-            std::env::set_var("CLAUDE_CONFIG_DIR", a.parent().unwrap());
+            crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", a.parent().unwrap());
             assert_eq!(n(), "a");
         }
     }
@@ -7379,9 +7382,9 @@ mod global_root_shared_tests {
             assert_eq!(on_disk(), 1);
             mark_global_flag("hasUsedStash");
             assert!(stash_used());
-            std::env::set_var("CLAUDE_CONFIG_DIR", other.parent().unwrap());
+            crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", other.parent().unwrap());
             assert_eq!(n(), "other");
-            std::env::set_var("CLAUDE_CONFIG_DIR", path.parent().unwrap());
+            crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", path.parent().unwrap());
             assert_eq!(n(), 2);
         });
         assert_eq!(on_disk(), 2);

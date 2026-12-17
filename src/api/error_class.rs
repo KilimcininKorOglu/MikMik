@@ -811,7 +811,7 @@ fn custom_speed() -> bool {
     if crate::policy_limits::tainted("hipaa") {
         return false;
     }
-    std::env::var("CLAUDE_CODE_EXTRA_BODY")
+    crate::runtime_env::var("CLAUDE_CODE_EXTRA_BODY")
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
         .and_then(|extra| extra.get("speed").and_then(Value::as_str).map(str::to_string))

@@ -34,7 +34,7 @@ pub(super) fn program(launch: &Map<String, Value>) -> Result<Vec<String>, String
 }
 
 pub(crate) fn shell_launch(command: &str) -> Value {
-    let shell = std::env::var("SHELL").ok().filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
+    let shell = crate::runtime_env::var("SHELL").ok().filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
     json!({"mode": "exec", "cmd": shell, "args": ["-c", command]})
 }
 

@@ -8,11 +8,11 @@ pub(crate) fn available() -> bool {
 
 impl App {
     pub(super) fn stop_background_session(&mut self) {
-        if std::env::var_os("CLAUDE_JOB_DIR").is_some() {
+        if crate::runtime_env::var_os("CLAUDE_JOB_DIR").is_some() {
             if let Some(id) = crate::bg_rv::job_id() {
                 crate::bg::stop_from_session(id);
             }
-            if std::env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon") {
+            if crate::runtime_env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon") {
                 use std::io::Write;
                 let mut out = std::io::stdout();
                 let _ = out.write_all(STOPPED);

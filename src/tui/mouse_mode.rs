@@ -24,7 +24,7 @@ fn mode_from(disable: Option<bool>, disable_clicks: Option<bool>) -> Mode {
 
 pub(crate) fn on(mode: Mode) -> &'static str {
     #[cfg(windows)]
-    let windows_terminal = std::env::var_os("WT_SESSION").is_some_and(|value| !value.is_empty());
+    let windows_terminal = crate::runtime_env::var_os("WT_SESSION").is_some_and(|value| !value.is_empty());
     #[cfg(not(windows))]
     let windows_terminal = false;
     tracking(mode, windows_terminal)

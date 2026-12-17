@@ -99,11 +99,11 @@ fn warn(message: &str) {
 }
 
 fn env_trimmed(name: &str) -> Option<String> {
-    std::env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
 fn env_raw(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn env_quad() -> bool {
@@ -977,7 +977,7 @@ impl Federation {
 
 pub(crate) fn user_agent(entrypoint: &str) -> String {
     let tag = |name: &str, label: &str| {
-        std::env::var(name).ok().filter(|value| !value.is_empty()).map(|value| format!(", {label}/{value}")).unwrap_or_default()
+        crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()).map(|value| format!(", {label}/{value}")).unwrap_or_default()
     };
     format!(
         "claude-cli/{} (external, {entrypoint}{}{})",
@@ -1005,7 +1005,7 @@ pub(crate) fn in_use() -> bool {
 }
 
 pub(crate) fn dispatch_first_party() -> bool {
-    if std::env::var_os("ANTHROPIC_BASE_URL").is_some() || !in_use() {
+    if crate::runtime_env::var_os("ANTHROPIC_BASE_URL").is_some() || !in_use() {
         return true;
     }
     profile_base_url().is_none_or(|url| reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none()))
@@ -1067,7 +1067,7 @@ pub(crate) fn profile_source(dir: &Path, name: &str) -> String {
 
 pub(crate) fn source_location(precedence: Option<Precedence>) -> String {
     if precedence == Some(Precedence::EnvQuad) {
-        return std::env::var("ANTHROPIC_FEDERATION_RULE_ID").map(|rule| rule.trim().to_string()).unwrap_or_default();
+        return crate::runtime_env::var("ANTHROPIC_FEDERATION_RULE_ID").map(|rule| rule.trim().to_string()).unwrap_or_default();
     }
     match (crate::oauth::anthropic_config_dir(), precedence) {
         (Some(dir), Some(_)) => profile_source(&dir, &profile_name(&dir)),
@@ -1089,7 +1089,7 @@ pub(crate) fn status_label() -> String {
             let workspace = env_trimmed("ANTHROPIC_WORKSPACE_ID")
                 .map(|id| format!(" \u{b7} ws {}", if id.starts_with("wrkspc_") { tail(&id) } else { id }))
                 .unwrap_or_default();
-            let raw = |name: &str| std::env::var(name).unwrap_or_default();
+            let raw = |name: &str| crate::runtime_env::var(name).unwrap_or_default();
             format!(
                 "env-quad \u{b7} org {} \u{b7} rule {}{workspace}",
                 tail(&raw("ANTHROPIC_ORGANIZATION_ID")),

@@ -89,7 +89,7 @@ fn with_profile(mut urls: Value, console_profile: bool) -> Value {
 }
 
 pub(crate) fn force_login_method_refusal(login_with_claude_ai: bool) -> Option<String> {
-    if std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) {
         return None;
     }
     let method = if crate::managed_settings::gateway_login() {

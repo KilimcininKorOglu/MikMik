@@ -89,7 +89,7 @@ pub async fn run(args: &[String], custom: &[Vec<String>; 4], defaults: &Value) -
     let cwd = std::env::current_dir().unwrap_or_default();
     let settings = config::load_settings(&cwd, None, None, false).merged;
     let requested = crate::last_option_value(args, "--model")
-        .or_else(|| std::env::var("ANTHROPIC_MODEL").ok().filter(|model| !model.is_empty()))
+        .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok().filter(|model| !model.is_empty()))
         .or_else(|| settings.model.clone());
     let model = match requested {
         Some(requested) => crate::requested_model_id(&requested),
@@ -110,7 +110,7 @@ pub async fn run(args: &[String], custom: &[Vec<String>; 4], defaults: &Value) -
     out(&wrap_at(ANALYZING, COLUMNS));
     let answer = match ApiClient::from_settings(&settings, Some(&model), false) {
         Ok(mut api) => {
-            let inherited = std::env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty());
+            let inherited = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty());
             if !std::io::stdout().is_terminal() && inherited.as_deref().is_none_or(|value| value == "cli") {
                 api.set_entrypoint(true);
             }

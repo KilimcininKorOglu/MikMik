@@ -36,7 +36,7 @@ fn parse(args: &[String]) -> Result<Request, String> {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.is_empty())
+    crate::runtime_env::var(name).ok().filter(|v| !v.is_empty())
 }
 
 fn object_format() -> &'static str {

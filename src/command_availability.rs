@@ -83,11 +83,11 @@ pub struct Environment {
 }
 
 fn set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn truthy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 pub(crate) fn feature_flags_off_by() -> Option<&'static str> {
@@ -116,7 +116,7 @@ pub fn provider_label(provider: &str) -> &'static str {
 
 impl Environment {
     pub fn current(cwd: &Path, bare: bool, signed_in: bool, source: Option<&str>) -> Environment {
-        let first_party_base_url = std::env::var("ANTHROPIC_BASE_URL")
+        let first_party_base_url = crate::runtime_env::var("ANTHROPIC_BASE_URL")
             .ok()
             .filter(|url| !url.is_empty())
             .is_none_or(|url| url.trim_end_matches('/') == "https://api.anthropic.com");
@@ -311,9 +311,9 @@ mod tests {
 
     #[test]
     fn the_status_row_lists_the_commands_a_variable_closes() {
-        std::env::set_var("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1");
+        crate::runtime_env::set_var("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1");
         let row = env(false, "firstParty").features_row().map(|(_, value)| value);
-        std::env::remove_var("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
+        crate::runtime_env::remove_var("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
         assert_eq!(
             row.as_deref(),
             Some("some aren't available while CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC is set, such as /advisor, /artifact-diagramming, /design, /design-login, /design-sync, /import, /skill-doctor: https://code.claude.com/docs/en/env-vars")

@@ -263,7 +263,7 @@ fn glob_before_parent(path: &str) -> bool {
 }
 
 fn home() -> String {
-    dirs::home_dir().unwrap_or_default().display().to_string()
+    crate::platform::home_dir().unwrap_or_default().display().to_string()
 }
 
 fn exists(cwd: &Path, path: &str) -> bool {

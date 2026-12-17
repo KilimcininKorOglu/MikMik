@@ -205,7 +205,7 @@ pub(crate) fn download(url: &str, declared: &BTreeMap<String, String>, new_name:
             let timed_out = failed(&format!("timeout of {CATALOG_TIMEOUT_MS}ms exceeded"));
             runtime
                 .block_on(tokio::time::timeout(Duration::from_millis(CATALOG_TIMEOUT_MS), async {
-                    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+                    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                         .redirect(reqwest::redirect::Policy::none())
                         .build()
                         .map_err(|error| failed(&error))?;

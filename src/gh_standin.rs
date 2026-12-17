@@ -1387,7 +1387,7 @@ pub(crate) struct Context<'a> {
 
 fn which(name: &str, path: &str) -> Option<PathBuf> {
     let absolute = std::env::join_paths(std::env::split_paths(path).filter(|dir| dir.is_absolute())).ok()?;
-    crate::platform::which_in(name, Some(&absolute), std::env::var_os("PATHEXT").as_deref())
+    crate::platform::which_in(name, Some(&absolute), crate::runtime_env::var_os("PATHEXT").as_deref())
 }
 
 fn run_jq(jq: &Path, filter: &str, cwd: &Path, input: Option<&[u8]>) -> (i32, Vec<u8>, Vec<u8>) {
@@ -1832,7 +1832,7 @@ pub(crate) fn run(rest: &[String]) -> i32 {
     };
     let gh_args = tail[1..].to_vec();
     let (proxy_address, proxy_url) = if port == STANDALONE {
-        let url = std::env::var("HTTPS_PROXY").ok().and_then(|text| Url::parse(text.trim()).ok()).filter(|url| url.scheme() == "http" && url.host_str() == Some("127.0.0.1"));
+        let url = crate::runtime_env::var("HTTPS_PROXY").ok().and_then(|text| Url::parse(text.trim()).ok()).filter(|url| url.scheme() == "http" && url.host_str() == Some("127.0.0.1"));
         match url {
             Some(url) => (format!("127.0.0.1:{}", url.port_or_known_default().unwrap_or(80)), Some(url)),
             None => {
@@ -1871,9 +1871,9 @@ pub(crate) fn run(rest: &[String]) -> i32 {
     let mut stdin = std::io::stdin();
     let mut ctx = Context {
         cwd: std::env::current_dir().unwrap_or_default(),
-        path: std::env::var("PATH").unwrap_or_default(),
-        gh_host: std::env::var("GH_HOST").ok(),
-        gh_repo: std::env::var("GH_REPO").ok(),
+        path: crate::runtime_env::var("PATH").unwrap_or_default(),
+        gh_host: crate::runtime_env::var("GH_HOST").ok(),
+        gh_repo: crate::runtime_env::var("GH_REPO").ok(),
         ca,
         hosts,
         api_origin: None,

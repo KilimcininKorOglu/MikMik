@@ -8,7 +8,7 @@ const DESKTOP_FILE: &str = "claude-code-url-handler.desktop";
 pub fn desktop_entry_path() -> PathBuf {
     let data = super::env("XDG_DATA_HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| dirs::home_dir().unwrap_or_default().join(".local").join("share"));
+        .unwrap_or_else(|| crate::platform::home_dir().unwrap_or_default().join(".local").join("share"));
     data.join("applications").join(DESKTOP_FILE)
 }
 

@@ -5803,7 +5803,7 @@ fn stamp_send_now_cut(row: &mut Value) {
 
 fn stamp_session_kind(row: &mut Value) {
     static BACKGROUND: std::sync::LazyLock<bool> =
-        std::sync::LazyLock::new(|| std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"));
+        std::sync::LazyLock::new(|| crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"));
     if !*BACKGROUND {
         return;
     }
@@ -9025,10 +9025,10 @@ pub fn pending_peers_in<'r>(
 }
 
 pub fn job_prior_sessions() -> Vec<String> {
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") {
         return Vec::new();
     }
-    let Some(dir) = std::env::var_os("CLAUDE_JOB_DIR") else { return Vec::new() };
+    let Some(dir) = crate::runtime_env::var_os("CLAUDE_JOB_DIR") else { return Vec::new() };
     std::fs::read_to_string(PathBuf::from(dir).join("state.json"))
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
@@ -9515,7 +9515,7 @@ fn nested_session_in(get: &dyn Fn(&str) -> Option<String>, interactive: bool, te
 
 fn child_marker_ambient_in_tmux() -> bool {
     static AMBIENT: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
-        if !std::env::var("TMUX").is_ok_and(|value| !value.is_empty()) {
+        if !crate::runtime_env::var("TMUX").is_ok_and(|value| !value.is_empty()) {
             return false;
         }
         let Ok(mut child) = crate::platform::command("tmux")
@@ -9562,7 +9562,7 @@ pub struct ContinueLaunch {
 }
 
 pub fn latest_lands_on_copy(cwd: &Path, launch: &ContinueLaunch) -> bool {
-    let get = |name: &str| std::env::var(name).ok();
+    let get = |name: &str| crate::runtime_env::var(name).ok();
     lands_on_copy_in(
         &get,
         launch,
@@ -10937,7 +10937,7 @@ pub fn history_input_is_sensitive(prompt: &str, pasted_contents: &Value) -> bool
 }
 
 pub fn prompt_history_skipped() -> bool {
-    let get = |name: &str| std::env::var(name).ok();
+    let get = |name: &str| crate::runtime_env::var(name).ok();
     let args: Vec<String> = crate::argv::args().skip(1).collect();
     let teammate = crate::last_option_value(&args, "--agent-id").is_some() && crate::last_option_value(&args, "--team-name").is_some();
     prompt_history_skipped_in(&get, crate::transcript::interactive(), teammate, child_marker_ambient_in_tmux)
@@ -12973,7 +12973,7 @@ mod context_replay_tests {
         let path = test_path();
         let id = Uuid::new_v4().to_string();
         let mut session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: None, io_failed: false, uuid_count: 0, turn_uuid: None,
             last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
@@ -13028,7 +13028,7 @@ mod context_replay_tests {
         let path = test_path();
         let id = Uuid::new_v4().to_string();
         let mut session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: None, io_failed: false, uuid_count: 0, turn_uuid: None,
             last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
@@ -13409,7 +13409,7 @@ mod context_replay_tests {
             let id = Uuid::new_v4().to_string();
             let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
             let mut session = Session {
-                id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+                id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
                 had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
                 _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
                 queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -13450,7 +13450,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
         let mut session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -13484,7 +13484,7 @@ mod context_replay_tests {
         let path = test_path();
         let id = Uuid::new_v4().to_string();
         let mut fork = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: None, io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -13523,7 +13523,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
         let mut fork = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -13553,7 +13553,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
         let mut fork = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -13590,7 +13590,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).write(true).open(&path).unwrap();
         let mut fork = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -13633,7 +13633,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
         let mut session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: Some("go".into()), api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: true, closed: false, relocated_cwd: None,
@@ -13671,7 +13671,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
         let mut session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: Some("go".into()), api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: true, closed: false, relocated_cwd: None,
@@ -13715,9 +13715,9 @@ mod context_replay_tests {
     #[test]
     fn repl_crash_recovery_requires_a_completed_authorization() {
         // Exit without running destructors at each durable transition.
-        if let Some(path) = std::env::var_os("__TEST_REPL_CRASH_PATH") {
+        if let Some(path) = crate::runtime_env::var_os("__TEST_REPL_CRASH_PATH") {
             let path = PathBuf::from(path);
-            let stage = std::env::var("__TEST_REPL_CRASH_STAGE").unwrap();
+            let stage = crate::runtime_env::var("__TEST_REPL_CRASH_STAGE").unwrap();
             let file = std::fs::File::options().write(true).open(&path).unwrap();
             let guard = SafetyGuard::begin_syncing(&path, Some(&file)).unwrap();
             if stage != "pending" {
@@ -13756,9 +13756,9 @@ mod context_replay_tests {
     #[cfg(unix)]
     #[test]
     fn a_deferred_commit_leaves_the_call_pending_or_committed_at_every_crash_step() {
-        if let Some(path) = std::env::var_os("__TEST_DEFERRED_CRASH_PATH") {
+        if let Some(path) = crate::runtime_env::var_os("__TEST_DEFERRED_CRASH_PATH") {
             let path = PathBuf::from(path);
-            let stage = std::env::var("__TEST_DEFERRED_CRASH_STAGE").unwrap();
+            let stage = crate::runtime_env::var("__TEST_DEFERRED_CRASH_STAGE").unwrap();
             let file = std::fs::File::options().write(true).open(&path).unwrap();
             let guard = SafetyGuard::begin_syncing(&path, Some(&file)).unwrap();
             if stage != "pending" {
@@ -14073,7 +14073,7 @@ mod context_replay_tests {
     #[test]
     fn a_large_uncompacted_restart_reuses_the_recovered_turn() {
         const CHILD: &str = "CLAUDE_TEST_LONG_RESTART";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let path = test_path();
             let dir = path.parent().unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -14085,7 +14085,7 @@ mod context_replay_tests {
                 "{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
             return;
         }
-        let path = PathBuf::from(std::env::var_os(CHILD).unwrap());
+        let path = PathBuf::from(crate::runtime_env::var_os(CHILD).unwrap());
         let mut transcript = String::from(r#"{"type":"user","uuid":"old","parentUuid":null,"message":{"role":"user","content":[{"type":"text","text":""#);
         transcript.extend(std::iter::repeat_n('x', precompact_skip::SKIP_BYTES));
         transcript.push_str(r#""}]}}
@@ -14192,7 +14192,7 @@ mod context_replay_tests {
         std::fs::write(&path, "").unwrap();
         let id = Uuid::new_v4().to_string();
         let mut session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: None, file: Some(std::fs::File::open(&path).unwrap()), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,
@@ -14680,7 +14680,7 @@ mod context_replay_tests {
         let id = Uuid::new_v4().to_string();
         let file = std::fs::OpenOptions::new().create_new(true).append(true).open(&path).unwrap();
         let session = Session {
-            id: id.clone(), path: path.clone(), cwd: std::env::temp_dir(), model: "synthetic".into(), name: None,
+            id: id.clone(), path: path.clone(), cwd: crate::runtime_env::temp_dir(), model: "synthetic".into(), name: None,
             had_prompt: false, record: crate::transcript::Recorder::new(&id), branch: String::new(),
             _safety_lock: Some(lock_session(&path).unwrap()), file: Some(file), io_failed: false, uuid_count: 0, turn_uuid: None, last_prompt: None, api_request_routes: Vec::new(), restored_request_routes_may_be_unwritten: false, in_meta_save: false, bytes_since_save: 0, drain_armed: None, held_queue: Vec::new(),
             queued_bytes: 0, mode_set: false, conversation_latch: false, closed: false, relocated_cwd: None,

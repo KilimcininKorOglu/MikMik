@@ -140,7 +140,7 @@ pub(super) fn plan(global: &mut Map<String, Value>, user: &mut Map<String, Value
 static RUNNING: AtomicBool = AtomicBool::new(false);
 
 fn env_present(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn provider_env_in_settings(user: &Map<String, Value>) -> bool {
@@ -190,7 +190,7 @@ fn gather(global: &Map<String, Value>, user: &Map<String, Value>) -> Facts {
     let subscriber = (needs_plan || fable) && crate::tools::remote_trigger::claude_ai_subscriber();
     let stored = (needs_plan && subscriber).then(crate::oauth::load).flatten();
     let console_key = !env_present("ANTHROPIC_AUTH_TOKEN")
-        && std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| key.starts_with("sk-ant-") && key.get(7..10) == Some("api"));
+        && crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| key.starts_with("sk-ant-") && key.get(7..10) == Some("api"));
     let auto_mode = global.get("hasResetAutoModeOptInForDefaultOffer").and_then(Value::as_bool) != Some(true)
         && match super::growthbook_feature("tengu_auto_mode_config").as_ref().and_then(|config| config.get("enabled")).and_then(Value::as_str) {
             Some(value @ ("enabled" | "disabled" | "opt-in")) => value == "enabled",
@@ -203,7 +203,7 @@ fn gather(global: &Map<String, Value>, user: &Map<String, Value>) -> Facts {
         plan: stored.as_ref().and_then(|stored| stored.subscription_type.clone()),
         rate_limit_tier: stored.as_ref().and_then(|stored| stored.rate_limit_tier.clone()),
         legacy_remap: !crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_LEGACY_MODEL_REMAP"),
-        oauth_scopes_env: std::env::var("CLAUDE_CODE_OAUTH_SCOPES").is_ok_and(|scopes| scopes.split_whitespace().next().is_some()),
+        oauth_scopes_env: crate::runtime_env::var("CLAUDE_CODE_OAUTH_SCOPES").is_ok_and(|scopes| scopes.split_whitespace().next().is_some()),
         provider_env_in_settings: fable && provider_env_in_settings(user),
         signed_in: subscriber || console_key,
         fable_allowed: fable && crate::model::access::allowed("fable"),
@@ -289,7 +289,7 @@ pub(super) fn run() {
         .is_ok();
     if persisted {
         for (name, value) in &plan.set_env {
-            std::env::set_var(name, value);
+            crate::runtime_env::set_var(name, value);
         }
         // What the migrations changed in the global config, laid over what
         // is on disk now.
@@ -372,7 +372,7 @@ fn org_pick_step(fetched: bool) -> OrgPick {
     let resolved = crate::model::access::resolved_id(target);
     let user = super::read_object(&super::config_dir().join("settings.json"));
     let console_key = !env_present("ANTHROPIC_AUTH_TOKEN")
-        && std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| key.starts_with("sk-ant-") && key.get(7..10) == Some("api"));
+        && crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| key.starts_with("sk-ant-") && key.get(7..10) == Some("api"));
     let signed_in = crate::usage_limits::subscriber() || console_key;
     let policy_model = crate::managed_settings::resolve().is_some_and(|policy| policy.contains_key("model"));
     let saved_id = saved.trim_end_matches("[1m]");

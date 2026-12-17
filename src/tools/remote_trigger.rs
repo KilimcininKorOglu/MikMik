@@ -57,7 +57,7 @@ pub fn claude_ai_subscriber() -> bool {
     if crate::tips::provider() != "firstParty" {
         return false;
     }
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     if set("ANTHROPIC_API_KEY") || set("ANTHROPIC_AUTH_TOKEN") {
         return false;
     }

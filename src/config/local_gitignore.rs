@@ -51,8 +51,8 @@ fn excludes_file(dir: &Path) -> PathBuf {
         Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).into_owned(),
         _ => String::new(),
     };
-    let home = dirs::home_dir().unwrap_or_default();
-    excludes_path(&configured, &home, std::env::var("XDG_CONFIG_HOME").ok().as_deref())
+    let home = crate::platform::home_dir().unwrap_or_default();
+    excludes_path(&configured, &home, crate::runtime_env::var("XDG_CONFIG_HOME").ok().as_deref())
 }
 
 fn why(reason: &str, path: &str) -> String {

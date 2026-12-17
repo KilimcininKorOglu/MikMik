@@ -7,7 +7,7 @@ pub(crate) fn tri_bool_in(get: &dyn Fn(&str) -> Option<String>, name: &str) -> O
 }
 
 fn process_env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 pub(crate) fn tri_bool(name: &str) -> Option<bool> {
@@ -332,7 +332,7 @@ pub(crate) fn identity_encoding(url: &str) -> bool {
     let default_on = crate::tips::provider() == "firstParty"
         && !crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
         && crate::config::growthbook_feature("tengu_velvety_duckling") == Some(serde_json::Value::Bool(true));
-    identity_encoding_in(&|name| std::env::var(name).ok(), url, crate::env_registry::env_tri("CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION"), default_on)
+    identity_encoding_in(&|name| crate::runtime_env::var(name).ok(), url, crate::env_registry::env_tri("CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION"), default_on)
 }
 
 #[derive(Clone, Copy)]
@@ -582,9 +582,21 @@ async fn refusal_of(response: reqwest::Response) -> (reqwest::Response, Option<G
         let verdict = gzip_refusal(status, response.headers(), None);
         return (response, verdict);
     }
-    let (version, headers) = (response.version(), response.headers().clone());
-    let body = response.bytes().await.map(|bytes| bytes.to_vec()).unwrap_or_default();
-    let verdict = gzip_refusal(status, &headers, Some(&body));
+    let (version, mut headers) = (response.version(), response.headers().clone());
+    let (body, verdict) = match crate::util::bounded_body(response, REFUSAL_BODY_BYTES).await {
+        Ok(body) => {
+            let verdict = gzip_refusal(status, &headers, Some(&body));
+            (body, verdict)
+        }
+        Err(error) => {
+            // A partial JSON prefix is not evidence that the request is safe to replay.
+            headers.remove(http::header::CONTENT_LENGTH);
+            headers.remove(http::header::CONTENT_ENCODING);
+            headers.remove(http::header::TRANSFER_ENCODING);
+            headers.insert(http::header::CONTENT_TYPE, http::HeaderValue::from_static("text/plain"));
+            (error.to_string().into_bytes(), None)
+        }
+    };
     let mut rebuilt = http::Response::new(body);
     *rebuilt.status_mut() = http::StatusCode::from_u16(status).unwrap_or(http::StatusCode::BAD_REQUEST);
     *rebuilt.version_mut() = version;
@@ -651,32 +663,28 @@ where
     Ok(resent)
 }
 
-pub(crate) fn client_identity_pem() -> Option<Vec<u8>> {
-    let cert_path = std::env::var("CLAUDE_CODE_CLIENT_CERT").ok().filter(|path| !path.is_empty());
-    let key_path = std::env::var("CLAUDE_CODE_CLIENT_KEY").ok().filter(|path| !path.is_empty());
-    let cert = cert_path.as_deref().and_then(|path| std::fs::read(path).ok());
-    let key = key_path.as_deref().and_then(|path| std::fs::read(path).ok());
-    let passphrase = std::env::var("CLAUDE_CODE_CLIENT_KEY_PASSPHRASE").ok().filter(|value| !value.is_empty());
-    let key = match (key, &passphrase) {
-        (Some(key), Some(passphrase)) if is_encrypted_pem(&key) => {
-            let opened = crate::pkcs8_decrypt::decrypt_pem(&String::from_utf8_lossy(&key), passphrase);
-            opened.map(String::into_bytes).or(Some(key))
-        }
-        (key, _) => key,
-    };
-    let mut pem = cert?;
-    if pem.last().is_some_and(|byte| *byte != b'\n') {
-        pem.push(b'\n');
-    }
+pub(crate) fn client_identity_pem() -> Option<zeroize::Zeroizing<Vec<u8>>> {
+    use zeroize::Zeroizing;
+    let cert_path = crate::runtime_env::var("CLAUDE_CODE_CLIENT_CERT").ok()?;
+    let mut pem = Zeroizing::new(std::fs::read(cert_path).ok()?);
+    let key = crate::runtime_env::var("CLAUDE_CODE_CLIENT_KEY").ok().filter(|path| !path.is_empty())
+        .and_then(|path| std::fs::read(path).ok()).map(Zeroizing::new);
     if let Some(key) = key {
-        pem.extend_from_slice(&key);
+        let opened;
+        let bytes = match std::str::from_utf8(&key) {
+            Ok(text) if text.contains("BEGIN ENCRYPTED PRIVATE KEY") => {
+                let passphrase = Zeroizing::new(crate::runtime_env::var("CLAUDE_CODE_CLIENT_KEY_PASSPHRASE").ok()?);
+                opened = crate::pkcs8_decrypt::decrypt_pem(text, &passphrase)?;
+                opened.as_bytes()
+            }
+            _ => key.as_slice(),
+        };
+        if pem.last().is_some_and(|byte| *byte != b'\n') {
+            pem.push(b'\n');
+        }
+        pem.extend_from_slice(bytes);
     }
     Some(pem)
-}
-
-fn is_encrypted_pem(pem: &[u8]) -> bool {
-    let text = String::from_utf8_lossy(pem);
-    text.contains("BEGIN ENCRYPTED PRIVATE KEY") || text.contains("Proc-Type: 4,ENCRYPTED")
 }
 
 const PROXY_NAMES: [&str; 4] = ["https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY"];
@@ -705,7 +713,7 @@ fn invalid_proxy_in(get: &dyn Fn(&str) -> Option<String>) -> Option<(&'static st
 
 pub(crate) fn report_invalid_proxy() {
     static REPORTED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-    let Some((name, value)) = invalid_proxy_in(&|name| std::env::var(name).ok()) else { return };
+    let Some((name, value)) = invalid_proxy_in(&|name| crate::runtime_env::var(name).ok()) else { return };
     let key = format!("{name}={value}");
     let mut reported = REPORTED.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if !reported.contains(&key) {
@@ -929,6 +937,26 @@ mod tests {
         assert!(!request.headers().contains_key("content-length"));
         let encoded = request.body().and_then(reqwest::Body::as_bytes).unwrap();
         assert_eq!(zstd::bulk::decompress(encoded, body.len()).unwrap(), body);
+    }
+
+    #[tokio::test]
+    async fn refusal_detection_never_replays_an_oversized_json_prefix() {
+        let mut body = br#"{"type":"error","error":{"type":"invalid_request_error","message":"The request body is not valid JSON"}}"#.to_vec();
+        body.resize(REFUSAL_BODY_BYTES, b' ');
+        let response = |bytes: Vec<u8>| {
+            reqwest::Response::from(http::Response::builder().status(400).header("request-id", "req_test")
+                .header("content-length", bytes.len()).body(bytes).unwrap())
+        };
+        let (original, verdict) = refusal_of(response(body.clone())).await;
+        assert_eq!(verdict, Some(GzipRefusal::InvalidJsonAtOrigin));
+        assert_eq!(&original.bytes().await.unwrap()[..], &body);
+        body.push(b'x');
+        let (rejected, verdict) = refusal_of(response(body)).await;
+        assert_eq!(verdict, None);
+        assert_eq!(rejected.status(), 400);
+        assert_eq!(rejected.headers()["request-id"], "req_test");
+        assert!(!rejected.headers().contains_key("content-length"));
+        assert!(rejected.text().await.unwrap().contains("exceeds"));
     }
 
     #[test]

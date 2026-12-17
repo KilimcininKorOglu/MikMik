@@ -70,10 +70,10 @@ fn reflow_help(text: &str, width: usize) -> String {
 }
 
 fn stderr_colors() -> bool {
-    if std::env::var_os("FORCE_COLOR").is_some_and(|value| value != "0") {
+    if crate::runtime_env::var_os("FORCE_COLOR").is_some_and(|value| value != "0") {
         return true;
     }
-    if std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty()) {
         return false;
     }
     std::io::stderr().is_terminal()

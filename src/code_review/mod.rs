@@ -175,7 +175,7 @@ pub fn note_message_client_platform(platform: Option<&str>) {
 
 impl RouteFacts {
     pub fn live(preload: bool, subagent: bool, report_findings_tool: bool) -> RouteFacts {
-        let var = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+        let var = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
         RouteFacts {
             preload,
             subagent,

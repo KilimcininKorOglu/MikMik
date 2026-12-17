@@ -52,7 +52,7 @@ enum MarkerProbe {
 
 fn child_marker_probe() -> MarkerProbe {
     use std::io::Read;
-    if std::env::var_os("TMUX").map_or(true, |value| value.is_empty()) {
+    if crate::runtime_env::var_os("TMUX").map_or(true, |value| value.is_empty()) {
         return MarkerProbe::Absent;
     }
     let Ok(mut child) = crate::platform::command("tmux")
@@ -130,7 +130,7 @@ impl InterviewLauncher for ProcessLauncher {
                 libc::signal(signal, ignore_signal as extern "C" fn(libc::c_int) as libc::sighandler_t);
             }
         }
-        std::env::set_var("CLAUDE_CODE_EVAL_INTERVIEW_SESSION", "1");
+        crate::runtime_env::set_var("CLAUDE_CODE_EVAL_INTERVIEW_SESSION", "1");
         let status = crate::platform::command(&launch.program)
             .args(&launch.args)
             .current_dir(&launch.cwd)
@@ -150,7 +150,7 @@ fn child_env() -> Vec<(OsString, OsString)> {
         .into_iter()
         .filter_map(|(_, source)| source.get("env").and_then(serde_json::Value::as_object).cloned())
         .collect();
-    std::env::vars_os()
+    crate::runtime_env::vars_os()
         .filter(|(name, _)| name != "CLAUDE_CODE_LAUNCHER_RUNS_API_KEY_HELPER")
         .filter_map(|(name, value)| {
             let (Some(key), Some(current)) = (name.to_str(), value.to_str()) else {

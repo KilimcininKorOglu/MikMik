@@ -437,7 +437,7 @@ impl World {
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn api_key_helper() -> bool {
@@ -478,7 +478,7 @@ fn profile_record() -> Option<Value> {
         return None;
     }
     let dir = crate::oauth::anthropic_config_dir()?;
-    let name = std::env::var("ANTHROPIC_PROFILE")
+    let name = crate::runtime_env::var("ANTHROPIC_PROFILE")
         .ok()
         .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty())
@@ -496,7 +496,7 @@ fn profile_record() -> Option<Value> {
 fn profile_sign_in() -> ProfileSignIn {
     let precedence = crate::wif::precedence();
     let explicit = (precedence == Some(crate::wif::Precedence::ProfileExplicit))
-        .then(|| std::env::var("ANTHROPIC_PROFILE").ok().map(|name| name.trim().to_string()))
+        .then(|| crate::runtime_env::var("ANTHROPIC_PROFILE").ok().map(|name| name.trim().to_string()))
         .flatten();
     let federation = match precedence {
         Some(crate::wif::Precedence::EnvQuad) => true,
@@ -546,8 +546,8 @@ fn profile_principal(helper: bool, profile_usable: bool, api_key: bool, record: 
         return None;
     }
     let organization = match kind {
-        "env-oauth" => std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok(),
-        "env-federation" => std::env::var("ANTHROPIC_ORGANIZATION_ID").ok(),
+        "env-oauth" => crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok(),
+        "env-federation" => crate::runtime_env::var("ANTHROPIC_ORGANIZATION_ID").ok(),
         _ => record.and_then(|record| record.get("organization_uuid")).and_then(Value::as_str).map(str::to_string),
     };
     Some(Owner::new(account, organization.map(|org| json!(org.to_lowercase()))))
@@ -568,7 +568,7 @@ fn stored_login_ended() -> bool {
 
 fn gate_on() -> bool {
     let cloud = crate::config::env_flag("CLAUDE_CODE_REMOTE") == Some(true)
-        && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "anthropic_cloud");
+        && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "anthropic_cloud");
     !cloud && crate::flags::on("tengu_mellow_petal")
 }
 
@@ -609,7 +609,7 @@ impl World {
             verdict_fetched: crate::policy_limits::served_verdict() && crate::policy_limits::last_outcome().is_none_or(|outcome| outcome.success),
             login_ended: stored_login_ended(),
             gate: gate_on(),
-            reattach: std::env::var_os("CLAUDE_BRIDGE_REATTACH_SESSION").is_some(),
+            reattach: crate::runtime_env::var_os("CLAUDE_BRIDGE_REATTACH_SESSION").is_some(),
             peppy: served("tengu_peppy_giraffe"),
             claude_org: crate::config::global_oauth_account()
                 .and_then(|record| record.get("organizationType").and_then(Value::as_str).map(|kind| kind.starts_with("claude_")))

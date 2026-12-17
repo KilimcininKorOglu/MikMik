@@ -190,7 +190,7 @@ fn ambient_endpoint(url: &str) -> bool {
 
 fn remote_cache() -> bool {
     crate::tools::agent_prompt::env_bool("CLAUDE_CODE_REMOTE")
-        && std::env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
+        && crate::runtime_env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
         && crate::env_registry::env_tri("MCP_DISCOVERY_CACHE") == Some(true)
 }
 

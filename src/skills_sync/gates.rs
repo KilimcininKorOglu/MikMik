@@ -13,7 +13,7 @@ static VETOED: AtomicBool = AtomicBool::new(false);
 static ACCOUNT_ENABLED: AtomicBool = AtomicBool::new(false);
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn requested() -> bool {

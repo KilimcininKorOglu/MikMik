@@ -9,7 +9,7 @@ const CANCELLED: &str = "Cancelled";
 pub fn read() -> Result<String, String> {
     let stdin = std::io::stdin();
     // `process.env` as is: the value is not trimmed.
-    resolve(std::env::var("MCP_CLIENT_SECRET").ok(), stdin.is_terminal(), || {
+    resolve(crate::runtime_env::var("MCP_CLIENT_SECRET").ok(), stdin.is_terminal(), || {
         let raw = crossterm::terminal::enable_raw_mode().is_ok();
         let read = prompt(&mut stdin.lock(), &mut std::io::stderr());
         if raw {

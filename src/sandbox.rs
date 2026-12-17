@@ -254,7 +254,7 @@ fn own_protected_paths() -> Vec<PathBuf> {
     }
     listed.extend(homes.iter().map(|home| home.join("cache").join("model-catalog")));
     listed.push(config.join("ide"));
-    if std::env::var_os("CLAUDE_CONFIG_DIR").is_some() {
+    if crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").is_some() {
         listed.push(claude_home.join("ide"));
     }
     listed.push(config.join("rm-guard"));
@@ -526,7 +526,7 @@ impl Policy {
         let (mut mandate_writes, mut denied_writes, mut denied_reads) = (0usize, 0usize, 0usize);
         let (mut repo_read, mut repo_write, mut trusted_read, mut trusted_write) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut hosts = {
-            let config = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".claude"));
+            let config = crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| home_dir().join(".claude"));
             let own: Vec<String> = std::env::current_dir().ok().into_iter().chain([home_dir(), config]).map(|p| p.to_string_lossy().into_owned()).collect();
             let grants = |repo: bool| -> Vec<String> {
                 tiers
@@ -1380,7 +1380,7 @@ pub(crate) fn worktree_add_dir(raw: &Path, launch: &Path, worktree: &Path) -> Pa
 }
 
 fn home_dir() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
+    crate::runtime_env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
 pub fn write_roots(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Vec<PathBuf> {
@@ -1407,7 +1407,7 @@ fn write_grants(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Vec<PathBuf> 
         }
     }
     // `$TMPDIR` and the shared temp root, canonicalized (`/private/var/...`).
-    out.push(std::env::temp_dir());
+    out.push(crate::runtime_env::temp_dir());
     out.push(PathBuf::from("/tmp"));
     out
 }
@@ -1421,7 +1421,7 @@ struct GrantVet {
 impl GrantVet {
     fn new(policy: &Policy, cwd: &Path, roots: &[PathBuf], given: Vec<PathBuf>) -> GrantVet {
         let mut writable: Vec<PathBuf> = Vec::new();
-        for written in std::iter::once(cwd.to_path_buf()).chain(roots.iter().cloned()).chain(given.iter().cloned()).chain([std::env::temp_dir(), PathBuf::from("/tmp")]) {
+        for written in std::iter::once(cwd.to_path_buf()).chain(roots.iter().cloned()).chain(given.iter().cloned()).chain([crate::runtime_env::temp_dir(), PathBuf::from("/tmp")]) {
             let resolved = resolve(&written);
             for path in [written, resolved] {
                 if !writable.contains(&path) {
@@ -1687,7 +1687,7 @@ fn write_denies_for_roots(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Vec
             add(path);
         }
     }
-    for path in github_actions_denies(cwd, |name| std::env::var(name).ok().filter(|value| !value.is_empty())) {
+    for path in github_actions_denies(cwd, |name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())) {
         add(path);
     }
     for entry in &policy.deny_write {

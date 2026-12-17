@@ -572,7 +572,7 @@ pub(super) fn env_get(op: &str, args: &Value) -> Answer {
     if name == "USER_TYPE" {
         return Ok(Some(json!("external")));
     }
-    Ok(std::env::var(name).ok().map(Value::String))
+    Ok(crate::runtime_env::var(name).ok().map(Value::String))
 }
 
 pub(super) fn env_rule(op: &str, args: &Value, spelled: &std::collections::BTreeSet<String>) -> Option<String> {
@@ -662,8 +662,8 @@ pub(super) fn env_set(plugin: &str, op: &str, args: &Value, outermost: bool) -> 
         return Ok(Some(json!({ "deny": deny })));
     }
     let write = || match value {
-        Some(value) => std::env::set_var(name, value),
-        None => std::env::remove_var(name),
+        Some(value) => crate::runtime_env::set_var(name, value),
+        None => crate::runtime_env::remove_var(name),
     };
     if outermost {
         super::env_writes::written_by_person(name, write);
@@ -833,7 +833,7 @@ fn child_spec(argv: &[&str], plugin_env: Option<&Map<String, Value>>, session_id
         set_env(&mut env, "GIT_NO_LAZY_FETCH", "1".into());
         set_env(&mut env, "GIT_NO_REPLACE_OBJECTS", "1".into());
         if terminal {
-            let seen = |name: &str| env.iter().find(|(known, _)| known == name).map(|(_, value)| value.clone()).or_else(|| std::env::var(name).ok());
+            let seen = |name: &str| env.iter().find(|(known, _)| known == name).map(|(_, value)| value.clone()).or_else(|| crate::runtime_env::var(name).ok());
             let configured = |prefix: &str| configs.iter().rev().find(|config| config.to_lowercase().starts_with(prefix)).map(|config| config[prefix.len()..].to_string());
             let pager = seen("GIT_PAGER").or_else(|| configured("core.pager=")).or_else(|| seen("PAGER")).unwrap_or_else(|| "less".into());
             let editor = seen("GIT_EDITOR").or_else(|| configured("core.editor=")).unwrap_or_else(|| {
@@ -864,7 +864,7 @@ impl ChildSpec {
         let git_config = |name: &str| name.starts_with("GIT_CONFIG_COUNT") || name.starts_with("GIT_CONFIG_KEY_") || name.starts_with("GIT_CONFIG_VALUE_");
         self.env
             .iter()
-            .filter(|(name, value)| self.passed.contains(name) || (!git_config(name) && std::env::var(name).ok().as_ref() != Some(value)))
+            .filter(|(name, value)| self.passed.contains(name) || (!git_config(name) && crate::runtime_env::var(name).ok().as_ref() != Some(value)))
             .cloned()
             .collect()
     }
@@ -1097,7 +1097,7 @@ impl TerminalChild {
 
 #[cfg(unix)]
 fn run_on_terminal(spec: &ChildSpec, at: &Path, timeout: Option<u64>, reclaimed: &std::sync::atomic::AtomicBool, said: &dyn Fn(String) -> String) -> Answer {
-    let mut env: Vec<(String, String)> = std::env::vars().collect();
+    let mut env: Vec<(String, String)> = crate::runtime_env::vars().collect();
     for (name, value) in &spec.env {
         set_env(&mut env, name, value.clone());
     }
@@ -1662,7 +1662,7 @@ pub(super) async fn http_request(plugin: &str, args: &Value, sink: Option<(super
     let manual = init.get("redirect").and_then(Value::as_str) == Some("manual");
     let started = Instant::now();
     crate::skills::debug_log_line(&format!("{FETCH} ({plugin}): {method} {url}"));
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| format!("{plugin}: {FETCH}({url}) failed: {error}"))?;
@@ -1783,7 +1783,7 @@ mod tests {
         );
         assert_eq!(sandbox_script(&argv[..1], &[], false), "\\exec /usr/bin/env -- $'git'");
         assert_eq!(ansi_c_quoted("a/b.c:d=e,f@g%h+i-j_k'$"), "$'a/b.c:d=e,f@g%h+i-j_k\\x27\\x24'");
-        let spec = child_spec(&["git", "status"], json!({ "HOME": std::env::var("HOME").unwrap_or_default(), "A": "1" }).as_object(), "s1", false);
+        let spec = child_spec(&["git", "status"], json!({ "HOME": crate::runtime_env::var("HOME").unwrap_or_default(), "A": "1" }).as_object(), "s1", false);
         assert_eq!(spec.argv[..3], ["git".to_string(), "-c".into(), "core.fsmonitor=".into()]);
         let names: Vec<String> = spec.sandbox_env().into_iter().map(|(name, _)| name).collect();
         assert!(names.starts_with(&["HOME".to_string(), "A".into(), "CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS".into()]), "{names:?}");
@@ -1834,7 +1834,7 @@ mod tests {
 
     #[test]
     fn fs_write_and_remove_compare_and_set_on_the_stat_version() {
-        if std::env::var("FS_IF_VERSION_CHILD").is_err() {
+        if crate::runtime_env::var("FS_IF_VERSION_CHILD").is_err() {
             let dir = std::env::temp_dir().join(format!("fs-if-version-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

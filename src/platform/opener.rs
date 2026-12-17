@@ -20,7 +20,7 @@ impl Opened {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 pub(crate) fn validate(url: &str) -> Result<(), String> {

@@ -57,7 +57,7 @@ pub struct Options {
 
 impl Options {
     pub fn env(&self, name: &str) -> Option<String> {
-        self.env.get(name).cloned().or_else(|| std::env::var(name).ok())
+        self.env.get(name).cloned().or_else(|| crate::runtime_env::var(name).ok())
     }
 
     fn set_env(&mut self, name: &str, value: String) {
@@ -271,7 +271,7 @@ fn positive_seconds(name: &str, env: &str, options: &mut Options, value: Option<
 }
 
 pub fn parse(args: &[String]) -> Result<Options, String> {
-    let env = |name: &str| std::env::var(name).ok();
+    let env = |name: &str| crate::runtime_env::var(name).ok();
     let base_dir_env = env("SELF_HOSTED_RUNNER_BASE_DIR").filter(|v| !v.is_empty());
     let mut options = Options {
         api_url: DEFAULT_API_URL.to_string(),
@@ -759,7 +759,7 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
         index += 1;
     }
     if options.start_dirs.is_empty() {
-        let text = std::env::var("SELF_HOSTED_RUNNER_START_DIR").unwrap_or_default();
+        let text = crate::runtime_env::var("SELF_HOSTED_RUNNER_START_DIR").unwrap_or_default();
         for part in text.split(',') {
             if !part.trim().is_empty() {
                 start_dir("SELF_HOSTED_RUNNER_START_DIR", part.trim(), &mut options.start_dirs)?;
@@ -767,13 +767,13 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
         }
     }
     if options.nested_model_access {
-        if let Some(text) = std::env::var("SELF_HOSTED_RUNNER_NESTED_MODEL_CALL_BUDGET").ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
+        if let Some(text) = crate::runtime_env::var("SELF_HOSTED_RUNNER_NESTED_MODEL_CALL_BUDGET").ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty()) {
             if !budget_from_flag {
                 options.nested_model_call_budget = whole_number("SELF_HOSTED_RUNNER_NESTED_MODEL_CALL_BUDGET", &text)?;
             }
         }
         if allow.is_empty() {
-            if let Ok(text) = std::env::var("SELF_HOSTED_RUNNER_NESTED_MODEL_ALLOW") {
+            if let Ok(text) = crate::runtime_env::var("SELF_HOSTED_RUNNER_NESTED_MODEL_ALLOW") {
                 options.nested_model_allow = Some(model_list("SELF_HOSTED_RUNNER_NESTED_MODEL_ALLOW", &text)?);
             }
         }

@@ -712,6 +712,14 @@ fn converts_to_device(e: &str, dash_folded: bool) -> bool {
 }
 
 pub(crate) fn check(command: &str, ctx: &Ctx, allowed_subs: &mut Vec<String>) -> Decision {
+    let before = allowed_subs.len();
+    crate::bash_ast::jsre::checked(|| check_inner(command, ctx, allowed_subs)).unwrap_or_else(|_| {
+        allowed_subs.truncate(before);
+        Decision::other(Behavior::Deny, crate::permissions::UNFINISHED_CHECK_MSG)
+    })
+}
+
+fn check_inner(command: &str, ctx: &Ctx, allowed_subs: &mut Vec<String>) -> Decision {
     if ctx.clamped {
         return Decision::new(Behavior::Deny, "Permission to use PowerShell has been denied: this agent carries a per-spawn bashCommandClamp, which scopes shell execution to a fixed set of Bash command forms \u{2014} PowerShell commands cannot match them. Use the clamped Bash forms instead.", Some(Why::Other { reason: "bashCommandClamp".into(), stands_for_deny_rules: false, miss: None }));
     }

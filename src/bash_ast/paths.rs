@@ -750,6 +750,10 @@ pub const GIT_BASH_LINK_MESSAGE: &str = "This command uses a file that may be, o
 /// (346 pool `\.lnk[^.]*$` @89,465,642, `\b(?:desktop\.ini|thumbs\.db)\b`
 /// @89,894,594). Windows names are compared without letter case.
 pub fn git_bash_link_name(path: &str) -> bool {
+    super::jsre::checked(|| git_bash_link_name_inner(path)).unwrap_or(true)
+}
+
+fn git_bash_link_name_inner(path: &str) -> bool {
     lre!(re_shortcut, r"\.lnk[^.]*$", "i");
     lre!(re_system_file, r"\b(?:desktop\.ini|thumbs\.db)\b", "i");
     // A shortcut can be an intermediate directory, not just the last name.

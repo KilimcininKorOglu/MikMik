@@ -687,7 +687,7 @@ fn cloud_session() -> bool {
     if crate::config::launch_env_os("SESSION_INGRESS_URL").is_some() {
         return true;
     }
-    if std::env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty()) {
         return true;
     }
     ingress_token::present()

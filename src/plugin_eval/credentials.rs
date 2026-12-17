@@ -23,7 +23,7 @@ fn warn(message: &str) {
 }
 
 fn env_value(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn keep_key(name: &str, value: &str, first_party: bool, response: impl FnOnce(&str) -> Option<bool>) -> bool {
@@ -364,7 +364,7 @@ pub(crate) const AUTH_SNAPSHOT_PREFIX: &str = "claude-eval-auth-";
 const AUTH_SNAPSHOT_STALE: Duration = Duration::from_millis(7_200_000);
 
 pub(crate) fn sweep_auth_snapshots() {
-    let tmp = std::env::temp_dir();
+    let tmp = crate::runtime_env::temp_dir();
     let Ok(listing) = std::fs::read_dir(&tmp) else { return };
     let now = SystemTime::now();
     for entry in listing.flatten() {

@@ -106,7 +106,7 @@ pub fn nfc(s: &str) -> String {
 
 lre!(pub(super) dot_segment_re, r"(^|[\\/])\.{1,2}[. ]*([\\/]|$)");
 pub fn dot_segment(e: &str) -> bool {
-    dot_segment_re().is_match(e)
+    crate::bash_ast::jsre::checked(|| dot_segment_re().is_match(e)).unwrap_or(true)
 }
 
 fn fold(e: &str) -> String {
@@ -156,7 +156,8 @@ fn nt_prefix(e: &str) -> bool {
 }
 
 pub fn unc_shape(e: &str) -> bool {
-    e.starts_with("//") || e.starts_with("\\\\") || e.starts_with("/\\") || e.starts_with("\\/") || nt_prefix(e)
+    e.starts_with("//") || e.starts_with("\\\\") || e.starts_with("/\\") || e.starts_with("\\/")
+        || crate::bash_ast::jsre::checked(|| nt_prefix(e)).unwrap_or(true)
 }
 
 fn win32_normalize(e: &str) -> String {
@@ -176,12 +177,16 @@ fn win32_normalize(e: &str) -> String {
 }
 
 pub fn network_share(e: &str) -> bool {
-    unc_shape(e) && !wsl(e)
+    crate::bash_ast::jsre::checked(|| unc_shape(e) && !wsl(e)).unwrap_or(true)
 }
 
 lre!(pub(super) vol_re, r"\/\.(?:vol|file|nofollow|resolve)(?:\/|$)", "i");
 lre!(pub(super) vol_head_re, r"^\.(?:vol|file|nofollow|resolve)$", "i");
 pub fn volfs(e: &str) -> bool {
+    crate::bash_ast::jsre::checked(|| volfs_inner(e)).unwrap_or(true)
+}
+
+fn volfs_inner(e: &str) -> bool {
     if !vol_re().is_match(e) || !e.starts_with('/') {
         return false;
     }
@@ -420,6 +425,10 @@ fn resolve_once_win32(n: &str) -> Resolved {
 }
 
 pub fn resolve_path(n: &str) -> Resolved {
+    crate::bash_ast::jsre::checked(|| resolve_path_inner(n)).unwrap_or_else(|_| Resolved::refused(nfc(n), None))
+}
+
+fn resolve_path_inner(n: &str) -> Resolved {
     let mut first: Option<Resolved> = None;
     let mut r = n.to_string();
     for step in 0..8 {

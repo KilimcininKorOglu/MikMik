@@ -140,12 +140,12 @@ fn allowed(model: &str) -> bool {
 }
 
 fn inference_only_login() -> bool {
-    if crate::tips::provider() != "firstParty" || std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty()) {
+    if crate::tips::provider() != "firstParty" || crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty()) {
         return false;
     }
     let rows = config::read_global_root().get("modelAccessCache").and_then(Value::as_array).map_or(0, Vec::len);
     // A long-lived `CLAUDE_CODE_OAUTH_TOKEN` carries the inference scope alone.
-    if std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
         return rows == 0;
     }
     let Some(stored) = crate::oauth::load() else { return false };
@@ -441,7 +441,7 @@ fn route_with_fit(refusing: &str, armed: &str, refusal: &Refusal, caller_checks_
 }
 
 fn fable_env(model: &str) -> bool {
-    std::env::var("ANTHROPIC_DEFAULT_FABLE_MODEL")
+    crate::runtime_env::var("ANTHROPIC_DEFAULT_FABLE_MODEL")
         .ok()
         .filter(|value| !value.is_empty())
         .is_some_and(|value| model::canonical(&value) == model::canonical(model))

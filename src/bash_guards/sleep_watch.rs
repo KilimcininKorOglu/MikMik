@@ -191,6 +191,10 @@ fn after_re() -> &'static Re {
 }
 
 pub fn find(command: &str) -> Option<Found> {
+    crate::bash_ast::jsre::checked(|| find_inner(command)).unwrap_or(None)
+}
+
+fn find_inner(command: &str) -> Option<Found> {
     if command.contains(MARKER) || crate::bash_guards::sleep_watch::null_redirects_to_dev_null(command) != command {
         return None;
     }
@@ -235,7 +239,7 @@ pub fn mark(command: &str, found: &Found) -> String {
 }
 
 pub fn bash_shell(shell: &std::path::Path) -> bool {
-    shell.file_name().is_some_and(|n| n == "bash") && std::env::var_os("CLAUDE_CODE_SHELL_PREFIX").is_none_or(|v| v.is_empty())
+    shell.file_name().is_some_and(|n| n == "bash") && crate::runtime_env::var_os("CLAUDE_CODE_SHELL_PREFIX").is_none_or(|v| v.is_empty())
 }
 
 const MIN_REMAINING: f64 = 5.0;
@@ -381,7 +385,7 @@ fn lineage(p: &Proc, all: &HashMap<u32, Proc>) -> Vec<String> {
 pub fn listening(table: &str) -> Vec<(u32, String)> {
     let mut out = Vec::new();
     for line in table.split('\n') {
-        if !listen_row().is_match(line) {
+        if !line.contains("0A") {
             continue;
         }
         let fields: Vec<&str> = line.split_whitespace().collect();
@@ -395,11 +399,6 @@ pub fn listening(table: &str) -> Vec<(u32, String)> {
         }
     }
     out
-}
-
-fn listen_row() -> &'static Re {
-    static R: std::sync::OnceLock<Re> = std::sync::OnceLock::new();
-    R.get_or_init(|| re(r"\s0A\s", ""))
 }
 
 #[derive(Debug, PartialEq)]

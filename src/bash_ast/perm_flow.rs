@@ -21,6 +21,14 @@ pub(super) enum Reading {
 }
 
 pub fn check(env: &Env, command: &str) -> Perm {
+    super::jsre::checked(|| check_inner(env, command)).unwrap_or_else(|_| {
+        let mut denial = Perm::new(B::Deny, crate::permissions::UNFINISHED_CHECK_MSG);
+        denial.suggestions = Some(Vec::new());
+        denial
+    })
+}
+
+fn check_inner(env: &Env, command: &str) -> Perm {
     super::parser::with_ctx(|c| c.no_misreading = true, || {
         super::inline_shell::top_level(command, || {
             let result = dme(env, command);
@@ -167,7 +175,7 @@ fn unreadable_inline_removal(root: &N) -> bool {
 }
 
 fn env_flag(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|v| matches!(v.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn declaration_readings(n: usize, keeps: Option<&[bool]>) -> Vec<Vec<bool>> {
@@ -1628,6 +1636,10 @@ fn requires_fresh_approval(perm: &Perm) -> bool {
 }
 
 pub fn prompt_suggestions(env: &Env, command: &str, perm: &Perm) -> Option<Vec<Value>> {
+    super::jsre::checked(|| prompt_suggestions_inner(env, command, perm)).unwrap_or_else(|_| Some(Vec::new()))
+}
+
+fn prompt_suggestions_inner(env: &Env, command: &str, perm: &Perm) -> Option<Vec<Value>> {
     let sugg = perm.suggestions.clone()?;
     let nested_safety = wi(&perm.reason, &|_| true).is_some() || matches!(&perm.reason, Some(Reason::Safety { .. }));
     let o: Vec<Value> = if !sugg.is_empty() && session_only(&sugg) && !nested_safety {

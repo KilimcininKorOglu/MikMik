@@ -464,7 +464,7 @@ pub(super) fn server_title(name: &str) -> String {
 pub(super) fn spinner_frame() -> &'static str {
     const FRAMES: [&str; 6] = ["\u{b7}", "\u{2722}", "\u{2733}", "\u{2736}", "\u{273b}", "\u{273d}"];
     const GHOSTTY: [&str; 6] = ["\u{b7}", "\u{2722}", "\u{2733}", "\u{2736}", "\u{273b}", "\u{273b}"];
-    let frames = if std::env::var("TERM").as_deref() == Ok("xterm-ghostty") { GHOSTTY } else { FRAMES };
+    let frames = if crate::runtime_env::var("TERM").as_deref() == Ok("xterm-ghostty") { GHOSTTY } else { FRAMES };
     let clock = super::process_elapsed().as_millis() / 128 * 128;
     let step = (clock / 120) as usize % 12;
     frames[if step < 6 { step } else { 11 - step }]

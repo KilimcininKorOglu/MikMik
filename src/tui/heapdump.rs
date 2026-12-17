@@ -34,7 +34,7 @@ pub fn file_names(session_id: &str, dump_number: u32) -> (String, String) {
 }
 
 pub fn directory() -> PathBuf {
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         let desktop = home.join("Desktop");
         if cfg!(target_os = "macos") || desktop.is_dir() {
             return desktop;

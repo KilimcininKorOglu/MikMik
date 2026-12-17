@@ -88,7 +88,7 @@ fn clear_boot_strikes() {
 }
 
 fn just_switched(fullscreen: bool) -> Option<&'static str> {
-    match std::env::var(JUST_SWITCHED).as_deref() {
+    match crate::runtime_env::var(JUST_SWITCHED).as_deref() {
         Ok("fullscreen") if fullscreen => Some("fullscreen"),
         Ok("default") if !fullscreen => Some("default"),
         _ => None,
@@ -250,7 +250,7 @@ impl App {
         let session = Session {
             fullscreen: self.fullscreen,
             saved,
-            background: std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"),
+            background: crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"),
             screen_reader: crate::terminal_setup::screen_reader(),
             tasks_running: self.tasks_block_switch(),
             crash_auto_off: (super::fullscreen_reason() == "crash_auto_off").then(super::boot_canary::turned_off_here),
@@ -277,7 +277,7 @@ impl App {
         if let Some(text) = reply {
             return self.push_system(text);
         }
-        let just_switched = std::env::var(JUST_SWITCHED).ok();
+        let just_switched = crate::runtime_env::var(JUST_SWITCHED).ok();
         let asked = OptOutFields::asked(target, session.saved.as_deref() == Some(target), entry, just_switched.as_deref(), || {
             !crate::config::analytics_disabled() && crate::feedback::gate::post_available()
         });

@@ -22,6 +22,13 @@ fn with_gates<T>(on: &[&str], f: impl FnOnce() -> T) -> T {
     out
 }
 
+#[test]
+fn regex_failure_blocks_worktree_commands() {
+    let rig = rig();
+    let refusal = crate::bash_ast::jsre::fail_next(|| rig.run("git status", false));
+    assert_eq!(refusal.unwrap().reason, "unfinished_check");
+}
+
 fn shell_word(path: &str) -> String {
     if cfg!(windows) { path.replace('\\', "/") } else { path.to_string() }
 }

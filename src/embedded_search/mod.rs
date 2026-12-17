@@ -42,7 +42,7 @@ fn entrypoint() -> Option<String> {
     if let Some(value) = tests::ENTRYPOINT.with(|value| value.borrow().clone()) {
         return Some(value);
     }
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").ok()
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok()
 }
 
 const TOOLS: &[&str] = if cfg!(any(target_os = "macos", target_os = "linux")) {
@@ -96,7 +96,7 @@ pub fn other_apps_data() -> Vec<PathBuf> {
         serde_json::Value::String(text) => !text.is_empty(),
         _ => true,
     });
-    let Some(home) = dirs::home_dir().filter(|_| on) else { return Vec::new() };
+    let Some(home) = crate::platform::home_dir().filter(|_| on) else { return Vec::new() };
     let mut homes = vec![home.clone()];
     if let Ok(real) = crate::platform::canonicalize(&home) {
         if real != home {
@@ -173,7 +173,7 @@ impl Shell {
         let windows = cfg!(windows);
         Shell {
             exec_path: exec_path().to_string_lossy().into_owned(),
-            local_bin: dirs::home_dir().unwrap_or_default().join(".local").join("bin"),
+            local_bin: crate::platform::home_dir().unwrap_or_default().join(".local").join("bin"),
             windows,
             own_path_first: crate::flags::on("tengu_playful_dusk"),
             zsh_subshell: !windows && crate::config::growthbook_safe_gate("bot_protected_tengu_warm_puddle", true),
@@ -411,7 +411,7 @@ pub(crate) enum Ripgrep {
 
 impl Ripgrep {
     pub fn current() -> Self {
-        let falsy = std::env::var("USE_BUILTIN_RIPGREP")
+        let falsy = crate::runtime_env::var("USE_BUILTIN_RIPGREP")
             .is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"));
         match crate::platform::which("rg").filter(|_| falsy) {
             Some(path) => Ripgrep::System(path.to_string_lossy().into_owned()),
@@ -454,7 +454,7 @@ fn started_as() -> Option<&'static str> {
     crate::argv::args_os()
         .next()
         .and_then(|arg| named(&arg.to_string_lossy()))
-        .or_else(|| std::env::var("ARGV0").ok().and_then(|value| named(&value)))
+        .or_else(|| crate::runtime_env::var("ARGV0").ok().and_then(|value| named(&value)))
 }
 
 pub fn dispatch() {

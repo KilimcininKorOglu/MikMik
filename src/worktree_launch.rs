@@ -257,7 +257,7 @@ pub fn pull_request(name: &str) -> Option<(u64, Forge)> {
 
 fn git(cwd: &Path) -> Command {
     let mut command = crate::platform::command("git");
-    for (key, value) in std::env::vars_os() {
+    for (key, value) in crate::runtime_env::vars_os() {
         if key == "PATH" {
             command.env("PATH", crate::plugin_market::git_env::absolute_path(&value.to_string_lossy()));
         } else if key.to_string_lossy().starts_with("GIT_") {
@@ -1566,13 +1566,13 @@ struct HookRun {
 }
 
 fn personal_config_restricted() -> bool {
-    std::env::var("CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG")
+    crate::runtime_env::var("CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG")
         .map(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
         .unwrap_or(false)
 }
 
 fn personal_config_fix() -> Option<String> {
-    let value = std::env::var("CLAUDE_CODE_PERSONAL_CONFIG_FIX").ok()?;
+    let value = crate::runtime_env::var("CLAUDE_CODE_PERSONAL_CONFIG_FIX").ok()?;
     let value = value.trim();
     let hidden = |c: char| {
         c.is_control()
@@ -1834,7 +1834,7 @@ pub fn tmux_launch(args: &[String]) -> i32 {
     if !crate::config::project_trusted(&cwd) {
         return fail(TRUST_REFUSAL);
     }
-    let mut env: Vec<(String, String)> = std::env::vars().collect();
+    let mut env: Vec<(String, String)> = crate::runtime_env::vars().collect();
     let tmux = |argv: &[String], env: &[(String, String)]| -> Option<std::process::Output> {
         crate::platform::command("tmux")
             .args(argv)
@@ -1941,7 +1941,7 @@ pub fn tmux_launch(args: &[String]) -> i32 {
     } else {
         std::iter::once("env".to_string()).chain(assignments).chain([exe]).collect()
     };
-    let restricted = std::env::var("CLAUDE_CODE_RESTRICTED")
+    let restricted = crate::runtime_env::var("CLAUDE_CODE_RESTRICTED")
         .map(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
         .unwrap_or(false);
     if restricted {
@@ -1997,10 +1997,10 @@ pub fn tmux_launch(args: &[String]) -> i32 {
         }
     }
     let exists = tmux(&words(&["has-session", "-t", &session]), &env).is_some_and(|out| out.status.success());
-    let inside = std::env::var_os("TMUX").is_some_and(|value| !value.is_empty());
-    let iterm = std::env::var("TERM_PROGRAM").as_deref() == Ok("iTerm.app")
-        || std::env::var_os("ITERM_SESSION_ID").is_some_and(|value| !value.is_empty())
-        || std::env::var("terminal").as_deref() == Ok("iTerm.app");
+    let inside = crate::runtime_env::var_os("TMUX").is_some_and(|value| !value.is_empty());
+    let iterm = crate::runtime_env::var("TERM_PROGRAM").as_deref() == Ok("iTerm.app")
+        || crate::runtime_env::var_os("ITERM_SESSION_ID").is_some_and(|value| !value.is_empty())
+        || crate::runtime_env::var("terminal").as_deref() == Ok("iTerm.app");
     let control_mode = iterm && !classic && !inside;
     if control_mode && !exists {
         let tty = std::io::stdout().is_terminal();
@@ -2201,7 +2201,7 @@ fn enter_at(requested: &str, cwd: &Path, session_id: &str) -> Result<Launched, S
 }
 
 fn color_enabled() -> bool {
-    std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none()
+    std::io::stdout().is_terminal() && crate::runtime_env::var_os("NO_COLOR").is_none()
 }
 
 fn bold(text: &str) -> String {
@@ -2495,7 +2495,7 @@ mod tests {
     fn worktree_git_keeps_only_absolute_path_entries() {
         let command = git(Path::new("/"));
         let path = command.get_envs().find(|(key, _)| *key == "PATH").and_then(|(_, value)| value).map(|value| value.to_string_lossy().into_owned());
-        let inherited = std::env::var("PATH").ok();
+        let inherited = crate::runtime_env::var("PATH").ok();
         assert_eq!(path, inherited.as_deref().map(crate::plugin_market::git_env::absolute_path));
         if let Some(path) = path {
             assert!(path == "/dev/null" || path.split(':').all(|entry| entry.starts_with('/')), "{path}");
@@ -2533,7 +2533,7 @@ mod tests {
                 .unwrap();
             assert!(output.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&output.stderr));
         };
-        let Some(scratch) = std::env::var_os(CHILD) else {
+        let Some(scratch) = crate::runtime_env::var_os(CHILD) else {
             let dir = crate::util::test_kit::scratch("untrusted-repository");
             std::fs::create_dir_all(dir.join("config")).unwrap();
             let output = Command::new(std::env::current_exe().unwrap())

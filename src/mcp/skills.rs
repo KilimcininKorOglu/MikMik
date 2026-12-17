@@ -160,8 +160,8 @@ fn refusal_from(placement: Placement, facts: &Facts) -> Option<&'static str> {
 
 #[cfg_attr(test, allow(dead_code))]
 fn feature_on() -> bool {
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     let headless = !crate::transcript::interactive()
         && !matches!(entrypoint.as_str(), "claude-desktop" | "claude-desktop-3p" | "local-agent" | "claude-vscode");
     let remote = crate::env_registry::js_truthy("CLAUDE_CODE_REMOTE")

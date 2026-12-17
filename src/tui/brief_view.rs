@@ -81,7 +81,7 @@ fn shown_path(path: &str, cwd: &Path) -> String {
             return relative.display().to_string();
         }
     }
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         if let Ok(rest) = Path::new(path).strip_prefix(&home) {
             if !rest.as_os_str().is_empty() {
                 return format!("~/{}", rest.display());

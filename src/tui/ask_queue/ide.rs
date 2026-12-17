@@ -132,7 +132,7 @@ fn terminal_ide() -> Option<String> {
 }
 
 fn auto_install_off() -> bool {
-    std::env::var("CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL").is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL").is_ok_and(|value| !value.is_empty())
         || crate::config::read_global_root().get("autoInstallIdeExtension").and_then(Value::as_bool) == Some(false)
 }
 
@@ -177,8 +177,8 @@ fn settings_roots(ide: &str, home: &Path, platform: Platform) -> Vec<PathBuf> {
             }
         }
         Platform::Windows => {
-            let roaming = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Roaming"));
-            let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Local"));
+            let roaming = crate::runtime_env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Roaming"));
+            let local = crate::runtime_env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Local"));
             roots.push(roaming.join("JetBrains"));
             roots.push(local.join("JetBrains"));
             roots.push(roaming);
@@ -246,7 +246,7 @@ impl Check {
                 return None;
             }
             self.lookup = Some(std::thread::spawn(move || {
-                let home = dirs::home_dir()?;
+                let home = crate::platform::home_dir()?;
                 jetbrains_plugin_installed(&ide, &home, platform()).then_some(ide)
             }));
             return None;

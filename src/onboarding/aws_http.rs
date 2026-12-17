@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use http_body_util::{BodyExt, Full};
 use hyper::body::Bytes;
-use hyper_util::client::proxy::matcher::Matcher;
 use hyper_util::rt::TokioIo;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -39,7 +38,7 @@ fn network(error: impl std::error::Error + 'static) -> Error {
 pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, Error> {
     use rustls::pki_types::pem::PemObject;
     let mut certificates = Vec::new();
-    let extra = std::env::var("NODE_EXTRA_CA_CERTS")
+    let extra = crate::runtime_env::var("NODE_EXTRA_CA_CERTS")
         .ok()
         .filter(|path| !path.is_empty())
         .and_then(|path| std::fs::read(path).ok())
@@ -122,7 +121,7 @@ async fn exchange(method: http::Method, url: &str, headers: &[(String, String)],
     let uri: http::Uri = url.parse().map_err(network)?;
     let https = uri.scheme_str() == Some("https");
     let (host, port) = endpoint(&uri)?;
-    let proxy = if use_proxy { Matcher::from_system().intercept(&uri) } else { None };
+    let proxy = if use_proxy { crate::runtime_env::proxy_matcher().intercept(&uri) } else { None };
     let (io, absolute) = match &proxy {
         None => {
             let mut io: Box<dyn Io> = Box::new(TcpStream::connect((host.as_str(), port)).await.map_err(network)?);

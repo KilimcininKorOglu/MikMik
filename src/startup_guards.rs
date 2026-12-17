@@ -710,8 +710,8 @@ pub(crate) fn cwd_problem() -> Option<String> {
             return Some(unreadable_cwd(crate::platform::errno(&error).and_then(errno_name)));
         }
     };
-    let host_checked = std::env::var("CLAUDE_CODE_HOST_CHECKED_FOLDER").ok();
-    std::env::remove_var("CLAUDE_CODE_HOST_CHECKED_FOLDER");
+    let host_checked = crate::runtime_env::var("CLAUDE_CODE_HOST_CHECKED_FOLDER").ok();
+    crate::runtime_env::remove_var("CLAUDE_CODE_HOST_CHECKED_FOLDER");
     let under_cloud = !crate::env_registry::js_truthy("CLAUDECODE")
         && !crate::env_registry::js_truthy("CLAUDE_CODE_CHILD_SESSION")
         && crate::argv::args().any(|arg| arg == "--cloud" || arg.starts_with("--cloud="));
@@ -897,8 +897,8 @@ pub(crate) fn refuse_bypass_as_root(bypass_asked: bool) {
         return;
     }
     let Some(uid) = crate::platform::getuid() else { return };
-    let sandbox = std::env::var("IS_SANDBOX").ok();
-    let bubblewrap = std::env::var("CLAUDE_CODE_BUBBLEWRAP").ok();
+    let sandbox = crate::runtime_env::var("IS_SANDBOX").ok();
+    let bubblewrap = crate::runtime_env::var("CLAUDE_CODE_BUBBLEWRAP").ok();
     if bypass_refused_as_root(uid, sandbox.as_deref(), bubblewrap.as_deref()) {
         console_exit_with_result(BYPASS_ROOT_MESSAGE, "bypass_root");
     }
@@ -1025,7 +1025,7 @@ pub(crate) fn stdin_not_terminal_refusal(tail: &[String]) -> Option<String> {
 static CHECKPOINTS: std::sync::Mutex<Vec<(std::time::Instant, &'static str)>> = std::sync::Mutex::new(Vec::new());
 
 fn profiling() -> bool {
-    std::env::var("CLAUDE_CODE_PROFILE_STARTUP").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var("CLAUDE_CODE_PROFILE_STARTUP").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 pub(crate) fn profile_checkpoint(name: &'static str) {
@@ -1260,7 +1260,7 @@ fn git_stand_in_at(name: &str, developer_dir: Option<&str>, path: Option<&str>, 
 }
 
 pub(crate) fn git_is_stand_in() -> bool {
-    git_stand_in("git", std::env::var("DEVELOPER_DIR").ok().as_deref(), std::env::var("PATH").ok().as_deref())
+    git_stand_in("git", crate::runtime_env::var("DEVELOPER_DIR").ok().as_deref(), crate::runtime_env::var("PATH").ok().as_deref())
 }
 
 #[cfg(test)]

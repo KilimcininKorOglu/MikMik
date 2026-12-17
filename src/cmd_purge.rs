@@ -858,7 +858,7 @@ fn project_folders(path: &str, projects: &str) -> Vec<String> {
 }
 
 pub(crate) fn folder_name_override() -> Option<String> {
-    folder_name_from(std::env::var("CLAUDE_CONFIG_DIR").ok().as_deref(), std::env::var("CLAUDE_CODE_PROJECT_DIR_NAME").ok())
+    folder_name_from(crate::runtime_env::var("CLAUDE_CONFIG_DIR").ok().as_deref(), crate::runtime_env::var("CLAUDE_CODE_PROJECT_DIR_NAME").ok())
 }
 
 fn folder_name_from(config_dir: Option<&str>, name: Option<String>) -> Option<String> {

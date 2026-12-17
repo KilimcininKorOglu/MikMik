@@ -862,8 +862,8 @@ console.log(JSON.stringify(results));
 
     fn bun() -> Option<std::path::PathBuf> {
         let candidates = [
-            std::env::var_os("BUN").map(std::path::PathBuf::from),
-            dirs::home_dir().map(|home| home.join(".bun/bin/bun")),
+            crate::runtime_env::var_os("BUN").map(std::path::PathBuf::from),
+            crate::platform::home_dir().map(|home| home.join(".bun/bin/bun")),
             Some("bun".into()),
         ];
         candidates.into_iter().flatten()
@@ -885,7 +885,7 @@ console.log(JSON.stringify(results));
                 "snippet": snippet, "probe": probe, "prelude": PRELUDE, "ours": ours,
             }));
         }
-        let dir = std::env::temp_dir().join(format!("transform-nested-{}", std::process::id()));
+        let dir = crate::runtime_env::temp_dir().join(format!("transform-nested-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("driver.js"), DRIVER).unwrap();
         std::fs::write(dir.join("cases.json"), serde_json::to_vec(&cases).unwrap()).unwrap();

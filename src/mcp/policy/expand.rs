@@ -230,7 +230,7 @@ fn falsy(value: Option<&str>) -> bool {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn own_endpoint(upper: &str) -> bool {
@@ -330,8 +330,8 @@ pub(crate) fn hipaa_withheld_env() -> Vec<std::ffi::OsString> {
     if withheld.is_empty() {
         return Vec::new();
     }
-    let socket = std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some();
-    std::env::vars_os()
+    let socket = crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some();
+    crate::runtime_env::vars_os()
         .filter(|(key, value)| {
             let Some(name) = key.to_str() else { return false };
             let placeholder = matches!(name, "CLAUDE_CODE_OAUTH_TOKEN" | "ANTHROPIC_API_KEY") && value == PLACEHOLDER && socket;
@@ -373,7 +373,7 @@ pub(crate) fn withheld_env_names() -> Vec<String> {
 }
 
 fn withheld() -> Vec<String> {
-    let vars: Vec<(String, String)> = std::env::vars().collect();
+    let vars: Vec<(String, String)> = crate::runtime_env::vars().collect();
     let placeholder = |name: &str| {
         matches!(name, "CLAUDE_CODE_OAUTH_TOKEN" | "ANTHROPIC_API_KEY")
             && vars.iter().any(|(key, value)| key == name && value == PLACEHOLDER)

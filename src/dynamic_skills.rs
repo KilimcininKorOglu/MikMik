@@ -54,7 +54,7 @@ fn owned_prefixes(cwd: &Path) -> Vec<PathBuf> {
         }
     };
     let mut configs = vec![crate::config::config_dir()];
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         configs.push(home.join(".claude"));
     }
     let plugins = configs.iter().flat_map(|config| ["plugins", "cowork_plugins"].map(|name| config.join(name))).flat_map(both);

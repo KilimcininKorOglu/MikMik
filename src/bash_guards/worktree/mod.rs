@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::bash_ast::analyze::{analyze, Cmd, Outcome};
-use crate::bash_ast::jsre::re;
+use crate::bash_ast::jsre::{checked, re};
 
 use self::argv::*;
 use self::paths::{base_name, dir_name, judge_path, Facts, Session};
@@ -105,12 +105,19 @@ fn count_by<T>(items: impl IntoIterator<Item = T>, f: impl Fn(&T) -> bool) -> us
     items.into_iter().filter(|x| f(x)).count()
 }
 
+fn unfinished() -> Option<Refusal> {
+    Some(Refusal { message: crate::permissions::UNFINISHED_CHECK_MSG.into(), reason: "unfinished_check" })
+}
+
 pub fn judge(facts: &Facts, command: &str, cwd: &str, root: &str, agent: bool) -> Option<Refusal> {
-    let analysis = analyze(command);
-    judge_analyzed(facts, &analysis, command, cwd, root, agent)
+    checked(|| judge_inner(facts, &analyze(command), command, cwd, root, agent)).unwrap_or_else(|_| unfinished())
 }
 
 pub fn judge_analyzed(facts: &Facts, analysis: &Outcome, t: &str, cwd: &str, r: &str, agent: bool) -> Option<Refusal> {
+    checked(|| judge_inner(facts, analysis, t, cwd, r, agent)).unwrap_or_else(|_| unfinished())
+}
+
+fn judge_inner(facts: &Facts, analysis: &Outcome, t: &str, cwd: &str, r: &str, agent: bool) -> Option<Refusal> {
     let (noun, poss) = facts.noun(r);
     let say = Say { noun, poss, root: r };
     let split = format!("Split it into plain, separate commands and run them from {r}.");
@@ -503,6 +510,10 @@ fn printable(e: &str) -> String {
 }
 
 pub fn cwd_refusal(facts: &Facts, dir: &str, root: &str) -> Option<String> {
+    checked(|| cwd_refusal_inner(facts, dir, root)).unwrap_or_else(|_| Some(crate::permissions::UNFINISHED_CHECK_MSG.into()))
+}
+
+fn cwd_refusal_inner(facts: &Facts, dir: &str, root: &str) -> Option<String> {
     let n = facts.locate(dir, root);
     if !n.escaped {
         return None;
@@ -571,7 +582,7 @@ pub fn facts(rt: &crate::tools::Runtime) -> Facts {
     Facts {
         session,
         process_cwd: std::env::current_dir().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
-        host_fence: std::env::var_os("CLAUDE_CODE_HOST_WORKTREE").is_some() || std::env::var_os("CLAUDE_CODE_HOST_WORKTREE_FENCE").is_some(),
+        host_fence: crate::runtime_env::var_os("CLAUDE_CODE_HOST_WORKTREE").is_some() || crate::runtime_env::var_os("CLAUDE_CODE_HOST_WORKTREE_FENCE").is_some(),
         home: crate::platform::home_string(),
     }
 }

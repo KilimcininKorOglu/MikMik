@@ -7,7 +7,7 @@ const ADVICE_GATE: &str = "tengu_fluttering_rose";
 pub(crate) const ORGANIZATION_CONNECTS: [&str; 3] = ["id_jag_with_auto_connect", "auto_connect", "auth_allows_auto_connect"];
 
 pub(crate) fn claude_ai_origin() -> String {
-    std::env::var("CLAUDE_AI_ORIGIN").ok().filter(|origin| !origin.is_empty()).unwrap_or_else(|| "https://claude.ai".to_string())
+    crate::runtime_env::var("CLAUDE_AI_ORIGIN").ok().filter(|origin| !origin.is_empty()).unwrap_or_else(|| "https://claude.ai".to_string())
 }
 
 pub(crate) fn connectors_page() -> String {
@@ -36,7 +36,7 @@ fn component(value: &str) -> String {
 pub(crate) fn start_auth_url(config: &ServerConfig) -> Option<String> {
     let org = crate::oauth::load().and_then(|stored| stored.organization_uuid).filter(|org| !org.is_empty())?;
     let id = config.extra.get("id").and_then(Value::as_str).filter(|id| !id.is_empty())?;
-    let surface = std::env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|entry| !entry.is_empty()).unwrap_or_else(|| "cli".into());
+    let surface = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|entry| !entry.is_empty()).unwrap_or_else(|| "cli".into());
     Some(format!("{}/api/organizations/{org}/mcp/start-auth/{}?product_surface={}", claude_ai_origin(), link_id(id), component(&surface)))
 }
 
@@ -59,8 +59,8 @@ pub(crate) fn plan() -> Option<String> {
 }
 
 fn session() -> crate::startup_fetch::Session {
-    let api_key = std::env::var("ANTHROPIC_API_KEY").ok().filter(|key| !key.is_empty());
-    let token = std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.is_empty());
+    let api_key = crate::runtime_env::var("ANTHROPIC_API_KEY").ok().filter(|key| !key.is_empty());
+    let token = crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.is_empty());
     crate::startup_fetch::Session { print: true, claude_ai: crate::oauth::load().is_some() && api_key.is_none() && !token, api_key }
 }
 

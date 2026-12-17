@@ -447,7 +447,7 @@ fn product_events_withheld() -> bool {
 
 fn product_events_redacted() -> bool {
     const HOSTS: [&str; 13] = ["remote", "remote_baku", "remote_cowork", "remote_trigger", "remote_cowork_trigger", "remote_aibo", "remote_aibo_trigger", "remote_desktop", "remote_mobile", "remote_projects", "claude_in_slack", "claude-in-slack", "claude-in-teams"];
-    let hosted = std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| {
+    let hosted = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| {
         matches!(entry.as_str(), "local-agent" | "local_agent") || entry.starts_with("remote") || entry.starts_with("claude-coworker") || HOSTS.contains(&entry.as_str())
     });
     crate::policy_limits::tainted("hipaa") || crate::policy_limits::verdict_absent() && hosted
@@ -517,12 +517,12 @@ fn rerouted_client(own_origin: bool) -> reqwest::Result<reqwest::Client> {
     if let Some(client) = cell.get() {
         return Ok(client.clone());
     }
-    let mut builder = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let mut builder = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(600))
         .connect_timeout(std::time::Duration::from_secs(20));
     #[cfg(unix)]
-    if let Some(socket) = std::env::var_os("ANTHROPIC_UNIX_SOCKET").filter(|socket| own_origin && !socket.is_empty()) {
+    if let Some(socket) = crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").filter(|socket| own_origin && !socket.is_empty()) {
         builder = builder.unix_socket(std::path::PathBuf::from(socket));
     }
     let built = builder.build()?;

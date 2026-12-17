@@ -463,7 +463,7 @@ fn read_candidate(path: PathBuf, rt: &Runtime, cwd: &Path, limits: &Limits) -> R
     #[cfg(target_os = "linux")]
     let path = match path.to_str() {
         Some(text) if crate::platform::platform() == crate::platform::Platform::Wsl && crate::platform::wsl::is_windows_path(text) => {
-            PathBuf::from(crate::platform::wsl::to_local_path(text, std::env::var("WSL_DISTRO_NAME").ok().filter(|name| !name.is_empty()).as_deref()))
+            PathBuf::from(crate::platform::wsl::to_local_path(text, crate::runtime_env::var("WSL_DISTRO_NAME").ok().filter(|name| !name.is_empty()).as_deref()))
         }
         _ => path,
     };
@@ -773,7 +773,7 @@ fn missing_clipboard_tool() -> Option<&'static str> {
 }
 
 fn is_ssh() -> bool {
-    ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+    ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|name| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
 pub(super) struct Submission {

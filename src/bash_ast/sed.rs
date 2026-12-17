@@ -312,6 +312,10 @@ fn plain_command(text: &str) -> bool {
 }
 
 pub fn allowed_with(text: &str, allow_file_writes: bool, source: Option<&Cmd>) -> bool {
+    super::jsre::checked(|| allowed_inner(text, allow_file_writes, source)).unwrap_or(false)
+}
+
+fn allowed_inner(text: &str, allow_file_writes: bool, source: Option<&Cmd>) -> bool {
     if !plain_command(text) || has_placeholder(text) {
         return false;
     }

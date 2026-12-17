@@ -125,7 +125,7 @@ impl Ctx {
             home: crate::platform::home_string(),
             cwd: cwd.to_string_lossy().into_owned(),
             config_dir: crate::config::config_dir().to_string_lossy().into_owned(),
-            config_dir_env: std::env::var_os("CLAUDE_CONFIG_DIR").is_some(),
+            config_dir_env: crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").is_some(),
         }
     }
 }

@@ -138,10 +138,10 @@ mod tests {
 
     #[test]
     fn runs_as_the_helper() {
-        if std::env::var_os("ARGV0").as_deref() != Some(std::ffi::OsStr::new(ARGV0)) {
+        if crate::runtime_env::var_os("ARGV0").as_deref() != Some(std::ffi::OsStr::new(ARGV0)) {
             return;
         }
-        let args: Vec<String> = serde_json::from_str(&std::env::var("SECCOMP_E2E_ARGS").unwrap()).unwrap();
+        let args: Vec<String> = serde_json::from_str(&crate::runtime_env::var("SECCOMP_E2E_ARGS").unwrap()).unwrap();
         main(args.into_iter().map(OsString::from).collect());
     }
 

@@ -1184,13 +1184,13 @@ pub(crate) fn one_m_billable() -> bool {
         return false;
     }
     let subscriber_api = crate::tools::remote_trigger::claude_ai_subscriber()
-        && (std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|value| !value.is_empty()) || first_party_host());
+        && (crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|value| !value.is_empty()) || first_party_host());
     !subscriber_api || extra_usage_allows_1m()
 }
 
 pub fn room_window_cap() -> Option<u64> {
     let subscriber_api = crate::tools::remote_trigger::claude_ai_subscriber()
-        && (std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|value| !value.is_empty()) || first_party_host());
+        && (crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|value| !value.is_empty()) || first_party_host());
     let usage_based_seat = crate::usage_credits::plan().as_deref() == Some("enterprise")
         && crate::config::global_oauth_account()
             .and_then(|account| account.get("seatTier").and_then(Value::as_str).map(str::to_string))
@@ -1210,7 +1210,7 @@ fn opus_1m_served() -> bool {
     if plan.as_deref() == Some("pro") || subscriber && plan.is_none() {
         return false;
     }
-    if std::env::var_os("ANTHROPIC_DEFAULT_OPUS_MODEL").is_none() {
+    if crate::runtime_env::var_os("ANTHROPIC_DEFAULT_OPUS_MODEL").is_none() {
         let opus = super::family_default("opus");
         if no_1m_window(&opus) && !native_1m(&opus) {
             return false;
@@ -1222,7 +1222,7 @@ fn opus_1m_served() -> bool {
 fn desktop_print() -> bool {
     let flag = |name: &str| crate::config::env_flag(name) == Some(true);
     !crate::transcript::interactive()
-        && matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
+        && matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
         && !flag("CLAUDE_CODE_CHILD_SESSION")
         && !flag("CLAUDECODE")
 }
@@ -1232,7 +1232,7 @@ pub fn slash(command: &str) -> Option<String> {
 }
 
 fn first_party_host() -> bool {
-    std::env::var_os("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_some_and(|value| !value.is_empty()) || crate::cloud::first_party_base_url()
+    crate::runtime_env::var_os("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_some_and(|value| !value.is_empty()) || crate::cloud::first_party_base_url()
 }
 
 fn one_m_refusal(name: &str) -> Option<String> {
@@ -1418,7 +1418,7 @@ fn setting_models() -> Vec<String> {
     }
     let mut models: Vec<String> = ["ANTHROPIC_DEFAULT_FABLE_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_CUSTOM_MODEL_OPTION"]
         .iter()
-        .filter_map(|name| std::env::var(name).ok())
+        .filter_map(|name| crate::runtime_env::var(name).ok())
         .collect();
     if matches!(super::provider(), super::Provider::Mantle | super::Provider::Foundry) {
         let provider = crate::model_catalog::catalog_provider(crate::tips::provider());
@@ -1500,12 +1500,12 @@ fn provider_model_id(model: &str) -> Option<String> {
         super::Provider::Bedrock => {
             let region = ["AWS_REGION", "AWS_DEFAULT_REGION"]
                 .iter()
-                .find_map(|name| std::env::var(name).ok().filter(|value| !value.trim().is_empty()))
+                .find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty()))
                 .or_else(crate::onboarding::provider::shared_config_region)
                 .unwrap_or_else(|| "us-east-1".into());
             let prefix = if region.starts_with("us-gov-") {
                 "us-gov".to_string()
-            } else if let Some(prefix) = std::env::var("ANTHROPIC_BEDROCK_REGION_PREFIX").ok() {
+            } else if let Some(prefix) = crate::runtime_env::var("ANTHROPIC_BEDROCK_REGION_PREFIX").ok() {
                 prefix
             } else if region.starts_with("us-") {
                 "us".into()
@@ -1540,7 +1540,7 @@ fn third_party_fallback(model: &str) -> Option<String> {
     let lowered = model.to_lowercase();
     let &(_, fallback, family) = FALLBACKS_3P.iter().find(|(needle, _, _)| lowered.contains(needle) || lowered.contains(&needle.replace('-', "_")))?;
     if family == "fable" && fallback.starts_with("claude-opus-") {
-        if let Ok(opus) = std::env::var("ANTHROPIC_DEFAULT_OPUS_MODEL") {
+        if let Ok(opus) = crate::runtime_env::var("ANTHROPIC_DEFAULT_OPUS_MODEL") {
             return Some(opus);
         }
     }
@@ -1590,7 +1590,7 @@ async fn probe(api: &crate::api::ApiClient, model: &str, force: bool, skip_entit
         return Probe::invalid(format!("Model '{name}' is not in the list of available models"));
     }
     if !force {
-        let custom = std::env::var("ANTHROPIC_CUSTOM_MODEL_OPTION").ok();
+        let custom = crate::runtime_env::var("ANTHROPIC_CUSTOM_MODEL_OPTION").ok();
         if ALIASES.contains(&name.to_lowercase().as_str()) || custom.as_deref() == Some(name) || VALIDATED.lock().iter().any(|seen| seen == name) {
             return Probe::valid();
         }
@@ -1945,7 +1945,7 @@ fn org_default() -> Option<(String, bool)> {
 pub fn pin_note(picked: Option<&str>, saved: bool, color: bool) -> String {
     let dim = |text: &str| if color { format!("\x1b[2m{}\x1b[22m", text.replace('\n', "\x1b[22m\n\x1b[2m")) } else { text.to_string() };
     let line = |lead: &str, model: &str, tail: &str| format!("{}`{}`{}", dim(&format!("\n     {lead}")), pin_name(model), dim(tail));
-    let env_pin = std::env::var("ANTHROPIC_MODEL").ok().filter(|value| !value.is_empty());
+    let env_pin = crate::runtime_env::var("ANTHROPIC_MODEL").ok().filter(|value| !value.is_empty());
     if saved {
         if let Some(env_pin) = env_pin.as_deref().filter(|pin| allowed(pin)) {
             let next = picked.map_or_else(crate::agent::default_model, str::to_string);

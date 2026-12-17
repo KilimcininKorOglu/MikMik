@@ -223,7 +223,7 @@ fn settings_on() -> bool {
 }
 
 fn vscode_client() -> bool {
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode")
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode")
 }
 
 pub fn unavailable_reason(ask: Ask) -> Option<Unavailable> {
@@ -841,7 +841,7 @@ pub async fn prefetch(session: &crate::startup_fetch::Session) {
             return;
         }
         let unusable_key = session.api_key.is_some();
-        let session_token = std::env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty());
+        let session_token = crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty());
         set_org(if cached_enabled() {
             Org::Enabled
         } else {

@@ -14,7 +14,7 @@ const NO_ORGANIZATION: &str = "Unable to get organization UUID";
 
 fn client() -> reqwest::Client {
     static CLIENT: std::sync::LazyLock<reqwest::Client> = std::sync::LazyLock::new(|| {
-        crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+        crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
             .connect_timeout(Duration::from_secs(15))
             .build()
             .unwrap_or_default()
@@ -27,7 +27,7 @@ pub(crate) fn http_client() -> reqwest::Client {
 }
 
 fn env_token() -> Option<String> {
-    std::env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.trim().is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.trim().is_empty())
 }
 
 pub fn claude_ai_token() -> Option<String> {
@@ -73,13 +73,13 @@ pub fn session_url(id: &str) -> String {
 }
 
 fn auth_precedence(prefix: &str, suffix: &str) -> Option<String> {
-    if std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
+    if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
         return Some(format!("{prefix} ANTHROPIC_API_KEY is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it) {suffix}"));
     }
     if api_key_helper_configured() {
         return Some(format!("{prefix} apiKeyHelper is configured, so this session is using API-key auth \u{2014} unset it {suffix}"));
     }
-    if std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
+    if crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
         return Some(format!("{prefix} ANTHROPIC_AUTH_TOKEN is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it) {suffix}"));
     }
     None
@@ -90,18 +90,18 @@ fn api_key_helper_configured() -> bool {
 }
 
 fn api_credential_over_login() -> Option<&'static str> {
-    if std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
+    if crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
         return None;
     }
     let login = crate::oauth::load().is_some_and(|stored| !stored.access_token.is_empty() && stored.scopes.iter().any(|scope| scope == "user:inference"));
     if !login {
         return None;
     }
-    if std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
+    if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
         Some("ANTHROPIC_API_KEY")
     } else if api_key_helper_configured() {
         Some("apiKeyHelper")
-    } else if std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
+    } else if crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
         Some("ANTHROPIC_AUTH_TOKEN")
     } else {
         None
@@ -1745,7 +1745,7 @@ pub fn pulled_conversation(mut fetched: Fetched) -> Result<(Vec<Message>, Vec<Va
 const TELEPORT_BRIDGE_WARNING: &str = "This terminal now has its own copy of the session: new work here stays local and will not appear in the Claude app. To continue on your phone later, run /remote-control in this session.";
 
 pub(crate) fn first_party_base_url() -> bool {
-    match std::env::var("ANTHROPIC_BASE_URL") {
+    match crate::runtime_env::var("ANTHROPIC_BASE_URL") {
         Ok(url) if !url.trim().is_empty() => {
             let url = url.trim().trim_end_matches('/');
             url == API || url == "https://api.anthropic.com/v1"
@@ -1760,9 +1760,9 @@ pub(crate) const RC_FLAGS_DISABLED: &str = "Remote Control requires feature-flag
 const RC_NOT_SIGNED_IN: &str = "Remote Control requires a claude.ai subscription. Run `claude auth login` to sign in with your claude.ai account.";
 
 pub(crate) fn api_key_in_use() -> Option<&'static str> {
-    if std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
+    if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
         Some("ANTHROPIC_API_KEY is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it)")
-    } else if std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|key| !key.trim().is_empty()) {
+    } else if crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|key| !key.trim().is_empty()) {
         Some("ANTHROPIC_AUTH_TOKEN is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it)")
     } else {
         None

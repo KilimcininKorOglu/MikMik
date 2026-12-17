@@ -50,8 +50,8 @@ pub(crate) fn hooks_blocked_by() -> Option<String> {
     if review_config().get("refuse_where_hooks_blocked") == Some(&Value::Bool(false)) {
         return None;
     }
-    if std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty())
-        || std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|key| !key.is_empty())
+    if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty())
+        || crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|key| !key.is_empty())
     {
         return None;
     }
@@ -95,7 +95,7 @@ pub(crate) fn hooks_refusal() -> Option<String> {
 pub(crate) fn restricted_refusal() -> Option<String> {
     let message = if config::restricted() {
         RESTRICTED
-    } else if std::env::var("CLAUDE_CODE_EVAL_CONFINED").is_ok_and(|value| !value.is_empty()) {
+    } else if crate::runtime_env::var("CLAUDE_CODE_EVAL_CONFINED").is_ok_and(|value| !value.is_empty()) {
         EVAL_CONFINED
     } else {
         return None;
@@ -107,7 +107,7 @@ pub(crate) fn restricted_refusal() -> Option<String> {
 }
 
 pub(crate) fn trust_check_on() -> bool {
-    if std::env::var("CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK").is_ok_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK").is_ok_and(|value| !value.is_empty()) {
         return false;
     }
     config::growthbook_safe_gate("tengu_twinkly_breeze", true)

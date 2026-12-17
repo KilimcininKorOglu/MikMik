@@ -41,7 +41,7 @@ fn with_ring<R>(f: impl FnOnce(&mut Ring) -> R) -> R {
 }
 
 fn disabled() -> bool {
-    let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty());
     [
         "CLAUDE_CODE_USE_BEDROCK",
         "CLAUDE_CODE_USE_VERTEX",

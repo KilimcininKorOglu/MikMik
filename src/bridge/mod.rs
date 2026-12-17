@@ -39,7 +39,7 @@ fn slug(value: &str) -> String {
 }
 
 pub fn default_session_title() -> String {
-    let prefix = std::env::var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX")
+    let prefix = crate::runtime_env::var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX")
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(host_name);

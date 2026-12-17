@@ -51,7 +51,7 @@ pub fn endpoints() -> Result<Endpoints> {
         client_id: CLIENT_ID.into(),
         scopes: sign_in_scopes(),
     };
-    if let Ok(custom) = std::env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL") {
+    if let Ok(custom) = crate::runtime_env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL") {
         let base = custom.trim_end_matches('/').to_string();
         if !APPROVED_CUSTOM_ENDPOINTS.contains(&base.as_str()) {
             bail!("CLAUDE_CODE_CUSTOM_OAUTH_URL is not an approved endpoint.");
@@ -66,7 +66,7 @@ pub fn endpoints() -> Result<Endpoints> {
         e.manual_redirect_url = format!("{base}/oauth/code/callback");
         e.base_api_url = base;
     }
-    if let Ok(id) = std::env::var("CLAUDE_CODE_OAUTH_CLIENT_ID") {
+    if let Ok(id) = crate::runtime_env::var("CLAUDE_CODE_OAUTH_CLIENT_ID") {
         if !id.is_empty() {
             e.client_id = id;
         }
@@ -75,7 +75,7 @@ pub fn endpoints() -> Result<Endpoints> {
 }
 
 fn extra_scopes_registered() -> bool {
-    let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty());
     !set("CLAUDE_CODE_CUSTOM_OAUTH_URL") && !set("CLAUDE_CODE_OAUTH_CLIENT_ID")
 }
 
@@ -480,7 +480,7 @@ pub(crate) fn sign_in_request_message(error: &anyhow::Error) -> Option<String> {
     };
     crate::skills::debug_log_at("ERROR", &format!("Sign-in request failed: {message}"));
     let token_url = endpoints().map(|endpoints| endpoints.token_url).unwrap_or_default();
-    let proxy = sign_in_proxy(&token_url, &|name| std::env::var(name).ok());
+    let proxy = sign_in_proxy(&token_url, &|name| crate::runtime_env::var(name).ok());
     Some(sign_in_request_text(status, timed_out, code, proxy, &token_url))
 }
 
@@ -686,7 +686,7 @@ pub struct Profile {
 }
 
 fn sign_in_client() -> reqwest::Client {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder()).build().unwrap_or_default()
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).build().unwrap_or_default()
 }
 
 pub async fn fetch_profile(endpoints: &Endpoints, access_token: &str) -> Option<Profile> {
@@ -723,7 +723,7 @@ pub async fn fetch_profile(endpoints: &Endpoints, access_token: &str) -> Option<
 }
 
 pub async fn organization_uuid() -> Option<String> {
-    if let Some(env) = std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().filter(|value| !value.is_empty()) {
+    if let Some(env) = crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().filter(|value| !value.is_empty()) {
         return Some(env);
     }
     let stored_org = config::global_oauth_account()
@@ -731,7 +731,7 @@ pub async fn organization_uuid() -> Option<String> {
     if stored_org.is_some() {
         return stored_org;
     }
-    if std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
         return None;
     }
     let stored = load().filter(|stored| stored.scopes.iter().any(|scope| scope == "user:profile"))?;
@@ -781,7 +781,7 @@ pub async fn populate_account_info() {
 }
 
 async fn populate_account_record() {
-    if let Some(seed) = env_account(|name| std::env::var(name).ok()) {
+    if let Some(seed) = env_account(|name| crate::runtime_env::var(name).ok()) {
         if config::global_oauth_account().is_none() {
             let _ = config::transact_global(|root| {
                 seed_account(root, seed);
@@ -789,7 +789,7 @@ async fn populate_account_record() {
             });
         }
     }
-    let api_key = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let api_key = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     if api_key("ANTHROPIC_API_KEY") || api_key("ANTHROPIC_AUTH_TOKEN") || api_key("CLAUDE_CODE_OAUTH_TOKEN") {
         return;
     }
@@ -966,7 +966,7 @@ pub async fn revoke(endpoints: &Endpoints, refresh: &str, client_id: Option<&str
 }
 
 pub fn claude_code_settings_url() -> String {
-    let origin = std::env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL")
+    let origin = crate::runtime_env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL")
         .ok()
         .map(|custom| custom.trim_end_matches('/').to_string())
         .filter(|base| APPROVED_CUSTOM_ENDPOINTS.contains(&base.as_str()))
@@ -1085,8 +1085,8 @@ pub(crate) fn login_not_saved_text(fault: Option<SaveFault>, transient: bool, ke
 }
 
 fn save_folder_named() -> String {
-    let steered = std::env::var_os("CLAUDE_SECURESTORAGE_CONFIG_DIR").is_some();
-    if !steered && std::env::var_os("CLAUDE_CONFIG_DIR").is_some_and(|dir| dir.is_empty()) {
+    let steered = crate::runtime_env::var_os("CLAUDE_SECURESTORAGE_CONFIG_DIR").is_some();
+    if !steered && crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").is_some_and(|dir| dir.is_empty()) {
         return String::new();
     }
     storage_dir().display().to_string()
@@ -1504,7 +1504,7 @@ pub(crate) fn remove_api_key() {
 }
 
 pub(crate) fn stored_api_key() -> Option<String> {
-    if std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) || organization_login_ended() || keychain::read_unavailable() {
+    if crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) || organization_login_ended() || keychain::read_unavailable() {
         return None;
     }
     if cfg!(target_os = "macos") {
@@ -1678,11 +1678,11 @@ pub(crate) struct ProfileTarget {
 }
 
 fn env_value(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 pub(crate) fn anthropic_config_dir() -> Option<std::path::PathBuf> {
-    let trimmed = |name: &str| std::env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty());
+    let trimmed = |name: &str| crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty());
     if let Some(dir) = trimmed("ANTHROPIC_CONFIG_DIR") {
         return Some(dir.into());
     }
@@ -1735,7 +1735,7 @@ fn third_party_refusal(provider: &str) -> Option<ProfileRefusal> {
 }
 
 pub(crate) fn console_profile_target(key_approved: bool, api_key_helper: bool) -> Result<ProfileTarget, ProfileRefusal> {
-    let explicit = std::env::var("ANTHROPIC_PROFILE").ok();
+    let explicit = crate::runtime_env::var("ANTHROPIC_PROFILE").ok();
     if !explicit.as_deref().is_some_and(profile_name_ok) && env_value("ANTHROPIC_FEDERATION_RULE_ID").is_some() && env_value("ANTHROPIC_ORGANIZATION_ID").is_some() {
         return Err(ProfileRefusal::new(
             "Workload identity federation is configured in this environment (ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID), and it takes precedence over the default profile. Set ANTHROPIC_PROFILE to a profile name to sign in with a profile that outranks it.",
@@ -1921,7 +1921,7 @@ pub(crate) fn write_console_profile(sign_in: &ProfileSignIn, key_approved: bool,
 
 fn own_profile_credentials() -> Option<(std::path::PathBuf, Option<String>)> {
     let dir = anthropic_config_dir()?;
-    let profile = std::env::var("ANTHROPIC_PROFILE").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| active_profile(&dir));
+    let profile = crate::runtime_env::var("ANTHROPIC_PROFILE").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| active_profile(&dir));
     if !profile_name_ok(&profile) {
         return None;
     }
@@ -1969,7 +1969,7 @@ pub(crate) fn profile_token(api_key_helper: bool) -> Option<ProfileToken> {
         return None;
     }
     let dir = anthropic_config_dir()?;
-    let profile = match std::env::var("ANTHROPIC_PROFILE").ok().filter(|name| !name.trim().is_empty()) {
+    let profile = match crate::runtime_env::var("ANTHROPIC_PROFILE").ok().filter(|name| !name.trim().is_empty()) {
         Some(name) => name.trim().to_string(),
         None if organization_login_ended() || keychain::read_unavailable() => return None,
         None => active_profile(&dir),
@@ -2007,7 +2007,7 @@ impl ProfileToken {
         let base = self
             .base_url
             .clone()
-            .or_else(|| std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()))
+            .or_else(|| crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()))
             .unwrap_or_else(|| "https://api.anthropic.com".into());
         let response = sign_in_client()
             .post(format!("{}/v1/oauth/token", base.trim_end_matches('/')))
@@ -2524,7 +2524,7 @@ pub(crate) fn notification_login_expired() -> bool {
 }
 
 pub fn refresh_known_dead() -> bool {
-    if std::env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some() {
+    if crate::runtime_env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some() {
         return false;
     }
     let value = read_credentials();
@@ -2817,11 +2817,11 @@ fn logout_carry(record: &Value) -> Option<Value> {
 }
 
 fn env_nonempty(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.trim().is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty())
 }
 
 fn custom_headers_have_auth() -> bool {
-    let Ok(raw) = std::env::var("ANTHROPIC_CUSTOM_HEADERS") else {
+    let Ok(raw) = crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS") else {
         return false;
     };
     raw.lines().any(|line| {
@@ -2918,7 +2918,7 @@ pub async fn logout(clear_onboarding: bool) -> Result<Logout> {
         }
     }
     crate::gateway_signin::logout::revoke_stored().await;
-    std::env::remove_var("CLAUDE_CODE_OAUTH_TOKEN");
+    crate::runtime_env::remove_var("CLAUDE_CODE_OAUTH_TOKEN");
     remove_api_key();
     if let (Some(refresh), Some(endpoints)) = (remove_console_profile(), endpoints.as_ref()) {
         revoke(endpoints, &refresh, Some(CONSOLE_PROFILE_CLIENT)).await;
@@ -3080,13 +3080,13 @@ pub(crate) struct ProfileBilling {
 
 pub(crate) fn ant_profile_billing(api_key_helper: bool) -> Option<ProfileBilling> {
     let gate = crate::config::growthbook_feature("tengu_memoized_newt").map_or(true, |value| value.as_bool() != Some(false) && !value.is_null());
-    let implicit = std::env::var("ANTHROPIC_PROFILE").ok().is_none_or(|name| name.trim().is_empty())
-        && !["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"].iter().all(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()));
+    let implicit = crate::runtime_env::var("ANTHROPIC_PROFILE").ok().is_none_or(|name| name.trim().is_empty())
+        && !["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"].iter().all(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty()));
     let custom_key = custom_headers_name("x-api-key");
     if !gate || !implicit || custom_key || env_value("ANTHROPIC_API_KEY").is_some() || env_value("CLAUDE_CODE_REMOTE").is_some() || !crate::mcp_login::first_party_provider() {
         return None;
     }
-    let anthropic_base = std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_none_or(|url| {
+    let anthropic_base = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_none_or(|url| {
         reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com"))
     });
     if !anthropic_base {
@@ -3185,7 +3185,7 @@ pub(crate) fn api_auth_reason(prefix: &str, suffix: &str) -> String {
     if env_value("ANTHROPIC_AUTH_TOKEN").is_some() {
         return format!("{prefix} ANTHROPIC_AUTH_TOKEN is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it) {suffix}");
     }
-    if std::env::var("ANTHROPIC_PROFILE").map_or(true, |name| name.trim().is_empty()) && profile_token(helper).is_some() {
+    if crate::runtime_env::var("ANTHROPIC_PROFILE").map_or(true, |name| name.trim().is_empty()) && profile_token(helper).is_some() {
         return format!("{prefix} Run `claude auth login` {suffix}");
     }
     let source = token_source(helper);
@@ -3259,7 +3259,7 @@ fn both_auth_text(key_source: &str, token: &str, profile: Option<Option<String>>
 }
 
 pub(crate) fn custom_headers_name(name: &str) -> bool {
-    std::env::var("ANTHROPIC_CUSTOM_HEADERS")
+    crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS")
         .unwrap_or_default()
         .lines()
         .filter_map(|line| line.split_once(':'))

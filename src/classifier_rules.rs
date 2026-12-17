@@ -109,7 +109,7 @@ pub fn configured_rules(sources: &[(String, Value)]) -> [Vec<String>; 4] {
         }
     }
     let policy = parsed.iter().find(|(source, _)| *source == "policySettings").map(|(_, lists)| lists);
-    let self_hosted = std::env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Ok("self_hosted");
+    let self_hosted = crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Ok("self_hosted");
     let mut out: [Vec<String>; 4] = Default::default();
     for (source, lists) in &parsed {
         let [allow, soft, hard, _, environment] = lists;
@@ -356,7 +356,7 @@ const TRACE_VARS: [&str; 14] = [
 pub(crate) fn git_env_pairs(user_locale: bool) -> (Vec<String>, Vec<(&'static str, &'static str)>) {
     let mut removed: Vec<String> = REPOSITORY_VARS.iter().map(|name| (*name).to_string()).collect();
     removed.extend(crate::sandbox::helper_env::withheld_here());
-    for (name, _) in std::env::vars_os() {
+    for (name, _) in crate::runtime_env::vars_os() {
         let Some(name) = name.to_str() else { continue };
         let upper = name.to_ascii_uppercase();
         let numbered = ["GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"].iter()
@@ -829,7 +829,7 @@ pub fn launch_mode_at_start(cli: Option<&str>, inherited: Option<&str>, skip_per
 
 fn decide_launch_mode(cli: Option<&str>, inherited: Option<&str>, skip_permissions: bool, agent_mode: Option<&str>, start: bool) -> LaunchMode {
     let ask = LaunchAsk { cli, inherited, skip_permissions, agent_mode };
-    launch_mode_from(&crate::config::settings_sources(), &|name| std::env::var(name).ok(), auto_mode_killswitch(), ask, start)
+    launch_mode_from(&crate::config::settings_sources(), &|name| crate::runtime_env::var(name).ok(), auto_mode_killswitch(), ask, start)
 }
 
 #[derive(Clone, Copy, Default)]
@@ -1355,7 +1355,7 @@ mod tests {
     fn the_bundled_auto_mode_config_applies_where_the_feature_store_is_not_expected() {
         const CHILD: &str = "CLAUDE_TEST_AUTO_MODE_CONFIG_CHILD";
         const NAME: &str = "classifier_rules::tests::the_bundled_auto_mode_config_applies_where_the_feature_store_is_not_expected";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("auto-mode-config-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let dir = TempDir(dir);

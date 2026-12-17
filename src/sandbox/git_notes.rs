@@ -94,7 +94,7 @@ fn spans(line: &str, head: &str, middles: &[&str], ends: &[&str]) -> bool {
 
 fn ssh_agent_blocked(policy: &Policy) -> bool {
     cfg!(target_os = "linux")
-        && std::env::var_os("SSH_AUTH_SOCK").is_some_and(|sock| !sock.is_empty())
+        && crate::runtime_env::var_os("SSH_AUTH_SOCK").is_some_and(|sock| !sock.is_empty())
         && !policy.allow_all_unix_sockets
         && policy.active()
 }

@@ -145,7 +145,7 @@ async fn compacting_turn(url: &str, seen: &Mutex<Vec<Value>>, dir: &std::path::P
 
 #[test]
 fn an_automatic_compaction_in_plan_mode_asks_the_plan_mode_model() {
-    if std::env::var_os("PLAN_COMPACT_CHILD").is_none() {
+    if crate::runtime_env::var_os("PLAN_COMPACT_CHILD").is_none() {
         let dir = std::env::temp_dir().join(format!("plan-compact-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(dir.join("config")).unwrap();
         let status = std::process::Command::new(std::env::current_exe().unwrap())

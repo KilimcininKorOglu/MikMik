@@ -18,7 +18,7 @@ pub(crate) fn run(command: &str, scrub: bool, env: &[(&str, &str)]) -> Result<BT
     let mut secrets: Vec<String> = Vec::new();
     if scrub {
         let blank = BlankList::current();
-        for (key, value) in std::env::vars_os() {
+        for (key, value) in crate::runtime_env::vars_os() {
             let (Some(name), Some(text)) = (key.to_str(), value.to_str()) else { continue };
             if helper_withholds(&blank, name, text) {
                 child.env_remove(name);

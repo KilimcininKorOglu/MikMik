@@ -185,10 +185,10 @@ fn signal_hook_wait() -> Option<SignalWait> {
 }
 
 fn claim_token() -> String {
-    let mut token = std::env::var("CLAUDE_BG_CLAIM_AUTH").unwrap_or_default();
-    std::env::remove_var("CLAUDE_BG_CLAIM_AUTH");
-    if let Ok(path) = std::env::var("CLAUDE_BG_SOCKET_TOKENS_PATH") {
-        std::env::remove_var("CLAUDE_BG_SOCKET_TOKENS_PATH");
+    let mut token = crate::runtime_env::var("CLAUDE_BG_CLAIM_AUTH").unwrap_or_default();
+    crate::runtime_env::remove_var("CLAUDE_BG_CLAIM_AUTH");
+    if let Ok(path) = crate::runtime_env::var("CLAUDE_BG_SOCKET_TOKENS_PATH") {
+        crate::runtime_env::remove_var("CLAUDE_BG_SOCKET_TOKENS_PATH");
         let stored = std::fs::read_to_string(&path)
             .ok()
             .and_then(|text| serde_json::from_str::<Value>(&text).ok())
@@ -266,7 +266,7 @@ fn become_session(claim: Claim) -> i32 {
         let (code, words) = errno_words(&error);
         return failed(code, format!("{code}: {words}, chdir '{from}' -> '{}'", claim.cwd.display()));
     }
-    let current: BTreeMap<String, String> = std::env::vars().collect();
+    let current: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     let mut env = crate::bg_env::claim_env(&current, &claim.env);
     // The session keeps this process's command line, as 2.1.346 does
     // (337@344167285), and takes the claimed arguments from here.
@@ -338,16 +338,16 @@ mod tests {
         const PHASE: &str = "CLAUDE_TEST_BG_SPARE_PHASE";
         const SOCKET: &str = "CLAUDE_TEST_BG_SPARE_SOCKET";
         let own = [NAME, "--exact", "--nocapture", "--test-threads=1"];
-        match std::env::var(PHASE).as_deref() {
-            Ok("spare") => std::process::exit(run(&[std::env::var(SOCKET).unwrap()])),
+        match crate::runtime_env::var(PHASE).as_deref() {
+            Ok("spare") => std::process::exit(run(&[crate::runtime_env::var(SOCKET).unwrap()])),
             Ok("claimed") => {
                 crate::argv::take_claimed();
                 let kept: Vec<String> = std::env::args_os().map(|arg| arg.into_string().unwrap()).collect();
                 assert_eq!(kept[0], "claude bg-spare");
                 assert_eq!(kept[1..], own);
                 assert_eq!(crate::argv::args().collect::<Vec<_>>(), ["claude bg-spare", "--session-id", "s1", "two words"]);
-                assert!(std::env::var_os(crate::argv::CLAIMED_ARGV).is_none());
-                assert!(std::env::var_os("CLAUDE_BG_CLAIM_AUTH").is_none());
+                assert!(crate::runtime_env::var_os(crate::argv::CLAIMED_ARGV).is_none());
+                assert!(crate::runtime_env::var_os("CLAUDE_BG_CLAIM_AUTH").is_none());
                 println!("claimed in {}", std::env::current_dir().unwrap().display());
                 return;
             }

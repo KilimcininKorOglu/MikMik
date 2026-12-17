@@ -51,7 +51,7 @@ fn state() -> std::sync::MutexGuard<'static, UploadState> {
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 pub fn lane() -> &'static str {
@@ -287,7 +287,7 @@ fn upload_gate() -> Option<String> {
 }
 
 fn base_url() -> String {
-    std::env::var("ANTHROPIC_BASE_URL")
+    crate::runtime_env::var("ANTHROPIC_BASE_URL")
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| "https://api.anthropic.com".to_string())

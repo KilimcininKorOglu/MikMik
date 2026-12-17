@@ -565,7 +565,7 @@ fn footer_path(path: &Path, cwd: &Path) -> String {
         }
     }
     let shown = path.display().to_string();
-    match dirs::home_dir().map(|home| home.display().to_string()) {
+    match crate::platform::home_dir().map(|home| home.display().to_string()) {
         Some(home) if shown.starts_with(&format!("{home}/")) => format!("~{}", &shown[home.len()..]),
         _ => shown,
     }

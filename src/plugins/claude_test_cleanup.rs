@@ -57,7 +57,7 @@ fn remove(id: &str, whole: bool) -> Outcome {
             _ => Outcome::Failed,
         };
     };
-    if std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR").is_some_and(|dir| !dir.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR").is_some_and(|dir| !dir.is_empty()) {
         return Outcome::Relocated;
     }
     let Some(parent) = folder.parent().map(Path::to_path_buf) else { return Outcome::Failed };

@@ -1,13 +1,3 @@
-pub(crate) fn settings_url() -> Option<String> {
-    super::held().map(|auth| format!("{}/managed/settings", auth.url))
-}
-
-pub(crate) fn authorization() -> Option<(String, Option<String>)> {
-    let auth = super::held()?;
-    let pin = if auth.pinned() { super::storage::pinned_fingerprint(&super::address::hostname(&auth.url)).ok().flatten() } else { None };
-    Some((format!("Bearer {}", auth.jwt), pin))
-}
-
 pub(crate) const REQUIRED_UNLOADED: &str = "Your organization requires remote managed settings to load, but they could not be loaded.";
 
 pub(crate) fn network_advice(certificate_error: bool) -> &'static str {

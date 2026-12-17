@@ -182,7 +182,7 @@ pub(super) fn at_startup(resumed: bool, teammate: bool) -> Startup {
     let last = root.get("lastReleaseNotesSeen").and_then(serde_json::Value::as_str);
     let current = crate::config::VERSION;
     let mark_seen = newer_than_seen(last, current);
-    let forced = std::env::var("CLAUDE_CODE_FORCE_FIRST_LAUNCH").ok();
+    let forced = crate::runtime_env::var("CLAUDE_CODE_FORCE_FIRST_LAUNCH").ok();
     let previous = forced.as_deref().filter(|s| VERSION.is_match(s))
         .or_else(|| last.filter(|s| mark_seen && VERSION.is_match(s)));
     Startup {

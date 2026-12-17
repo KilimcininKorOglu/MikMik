@@ -85,7 +85,7 @@ pub(crate) struct Logger {
 
 impl Logger {
     pub(crate) fn current() -> Logger {
-        let value = std::env::var("ANTHROPIC_LOG").ok();
+        let value = crate::runtime_env::var("ANTHROPIC_LOG").ok();
         let (level, warning) = configured(value.as_deref());
         let logger = Logger {
             level,

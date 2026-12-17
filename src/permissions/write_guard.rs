@@ -137,7 +137,7 @@ fn settings_file(path: &str) -> bool {
         return true;
     }
     let config = crate::config::config_dir();
-    let home = dirs::home_dir().map(|home| home.join(".claude"));
+    let home = crate::platform::home_dir().map(|home| home.join(".claude"));
     [Some(config), home]
         .into_iter()
         .flatten()
@@ -150,7 +150,7 @@ fn remote_settings_copy(path: &str) -> bool {
     let ww = |text: &str| text.split(|c: char| c == '/' || (cfg!(windows) && c == '\\')).map(fold).collect::<Vec<_>>().join("/");
     let target = ww(&super::normalize(Path::new(path)).display().to_string());
     let mut dirs = vec![crate::config::config_dir()];
-    dirs.extend(dirs::home_dir().map(|home| home.join(".claude")));
+    dirs.extend(crate::platform::home_dir().map(|home| home.join(".claude")));
     let names = |dir: &Path| -> Vec<PathBuf> {
         let body = dir.join("remote-settings.json");
         let shown = body.display().to_string();

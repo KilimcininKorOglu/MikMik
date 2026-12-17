@@ -257,7 +257,7 @@ pub(crate) fn create_agent_worktree(cwd: &Path, name: &str) -> anyhow::Result<Pa
 
 fn agent_git(cwd: &Path) -> Command {
     let mut command = crate::platform::command("git");
-    for (key, value) in std::env::vars_os() {
+    for (key, value) in crate::runtime_env::vars_os() {
         if key == "PATH" {
             command.env("PATH", crate::plugin_market::git_env::absolute_path(&value.to_string_lossy()));
         } else if key.to_string_lossy().starts_with("GIT_") {
@@ -1322,7 +1322,7 @@ mod tests {
     fn agent_git_keeps_only_absolute_path_entries() {
         let command = agent_git(Path::new("/"));
         let path = command.get_envs().find(|(key, _)| *key == "PATH").and_then(|(_, value)| value).map(|value| value.to_string_lossy().into_owned());
-        let inherited = std::env::var("PATH").ok();
+        let inherited = crate::runtime_env::var("PATH").ok();
         assert_eq!(path, inherited.as_deref().map(crate::plugin_market::git_env::absolute_path));
         if let Some(path) = path {
             assert!(path == "/dev/null" || path.split(':').all(|entry| entry.starts_with('/')), "{path}");

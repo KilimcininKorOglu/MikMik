@@ -83,7 +83,7 @@ pub(crate) fn program_variable(name: &str) -> bool {
     static KEY: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)^GIT_(CONFIG_KEY_\d+|CEILING_DIRECTORIES)$").expect("pattern"));
     static VALUE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)^GIT_CONFIG_VALUE_(\d+)$").expect("pattern"));
     let skipped = match VALUE.captures(name) {
-        Some(found) => std::env::var(format!("GIT_CONFIG_KEY_{}", &found[1])).is_ok_and(|key| key.to_lowercase() == "safe.directory"),
+        Some(found) => crate::runtime_env::var(format!("GIT_CONFIG_KEY_{}", &found[1])).is_ok_and(|key| key.to_lowercase() == "safe.directory"),
         None => KEY.is_match(name),
     };
     PROGRAM.is_match(name) && !skipped

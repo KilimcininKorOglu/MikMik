@@ -96,9 +96,9 @@ fn declared_modules() -> Vec<Declared> {
 }
 
 pub(crate) fn enabled() -> bool {
-    let truthy = |name: &str| std::env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
+    let truthy = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
     let safe = truthy("CLAUDE_CODE_SAFE_MODE") || crate::argv::args().any(|arg| arg == "--safe-mode");
-    let serve_child = std::env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some_and(|value| !value.is_empty());
+    let serve_child = crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some_and(|value| !value.is_empty());
     crate::config::growthbook_feature("tengu_plugin_hooks_modules") != Some(Value::Bool(false)) && !safe && !serve_child
 }
 
@@ -645,7 +645,7 @@ fn session_identity() -> Value {
     if provider != "firstParty" {
         return with_context(json!({ "kind": provider, "isVerified": false }));
     }
-    let env_set = |key: &str| std::env::var(key).is_ok_and(|value| !value.trim().is_empty());
+    let env_set = |key: &str| crate::runtime_env::var(key).is_ok_and(|value| !value.trim().is_empty());
     let kind = if stored.is_some() {
         "claude.ai"
     } else if env_set("CLAUDE_CODE_OAUTH_TOKEN") || env_set("ANTHROPIC_AUTH_TOKEN") {
@@ -4433,13 +4433,13 @@ mod tests {
         assert_eq!(parts[..4], ["{}", "on", "{}", "undefined"], "{content}");
         assert_eq!(parts[4], "envy: $.env.set refused: only the environment Claude Code starts with, or Claude Code itself, sets CLAUDE_CODE_SESSION_KIND (host rule)");
         assert_eq!(parts[5], "env.set: takes a string value, or undefined to unset (got number) (host check)");
-        assert!(std::env::var("CLAUDE_MODS_TEST_ENV_SET").is_err());
+        assert!(crate::runtime_env::var("CLAUDE_MODS_TEST_ENV_SET").is_err());
     }
 
     #[test]
     fn a_variable_a_plugin_wrote_reads_as_the_persons_until_the_outermost_seat_writes_it() {
         let name = "CLAUDE_MODS_TEST_ENV_WRITES";
-        std::env::set_var(name, "mine");
+        crate::runtime_env::set_var(name, "mine");
         let (_dir, declared) = module("writer", "export const register = (on) => {\n\
               on('tool.call', { tool: 'Probe' }, async ($, e, next) => {\n\
                 const set = await $.env.set('CLAUDE_MODS_TEST_ENV_WRITES', 'theirs')\n\
@@ -4447,16 +4447,16 @@ mod tests {
               })\n\
             }\n");
         assert_eq!(probe(vec![declared], &session()), "{}");
-        assert_eq!(std::env::var(name).as_deref(), Ok("theirs"));
+        assert_eq!(crate::runtime_env::var(name).as_deref(), Ok("theirs"));
         assert_eq!(env_writes::persons_var(name).as_deref(), Some("mine"), "the plugin's write is not the person's");
-        env_writes::written_by_plugin(name, || std::env::remove_var(name));
+        env_writes::written_by_plugin(name, || crate::runtime_env::remove_var(name));
         assert_eq!(env_writes::persons_var(name).as_deref(), Some("mine"), "a later write keeps the value from before the first");
-        std::env::set_var(name, "person");
+        crate::runtime_env::set_var(name, "person");
         assert_eq!(env_writes::persons_var(name).as_deref(), Some("person"), "once the variable no longer holds the plugin's value, the record stands no more");
-        env_writes::written_by_plugin(name, || std::env::set_var(name, "again"));
-        env_writes::written_by_person(name, || std::env::set_var(name, "seat"));
+        env_writes::written_by_plugin(name, || crate::runtime_env::set_var(name, "again"));
+        env_writes::written_by_person(name, || crate::runtime_env::set_var(name, "seat"));
         assert_eq!(env_writes::persons_var(name).as_deref(), Some("seat"), "the outermost seat's write is the person's");
-        std::env::remove_var(name);
+        crate::runtime_env::remove_var(name);
     }
 
     #[cfg(unix)]

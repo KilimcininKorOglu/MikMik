@@ -283,10 +283,10 @@ fn read_secret(options: &Options) -> Result<Secret, String> {
             .map_err(|error| format!("Failed to read environment secret file {path} ({})", node_read_error(&error, path)))?;
         return Ok(Secret { value: text.trim().to_string(), source: format!("the file {path}") });
     }
-    if let Some(value) = std::env::var("SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET").ok().filter(|v| !v.is_empty()) {
+    if let Some(value) = crate::runtime_env::var("SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET").ok().filter(|v| !v.is_empty()) {
         return Ok(Secret { value: value.trim().to_string(), source: "SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET".into() });
     }
-    if let Some(value) = std::env::var("SELF_HOSTED_RUNNER_POOL_SECRET").ok().filter(|v| !v.is_empty()) {
+    if let Some(value) = crate::runtime_env::var("SELF_HOSTED_RUNNER_POOL_SECRET").ok().filter(|v| !v.is_empty()) {
         eprintln!("[runner:warn] SELF_HOSTED_RUNNER_POOL_SECRET is deprecated; use SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET");
         return Ok(Secret { value: value.trim().to_string(), source: "SELF_HOSTED_RUNNER_POOL_SECRET".into() });
     }
@@ -406,7 +406,7 @@ fn gh_reasons(options: &Options, own_binary: bool) -> Vec<&'static str> {
     if options.capacity > 1 {
         reasons.push("capacity");
     }
-    if std::env::var("SELF_HOSTED_RUNNER_AGENT_PROXY_URL").is_ok() || options.env("SELF_HOSTED_RUNNER_AGENT_PROXY_URL").is_some() {
+    if crate::runtime_env::var("SELF_HOSTED_RUNNER_AGENT_PROXY_URL").is_ok() || options.env("SELF_HOSTED_RUNNER_AGENT_PROXY_URL").is_some() {
         reasons.push("standalone_proxy");
     }
     if !own_binary {
@@ -418,7 +418,7 @@ fn gh_reasons(options: &Options, own_binary: bool) -> Vec<&'static str> {
     if crate::tips::provider() != "firstParty" {
         reasons.push("third_party_provider");
     }
-    if std::env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|v| !v.is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|v| !v.is_empty()) {
         reasons.push("started_by_claude_code");
     }
     reasons
@@ -733,7 +733,7 @@ pub(super) async fn check_hook(dir: &str, name: &'static str, log: &Log) -> Resu
 }
 
 pub async fn run(args: &[String]) -> i32 {
-    std::env::remove_var("CLAUDE_CODE_REMOTE_SDK_URL");
+    crate::runtime_env::remove_var("CLAUDE_CODE_REMOTE_SDK_URL");
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         print!("{}", crate::bundled_assets::SELF_HOSTED_RUNNER_HELP.text());
         return 0;
@@ -754,7 +754,7 @@ pub async fn run(args: &[String]) -> i32 {
         if options.nested_model_access && egress {
             return Err("--nested-model-access cannot be combined with --proxy-authorization-command / --proxy-authorization-file: the runner might send nested model calls past that proxy. Remove one of the two.".into());
         }
-        if options.nested_model_access && std::env::var("ANTHROPIC_UNIX_SOCKET").is_ok_and(|v| !v.is_empty()) {
+        if options.nested_model_access && crate::runtime_env::var("ANTHROPIC_UNIX_SOCKET").is_ok_and(|v| !v.is_empty()) {
             return Err("--nested-model-access cannot be used while ANTHROPIC_UNIX_SOCKET is set in the runner's environment: sessions would send their model calls through that socket, but the runner would send nested model calls straight to Anthropic's API. Unset ANTHROPIC_UNIX_SOCKET or turn off --nested-model-access.".into());
         }
         if proxy.is_some() && egress {
@@ -781,12 +781,12 @@ pub async fn run(args: &[String]) -> i32 {
             Err(error) => eprintln!("{} [runner:warn] log-file write failed ({error}); continuing stdout-only", iso_now()),
         }
     }
-    if std::env::var("SELF_HOSTED_RUNNER_SIGKILL_TIMEOUT_MS").is_ok() {
+    if crate::runtime_env::var("SELF_HOSTED_RUNNER_SIGKILL_TIMEOUT_MS").is_ok() {
         log.line("[runner:fatal] SELF_HOSTED_RUNNER_SIGKILL_TIMEOUT_MS was renamed to SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS. It controls how long to wait for the Claude process to exit cleanly after a session ends, before force-killing it. The post-session hook runs after this.");
         return 1;
     }
     for name in ["RUNNER_RELEASE_IDLE_SESSION_MIN", "SELF_HOSTED_RUNNER_RELEASE_IDLE_SESSION_MIN", "SELF_HOSTED_RUNNER_SESSION_IDLE_MIN", "SELF_HOSTED_RUNNER_SESSION_IDLE_SEC"] {
-        if std::env::var(name).is_ok() {
+        if crate::runtime_env::var(name).is_ok() {
             log.line(&format!(
                 "[runner:warn] {name} is set but is not a setting this runner reads \u{2014} it is being IGNORED. The session idle-release window is configured with --release-idle-session-min <minutes> (or env SELF_HOSTED_RUNNER_SESSION_IDLE_MS, in milliseconds)."
             ));
@@ -884,7 +884,7 @@ pub async fn run(args: &[String]) -> i32 {
             log.line("[runner:fatal] --use-anthropic-git-proxy requires --capacity 1 (the proxy URL is per-session and linked worktrees share origin). Omit --use-anthropic-git-proxy or set --capacity 1.");
             return 1;
         }
-        if std::env::var("CLAUDE_RUNNER_TRUST_CANONICAL_PREWARM").is_ok_and(|v| !v.is_empty()) && ms_setting(&options, "SELF_HOSTED_RUNNER_DRAIN_GRACE_MS") > 0.0 {
+        if crate::runtime_env::var("CLAUDE_RUNNER_TRUST_CANONICAL_PREWARM").is_ok_and(|v| !v.is_empty()) && ms_setting(&options, "SELF_HOSTED_RUNNER_DRAIN_GRACE_MS") > 0.0 {
             log.line("[runner:fatal] CLAUDE_RUNNER_TRUST_CANONICAL_PREWARM requires --drain-grace-sec 0 (one-shot). With drain-grace > 0 a second session could reuse this VM after the first's child wrote to the canonical .git/, and the skip would bypass the cross-session-isolation sanitize for an untrusted canonical. Unset the env var or set --drain-grace-sec 0.");
             return 1;
         }
@@ -897,7 +897,7 @@ pub async fn run(args: &[String]) -> i32 {
             ));
             return 1;
         }
-        let global = std::env::var("GIT_CONFIG_GLOBAL").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| format!("{}/.gitconfig", crate::platform::home_string()));
+        let global = crate::runtime_env::var("GIT_CONFIG_GLOBAL").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| format!("{}/.gitconfig", crate::platform::home_string()));
         if let Ok(meta) = std::fs::metadata(&global) {
             use std::os::unix::fs::FileTypeExt;
             let kind = meta.file_type();
@@ -1266,7 +1266,7 @@ fn git_proxy_wipe(options: &Options, log: &Log) -> Result<std::path::PathBuf, (&
     use std::path::{Path, PathBuf};
     let home = PathBuf::from(crate::platform::home_string());
     let home_gitconfig = home.join(".gitconfig");
-    let mut global = std::env::var("GIT_CONFIG_GLOBAL").ok().filter(|v| !v.is_empty()).map_or_else(|| home_gitconfig.clone(), PathBuf::from);
+    let mut global = crate::runtime_env::var("GIT_CONFIG_GLOBAL").ok().filter(|v| !v.is_empty()).map_or_else(|| home_gitconfig.clone(), PathBuf::from);
     let named = global.clone();
     let meta = std::fs::symlink_metadata(&named).ok();
     if meta.as_ref().is_some_and(|m| {
@@ -1275,7 +1275,7 @@ fn git_proxy_wipe(options: &Options, log: &Log) -> Result<std::path::PathBuf, (&
     }) {
         return Err(("gitconfig_wipe_failed", format!("--use-anthropic-git-proxy requires a writable global git config, but GIT_CONFIG_GLOBAL resolves to {} which is not a regular file. The proxy flag writes its credential helper there and restores it at each session start. Unset GIT_CONFIG_GLOBAL or point it at a regular file path.", named.display())));
     }
-    let xdg = std::env::var("XDG_CONFIG_HOME").ok().filter(|v| !v.is_empty()).map_or_else(|| home.join(".config"), PathBuf::from);
+    let xdg = crate::runtime_env::var("XDG_CONFIG_HOME").ok().filter(|v| !v.is_empty()).map_or_else(|| home.join(".config"), PathBuf::from);
     let xdg_git_dirs = vec![xdg.join("git")];
     let runner_dir = Path::new(&options.base_dir).join(".runner");
     let folder_note = if meta.as_ref().is_some_and(std::fs::Metadata::is_dir) && named != home_gitconfig { " (a directory: left alone if it is not empty or holds one of the others, unless it lies in one of them)" } else { "" };
@@ -1291,7 +1291,7 @@ fn git_proxy_wipe(options: &Options, log: &Log) -> Result<std::path::PathBuf, (&
     if wiped == super::git_proxy::Wiped::Kept {
         let created = std::fs::OpenOptions::new().write(true).create_new(true).open(&home_gitconfig).map(drop).map_err(|error| super::git_proxy::node_error(error, "open", &home_gitconfig).to_string());
         global = if created.is_ok() { home_gitconfig.clone() } else { runner_dir.join("gitconfig") };
-        std::env::set_var("GIT_CONFIG_GLOBAL", &global);
+        crate::runtime_env::set_var("GIT_CONFIG_GLOBAL", &global);
         log.line(&format!(
             "[runner:warn] --use-anthropic-git-proxy: GIT_CONFIG_GLOBAL names {}, {}. The runner has not deleted it, unless it lies in one of the places that it resets. It ignores that value for itself and its sessions, and uses {} as the global git config{}. Point GIT_CONFIG_GLOBAL at a file path{}.",
             named.display(),
@@ -1486,19 +1486,19 @@ fn repository_folder_places(options: &Options) -> super::session::repo_folders::
         options.log_file.clone(),
         options.pool_secret_file.clone(),
         options.proxy_authorization_file.clone(),
-        std::env::var("CLAUDE_CODE_CLIENT_CERT").ok(),
-        std::env::var("CLAUDE_CODE_CLIENT_KEY").ok(),
+        crate::runtime_env::var("CLAUDE_CODE_CLIENT_CERT").ok(),
+        crate::runtime_env::var("CLAUDE_CODE_CLIENT_KEY").ok(),
         Some(crate::managed_settings::root().to_string_lossy().into_owned()),
         Some(WSL_MANAGED_DIR.to_string()),
         options.env("SELF_HOSTED_RUNNER_DRAIN_MARKER_FILE"),
         options.env("SELF_HOSTED_RUNNER_HOLD_IDLE_FILE"),
     ];
     own.extend(named.into_iter().flatten().filter(|path| !path.trim().is_empty()).map(|path| resolved(&path)));
-    let programs = std::env::vars().filter(|(name, _)| program_variable(name)).flat_map(|(name, value)| paths_in(&value).into_iter().map(move |path| (path, name.clone()))).collect();
+    let programs = crate::runtime_env::vars().filter(|(name, _)| program_variable(name)).flat_map(|(name, value)| paths_in(&value).into_iter().map(move |path| (path, name.clone()))).collect();
     super::session::repo_folders::Places {
         base_dir: PathBuf::from(&options.base_dir),
-        home_dir: dirs::home_dir().unwrap_or_default(),
-        temporary_dirs: vec![std::env::temp_dir(), "/tmp".into(), "/var/tmp".into(), "/dev/shm".into()],
+        home_dir: crate::platform::home_dir().unwrap_or_default(),
+        temporary_dirs: vec![crate::runtime_env::temp_dir(), "/tmp".into(), "/var/tmp".into(), "/dev/shm".into()],
         runners_own: own,
         programs,
     }

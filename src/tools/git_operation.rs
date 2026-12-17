@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use serde_json::{json, Map, Value};
 
-use crate::bash_ast::jsre::{re, Re};
+use crate::bash_ast::jsre::{checked, re, Re};
 
 macro_rules! js {
     ($name:ident, $src:expr) => {
@@ -611,7 +611,8 @@ pub(crate) fn published(command: &str, output: &str, succeeded: bool, working_br
 
 pub(crate) fn announce(rt: &std::sync::Arc<super::Runtime>, events: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>, session_id: &str, command: &str, output: &str, succeeded: bool) {
     let cwd = rt.cwd();
-    for change in published(command, output, succeeded, &|| crate::config::git_branch(&cwd)) {
+    let Ok(changes) = checked(|| published(command, output, succeeded, &|| crate::config::git_branch(&cwd))) else { return };
+    for change in changes {
         publish(rt, events, session_id, &change);
     }
     if succeeded {
@@ -782,7 +783,9 @@ async fn view(sink: &Sink, action: &'static str, reference: Option<&str>, reposi
     if crate::config::essential_traffic_only() || repository.is_some_and(|repository| !OWNER_REPO.is_match(repository)) {
         return false;
     }
-    let reference = reference.filter(|reference| !reference.is_empty() && !reference.starts_with('-') && !URL_SCHEME.is_match(reference));
+    let Ok(reference) = checked(|| reference.filter(|reference| !reference.is_empty() && !reference.starts_with('-') && !URL_SCHEME.is_match(reference))) else {
+        return false;
+    };
     let mut args = vec!["pr", "view"];
     args.extend(reference);
     if let Some(repository) = repository {
@@ -798,7 +801,7 @@ async fn view(sink: &Sink, action: &'static str, reference: Option<&str>, reposi
             return false;
         }
         command.current_dir(root.map_or_else(|| sink.cwd.clone(), std::path::PathBuf::from));
-        let count = std::env::var("GIT_CONFIG_COUNT").ok().and_then(|count| count.parse::<usize>().ok()).unwrap_or(0);
+        let count = crate::runtime_env::var("GIT_CONFIG_COUNT").ok().and_then(|count| count.parse::<usize>().ok()).unwrap_or(0);
         command.env("GIT_CONFIG_COUNT", (count + 1).to_string()).env(format!("GIT_CONFIG_KEY_{count}"), "safe.bareRepository").env(format!("GIT_CONFIG_VALUE_{count}"), "explicit");
         #[cfg(unix)]
         command.process_group(0);
@@ -818,7 +821,8 @@ async fn view(sink: &Sink, action: &'static str, reference: Option<&str>, reposi
 }
 
 fn look_up(sink: &Sink, command: &str, output: &str) {
-    let retries: Vec<String> = if LOOKUP_AGAIN.is_match(command) {
+    let Ok((again, requests)) = checked(|| (LOOKUP_AGAIN.is_match(command), lookups(command, output))) else { return };
+    let retries: Vec<String> = if again {
         let mut pending = PENDING_BRANCHES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         pending.retain(|(dir, _, attempts)| dir != &sink.cwd || *attempts < 5);
         pending.iter_mut().filter(|(dir, _, _)| dir == &sink.cwd).map(|(_, branch, attempts)| {
@@ -828,7 +832,7 @@ fn look_up(sink: &Sink, command: &str, output: &str) {
     } else {
         Vec::new()
     };
-    for lookup in lookups(command, output) {
+    for lookup in requests {
         let sink = sink.clone();
         track(async move {
             match lookup {
@@ -859,7 +863,7 @@ gated!(GIT_WORD, ["git"], r"\bgit\b");
 
 fn names_branch(reference: &str) -> bool {
     static PR_NUMBER: LazyLock<Re> = LazyLock::new(|| re(r"^#?\d+$", ""));
-    reference != "HEAD" && !reference.starts_with('-') && !PR_NUMBER.is_match(reference)
+    reference != "HEAD" && !reference.starts_with('-') && checked(|| !PR_NUMBER.is_match(reference)).unwrap_or(false)
 }
 
 pub(crate) fn state_changes(operation: Option<&Value>, command: &str, output: &str, exit_code: i32, cwd: &str) -> Vec<Value> {

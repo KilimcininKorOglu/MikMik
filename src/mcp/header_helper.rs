@@ -23,7 +23,7 @@ async fn invoke(origin: &Origin, script: &str, name: &str, url: &str) -> Option<
     for key in policy::withheld_env_names() {command.env_remove(&key);}
     if origin.scrub {
         let blank = policy::expand::BlankList::current();
-        for (k,v) in std::env::vars_os() {
+        for (k,v) in crate::runtime_env::vars_os() {
             let (Some(key),Some(value))=(k.to_str(),v.to_str()) else {command.env_remove(k);continue};
             if policy::expand::helper_withholds(&blank,key,value) {
                 command.env_remove(key);
@@ -31,7 +31,7 @@ async fn invoke(origin: &Origin, script: &str, name: &str, url: &str) -> Option<
             }
         }
         secrets.sort_unstable_by_key(|v|std::cmp::Reverse(v.len()));
-        for (k,v) in std::env::vars_os() { if v.to_str().is_some_and(|s| secrets.iter().any(|v|s.contains(v))) {command.env_remove(k);} }
+        for (k,v) in crate::runtime_env::vars_os() { if v.to_str().is_some_and(|s| secrets.iter().any(|v|s.contains(v))) {command.env_remove(k);} }
     }
     for (key,raw) in [("CLAUDE_CODE_MCP_SERVER_NAME",name),("CLAUDE_CODE_MCP_SERVER_URL",url)] {
         let mut val=std::borrow::Cow::Borrowed(raw);

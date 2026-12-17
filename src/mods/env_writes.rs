@@ -13,7 +13,7 @@ fn writes() -> std::sync::MutexGuard<'static, HashMap<String, Write>> {
 }
 
 fn current(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn stands(name: &str, write: &Write) -> bool {

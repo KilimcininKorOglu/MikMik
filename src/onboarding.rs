@@ -1188,12 +1188,12 @@ impl OauthFlow {
             .map_err(|refusal| SignInError::Message(refusal.into()))?;
         crate::oauth::store_account(profile.as_ref(), &tokens).map_err(|error| SignInError::Message(error.to_string()))?;
         let saved = crate::oauth::save_sign_in_tokens(&tokens, profile.as_ref());
-        let env_token = std::env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some_and(|token| !token.is_empty());
+        let env_token = crate::runtime_env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some_and(|token| !token.is_empty());
         if env_token {
             if saved.is_ok() {
-                std::env::remove_var("CLAUDE_CODE_OAUTH_TOKEN");
+                crate::runtime_env::remove_var("CLAUDE_CODE_OAUTH_TOKEN");
             } else {
-                std::env::set_var("CLAUDE_CODE_OAUTH_TOKEN", &tokens.access_token);
+                crate::runtime_env::set_var("CLAUDE_CODE_OAUTH_TOKEN", &tokens.access_token);
             }
         }
         if saved == Err(true) && !env_token {
@@ -1486,7 +1486,7 @@ impl Wizard {
             return None;
         }
         let theme_name = config::load_settings(&cwd, None, None, false).merged.theme.clone().unwrap_or_else(|| unset_theme().into());
-        let api_key = std::env::var("ANTHROPIC_API_KEY")
+        let api_key = crate::runtime_env::var("ANTHROPIC_API_KEY")
             .ok()
             .filter(|v| !v.trim().is_empty());
         let mut wizard = Wizard::base(theme_name, api_key);
@@ -1505,7 +1505,7 @@ impl Wizard {
 
     fn env_key_pending() -> bool {
         crate::tips::provider() == "firstParty"
-            && std::env::var("ANTHROPIC_API_KEY")
+            && crate::runtime_env::var("ANTHROPIC_API_KEY")
                 .ok()
                 .filter(|value| !value.is_empty())
                 .is_some_and(|key| config::key_response(&key).is_none())
@@ -1561,7 +1561,7 @@ impl Wizard {
         let parsed = reqwest::Url::parse(url).ok()?;
         let host = parsed.host_str().unwrap_or("api.anthropic.com").to_string();
         let proxy = proxy_source(parsed.scheme());
-        let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+        let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
             .timeout(std::time::Duration::from_secs(10))
             .build()
             .ok()?;
@@ -2542,7 +2542,7 @@ impl Wizard {
             }
             TextKind::VertexKeyPath => {
                 self.v_key_path = if value == "~" || value.starts_with("~/") {
-                    format!("{}{}", dirs::home_dir().unwrap_or_default().display(), &value[1..])
+                    format!("{}{}", crate::platform::home_dir().unwrap_or_default().display(), &value[1..])
                 } else {
                     value
                 };
@@ -4896,10 +4896,10 @@ fn truncate_end(text: &str, width: usize) -> String {
 }
 
 fn gcloud_projects() -> Vec<String> {
-    let env = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(std::path::PathBuf::from);
+    let env = |name: &str| crate::runtime_env::var_os(name).filter(|value| !value.is_empty()).map(std::path::PathBuf::from);
     let dir = env("CLOUDSDK_CONFIG")
         .or_else(|| if cfg!(windows) { env("APPDATA").map(|dir| dir.join("gcloud")) } else { None })
-        .unwrap_or_else(|| dirs::home_dir().unwrap_or_default().join(".config").join("gcloud"));
+        .unwrap_or_else(|| crate::platform::home_dir().unwrap_or_default().join(".config").join("gcloud"));
     let mut projects = std::collections::BTreeSet::new();
     if let Ok(entries) = std::fs::read_dir(dir.join("configurations")) {
         for entry in entries.flatten() {
@@ -4954,7 +4954,7 @@ fn proxy_source(scheme: &str) -> Option<String> {
     } else {
         &["http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY"]
     };
-    names.iter().find(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()))
+    names.iter().find(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty()))
         .map(|name| name.to_string())
 }
 
@@ -5544,7 +5544,7 @@ mod onboarding_screen_tests {
     #[test]
     fn demo_and_background_starts_ask_until_the_folder_is_trusted() {
         const CHILD: &str = "CLAUDE_TEST_TRUST_START";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             for (key, value) in [("IS_DEMO", "1"), ("CLAUDE_CODE_SESSION_KIND", "bg")] {
                 let root = std::env::temp_dir().join(format!("trust-start-{}", uuid::Uuid::new_v4()));
                 let project = root.join("project");

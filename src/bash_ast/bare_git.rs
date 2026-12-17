@@ -21,9 +21,9 @@ const ENAMETOOLONG: i32 = 36;
 const ENAMETOOLONG: i32 = 63;
 
 pub fn runs_git(command: &str) -> bool {
-    static GIT: std::sync::LazyLock<fancy_regex::Regex> = std::sync::LazyLock::new(|| fancy_regex::Regex::new(r"(?i)\bgit\b").expect("git pattern"));
+    static GIT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)\bgit\b").expect("git pattern"));
     match super::analyze::analyze(command) {
-        super::analyze::Outcome::Simple(simple) => simple.commands.iter().any(|command| GIT.is_match(&command.argv.join(" ")).unwrap_or(false)),
+        super::analyze::Outcome::Simple(simple) => simple.commands.iter().any(|command| GIT.is_match(&command.argv.join(" "))),
         _ => true,
     }
 }
@@ -223,14 +223,14 @@ fn head_names_a_commit(dir: &Path, kind: Kind) -> bool {
 }
 
 fn head_file(head: &Path, meta: &Metadata) -> bool {
-    static NAMED: std::sync::LazyLock<fancy_regex::Regex> =
-        std::sync::LazyLock::new(|| fancy_regex::Regex::new(r"^(?:ref:[ \t]*refs/|[0-9a-f]{40}(?:[0-9a-f]{24})?[ \t\n\r]*$)").expect("head pattern"));
+    static NAMED: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"^(?:ref:[ \t]*refs/|[0-9a-f]{40}(?:[0-9a-f]{24})?[ \t\n\r]*$)").expect("head pattern"));
     if !meta.is_file() || meta.len() > HEAD_LIMIT {
         return false;
     }
     let Ok(bytes) = fs::read(head) else { return false };
     let text: String = String::from_utf8_lossy(&bytes).chars().take(255).collect();
-    NAMED.is_match(&text).unwrap_or(false)
+    NAMED.is_match(&text)
 }
 
 fn admin_folder(dir: &Path) -> bool {
@@ -257,7 +257,7 @@ fn searchable(path: &Path) -> bool {
 }
 
 fn linked_admin_folder(git: &Path) -> bool {
-    static OWN: std::sync::LazyLock<fancy_regex::Regex> = std::sync::LazyLock::new(|| fancy_regex::Regex::new(r"^\.(?:/\.?)?\n?$").expect("commondir pattern"));
+    static OWN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\.(?:/\.?)?\n?$").expect("commondir pattern"));
     static LAYOUT: std::sync::LazyLock<fancy_regex::Regex> = std::sync::LazyLock::new(|| {
         fancy_regex::Regex::new(r"(?im)(^|\])[^\S\n\r\x{2028}\x{2029}]*(worktree\b|bare\b(?![ \t]*=[ \t]*false[ \t]*(?:[#;]|\r?(?:\n|(?![\s\S])))))").expect("layout pattern")
     });
@@ -265,7 +265,7 @@ fn linked_admin_folder(git: &Path) -> bool {
         return false;
     }
     let Some(commondir) = single_link_file(&git.join("commondir"), OWN_COMMONDIR_LIMIT) else { return false };
-    if !OWN.is_match(&commondir).unwrap_or(false) {
+    if !OWN.is_match(&commondir) {
         return false;
     }
     let config = git.join("config");

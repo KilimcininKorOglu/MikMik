@@ -64,7 +64,7 @@ fn bold() -> Style {
 fn spinner_glyph(start: Instant) -> &'static str {
     const FRAMES: [&str; 6] = ["·", "✢", "✳", "✶", "✻", "✽"];
     const GHOSTTY: [&str; 6] = ["·", "✢", "✳", "✶", "✻", "✻"];
-    let frames = if std::env::var("TERM").as_deref() == Ok("xterm-ghostty") { GHOSTTY } else { FRAMES };
+    let frames = if crate::runtime_env::var("TERM").as_deref() == Ok("xterm-ghostty") { GHOSTTY } else { FRAMES };
     let step = (start.elapsed().as_millis() / 120) as usize % 12;
     frames[if step < 6 { step } else { 11 - step }]
 }

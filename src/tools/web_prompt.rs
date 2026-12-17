@@ -137,7 +137,7 @@ pub fn artifact_routing(has_artifact_tool: bool) -> ArtifactRouting {
     if has_artifact_tool {
         return ArtifactRouting::ArtifactTool;
     }
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     let cowork = entrypoint == "local-agent" || entrypoint.starts_with("claude-coworker");
     if cowork && super::artifact::switched_on() {
         ArtifactRouting::WebFetch

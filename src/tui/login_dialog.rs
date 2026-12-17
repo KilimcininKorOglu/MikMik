@@ -283,17 +283,17 @@ pub(crate) fn no_browser() -> bool {
     if !std::io::stdout().is_terminal() {
         return true;
     }
-    if std::env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
+    if crate::runtime_env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
         return false;
     }
-    if std::env::var_os("SSH_CONNECTION").is_some() {
+    if crate::runtime_env::var_os("SSH_CONNECTION").is_some() {
         return true;
     }
-    cfg!(target_os = "linux") && std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none()
+    cfg!(target_os = "linux") && crate::runtime_env::var_os("DISPLAY").is_none() && crate::runtime_env::var_os("WAYLAND_DISPLAY").is_none()
 }
 
 fn native_copy_modifier() -> &'static str {
-    let term = std::env::var("TERM_PROGRAM").unwrap_or_default();
+    let term = crate::runtime_env::var("TERM_PROGRAM").unwrap_or_default();
     match term.as_str() {
         "Apple_Terminal" => "Fn",
         "iTerm.app" => "Option",
@@ -301,8 +301,8 @@ fn native_copy_modifier() -> &'static str {
             if cfg!(target_os = "macos") { "Option" } else { "Shift" }
         }
         "ghostty" | "kitty" | "WezTerm" | "alacritty" | "xterm" | "gnome-terminal" | "vte-based" | "konsole" | "windows-terminal" | "mintty" => "Shift",
-        _ if std::env::var("LC_TERMINAL").as_deref() == Ok("iTerm2") => "Option",
-        _ if cfg!(target_os = "macos") || std::env::var_os("TMUX").is_some() || std::env::var_os("SSH_CONNECTION").is_some() => {
+        _ if crate::runtime_env::var("LC_TERMINAL").as_deref() == Ok("iTerm2") => "Option",
+        _ if cfg!(target_os = "macos") || crate::runtime_env::var_os("TMUX").is_some() || crate::runtime_env::var_os("SSH_CONNECTION").is_some() => {
             "Shift (Option in iTerm2, Fn in Terminal.app)"
         }
         _ => "Shift",
@@ -434,8 +434,8 @@ impl Dialog {
         platforms.extend([Platform::Foundry, Platform::Vertex]);
         platforms.retain(|platform| admits(platform.providers()));
         let first_party_allowed = admits(&["anthropic"]);
-        let env_token = std::env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some_and(|token| !token.is_empty());
-        let key_approved = std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty() && crate::config::key_response(&key) == Some(true));
+        let env_token = crate::runtime_env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some_and(|token| !token.is_empty());
+        let key_approved = crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty() && crate::config::key_response(&key) == Some(true));
         let api_key_helper = setting(&sources, "apiKeyHelper").is_some_and(|helper| !helper.is_empty());
         let mut dialog = Dialog {
             state: State::Idle { sel: 0 },
@@ -849,7 +849,7 @@ impl App {
 pub(super) fn open(app: &mut App) {
     if app.rt.bare && crate::mcp_login::first_party_provider() {
         let how = if crate::argv::args().skip(1).take_while(|arg| arg != "--").any(|arg| arg == "--bare") {
-            if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
+            if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
                 "run /stop, then claude --resume from your shell".to_string()
             } else {
                 "restart without --bare".to_string()

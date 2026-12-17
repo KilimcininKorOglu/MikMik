@@ -433,7 +433,7 @@ fn read_transcript(path: &Path, cwd: &Path) -> Option<Transcript> {
     let first_row = text.lines().find(|line| line.contains(CONVERSATION_ROW)).unwrap_or(text.as_str());
     let session_kind = first_string(first_row, "sessionKind").filter(|kind| matches!(kind.as_str(), "bg" | "daemon" | "daemon-worker"));
     let sidechain = text.contains("\"isSidechain\":true") || text.contains("\"isSidechain\": true");
-    let sdk_caller = std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| SDK_ENTRYPOINTS.contains(&entry.as_str()));
+    let sdk_caller = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| SDK_ENTRYPOINTS.contains(&entry.as_str()));
     let sdk_session = first_string(&text, "entrypoint").is_some_and(|entry| SDK_ENTRYPOINTS.contains(&entry.as_str()));
     let listed = !recorded_cwd(&text).is_some_and(|recorded| other_directory_same_slug(&recorded, cwd))
         && !sidechain
@@ -658,7 +658,7 @@ mod mac {
     }
 
     pub(super) fn in_home() -> Option<PathBuf> {
-        let app = dirs::home_dir()?.join("Applications").join("Claude.app");
+        let app = crate::platform::home_dir()?.join("Applications").join("Claude.app");
         (app.exists() && plist(&app, "CFBundleIdentifier").as_deref() == Some(BUNDLE_ID)).then_some(app)
     }
 
@@ -683,19 +683,19 @@ mod mac {
 
 #[cfg(windows)]
 mod windows {
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
 
     const PACKAGES: &str = "HKEY_CURRENT_USER\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages";
 
     fn reg(args: &[&str]) -> Option<std::process::Output> {
-        Command::new("reg").args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()
+        crate::runtime_env::command("reg").args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()
     }
 
     fn version() -> Option<String> {
         static MSIX: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
             regex::Regex::new(r"(?im)\\(?:Claude_[^\\\s]+_pzs8sxrjxfjjc|AnthropicPBC\.Claude_[^\\\s]+_fnn82j28hfe8t)\s*$").expect("valid pattern")
         });
-        let local = std::env::var("LOCALAPPDATA").ok().filter(|dir| !dir.is_empty())?;
+        let local = crate::runtime_env::var("LOCALAPPDATA").ok().filter(|dir| !dir.is_empty())?;
         let packages = reg(&["query", PACKAGES, "/f", "Claude_", "/k"]).map(|output| String::from_utf8_lossy(&output.stdout).into_owned()).unwrap_or_default();
         if MSIX.is_match(&packages) {
             return None;
@@ -719,11 +719,11 @@ mod windows {
 
     pub(super) fn open(url: &str) -> Result<(), String> {
         static DRIVE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^[A-Za-z]:[\\/]").expect("valid pattern"));
-        let root = std::env::var("SYSTEMROOT")
+        let root = crate::runtime_env::var("SYSTEMROOT")
             .ok()
             .filter(|root| DRIVE.is_match(root) && !root[3..].starts_with(['\\', '/']))
             .unwrap_or_else(|| "C:\\Windows".to_string());
-        let run = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).current_dir(root).stdin(Stdio::null()).output();
+        let run = crate::runtime_env::command("rundll32").args(["url.dll,FileProtocolHandler", url]).current_dir(root).stdin(Stdio::null()).output();
         super::opener_failure("rundll32", run)
     }
 }
@@ -832,7 +832,7 @@ const SIGN_IN: &str = "--desktop requires signing in with a Claude account.";
 fn linux_desktop(set: impl Fn(&str) -> bool, dockerenv: bool) -> bool {
     (set("DISPLAY") || set("WAYLAND_DISPLAY"))
         && !(set("SSH_CONNECTION") || set("SSH_CLIENT") || set("SSH_TTY"))
-        && std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg")
+        && crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg")
         && !dockerenv
 }
 
@@ -840,7 +840,7 @@ pub fn available() -> bool {
     if cfg!(any(target_os = "macos", windows)) {
         return true;
     }
-    let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty());
     crate::platform::platform() == crate::platform::Platform::Linux && linux_desktop(set, Path::new("/.dockerenv").exists())
 }
 
@@ -861,7 +861,7 @@ pub fn api_account_session() -> bool {
     }
     let helper = api_key_helper();
     let credential = crate::oauth::api_key_source(helper) != "none"
-        || std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty())
+        || crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty())
         || crate::oauth::profile_token(helper).is_some()
         || crate::wif::active(helper).is_some();
     crate::tips::provider() == "firstParty"
@@ -914,7 +914,7 @@ fn settings_file(source: &str, cwd: &Path) -> Option<String> {
 }
 
 pub(crate) fn claude_ai_auth_possible(helper: bool) -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     if crate::tips::provider() != "firstParty" {
         return false;
     }

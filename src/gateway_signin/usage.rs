@@ -175,7 +175,7 @@ async fn read_once() -> Option<Spend> {
         return None;
     };
     let url = format!("{}/api/oauth/usage", auth.url);
-    let pin = if auth.pinned() { super::storage::pinned_fingerprint(&super::address::hostname(&url)).ok().flatten() } else { None };
+    let pin = super::storage::request_pin(&url, auth.pinned()).ok()?;
     let client = super::tls::client(pin.as_deref(), &url, TIMEOUT_MS).ok()?;
     let sent = client.get(&url).header("authorization", format!("Bearer {}", auth.jwt)).header("user-agent", super::user_agent()).timeout(Duration::from_millis(TIMEOUT_MS)).send().await;
     let outcome = match sent {

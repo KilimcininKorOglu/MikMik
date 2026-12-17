@@ -2146,7 +2146,7 @@ fn reclaim_candidate(tasks: &[DurableJob], sessions: &[&str], task: &str) -> Opt
 }
 
 pub fn spawn_print_scheduler(rt: std::sync::Arc<Runtime>) -> Option<tokio::task::JoinHandle<()>> {
-    if std::env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty()) {
         return None;
     }
     let handle = tokio::runtime::Handle::try_current().ok()?;
@@ -2184,7 +2184,7 @@ pub fn spawn_print_scheduler(rt: std::sync::Arc<Runtime>) -> Option<tokio::task:
 }
 
 pub fn emit_held_without_trust(rt: &Runtime) {
-    if !scheduling_enabled() || std::env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty()) {
+    if !scheduling_enabled() || crate::runtime_env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty()) {
         return;
     }
     if let Some(notice) = held_without_trust_notice(rt) {

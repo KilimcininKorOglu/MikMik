@@ -120,7 +120,7 @@ fn an_interrupt_pauses_a_watchs_replies_until_the_users_next_message() {
 #[test]
 fn an_interrupt_while_a_watch_arms_pauses_its_replies_as_it_opens() {
     const CHILD: &str = "ARTIFACT_AUTOREACT_ARMING_CHILD";
-    if std::env::var_os(CHILD).is_none() {
+    if crate::runtime_env::var_os(CHILD).is_none() {
         let path = module_path!().split_once("::").map_or(module_path!(), |(_, path)| path);
         let status = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &format!("{path}::an_interrupt_while_a_watch_arms_pauses_its_replies_as_it_opens"), "--test-threads=1"])

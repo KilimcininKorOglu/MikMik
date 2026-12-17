@@ -437,7 +437,7 @@ impl Checker {
             return;
         };
         log(&format!("starting {command} {}", args.join(" ")));
-        let home = dirs::home_dir().unwrap_or_default();
+        let home = crate::platform::home_dir().unwrap_or_default();
         let spawned = crate::platform::command(&command)
             .args(&args)
             .current_dir(home)

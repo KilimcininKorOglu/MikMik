@@ -900,7 +900,7 @@ mod tests {
     #[test]
     fn an_open_memory_fork_rechecks_before_writing() {
         const CHILD: &str = "CLAUDE_TEST_MEMORY_FORK_SWITCH";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = crate::util::test_kit::scratch("memory-fork");
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "memory_extract::tests::an_open_memory_fork_rechecks_before_writing"])

@@ -593,7 +593,7 @@ fn bad_server(value: &Value) -> Option<String> {
 }
 
 fn oauth_suffix() -> &'static str {
-    if std::env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL").is_ok_and(|v| !v.is_empty()) { "-custom-oauth" } else { "" }
+    if crate::runtime_env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL").is_ok_and(|v| !v.is_empty()) { "-custom-oauth" } else { "" }
 }
 
 fn host_mcp_servers(host: &Path, host_dir_set: bool) -> Option<Map<String, Value>> {
@@ -631,7 +631,7 @@ pub(super) fn capture_for_runner(host: &Path, host_dir_set: bool, disk_base: Opt
     if std::fs::symlink_metadata(host.join("..data")).is_ok_and(|m| m.is_symlink()) {
         if let Some(volume) = projected_root(host) {
             let proxy = proxy_file.map(std::fs::read_to_string).transpose();
-            let client_key = std::env::var_os("CLAUDE_CODE_CLIENT_KEY").map(std::fs::read_to_string).transpose();
+            let client_key = crate::runtime_env::var_os("CLAUDE_CODE_CLIENT_KEY").map(std::fs::read_to_string).transpose();
             let captured = match (proxy, client_key) {
                 (Ok(proxy), Ok(key)) => capture_projection(host, &volume, MAX_BYTES, &[secret, proxy.as_deref().unwrap_or("").trim(), key.as_deref().unwrap_or("").trim()], log),
                 _ => Err(Failure::Changed("the runner's proxy authorization or client key could not be read".into())),

@@ -659,7 +659,7 @@ fn builtin_agents() -> Vec<AgentDef> {
         },
     ];
     let truthy = |name: &str| {
-        std::env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+        crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
     };
     let view_off = agent_view_disabled();
     agents.retain(|agent| match agent.agent_type.as_str() {

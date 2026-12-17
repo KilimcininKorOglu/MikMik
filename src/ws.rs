@@ -194,7 +194,7 @@ pub async fn connect(url: &str, protocol: &str, headers: &[(&str, String)]) -> R
         port = 443;
     }
     let url_host = if host.contains(':') { format!("[{host}]") } else { host.clone() };
-    let proxy = proxy_for(&url_host, port, &|name| std::env::var(name).ok());
+    let proxy = proxy_for(&url_host, port, &|name| crate::runtime_env::var(name).ok());
     let mut stream = open(&host, port, proxy.as_ref()).await?;
     if secure {
         let config = crate::api::ca_certs::store::client_config()

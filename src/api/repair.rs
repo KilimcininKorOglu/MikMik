@@ -317,7 +317,7 @@ pub(super) fn apply_side_latches(body: &mut Cow<'_, Value>, betas: &mut Vec<Stri
 }
 
 pub(super) fn structured_outputs_allowed(model: &str) -> bool {
-    let disabled = std::env::var_os("CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS").is_some_and(|value| !value.is_empty());
+    let disabled = crate::runtime_env::var_os("CLAUDE_CODE_DISABLE_STRUCTURED_OUTPUTS").is_some_and(|value| !value.is_empty());
     structured_outputs_allowed_by(crate::tips::provider(), super::experimental_betas_off(), disabled, model)
 }
 

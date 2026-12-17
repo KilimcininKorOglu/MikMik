@@ -372,7 +372,7 @@ impl Shape {
             effort,
             thinking_mode,
             thinking_display,
-            extra_body_hash: std::env::var("CLAUDE_CODE_EXTRA_BODY").map_or(0, |extra| hash_text(&extra)),
+            extra_body_hash: crate::runtime_env::var("CLAUDE_CODE_EXTRA_BODY").map_or(0, |extra| hash_text(&extra)),
             any_defer_loading: tools.len() != all_tools.len(),
             ttl_1h,
             message_hashes: body.get("messages").and_then(Value::as_array).into_iter().flatten().map(message_hash).collect(),
@@ -787,7 +787,7 @@ pub(crate) fn compacted(session: &str, now: u128) {
 
 fn logs_breaks() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_IS_COWORK")
-        || std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-desktop")
+        || crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-desktop")
         || crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
 }
 

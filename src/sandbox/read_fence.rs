@@ -136,7 +136,7 @@ pub(crate) fn plan(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Option<Rea
     let child = if root.as_os_str().len() <= CHILD_TMP_LIMIT { root.clone() } else { PathBuf::from(format!("/tmp/claude-{}", uid())) };
     let writable = super::write_roots(policy, cwd, roots);
     let home = home_dir();
-    let xdg = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|dir| dir.is_absolute()).unwrap_or_else(|| home.join(".config"));
+    let xdg = crate::runtime_env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).filter(|dir| dir.is_absolute()).unwrap_or_else(|| home.join(".config"));
     let candidates = working
         .iter()
         .cloned()

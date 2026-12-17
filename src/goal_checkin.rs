@@ -322,9 +322,9 @@ mod tests {
     fn with_minutes<T>(minutes: &str, body: impl FnOnce() -> T) -> T {
         static LOCK: Mutex<()> = Mutex::new(());
         let _guard = LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        std::env::set_var("CLAUDE_CODE_GOAL_CHECKIN_MINUTES", minutes);
+        crate::runtime_env::set_var("CLAUDE_CODE_GOAL_CHECKIN_MINUTES", minutes);
         let out = body();
-        std::env::remove_var("CLAUDE_CODE_GOAL_CHECKIN_MINUTES");
+        crate::runtime_env::remove_var("CLAUDE_CODE_GOAL_CHECKIN_MINUTES");
         out
     }
 

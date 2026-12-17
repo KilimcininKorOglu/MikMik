@@ -80,7 +80,7 @@ fn text(value: &Value, key: &str) -> Option<String> {
 
 impl Google {
     pub fn new(source: Source, upstream: &str, client: reqwest::Client) -> Google {
-        let metadata = ["GCE_METADATA_IP", "GCE_METADATA_HOST"].iter().find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty())).unwrap_or_else(|| METADATA_HOST.into());
+        let metadata = ["GCE_METADATA_IP", "GCE_METADATA_HOST"].iter().find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())).unwrap_or_else(|| METADATA_HOST.into());
         let metadata = if metadata.starts_with("http://") || metadata.starts_with("https://") { metadata } else { format!("http://{metadata}") };
         Google { source, upstream: upstream.to_string(), client, token_url: TOKEN_URL.into(), metadata, state: tokio::sync::Mutex::new(State { client: None, token: None, warned_short: false }) }
     }
@@ -119,7 +119,7 @@ impl Google {
             }
         };
         let mut headers = vec![("authorization".to_string(), format!("Bearer {token}"))];
-        if let Some(project) = quota.or_else(|| std::env::var("GOOGLE_CLOUD_QUOTA_PROJECT").ok().filter(|value| !value.is_empty())) {
+        if let Some(project) = quota.or_else(|| crate::runtime_env::var("GOOGLE_CLOUD_QUOTA_PROJECT").ok().filter(|value| !value.is_empty())) {
             headers.push(("x-goog-user-project".into(), project));
         }
         Ok(headers)
@@ -134,11 +134,11 @@ impl Google {
                 from_json(&json)
             }
             Source::Default => {
-                let variable = std::env::var("GOOGLE_APPLICATION_CREDENTIALS").ok().or_else(|| std::env::var("google_application_credentials").ok()).filter(|value| !value.is_empty());
+                let variable = crate::runtime_env::var("GOOGLE_APPLICATION_CREDENTIALS").ok().or_else(|| crate::runtime_env::var("google_application_credentials").ok()).filter(|value| !value.is_empty());
                 if let Some(path) = variable {
                     return from_file(&path).map_err(|message| format!("Unable to read the credential file specified by the GOOGLE_APPLICATION_CREDENTIALS environment variable: {message}"));
                 }
-                let gcloud = match std::env::var_os("APPDATA").filter(|value| cfg!(windows) && !value.is_empty()) {
+                let gcloud = match crate::runtime_env::var_os("APPDATA").filter(|value| cfg!(windows) && !value.is_empty()) {
                     Some(app_data) => Some(std::path::PathBuf::from(app_data).join("gcloud")),
                     None => crate::platform::home_dir().map(|home| home.join(".config").join("gcloud")),
                 };
@@ -158,7 +158,7 @@ impl Google {
     }
 
     async fn on_gce(&self) -> Result<bool, String> {
-        if let Ok(detection) = std::env::var("METADATA_SERVER_DETECTION") {
+        if let Ok(detection) = crate::runtime_env::var("METADATA_SERVER_DETECTION") {
             let detection = detection.trim().to_lowercase();
             match detection.as_str() {
                 "assume-present" => return Ok(true),
@@ -178,7 +178,7 @@ impl Google {
                 (response.headers().get("metadata-flavor").and_then(|value| value.to_str().ok()) == Some("Google")).then_some(())
             }
         };
-        let custom = std::env::var("GCE_METADATA_IP").is_ok() || std::env::var("GCE_METADATA_HOST").is_ok();
+        let custom = crate::runtime_env::var("GCE_METADATA_IP").is_ok() || crate::runtime_env::var("GCE_METADATA_HOST").is_ok();
         if custom || self.metadata != METADATA_HOST {
             return Ok(ping(self.metadata.clone()).await.is_some());
         }
@@ -349,7 +349,7 @@ impl Google {
             }
             request
         };
-        let region = match std::env::var("AWS_REGION").ok().or_else(|| std::env::var("AWS_DEFAULT_REGION").ok()).filter(|value| !value.is_empty()) {
+        let region = match crate::runtime_env::var("AWS_REGION").ok().or_else(|| crate::runtime_env::var("AWS_DEFAULT_REGION").ok()).filter(|value| !value.is_empty()) {
             Some(region) => region,
             None => {
                 let url = source.get("region_url").and_then(Value::as_str).ok_or("Unable to determine AWS region due to missing \"options.credential_source.region_url\"")?;
@@ -357,7 +357,7 @@ impl Google {
                 zone[..zone.len().saturating_sub(1)].to_string()
             }
         };
-        let creds = match crate::api::lane::chain_creds().filter(|_| std::env::var("AWS_ACCESS_KEY_ID").is_ok()) {
+        let creds = match crate::api::lane::chain_creds().filter(|_| crate::runtime_env::var("AWS_ACCESS_KEY_ID").is_ok()) {
             Some(creds) => creds,
             None => {
                 let url = source.get("url").and_then(Value::as_str).ok_or("Unable to determine AWS role name due to missing \"options.credential_source.url\"")?;
@@ -385,7 +385,7 @@ impl Google {
 }
 
 async fn executable_subject(executable: &Value, external: &External) -> Result<String, String> {
-    if std::env::var("GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES").ok().as_deref() != Some("1") {
+    if crate::runtime_env::var("GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES").ok().as_deref() != Some("1") {
         return Err("Pluggable Auth executables need to be explicitly allowed to run by setting the GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES environment Variable to 1.".into());
     }
     let command = executable.get("command").and_then(Value::as_str).filter(|command| !command.is_empty()).ok_or("No valid Pluggable Auth \"credential_source\" provided.")?;
@@ -419,7 +419,7 @@ async fn executable_subject(executable: &Value, external: &External) -> Result<S
 }
 
 fn resident() -> bool {
-    if ["CLOUD_RUN_JOB", "FUNCTION_NAME", "K_SERVICE"].iter().any(|name| std::env::var(name).is_ok_and(|value| !value.is_empty())) {
+    if ["CLOUD_RUN_JOB", "FUNCTION_NAME", "K_SERVICE"].iter().any(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())) {
         return true;
     }
     cfg!(target_os = "linux") && std::path::Path::new("/sys/class/dmi/id/bios_date").exists() && std::fs::read_to_string("/sys/class/dmi/id/bios_vendor").is_ok_and(|vendor| vendor.contains("Google"))

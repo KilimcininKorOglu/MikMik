@@ -71,7 +71,7 @@ fn session_gate(name: &str) -> bool {
 }
 
 fn session_env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn text(path: &Path) -> String {

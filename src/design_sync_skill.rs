@@ -263,9 +263,9 @@ pub fn artifact_text(tool_set: ToolSet) -> String {
 
 pub fn facts(interactive: bool) -> Facts {
     let env_bool = crate::env_registry::env_bool;
-    let env_set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
-    let byoc = env_bool("CLAUDE_CODE_REMOTE") && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc");
-    let bridge = std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("bridge");
+    let env_set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
+    let byoc = env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc");
+    let bridge = crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("bridge");
     let in_cloud = !byoc
         && (env_bool("CLAUDE_CODE_REMOTE")
             || env_set("CLAUDE_CODE_REMOTE_SESSION_ID")

@@ -186,17 +186,17 @@ pub fn apply_routed_env(env: &mut BTreeMap<String, String>, dispatch: &Map<Strin
 }
 
 pub fn worker_lacks_gateway() -> bool {
-    let env: BTreeMap<String, String> = std::env::vars().collect();
+    let env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     env.get(GATEWAY_ROUTED).is_some_and(|value| truthy(value)) && !crate::bg_env::on_gateway(&env) && crate::tips::provider() != "gateway"
 }
 
 fn stop_cause() -> &'static str {
-    let env: BTreeMap<String, String> = std::env::vars().collect();
+    let env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     if crate::bg_env::settings_moved_route(&env, &crate::config::launch_env) { GATEWAY_SET_ASIDE } else { GATEWAY_LOST }
 }
 
 pub fn stop_without_gateway() -> Option<i32> {
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") || !worker_lacks_gateway() {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") || !worker_lacks_gateway() {
         return None;
     }
     let cause = stop_cause();
@@ -222,7 +222,7 @@ pub struct KeepOut {
 
 fn home_display(path: &Path) -> String {
     let text = path.display().to_string();
-    let Some(home) = dirs::home_dir().map(|home| home.display().to_string()) else { return text };
+    let Some(home) = crate::platform::home_dir().map(|home| home.display().to_string()) else { return text };
     if text == home {
         return "~".into();
     }
@@ -342,7 +342,7 @@ pub fn refuse_respawn(id: &str, cwd: &str) -> Option<String> {
     let mut env = BTreeMap::new();
     let here = std::env::current_dir().is_ok_and(|here| super::sidecar::same_folder(&here, Path::new(cwd)));
     if !installed_service && here {
-        env.extend(std::env::vars());
+        env.extend(crate::runtime_env::vars());
     }
     env.extend(settings_env());
     let mark = if crate::bg_env::on_gateway(&env) { Mark::Absent } else { read_mark(id) };

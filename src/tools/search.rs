@@ -54,7 +54,7 @@ fn other_apps_data() -> Vec<PathBuf> {
         Some(Value::String(text)) => !text.is_empty(),
         Some(_) => true,
     };
-    let Some(home) = dirs::home_dir().filter(|_| on) else { return Vec::new() };
+    let Some(home) = crate::platform::home_dir().filter(|_| on) else { return Vec::new() };
     let mut homes = vec![home.clone()];
     if let Ok(real) = crate::platform::canonicalize(&home) {
         if real != home {
@@ -128,7 +128,7 @@ fn glob_timeout() -> std::time::Duration {
 }
 
 fn glob_switch(name: &str) -> bool {
-    let value = std::env::var(name).ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "true".to_string());
+    let value = crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "true".to_string());
     crate::api::transport::tri_bool_in(&|_| Some(value.clone()), name) == Some(true)
 }
 
@@ -359,8 +359,8 @@ fn git_common_dir(dot_git: &Path, kind: std::fs::FileType) -> Option<PathBuf> {
 fn global_gitignore() -> Option<IgnoreRules> {
     static EXCLUDES_FILE: std::sync::LazyLock<regex::bytes::Regex> =
         std::sync::LazyLock::new(|| regex::bytes::Regex::new(r#"(?im-u)^\s*excludesfile\s*=\s*"?\s*(\S+?)\s*"?\s*$"#).expect("valid pattern"));
-    let home = dirs::home_dir();
-    let config_home = std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()).map(PathBuf::from).or_else(|| home.as_ref().map(|home| home.join(".config")));
+    let home = crate::platform::home_dir();
+    let config_home = crate::runtime_env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()).map(PathBuf::from).or_else(|| home.as_ref().map(|home| home.join(".config")));
     let configured = |path: Option<PathBuf>| -> Option<PathBuf> {
         let data = std::fs::read(path?).ok()?;
         let found = EXCLUDES_FILE.captures(&data)?.get(1)?;
@@ -1294,7 +1294,7 @@ fn judged_pattern(pattern: &str) -> bool {
 
 fn literal_path(spec: &str) -> PathBuf {
     if let Some(relative) = spec.strip_prefix("~/") {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::platform::home_dir() {
             return home.join(relative);
         }
     }
@@ -1306,7 +1306,7 @@ fn pattern_absolute(spec: &str, base: &Path) -> String {
         return format!("/{rest}");
     }
     if let Some(rest) = spec.strip_prefix("~/") {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::platform::home_dir() {
             return home.join(rest).display().to_string();
         }
     }
@@ -1578,7 +1578,7 @@ fn desktop_helper_run_places() -> Vec<PathBuf> {
     if !crate::config::growthbook_safe_gate("bot_protected_tengu_calm_bittern", true) {
         return Vec::new();
     }
-    let Some(home) = dirs::home_dir() else { return Vec::new() };
+    let Some(home) = crate::platform::home_dir() else { return Vec::new() };
     let root = home.join(".claude").join("remote").join("run");
     let mut look = LOOK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((at, when, places)) = look.as_ref() {
@@ -1601,7 +1601,7 @@ fn helper_run_places(root: &Path) -> Vec<PathBuf> {
                 .nth(3)
                 .map(real_of)
                 .into_iter()
-                .chain([real_of(&std::env::temp_dir()), real_of(&crate::temp_root::base()).join(temp_root.file_name().unwrap_or_default())])
+                .chain([real_of(&crate::runtime_env::temp_dir()), real_of(&crate::temp_root::base()).join(temp_root.file_name().unwrap_or_default())])
                 .any(|place| place.starts_with(&real));
             if real != root && !wide { vec![root.to_path_buf(), real] } else { vec![root.to_path_buf()] }
         }

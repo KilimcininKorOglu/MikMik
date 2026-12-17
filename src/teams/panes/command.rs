@@ -82,7 +82,7 @@ pub fn binary() -> Result<Vec<String>, PaneError> {
     if let Err(error) = crate::bg_env::process_wrapper() {
         return Err(PaneError(format!("{error} \u{2014} the teammate is not started unwrapped; fix the launcher setting, then retry")));
     }
-    let program = match std::env::var(TEAMMATE_COMMAND).ok().filter(|value| !value.is_empty()) {
+    let program = match crate::runtime_env::var(TEAMMATE_COMMAND).ok().filter(|value| !value.is_empty()) {
         Some(command) => std::path::PathBuf::from(command),
         None => std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("claude")),
     };
@@ -203,7 +203,7 @@ pub struct ProcessEnv;
 
 impl EnvSource for ProcessEnv {
     fn get(&self, name: &str) -> Option<String> {
-        std::env::var(name).ok()
+        crate::runtime_env::var(name).ok()
     }
 }
 

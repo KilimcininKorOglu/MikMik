@@ -446,7 +446,7 @@ fn copy_png(runner: &dyn Runner, platform: &str, path: &Path) -> Result<&'static
 }
 
 fn write_temp(bytes: &[u8]) -> std::io::Result<PathBuf> {
-    let base = std::env::var("CLAUDE_CODE_TMPDIR").ok().filter(|dir| !dir.is_empty()).unwrap_or_else(|| "/tmp".into());
+    let base = crate::runtime_env::var("CLAUDE_CODE_TMPDIR").ok().filter(|dir| !dir.is_empty()).unwrap_or_else(|| "/tmp".into());
     #[cfg(unix)]
     let leaf = format!("claude-{}", unsafe { libc::geteuid() });
     #[cfg(not(unix))]

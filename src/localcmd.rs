@@ -272,7 +272,7 @@ pub fn prompt_error(typed: &str, args: &str, message: &str) -> LocalTurn {
 const CONFIG_USAGE: &str = "Usage: /config key=value [key=value ...]\n  autoCompact=true|false\n  autoConnectIde=true|false\n  autoScroll=true|false\n  checkpoints=true|false\n  copyFullResponse=true|false\n  copyOnSelect=true|false\n  defaultToAgentsView=true|false\n  editor=normal|vim\n  externalEditorContext=true|false\n  gitignore=true|false\n  idleCompaction=true|false\n  language=<value>\n  leftArrowOpensAgents=true|false\n  model=default|sonnet|opus|haiku|fable|best|sonnet[1m]|opus[1m]|fable[1m]|opusplan\n  notifChannel=auto|iterm2|terminal_bell|iterm2_with_bell|kitty|ghostty|notifications_disabled\n  outputStyle=default|Proactive|Concise|Explanatory|Learning\n  permissionMode=default|plan|acceptEdits|auto|dontAsk\n  prStatus=true|false\n  progressBar=true|false\n  promptSuggestionEnabled=true|false\n  recap=true|false\n  reduceMotion=true|false\n  switchModelsOnFlag=Switch automatically|Ask each time\n  theme=auto|dark|light|light-daltonized|dark-daltonized|light-ansi|dark-ansi\n  thinking=true|false\n  timeFormat=auto|12-hour|24-hour|24-hour-utc\n  tips=true|false\n  turnDuration=true|false\n  useAutoModeDuringPlan=true|false\n  verbose=true|false\n  workflowKeywordTriggerEnabled=true|false\n  workflowSizeGuideline=unrestricted|small|medium|large\n  workflows=true|false\n  worktreeBaseRef=fresh|head";
 
 pub(crate) fn agents_text() -> String {
-    let root = std::env::var("CLAUDE_CONFIG_DIR").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "~/.claude".into());
+    let root = crate::runtime_env::var("CLAUDE_CONFIG_DIR").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "~/.claude".into());
     format!("The /agents wizard has been removed.\n\nAsk Claude to create or update subagents for you (e.g. \"create a code-reviewer subagent that ...\"),\nor edit the files directly:\n  \u{2022} .claude/agents/       (this project)\n  \u{2022} {}/agents/     (all projects)\n\nDocs: https://code.claude.com/docs/en/sub-agents", root.trim_end_matches('/'))
 }
 
@@ -1008,7 +1008,7 @@ fn context_report(model: &str, rt: &Runtime) -> (String, Value) {
     let model_max = info.map(|row| row.context_window).unwrap_or(1_000_000);
     let divisor = if model_max >= 1_000_000 { 3 } else { 4 };
 
-    let raw_window = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW").unwrap_or_default();
+    let raw_window = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW").unwrap_or_default();
     let raw_window = raw_window.trim();
     let asked = compact_window(raw_window);
     let window = asked

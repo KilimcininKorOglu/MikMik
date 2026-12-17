@@ -114,7 +114,7 @@ pub fn idle_token_threshold() -> u64 {
 }
 
 fn parse_positive_env(name: &str) -> Option<u64> {
-    std::env::var(name)
+    crate::runtime_env::var(name)
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
         .filter(|&n| n > 0)
@@ -329,7 +329,7 @@ pub fn set_session_window(flag: Option<&str>) {
 }
 
 pub fn pct_override() -> Option<f64> {
-    pct_from(std::env::var("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE").ok().as_deref())
+    pct_from(crate::runtime_env::var("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE").ok().as_deref())
 }
 
 fn pct_from(raw: Option<&str>) -> Option<f64> {
@@ -358,7 +358,7 @@ pub(crate) fn effective_window(model: &str, max_tokens: u32) -> (u64, bool) {
 fn capped_window(model: &str, max_tokens: u32, ceiling: Option<u64>) -> (u64, bool) {
     let row = crate::model::info(model);
     let model_max = model_window(model);
-    let asked = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
+    let asked = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
         .ok()
         .and_then(|raw| crate::localcmd::compact_window(raw.trim()))
         .or_else(|| match *SESSION_WINDOW.lock() {
@@ -915,7 +915,7 @@ pub struct IdleConfig {
 }
 
 pub fn idle_config(interactive: bool) -> IdleConfig {
-    idle_config_from(std::env::var("CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS").ok().as_deref(), interactive)
+    idle_config_from(crate::runtime_env::var("CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS").ok().as_deref(), interactive)
 }
 
 fn idle_config_from(min_tokens_env: Option<&str>, interactive: bool) -> IdleConfig {

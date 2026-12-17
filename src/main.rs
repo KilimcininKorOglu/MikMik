@@ -109,8 +109,6 @@ mod tool_executor;
 mod message_display;
 mod early_input;
 mod boring_pem;
-mod ecdsa_small;
-mod limbs;
 mod node_path;
 mod name_rule;
 mod console;
@@ -138,6 +136,7 @@ mod paste_store;
 mod session_sidecars;
 mod sleep_inhibitor;
 mod launchd;
+mod runtime_env;
 mod runtime_files;
 mod daemon;
 mod gateway;
@@ -254,7 +253,6 @@ mod prompt_suggestion;
 mod prompt_tool;
 mod qr;
 mod thinking;
-mod rsa_small;
 mod safeguards;
 mod sandbox;
 mod sandbox_cmd;
@@ -1412,7 +1410,7 @@ fn session_verb_index(args: &[String]) -> Option<usize> {
     if verb == 0 {
         return Some(0);
     }
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") || args[verb - 1] == "--" {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") || args[verb - 1] == "--" {
         return None;
     }
     let target = args.get(verb + 1)?;
@@ -1746,7 +1744,7 @@ fn root_positional_index(args: &[String]) -> (Option<usize>, bool, bool) {
 }
 
 fn root_subcommand_index(args: &[String]) -> (Option<usize>, bool, bool) {
-    root_subcommand_index_for_session(args, std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
+    root_subcommand_index_for_session(args, crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
 }
 
 fn root_subcommand_index_for_session(args: &[String], background: bool) -> (Option<usize>, bool, bool) {
@@ -1833,7 +1831,7 @@ fn settings_option_error(value: &str) -> Option<String> {
     if !path.exists() {
         return Some(format!("Error: Settings file not found: {}", path.display()));
     }
-    let recorded = std::env::var(bridge::settings_binding::VARIABLE).ok();
+    let recorded = crate::runtime_env::var(bridge::settings_binding::VARIABLE).ok();
     bridge::settings_binding::refusal(value, recorded.as_deref())
 }
 
@@ -2294,7 +2292,7 @@ fn main() {
     terminal_io::program_resume::capture_token();
     runner::reply_gate::capture();
     #[cfg(target_os = "linux")]
-    if std::env::var_os("ARGV0").as_deref() == Some(std::ffi::OsStr::new(sandbox::seccomp::ARGV0)) {
+    if crate::runtime_env::var_os("ARGV0").as_deref() == Some(std::ffi::OsStr::new(sandbox::seccomp::ARGV0)) {
         sandbox::seccomp::main(crate::argv::args_os().collect());
     }
     embedded_search::dispatch();
@@ -2351,14 +2349,14 @@ fn main() {
     if matches!(args.as_slice(), [plugin, validate, module, ..] if plugin == "plugin" && validate == "validate" && module == "--module") {
         std::process::exit(plugin_module_check::run(&args[3..]));
     }
-    std::env::set_var("NoDefaultCurrentDirectoryInExePath", "1");
+    crate::runtime_env::set_var("NoDefaultCurrentDirectoryInExePath", "1");
     if args.iter().take_while(|arg| arg.as_str() != "--").any(|arg| arg == "--bare") {
-        std::env::set_var("CLAUDE_CODE_SIMPLE", "1");
+        crate::runtime_env::set_var("CLAUDE_CODE_SIMPLE", "1");
     }
-    std::env::set_var("COREPACK_ENABLE_AUTO_PIN", "0");
-    let agent = std::env::var("AI_AGENT").unwrap_or_default();
+    crate::runtime_env::set_var("COREPACK_ENABLE_AUTO_PIN", "0");
+    let agent = crate::runtime_env::var("AI_AGENT").unwrap_or_default();
     if agent.is_empty() || agent.starts_with("claude-code_") || agent.starts_with("claude-code/") {
-        std::env::set_var("AI_AGENT", format!("claude-code_{}_harness", config::VERSION.replace('.', "-")));
+        crate::runtime_env::set_var("AI_AGENT", format!("claude-code_{}_harness", config::VERSION.replace('.', "-")));
     }
     // `claude --handle-uri <uri>` and the URL-handler app bundle open a
     // deep link's session in a terminal and exit.
@@ -2366,7 +2364,7 @@ fn main() {
     if let Some(code) = deep_link::process_entry(&argv) {
         std::process::exit(code);
     }
-    // Taken before any thread exists, so nothing the session starts inherits it.
+    // Scrub launch credentials before the rendezvous service can start children.
     bg_rv::take_env();
     let worktree_nonce = worktree_hook_cmd::take_nonce(&args);
     bg_rv::start();
@@ -2977,7 +2975,7 @@ async fn main_async(worktree_nonce: Option<String>) {
                 startup_guards::refuse(&message);
             }
             let stream_input = cli.input_format.as_deref() == Some("stream-json");
-            let background = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+            let background = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
             if !stream_input && !background {
                 if let Some(message) = startup_guards::tool_list_swallowed_prompt(&tail_owned) {
                     startup_guards::refuse(&message);
@@ -3137,10 +3135,10 @@ fn agent_launch_prompt(prompt: Option<String>) -> Option<String> {
 const RELAUNCH_SESSION_ADD_DIRS: &str = "CLAUDE_RELAUNCH_SESSION_ADD_DIRS";
 
 fn take_relaunch_session_add_dirs(non_interactive: bool) -> Vec<String> {
-    let Some(raw) = std::env::var_os(RELAUNCH_SESSION_ADD_DIRS) else {
+    let Some(raw) = crate::runtime_env::var_os(RELAUNCH_SESSION_ADD_DIRS) else {
         return Vec::new();
     };
-    std::env::remove_var(RELAUNCH_SESSION_ADD_DIRS);
+    crate::runtime_env::remove_var(RELAUNCH_SESSION_ADD_DIRS);
     if non_interactive {
         return Vec::new();
     }
@@ -3287,7 +3285,7 @@ pub(crate) async fn run_session_start(hooks: &HookRunner, session_id: &str, cwd:
             &mut |record| session_hooks.push(record),
         )
         .await;
-    if std::env::var("CLAUDE_DEBUG_HOOKS").is_ok() {
+    if crate::runtime_env::var("CLAUDE_DEBUG_HOOKS").is_ok() {
         eprintln!("[hooks] records={}", session_hooks.len());
     }
     if stream_json {
@@ -3570,7 +3568,7 @@ mod print_interrupt {
         async fn a_stopped_print_turn_holds_the_exit_until_it_ends_or_the_wait_runs_out() {
             reset();
             assert!(!stop_turn(), "no turn under way: nothing to hold");
-            let rt = Arc::new(Runtime::for_test(&std::env::temp_dir()));
+            let rt = Arc::new(Runtime::for_test(&crate::runtime_env::temp_dir()));
 
             let turn = begin(&rt);
             assert!(!begin(&rt).owner, "a nested turn leaves the outer one registered");
@@ -3972,7 +3970,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         crate::daemon_client::exit_on_signals();
         return Ok(fleetview::run(&args));
     }
-    let code_mode_model = cli.model.clone().or_else(|| std::env::var("ANTHROPIC_MODEL").ok()).or_else(|| settings.model.clone());
+    let code_mode_model = cli.model.clone().or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok()).or_else(|| settings.model.clone());
     let code_mode_session_model = match code_mode_model.as_deref() {
         Some(requested) if !requested.trim().eq_ignore_ascii_case("default") => requested_model_id(requested),
         _ => agent::default_model(),
@@ -4062,10 +4060,10 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         .model
         .clone()
         .or_else(main_agent::model)
-        .or_else(|| std::env::var("ANTHROPIC_MODEL").ok())
+        .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
         .or_else(|| settings.model.clone());
     crate::plan_model::set_setting(
-        cli.model.clone().or_else(|| std::env::var("ANTHROPIC_MODEL").ok()).or_else(|| settings.model.clone()).as_deref(),
+        cli.model.clone().or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok()).or_else(|| settings.model.clone()).as_deref(),
     );
     let resolve_start = |requested_model: Option<String>| match requested_model {
         Some(requested) if requested.trim().eq_ignore_ascii_case("default") => (None, None),
@@ -4105,7 +4103,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         Some(requested) => requested_model_display(requested),
         None => model.clone(),
     };
-    let small_model = std::env::var("ANTHROPIC_SMALL_FAST_MODEL")
+    let small_model = crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL")
         .ok()
         .or_else(|| settings.small_fast_model.clone())
         .unwrap_or_else(|| DEFAULT_SMALL_MODEL.to_string());
@@ -4138,7 +4136,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         }
     }
     if let Some(choice) = cli.advisor.as_deref().filter(|choice| !choice.is_empty() && config::advisor_tool_enabled()) {
-        let bg = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+        let bg = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
         crate::skills::debug_log_line(&format!("[AdvisorTool] --advisor {choice}"));
         if !advisor::supports(&model) {
             if !bg {
@@ -4191,7 +4189,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             }
             return;
         }
-        if output_is_text && std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") {
+        if output_is_text && crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") {
             eprintln!("{text}");
         } else if context_cap_warning.is_some() {
             crate::skills::debug_log_at("WARN", &format!("[autocompact] {text}"));
@@ -4205,7 +4203,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     }
     let interactive = !is_print;
     hooks::set_attended(
-        interactive && !matches!(std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref(), Ok("bg" | "daemon" | "daemon-worker")),
+        interactive && !matches!(crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref(), Ok("bg" | "daemon" | "daemon-worker")),
     );
     // The tmux launch itself runs before parsing (`worktree_launch`); a
     // `--tmux` that reaches here came without `--worktree`.
@@ -4302,12 +4300,12 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         #[cfg(windows)]
         if !cli.bare {
             if let Some(bash) = crate::platform::shell::git_bash() {
-                std::env::set_var("SHELL", bash);
+                crate::runtime_env::set_var("SHELL", bash);
             }
             peer::spawn_listener();
         }
         let session_id = cli.session_id.clone().unwrap_or_else(|| Uuid::new_v4().to_string());
-        std::env::set_var("CLAUDE_SESSION_ID", &session_id);
+        crate::runtime_env::set_var("CLAUDE_SESSION_ID", &session_id);
         let hooks = HookRunner::new(config::session_hooks(&cwd, &loaded), cwd.clone(), !cli.bare).gated_by_trust(false, &cwd);
         run_setup(&hooks, &session_id, &cwd, "init", false).await;
         if crate::mods::declared() {
@@ -4393,7 +4391,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         return Ok(code);
     }
     if let Some(prefix) = cli.remote_control_session_name_prefix.as_deref().filter(|prefix| !prefix.is_empty()) {
-        std::env::set_var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX", prefix);
+        crate::runtime_env::set_var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX", prefix);
     }
     if let Some(name) = &cli.remote_control {
         if cloud::remote_control_refusal().await.is_none() {
@@ -4450,7 +4448,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         cli.append_subagent_system_prompt.clone()
     };
     if let Some(prompt) = subagent_prompt.filter(|prompt| !prompt.is_empty()) {
-        std::env::set_var("CLAUDE_CODE_ENABLE_APPEND_SUBAGENT_PROMPT", "1");
+        crate::runtime_env::set_var("CLAUDE_CODE_ENABLE_APPEND_SUBAGENT_PROMPT", "1");
         if is_print {
             agent::set_append_subagent_prompt(prompt);
         }
@@ -4619,7 +4617,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             console::cli_error!("Error: --await-claim cannot be used with --sdk-url.");
             return Ok(1);
         }
-        if crate::env_registry::env_tri_in(&|name| std::env::var(name).ok(), "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") == Some(true) {
+        if crate::env_registry::env_tri_in(&|name| crate::runtime_env::var(name).ok(), "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") == Some(true) {
             console::cli_error!("Error: --await-claim cannot be used with CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: the subprocess sandbox pins its protected paths to the launch directory at start-up.");
             return Ok(1);
         }
@@ -4756,7 +4754,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         return Ok(1);
     }
     let json_schema = match cli.json_schema.as_deref()
-        .filter(|_| is_print || std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
+        .filter(|_| is_print || crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
     {
         None => None,
         Some(text) => match serde_json::from_str::<Value>(text) {
@@ -5155,7 +5153,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     } else if (!crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION")
         || crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_NESTED_SESSION_ID")
         || cli.sdk_url.as_deref().is_some_and(|url| !url.is_empty()))
-        && std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|id| !id.trim().is_empty())
+        && crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|id| !id.trim().is_empty())
     {
         bridge::worker::resume_session_uuid("https://localhost/").unwrap_or_else(|| fresh_session_id.clone())
     } else {
@@ -5262,7 +5260,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         && cli.resume.is_none() && !cli.continue_session && !cli.fork_session && startup_context_note.is_none()
         && cli.agent_id.is_none() && launched_worktree.is_none()
         && cli.prompt.first().map(String::as_str).or(stdin_prompt.as_deref()).is_some_and(|text| !text.starts_with('/'))
-        && std::env::var_os("CLAUDE_CODE_SESSION_KIND").is_none()
+        && crate::runtime_env::var_os("CLAUDE_CODE_SESSION_KIND").is_none()
         && bridge::worker::active().is_none()
         && session.as_ref().is_some_and(session::Session::print_project_creation_denied)
     {
@@ -5294,7 +5292,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             s.defer_fork_copy(fork_copy.context("Missing validated fork source ancestry")?);
             s.defer_fork_inherited_journal(&restored_classifier_journal)
                 .map_err(|error| anyhow!("Invalid inherited safety context: {error}"))?;
-            if interactive && std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") {
+            if interactive && crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg") {
                 s.inherit_titles(fork_ai_title.as_deref(), None, true);
             }
             if let Some(slug) = session::transcript_plan_slug(&transcript) {
@@ -5413,7 +5411,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     }
     // Hooks read the session id from the environment and write the exports
     // they accumulate to a per-hook file.
-    std::env::set_var("CLAUDE_SESSION_ID", &session_id);
+    crate::runtime_env::set_var("CLAUDE_SESSION_ID", &session_id);
     // `--teammate-mode` (`setCliTeammateModeOverride`): the `/config` row names it until a pick replaces it.
     if let Some(mode) = cli.teammate_mode.as_deref().filter(|mode| matches!(*mode, "auto" | "tmux" | "iterm2" | "in-process")) {
         teams::set_mode_override(mode);
@@ -5505,7 +5503,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         }
     });
     let effort_raw = cli_effort
-        .or_else(|| std::env::var("CLAUDE_CODE_EFFORT_LEVEL").ok())
+        .or_else(|| crate::runtime_env::var("CLAUDE_CODE_EFFORT_LEVEL").ok())
         .filter(|v| !v.is_empty());
     // Keep the user's selection separate so the terminal can explain a conflicting lock.
     let effort = crate::effort_command::locked_level(&model)
@@ -5545,7 +5543,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             match cli.model.clone() {
                 Some(named) => Some(named),
                 None if main_agent::model().is_some() => None,
-                None => std::env::var("ANTHROPIC_MODEL").ok().filter(|named| !named.is_empty()).or_else(|| settings.model.clone()),
+                None => crate::runtime_env::var("ANTHROPIC_MODEL").ok().filter(|named| !named.is_empty()).or_else(|| settings.model.clone()),
             }
             .or_else(|| restored_choice.clone())
             .filter(|named| !named.trim().is_empty() && !named.trim().eq_ignore_ascii_case("default")),
@@ -5929,7 +5927,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         max_tokens: config::max_output_tokens(&model),
         system,
         tools: tool_defs.clone(),
-        max_turns: match resolved_max_turns(cli.max_turns, std::env::var("CLAUDE_CODE_MAX_TURNS").ok().as_deref()) {
+        max_turns: match resolved_max_turns(cli.max_turns, crate::runtime_env::var("CLAUDE_CODE_MAX_TURNS").ok().as_deref()) {
             Ok(turns) => turn_limit(turns),
             Err(message) => {
                 eprintln!("{message}");
@@ -6120,7 +6118,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         let mut reply_on_resume = cli.reply_on_resume && resumed_id.is_some();
         let initial_prompt = match initial_prompt {
             None if resumed_id.is_some() && crate::env_registry::env_bool("CLAUDE_CODE_RESUME_INTERRUPTED_TURN") => {
-                let get = |name: &str| std::env::var(name).ok();
+                let get = |name: &str| crate::runtime_env::var(name).ok();
                 match crate::session::interrupted_turn(&messages, &resumed_records, chrono::Utc::now().timestamp_millis(), &get) {
                     Some(crate::session::InterruptedTurn::Reply) => {
                         reply_on_resume = true;
@@ -6168,7 +6166,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             .name
             .clone()
             .unwrap_or_else(|| crate::peer::derived_name(&cwd));
-        let key_pending = std::env::var("ANTHROPIC_API_KEY")
+        let key_pending = crate::runtime_env::var("ANTHROPIC_API_KEY")
             .map(|value| !value.trim().is_empty())
             .unwrap_or(false)
             && !crate::config::env_key_approved()
@@ -6191,12 +6189,12 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         // transcript.
         let background_fork = cli.fork_session
             && resumed_id.is_some()
-            && std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+            && crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
         if let Some(session) = rt.session.lock().unwrap().as_mut() {
             session.set_permission_mode(mode.as_str());
             if let (true, Some(source)) = (background_fork, resumed_id.as_deref()) {
                 let titles = session::transcript_titles(&config::project_dir(&cwd).join(format!("{source}.jsonl")));
-                let agent_name = std::env::var("CLAUDE_CODE_SESSION_NAME").ok().filter(|name| !name.trim().is_empty());
+                let agent_name = crate::runtime_env::var("CLAUDE_CODE_SESSION_NAME").ok().filter(|name| !name.trim().is_empty());
                 session.inherit_titles(titles.ai.as_deref(), agent_name.as_deref(), false);
             }
         }
@@ -6215,7 +6213,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             model_choice: cli
                 .model
                 .clone()
-                .or_else(|| std::env::var("ANTHROPIC_MODEL").ok())
+                .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
                 .filter(|value| !value.trim().is_empty())
                 .or_else(|| restored_choice.clone())
                 .or_else(|| settings.model.clone()),
@@ -6577,7 +6575,7 @@ mod proactivity_handoff_tests {
 
 fn auth_source(settings: &config::Settings) -> String {
     let set = |name: &str| {
-        std::env::var(name)
+        crate::runtime_env::var(name)
             .map(|v| !v.trim().is_empty())
             .unwrap_or(false)
     };
@@ -6685,12 +6683,12 @@ mod relaunch_add_dirs_tests {
         policy.host_directory_sources.insert(flag_dir, "cliArg");
         let (name, value) = relaunch_session_add_dirs_env(&policy, Path::new("/")).unwrap();
         assert_eq!((name, value.as_str()), ("CLAUDE_RELAUNCH_SESSION_ADD_DIRS", r#"["/relaunch/own"]"#));
-        std::env::set_var(name, &value);
+        crate::runtime_env::set_var(name, &value);
         assert_eq!(take_relaunch_session_add_dirs(false), ["/relaunch/own"]);
-        assert!(std::env::var_os(name).is_none());
-        std::env::set_var(name, &value);
+        assert!(crate::runtime_env::var_os(name).is_none());
+        crate::runtime_env::set_var(name, &value);
         assert!(take_relaunch_session_add_dirs(true).is_empty());
-        assert!(std::env::var_os(name).is_none());
+        assert!(crate::runtime_env::var_os(name).is_none());
     }
 }
 
@@ -7140,7 +7138,7 @@ async fn run_sdk_worker(
     use bridge::worker::{Inbound, InboundPrompt, SdkChild};
     use std::io::BufRead;
 
-    let flag = |name: &str| std::env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
+    let flag = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
     let debug = cli.debug.is_some() || cli.debug_file.is_some() || flag("DEBUG") || flag("DEBUG_SDK");
     let mode = rt.policy.lock().unwrap().mode.as_str().to_string();
     // `--resume=<url>` became the session's own id (or a transcript to continue).
@@ -9147,7 +9145,7 @@ fn turn_print_config(
         verbose: cli.verbose || cli.sdk_url.is_some(),
         include_hook_events: cli.include_hook_events,
         max_budget_usd: cli.max_budget_usd,
-        max_turns: resolved_max_turns(cli.max_turns, std::env::var("CLAUDE_CODE_MAX_TURNS").ok().as_deref()).ok().flatten(),
+        max_turns: resolved_max_turns(cli.max_turns, crate::runtime_env::var("CLAUDE_CODE_MAX_TURNS").ok().as_deref()).ok().flatten(),
         session_id: rt.current_conversation_id()?,
         model: model.to_string(),
         // `system:init` names the session's model, and the directory the session
@@ -10609,13 +10607,13 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             let cwd = std::env::current_dir()?;
             let settings = config::load_settings(&cwd, None, None, false);
             let helper = settings.merged.api_key_helper.is_some();
-            let api_key = std::env::var("ANTHROPIC_API_KEY")
+            let api_key = crate::runtime_env::var("ANTHROPIC_API_KEY")
                 .ok()
                 .filter(|v| !v.trim().is_empty());
-            let env_token = std::env::var("CLAUDE_CODE_OAUTH_TOKEN")
+            let env_token = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN")
                 .ok()
                 .filter(|v| !v.trim().is_empty());
-            let auth_token = std::env::var("ANTHROPIC_AUTH_TOKEN")
+            let auth_token = crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN")
                 .ok()
                 .filter(|v| !v.trim().is_empty());
             let stored = if api_key.is_none() && auth_token.is_none() && !helper {
@@ -10667,7 +10665,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
                             }
                             _ => {}
                         }
-                        if let Ok(base) = std::env::var("ANTHROPIC_BASE_URL") {
+                        if let Ok(base) = crate::runtime_env::var("ANTHROPIC_BASE_URL") {
                             if !base.trim().is_empty() {
                                 println!("Anthropic base URL: {base}");
                             }
@@ -10675,7 +10673,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
                         if let Some(proxy) = proxy_from_env() {
                             println!("Proxy: {proxy}");
                         }
-                        if let Ok(certs) = std::env::var("NODE_EXTRA_CA_CERTS") {
+                        if let Ok(certs) = crate::runtime_env::var("NODE_EXTRA_CA_CERTS") {
                             if !certs.is_empty() {
                                 println!("Additional CA cert(s): {certs}");
                             }
@@ -11330,7 +11328,7 @@ fn proxy_from_env() -> Option<String> {
         "ALL_PROXY",
         "all_proxy",
     ] {
-        if let Ok(value) = std::env::var(key) {
+        if let Ok(value) = crate::runtime_env::var(key) {
             if !value.trim().is_empty() {
                 return Some(value);
             }
@@ -11422,7 +11420,7 @@ async fn auth_login(args: &[String]) -> Result<i32> {
                 eprintln!("This command is run by the VS Code extension, not by hand. To sign in from a terminal, run /login in Claude Code.");
                 return Ok(1);
             }
-            if config::env_flag("CLAUDE_CODE_CHILD_SESSION") == Some(true) || std::env::var_os("CLAUDECODE").is_some_and(|value| !value.is_empty()) {
+            if config::env_flag("CLAUDE_CODE_CHILD_SESSION") == Some(true) || crate::runtime_env::var_os("CLAUDECODE").is_some_and(|value| !value.is_empty()) {
                 eprintln!("Cloud gateway sign-in needs a person to answer its questions, so it cannot run inside a Claude Code session. Sign in from the Claude Code panel in VS Code, or run /login in Claude Code.");
                 return Ok(1);
             }
@@ -11451,7 +11449,7 @@ async fn auth_login(args: &[String]) -> Result<i32> {
     }
     let _ = config::machine_id();
     let mut endpoints = oauth::endpoints()?;
-    if let Some(refresh) = std::env::var("CLAUDE_CODE_OAUTH_REFRESH_TOKEN").ok().filter(|token| !token.is_empty()) {
+    if let Some(refresh) = crate::runtime_env::var("CLAUDE_CODE_OAUTH_REFRESH_TOKEN").ok().filter(|token| !token.is_empty()) {
         return auth_login_with_refresh_token(&endpoints, &refresh).await;
     }
     let login_with_claude_ai = !console;
@@ -11700,16 +11698,16 @@ async fn auth_login(args: &[String]) -> Result<i32> {
 const REFRESH_LOGIN_NOT_SAVED: &str = "Couldn't save your login. If your Mac's keychain is locked, unlock it and log in again.";
 
 async fn auth_login_with_refresh_token(endpoints: &oauth::Endpoints, refresh: &str) -> Result<i32> {
-    let scopes: Vec<String> = std::env::var("CLAUDE_CODE_OAUTH_SCOPES")
+    let scopes: Vec<String> = crate::runtime_env::var("CLAUDE_CODE_OAUTH_SCOPES")
         .unwrap_or_default()
         .split_whitespace()
         .map(str::to_string)
         .collect();
-    if std::env::var("CLAUDE_CODE_OAUTH_SCOPES").unwrap_or_default().is_empty() {
+    if crate::runtime_env::var("CLAUDE_CODE_OAUTH_SCOPES").unwrap_or_default().is_empty() {
         eprint!("CLAUDE_CODE_OAUTH_SCOPES is required when using CLAUDE_CODE_OAUTH_REFRESH_TOKEN.\nSet it to the space-separated scopes the refresh token was issued with\n(e.g. \"user:inference\" or \"user:profile user:inference user:sessions:claude_code user:mcp_servers\").\n");
         return Ok(1);
     }
-    let client = std::env::var("CLAUDE_CODE_OAUTH_CLIENT_ID").ok().filter(|id| !id.is_empty());
+    let client = crate::runtime_env::var("CLAUDE_CODE_OAUTH_CLIENT_ID").ok().filter(|id| !id.is_empty());
     let tokens = match oauth::refresh_token_expiring(endpoints, refresh, &scopes, client.as_deref(), Some(31_536_000)).await {
         Ok(tokens) => tokens,
         Err(error) => {
@@ -11751,7 +11749,7 @@ fn cli_mark(glyph: CliGlyph, message: &str) -> String {
 
 fn cli_mark_or(glyph: CliGlyph, message: &str, old: &str) -> String {
     let terminal = std::io::stdout().is_terminal() && std::io::stderr().is_terminal();
-    let linux = std::env::var("TERM").is_ok_and(|term| term == "linux");
+    let linux = crate::runtime_env::var("TERM").is_ok_and(|term| term == "linux");
     mark_line(glyph, message, old, terminal, linux, terminal_setup::screen_reader())
 }
 

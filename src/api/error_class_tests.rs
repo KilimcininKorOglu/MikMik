@@ -159,7 +159,7 @@ async fn an_inline_tools_header_refusal_drops_the_beta_and_goes_again() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     const CHILD: &str = "CLAUDE_TEST_INLINE_TOOLS_STRIP_CHILD";
     const NAME: &str = "api::error_class::tests::an_inline_tools_header_refusal_drops_the_beta_and_goes_again";
-    if std::env::var_os(CHILD).is_none() {
+    if crate::runtime_env::var_os(CHILD).is_none() {
         let config = std::env::temp_dir().join(format!("inline-tools-strip-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&config).unwrap();
         let mut command = std::process::Command::new(std::env::current_exe().unwrap());

@@ -478,7 +478,7 @@ fn process_env(name: &str) -> Option<String> {
 fn merge_env(server: &Map<String, Value>, enforced: &[(&str, Option<String>)], mut dropped: impl FnMut(String, &str, &str)) -> BTreeMap<String, String> {
     let names: std::collections::HashSet<&str> = enforced.iter().map(|(name, _)| *name).collect();
     let mut env = BTreeMap::new();
-    let inherited: Vec<(String, String)> = std::env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
+    let inherited: Vec<(String, String)> = crate::runtime_env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
     let served: Vec<(String, String)> = server.iter().filter(|(_, v)| !v.is_null()).map(|(k, v)| (k.clone(), arg_text(v))).collect();
     for (origin, list) in [("inherited", inherited), ("server", served)] {
         for (name, value) in list {
@@ -760,7 +760,7 @@ async fn git_logged(cwd: Option<&Path>, args: &[&str], auth: Option<&Auth<'_>>, 
             command.env(FETCH_TOKEN_VARIABLE, auth.token);
         }
         command.env_remove("CLAUDE_CODE_SESSION_ACCESS_TOKEN").env("GIT_CONFIG_GLOBAL", "/dev/null");
-        for (name, _) in std::env::vars_os() {
+        for (name, _) in crate::runtime_env::vars_os() {
             if name.to_string_lossy().to_uppercase() == "GIT_CONFIG" {
                 command.env_remove(name);
             }
@@ -1233,7 +1233,7 @@ async fn lifecycle_hook(dir: Option<&str>, name: &'static str, log: &Log) -> Res
 }
 
 fn hook_base_env() -> BTreeMap<String, String> {
-    let mut env: BTreeMap<String, String> = std::env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
+    let mut env: BTreeMap<String, String> = crate::runtime_env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
     for name in ["SELF_HOSTED_RUNNER_POOL_SECRET", "SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET", "SELF_HOSTED_RUNNER_PROXY_AUTHORIZATION_COMMAND", "SELF_HOSTED_RUNNER_PROXY_AUTHORIZATION_FILE"] {
         env.remove(name);
     }
@@ -2032,7 +2032,7 @@ async fn prepare_and_run(id: &str, api: &Api, runner_token: &(dyn Fn() -> String
             super::configure_git::restore_hook_stubs(artifacts, log).map_err(|message| SetupError::new(message).kind("SETUP_FAILURE_KIND_FILESYSTEM_ERROR"))?;
         }
         if config.use_anthropic_git_proxy && tools_host.is_none() {
-            std::env::set_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN", &token);
+            crate::runtime_env::set_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN", &token);
         }
         if let Some(proxy) = &config.git_proxy {
             let home = PathBuf::from(crate::platform::home_string());
@@ -2416,7 +2416,7 @@ async fn governed_setup(id: &str, config: &Config, remote: &RemoteConfig, log: &
     let sessions = Path::new(&config.base_dir).join("_sessions");
     let _ = std::fs::create_dir_all(&sessions);
     let routing = split.map(|(hosts, _)| trust::Routing { governed_hosts: hosts.clone(), mount_base_url: managed.mount_base_url.clone(), push_base_url: managed.push_base_url.clone() });
-    let own: Vec<(String, String)> = std::env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
+    let own: Vec<(String, String)> = crate::runtime_env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
     let mut certificates = trust::Trust::new(trust::operator(&own, false), routing, sessions.join(format!("{id}.git-ca-bundle.pem")), shared);
     certificates.build(&trust::SYSTEM_ROOTS, &mut |line| log.debug(&line));
     let served = trust::served(&remote.environment_variables, false);
@@ -2438,7 +2438,7 @@ async fn governed_setup(id: &str, config: &Config, remote: &RemoteConfig, log: &
     }
     let governed_hosts: Vec<String> = split.map(|(hosts, _)| hosts.clone()).unwrap_or_default();
     let runner_mount_git = trust::prep(&certificates, &managed.mount_base_url, true).decision;
-    let client: Vec<&str> = ["GIT_SSL_CERT", "GIT_SSL_KEY"].into_iter().filter(|name| std::env::var_os(name).is_some()).collect();
+    let client: Vec<&str> = ["GIT_SSL_CERT", "GIT_SSL_KEY"].into_iter().filter(|name| crate::runtime_env::var_os(name).is_some()).collect();
     let covered = if split.is_some() { trust::hosts_covered_by_no_proxy(&governed_hosts, trust::no_proxy().as_deref()) } else { Vec::new() };
     for line in trust::advice(&trust::Advice {
         governed_hosts: &governed_hosts,
@@ -2957,7 +2957,7 @@ async fn spawn_child(
 ) -> ChildEnd {
     let review = is_review(remote);
     if review {
-        std::env::remove_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN");
+        crate::runtime_env::remove_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN");
     }
     let url = sdk_url(&remote.api_base_url, id);
     let mut declares: Vec<&str> = Vec::new();
@@ -3396,7 +3396,7 @@ fn runner_write_masks() -> Option<String> {
     let cache = if cfg!(target_os = "macos") {
         home.join("Library/Caches")
     } else {
-        std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|path| path.is_absolute()).unwrap_or_else(|| home.join(".cache"))
+        crate::runtime_env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|path| path.is_absolute()).unwrap_or_else(|| home.join(".cache"))
     };
     let dirs = crate::temp_root::host_root().ok().into_iter().chain([cache.join("claude-cli-nodejs/ccrungit")]);
     std::env::join_paths(dirs).ok()?.into_string().ok()
@@ -3642,7 +3642,7 @@ async fn finish(id: &str, api: &Api, config: &Config, platform: &str, abort: &Ab
         let _ = std::fs::remove_file(paths.config_dir.join(file));
     }
     if config.use_anthropic_git_proxy {
-        std::env::remove_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN");
+        crate::runtime_env::remove_var("CLAUDE_CODE_SESSION_ACCESS_TOKEN");
     }
     if let Some(epoch) = state.epoch {
         let _ = std::fs::remove_file(token_file(&paths.config_dir, epoch));

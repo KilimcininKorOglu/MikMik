@@ -207,7 +207,7 @@ pub(crate) fn session_fields(rt: &Runtime) -> Map<String, Value> {
         .and_then(|guard| {
             guard.as_ref().map(|session| (session.id.clone(), session.path.to_string_lossy().into_owned(), session.record.prompt_id.clone()))
         })
-        .unwrap_or_else(|| (std::env::var("CLAUDE_SESSION_ID").unwrap_or_default(), String::new(), None));
+        .unwrap_or_else(|| (crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default(), String::new(), None));
     let mut map = Map::new();
     map.insert("session_id".into(), json!(session_id));
     map.insert("transcript_path".into(), json!(transcript));

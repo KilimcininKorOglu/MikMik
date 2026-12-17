@@ -65,7 +65,7 @@ fn short_name(source: &str) -> Option<&'static str> {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn remote() -> bool {
@@ -235,7 +235,7 @@ fn ignored_origin(source: &str) -> String {
 }
 
 fn tildify(path: &str) -> String {
-    let Some(home) = dirs::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
+    let Some(home) = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
     if path == home {
         "~".into()
     } else if let Some(rest) = path.strip_prefix(&home).filter(|rest| rest.starts_with(std::path::MAIN_SEPARATOR)) {
@@ -308,7 +308,7 @@ fn notice_for(resolution: &Resolution, remote: bool) -> Option<Notice> {
 }
 
 pub fn startup_notice() -> Option<Notice> {
-    notice_for(&resolve()?, std::env::var_os("CLAUDE_CODE_REMOTE").is_some_and(|value| !value.is_empty()))
+    notice_for(&resolve()?, crate::runtime_env::var_os("CLAUDE_CODE_REMOTE").is_some_and(|value| !value.is_empty()))
 }
 
 #[cfg(test)]

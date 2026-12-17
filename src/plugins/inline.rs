@@ -128,7 +128,7 @@ async fn fetch_url(url: &str, index: usize) -> std::result::Result<(PathBuf, Str
 }
 
 async fn download(url: &reqwest::Url, archive: &Path, shown: &str) -> std::result::Result<(), String> {
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(URL_TIMEOUT)
         .build()
         .map_err(|error| error.to_string())?;

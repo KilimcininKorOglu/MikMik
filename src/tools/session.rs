@@ -8,7 +8,7 @@ pub fn session_identity(rt: &Runtime) -> (String, String) {
     IDENTITY
         .get_or_init(|| {
             let bytes = *uuid::Uuid::new_v4().as_bytes();
-            let name = match std::env::var("CLAUDE_CODE_SESSION_NAME") {
+            let name = match crate::runtime_env::var("CLAUDE_CODE_SESSION_NAME") {
                 Ok(name) if !name.is_empty() => name,
                 _ => {
                     let base = rt
@@ -407,7 +407,7 @@ fn off_note(entry: &str, off: impl FnOnce() -> bool, puppy: impl FnOnce() -> boo
 
 pub fn cross_session_messaging() -> bool {
     kite_on(
-        std::env::var("CLAUDE_CODE_HARBOR_KITE").ok().as_deref(),
+        crate::runtime_env::var("CLAUDE_CODE_HARBOR_KITE").ok().as_deref(),
         if cfg!(windows) { crate::config::growthbook_feature("tengu_harbor_kite_win") } else { None },
         crate::config::growthbook_feature("tengu_harbor_kite"),
     )

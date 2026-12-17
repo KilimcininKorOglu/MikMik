@@ -24,7 +24,7 @@ pub(crate) fn process_entry(argv: &[String]) -> Option<i32> {
             return Some(terminal::handle_uri(uri));
         }
     }
-    if std::env::var("__CFBundleIdentifier").as_deref() == Ok(HANDLER_BUNDLE_ID) {
+    if crate::runtime_env::var("__CFBundleIdentifier").as_deref() == Ok(HANDLER_BUNDLE_ID) {
         return Some(url_scheme_launch());
     }
     None
@@ -126,7 +126,7 @@ const STALE_FETCH_MS: f64 = 604_800_000.0;
 pub(crate) const LONG_PROMPT: usize = 1000;
 
 fn origin_note(cwd: &Path, prefill_length: Option<usize>, repo: Option<&str>, last_fetch: Option<f64>) -> String {
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::platform::home_dir().unwrap_or_default();
     let shown = match cwd.strip_prefix(&home) {
         Ok(rest) if rest.as_os_str().is_empty() => "~".to_string(),
         Ok(rest) => format!("~/{}", rest.display()),

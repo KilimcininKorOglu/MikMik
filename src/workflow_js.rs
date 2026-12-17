@@ -557,7 +557,7 @@ mod tests {
     #[ignore = "the JavaScriptCore side of the engine comparisons, started by them"]
     fn native_entry() {
         use std::io::{Read as _, Write as _};
-        if std::env::var_os("__WORKFLOW_NATIVE_TEST").is_none() { return; }
+        if crate::runtime_env::var_os("__WORKFLOW_NATIVE_TEST").is_none() { return; }
         let mut setup = String::new();
         std::io::stdin().read_to_string(&mut setup).expect("the setup");
         let sent = std::thread::Builder::new().stack_size(8 * 1024 * 1024)
@@ -721,7 +721,7 @@ mod tests {
     #[test]
     #[ignore = "the workflow helper's entry, started by the tests below"]
     fn helper_entry() {
-        if std::env::var_os("__WORKFLOW_HELPER_TEST").is_some() { std::process::exit(helper_main()); }
+        if crate::runtime_env::var_os("__WORKFLOW_HELPER_TEST").is_some() { std::process::exit(helper_main()); }
     }
 
     struct Recording(std::sync::Mutex<Vec<(String, Vec<Value>)>>);

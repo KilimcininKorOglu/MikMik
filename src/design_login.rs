@@ -20,7 +20,7 @@ pub fn stored_credential() -> Option<Value> {
 }
 
 pub(crate) fn client_id() -> String {
-    std::env::var("CLAUDE_CODE_DESIGN_OAUTH_CLIENT_ID").unwrap_or_else(|_| DESIGN_CLIENT_ID.to_string())
+    crate::runtime_env::var("CLAUDE_CODE_DESIGN_OAUTH_CLIENT_ID").unwrap_or_else(|_| DESIGN_CLIENT_ID.to_string())
 }
 
 pub(crate) fn configured() -> bool {
@@ -35,12 +35,12 @@ async fn available() -> bool {
 }
 
 pub(crate) fn manual_first() -> bool {
-    ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+    ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|name| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()))
         || crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
 }
 
 fn spawned_by_session() -> bool {
-    ["CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE"].iter().any(|name| std::env::var(name).is_ok_and(|value| !value.is_empty()))
+    ["CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE"].iter().any(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty()))
 }
 
 fn emit(value: &Value) {
@@ -428,7 +428,7 @@ pub(crate) async fn exchange_code(
     if let Some(expires_in) = expires_in {
         body["expires_in"] = json!(expires_in);
     }
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder()).build()?;
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).build()?;
     let response = client
         .post(&endpoints.token_url)
         .header("content-type", "application/json")
@@ -463,12 +463,12 @@ pub(crate) fn request_error(error: &reqwest::Error, url: &str) -> String {
     }
     let target = reqwest::Url::parse(url).ok().and_then(|url| {
         let host = url.host_str()?.to_string();
-        let bypassed = std::env::var("NO_PROXY")
-            .or_else(|_| std::env::var("no_proxy"))
+        let bypassed = crate::runtime_env::var("NO_PROXY")
+            .or_else(|_| crate::runtime_env::var("no_proxy"))
             .is_ok_and(|list| list.split(',').map(str::trim).any(|entry| !entry.is_empty() && (entry == "*" || host == entry.trim_start_matches('.') || host.ends_with(&format!(".{}", entry.trim_start_matches('.'))))));
         let proxy = ["HTTPS_PROXY", "https_proxy"]
             .iter()
-            .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+            .find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()))
             .filter(|_| url.scheme() == "https" && !bypassed)
             .and_then(|proxy| reqwest::Url::parse(&proxy).ok());
         match proxy {

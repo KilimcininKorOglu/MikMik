@@ -16,7 +16,7 @@ pub(crate) fn platform() -> Platform {
     static PLATFORM: LazyLock<Platform> = LazyLock::new(|| {
         detect(
             std::env::consts::OS,
-            |name| std::env::var_os(name).is_some_and(|value| !value.is_empty()),
+            |name| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()),
             || std::fs::read_to_string("/proc/version").ok(),
         )
     });

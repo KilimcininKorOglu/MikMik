@@ -66,10 +66,10 @@ fn config_path(platform: &str) -> Result<PathBuf, String> {
         return Err(format!("Unsupported platform: {platform} - Claude Desktop integration only works on macOS and WSL."));
     }
     if platform == "macos" {
-        let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+        let home = crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("."));
         return Ok(mac_config_path(&home));
     }
-    let profile = std::env::var("USERPROFILE").ok().and_then(|value| mounted(&value)).or_else(|| powershell_profile().and_then(|value| mounted(&value)));
+    let profile = crate::runtime_env::var("USERPROFILE").ok().and_then(|value| mounted(&value)).or_else(|| powershell_profile().and_then(|value| mounted(&value)));
     match profile {
         Some(profile) if profile.exists() => {
             if let Some(found) = under_profile(&profile) {
@@ -99,7 +99,7 @@ fn expand(text: &str) -> (String, Vec<String>) {
     let mut missing = Vec::new();
     let expanded = REFERENCE.replace_all(text, |caps: &regex::Captures| {
         let name = &caps[1];
-        match (std::env::var(name).ok(), caps.get(2)) {
+        match (crate::runtime_env::var(name).ok(), caps.get(2)) {
             (Some(value), _) => value,
             (None, Some(default)) => default.as_str().to_string(),
             (None, None) => {
@@ -459,7 +459,7 @@ pub(crate) async fn run(cwd: &Path, scope: &str) -> i32 {
 
 pub(crate) fn read_json_from_stdin() -> Result<String, String> {
     use std::io::Read;
-    if std::env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|value| !value.is_empty()) {
         return Err("Reading the JSON from stdin is refused inside a Claude Code session, because its permission prompt would not show the server. Run the command outside the session.".into());
     }
     let text = if std::io::stdin().is_terminal() {

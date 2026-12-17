@@ -55,7 +55,7 @@ impl App {
             || matches(&lists.denied) || lists.allowed.as_ref().is_some_and(|ids| !matches(ids))
             || listed(DENIED_IDS) || contains(DENIED_NAMES) || contains(&["assistive control", "onscreenkeyboard", "keyboardviewer", "accessibilitykeyboard"])
             || id.to_ascii_lowercase().starts_with("com.anthropic.claude") || id.to_ascii_lowercase().contains("claudeduet")
-            || std::env::var("__CFBundleIdentifier").is_ok_and(|host| host.eq_ignore_ascii_case(id))
+            || crate::runtime_env::var("__CFBundleIdentifier").is_ok_and(|host| host.eq_ignore_ascii_case(id))
         {
             return None;
         }
@@ -241,7 +241,7 @@ fn now() -> i64 {
 
 /// 337 `DHt`: the app the permission panel asks the user to turn on.
 fn host_terminal() -> String {
-    let name = std::env::var("__CFBundleIdentifier").ok().filter(|id| !id.is_empty())
+    let name = crate::runtime_env::var("__CFBundleIdentifier").ok().filter(|id| !id.is_empty())
         .and_then(|id| Mac.invoke("apps.runningName", json!([id])).ok())
         .map(|app| native::name_or(app["displayName"].as_str().unwrap_or_default(), ""))
         .unwrap_or_default();
@@ -284,7 +284,7 @@ impl App {
 
 /// 337 `ra`: running apps first, then by bundle id in locale order.
 fn page(mut apps: Vec<App>, args: &Value, lists: &AppLists) -> Value {
-    let host = std::env::var("__CFBundleIdentifier").ok();
+    let host = crate::runtime_env::var("__CFBundleIdentifier").ok();
     let query = args["query"].as_str().map(str::to_lowercase);
     apps.retain(|app| !excluded(lists, &app.bundle_id) && !app.blocked() && host.as_deref() != Some(app.bundle_id.as_str())
         && query.as_ref().is_none_or(|q| app.display_name.to_lowercase().contains(q) || app.bundle_id.to_lowercase().contains(q)));
@@ -376,7 +376,7 @@ static INSTALLED: std::sync::LazyLock<Option<Vec<String>>> = std::sync::LazyLock
     let (send, receive) = std::sync::mpsc::channel();
     std::thread::spawn(move || { let _ = send.send(Mac.apps()); });
     let apps = receive.recv_timeout(std::time::Duration::from_millis(1_000)).ok()?.ok()?;
-    let home = dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
+    let home = crate::platform::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
     Some(installed_names(&apps, &lists, &home))
 });
 

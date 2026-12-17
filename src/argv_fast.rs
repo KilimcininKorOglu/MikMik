@@ -13,17 +13,17 @@ const IGNORE_TRUST: &str = "--ignore-persisted-trust";
 static ARGS: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut args: Vec<String> = crate::argv::args_os().skip(1).map(|arg| arg.to_string_lossy().into_owned()).collect();
     if args.first().is_some_and(|arg| arg == "--args-from-env") {
-        let Some(input) = std::env::var("CLAUDE_CODE_ARGS_FROM_ENV").ok().and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok()) else {
+        let Some(input) = crate::runtime_env::var("CLAUDE_CODE_ARGS_FROM_ENV").ok().and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok()) else {
             eprintln!("Error: --args-from-env was given, but CLAUDE_CODE_ARGS_FROM_ENV does not hold a JSON list of strings. Nothing was started. The program that starts Claude Code must set both.");
             std::process::exit(1);
         };
-        std::env::remove_var("CLAUDE_CODE_ARGS_FROM_ENV");
+        crate::runtime_env::remove_var("CLAUDE_CODE_ARGS_FROM_ENV");
         args.splice(..1, input);
     }
     #[cfg(unix)]
     if args.iter().take_while(|arg| arg.as_str() != "--").any(|arg| arg.starts_with("--session-args-file=")) {
         use std::io::IsTerminal;
-        let dir = std::env::var_os("CLAUDE_CONFIG_DIR").map(std::path::PathBuf::from);
+        let dir = crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").map(std::path::PathBuf::from);
         if std::io::stdin().is_terminal() || dir.as_deref().and_then(|dir| crate::runner::expand_tool_lists(&mut args, dir)).is_none() {
             eprintln!("Claude Code did not start: It could not use the file that --session-args-file names, an option that only a self-hosted runner sets. A wrapper script or command hook that starts Claude Code must pass on --session-args-file, --sdk-url, and CLAUDE_CONFIG_DIR unchanged, must let Claude Code read the file, and must not give it a terminal. Starting the session again writes a new file.");
             std::process::exit(1);
@@ -33,14 +33,14 @@ static ARGS: LazyLock<Vec<String>> = LazyLock::new(|| {
     crate::runner::expand_wizard(&mut args);
     crate::bg_argv::expand_home_flags(&mut args, crate::platform::home_string);
     if args.first().is_some_and(|arg| arg == "--host-keeps-route") {
-        std::env::set_var("CLAUDE_CODE_HOST_KEEPS_ROUTE", "1");
+        crate::runtime_env::set_var("CLAUDE_CODE_HOST_KEEPS_ROUTE", "1");
         args.remove(0);
     }
     if args.first().is_some_and(|arg| arg.starts_with("--runner-declares=")) {
         args.remove(0);
     }
     if args.iter().any(|arg| arg == IGNORE_TRUST) {
-        std::env::set_var("CLAUDE_CODE_IGNORE_PERSISTED_TRUST", "on");
+        crate::runtime_env::set_var("CLAUDE_CODE_IGNORE_PERSISTED_TRUST", "on");
         if args.first().is_some_and(|arg| arg == IGNORE_TRUST) {
             args.remove(0);
         }
@@ -170,7 +170,7 @@ fn background_exec_refusal(args: &[String]) -> Option<i32> {
 }
 
 pub(crate) fn bg_pty_host_refusal() -> Option<&'static str> {
-    let inside = std::env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some() || std::env::var_os("CLAUDECODE").is_some();
+    let inside = crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some() || crate::runtime_env::var_os("CLAUDECODE").is_some();
     (inside && crate::config::growthbook_feature("tengu_swift_sunset") != Some(Value::Bool(false)))
         .then_some("claude --bg-pty-host is internal to the background service and can't be started from a Claude Code session or a process it launched. To start a background session, run claude --bg.")
 }

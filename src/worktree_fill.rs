@@ -14,7 +14,7 @@ pub fn register(events: &serde_json::Map<String, Value>) {
     let mut filler = FILLER.lock().unwrap_or_else(|error| error.into_inner());
     *filler = None;
     let Some(Value::Array(matchers)) = events.get("HostWorktreeFill") else { return };
-    let desktop = matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p"));
+    let desktop = matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p"));
     if !desktop {
         return;
     }

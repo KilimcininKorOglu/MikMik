@@ -168,7 +168,7 @@ fn unconfirmed_remote_file_source() -> bool {
 }
 
 fn env_url() -> Option<String> {
-    trimmed(std::env::var("CLAUDE_CODE_MODEL_CATALOG_URL").ok().as_deref())
+    trimmed(crate::runtime_env::var("CLAUDE_CODE_MODEL_CATALOG_URL").ok().as_deref())
 }
 
 fn file_source() -> bool {
@@ -409,7 +409,7 @@ fn fetch_http(source: &Source, etag: Option<&str>) -> Fetched {
     let outcome = std::thread::spawn(move || -> Result<Fetched, Failure> {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| Failure::Network)?;
         runtime.block_on(async {
-            let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+            let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(std::time::Duration::from_millis(FETCH_TIMEOUT_MS))
                 .build()
@@ -1488,11 +1488,11 @@ fn refresh_source(source: Source, allow_network: bool) -> Outcome {
 }
 
 fn falsy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "0" | "false" | "no" | "off"))
+    crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "0" | "false" | "no" | "off"))
 }
 
 fn truthy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn provider() -> &'static str {
@@ -1545,13 +1545,13 @@ fn base_off_reason(skip_essential_traffic: bool) -> Option<&'static str> {
     if !skip_essential_traffic && crate::config::essential_traffic_only() {
         return Some("essential_traffic");
     }
-    if std::env::var("ANTHROPIC_UNIX_SOCKET").is_ok_and(|socket| !socket.is_empty()) {
+    if crate::runtime_env::var("ANTHROPIC_UNIX_SOCKET").is_ok_and(|socket| !socket.is_empty()) {
         return Some("unix_socket");
     }
     if !first_party_api() {
         return Some("not_first_party");
     }
-    let claude_ai = crate::usage_limits::claude_ai_login() || std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty());
+    let claude_ai = crate::usage_limits::claude_ai_login() || crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty());
     if !claude_ai {
         return Some("not_claude_ai_auth");
     }

@@ -129,7 +129,7 @@ impl Config {
         if !crate::env_registry::env_bool("CLAUDE_CODE_POST_TURN_MEMORY") {
             return None;
         }
-        let text = std::env::var("CLAUDE_CODE_POST_TURN_MEMORY_CONFIG").ok()?;
+        let text = crate::runtime_env::var("CLAUDE_CODE_POST_TURN_MEMORY_CONFIG").ok()?;
         Config::parse(&text, crate::env_registry::env_bool("CLAUDE_CODE_POST_TURN_MEMORY_SYNC"))
     }
 
@@ -879,7 +879,7 @@ pub fn reset() {
 use crate::util::now_ms;
 
 fn ingress_origin() -> Option<String> {
-    let url = std::env::var("SESSION_INGRESS_URL").or_else(|_| std::env::var("ANTHROPIC_BASE_URL")).ok()?;
+    let url = crate::runtime_env::var("SESSION_INGRESS_URL").or_else(|_| crate::runtime_env::var("ANTHROPIC_BASE_URL")).ok()?;
     let url = reqwest::Url::parse(&url).ok()?;
     matches!(url.scheme(), "http" | "https").then(|| url.origin().ascii_serialization())
 }
@@ -1024,7 +1024,7 @@ async fn first_look(rt: Arc<Runtime>, scope: crate::api::RequestScope, config: F
     let model = config
         .model
         .clone()
-        .or_else(|| std::env::var("ANTHROPIC_SMALL_FAST_MODEL").ok().filter(|model| !model.is_empty()))
+        .or_else(|| crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL").ok().filter(|model| !model.is_empty()))
         .or_else(|| crate::agent::family_default("haiku"))
         .unwrap_or_else(|| crate::agent::resolve_model_alias("haiku"));
     let rejects = crate::model::rejects_disabled_thinking(&model);

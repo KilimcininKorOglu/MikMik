@@ -16,7 +16,7 @@ fn cache_dir(cwd: &Path) -> PathBuf {
 
 fn plugin_config_dirs(cwd: &Path) -> Vec<PathBuf> {
     let config = crate::config::config_dir();
-    let seeds = std::env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR").unwrap_or_default();
+    let seeds = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR").unwrap_or_default();
     let mut dirs = vec![config.join("plugins"), config.join("cowork_plugins"), cache_dir(cwd)];
     dirs.extend(std::env::split_paths(&seeds).filter(|dir| !dir.as_os_str().is_empty()).map(|dir| crate::config::normalize_lexically(&cwd.join(dir))));
     let mut seen = BTreeSet::new();
@@ -54,7 +54,7 @@ fn producers(cwd: &Path) -> Vec<PathBuf> {
 }
 
 fn mcpb_dir(cwd: &Path) -> PathBuf {
-    let named = std::env::var_os("CLAUDE_CODE_PLUGIN_MCPB_DIR")
+    let named = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_MCPB_DIR")
         .filter(|dir| crate::platform::is_absolute(dir))
         .map(|dir| crate::config::normalize_lexically(Path::new(&dir)))
         .filter(|dir| !cwd.starts_with(dir) && !dir.starts_with(cwd));

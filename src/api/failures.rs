@@ -486,7 +486,7 @@ pub(crate) fn override_text(failure: &Failure) -> Option<Override> {
                 "An image in the conversation exceeds the dimension limit for many-image requests{}.",
                 pixels.map(|pixels| format!(" ({pixels}px)")).unwrap_or_default()
             );
-            let compact = !quiet && std::env::var("DISABLE_COMPACT").ok().is_none_or(|value| value.trim().is_empty());
+            let compact = !quiet && crate::runtime_env::var("DISABLE_COMPACT").ok().is_none_or(|value| value.trim().is_empty());
             return Some(Override::new(
                 if compact {
                     format!("{line} Run /compact to remove old images from context, or start a new session.")
@@ -820,9 +820,9 @@ fn unconfirmed_profile_text(found: &Unconfirmed, id: &str, failed: &str, choose:
         Unconfirmed::Prefix(prefix) => *prefix,
     };
     let regional = prefix != "global" && prefix != "us-gov";
-    let env_set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let env_set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     let global = if regional {
-        let via_env = session_failed && std::env::var("ANTHROPIC_BEDROCK_REGION_PREFIX").as_deref() != Ok("global");
+        let via_env = session_failed && crate::runtime_env::var("ANTHROPIC_BEDROCK_REGION_PREFIX").as_deref() != Ok("global");
         format!(
             " If it has global.* profiles, {}{}.",
             set(crate::model::served::with_bedrock_profile_prefix(id, "global") + suffix),
@@ -887,7 +887,7 @@ pub(crate) fn suggested_replacement(model: &str, id_for: &dyn Fn(&crate::model_c
     })?;
     let fallback = crate::model_catalog::by_id(found.fallback_3p?);
     if found.family == "fable" && fallback.is_some_and(|entry| entry.family == "opus") {
-        if let Ok(opus) = std::env::var("ANTHROPIC_DEFAULT_OPUS_MODEL") {
+        if let Ok(opus) = crate::runtime_env::var("ANTHROPIC_DEFAULT_OPUS_MODEL") {
             return Some(opus);
         }
         return fallback.map(id_for);
@@ -899,7 +899,7 @@ pub(crate) fn bedrock_region_prefix(region: &str) -> String {
     if region.starts_with("us-gov-") {
         return "us-gov".to_string();
     }
-    std::env::var("ANTHROPIC_BEDROCK_REGION_PREFIX").unwrap_or_else(|_| {
+    crate::runtime_env::var("ANTHROPIC_BEDROCK_REGION_PREFIX").unwrap_or_else(|_| {
         match () {
             _ if region.starts_with("us-") => "us",
             _ if region.starts_with("eu-") => "eu",
@@ -1055,25 +1055,25 @@ pub(crate) fn transport_failure(code: Option<&str>, line: &str) -> (String, ApiN
     if dropped
         && !crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
         && crate::tips::provider() == "firstParty"
-        && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none()
+        && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none()
     {
         let mut suspects = Vec::new();
         let proxy = ["https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY"]
             .into_iter()
-            .find(|name| std::env::var(name).is_ok_and(|value| !value.is_empty()));
+            .find(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty()));
         if let Some(source) = proxy {
-            let base = std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).unwrap_or_else(|| super::DEFAULT_BASE_URL.to_string());
+            let base = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).unwrap_or_else(|| super::DEFAULT_BASE_URL.to_string());
             let host = reqwest::Url::parse(&base).ok().and_then(|url| url.host_str().map(str::to_string)).unwrap_or_default();
             let no_proxy = ["no_proxy", "NO_PROXY"]
                 .into_iter()
-                .filter_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+                .filter_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()))
                 .collect::<Vec<_>>()
                 .join(",");
             if !crate::hook_kinds::no_proxy_matches(&host, &no_proxy) {
                 suspects.push(format!("the proxy set in {source}"));
             }
         }
-        if std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_some_and(|url| {
+        if crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).is_some_and(|url| {
             reqwest::Url::parse(&url).ok().and_then(|url| url.host_str().map(str::to_string)).is_some_and(|host| host != "api.anthropic.com")
         }) {
             suspects.push("the gateway set in ANTHROPIC_BASE_URL".to_string());

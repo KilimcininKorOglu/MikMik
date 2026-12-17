@@ -1018,7 +1018,7 @@ fn artifact_slug(href: &str) -> Option<String> {
     });
     page.or_else(|| FRAME.captures(href).map(|found| found[1].to_string()))
         .or_else(|| {
-            std::env::var("CLAUDE_CODE_EVAL_ARTIFACT_STUB_DIR").ok().filter(|dir| !dir.is_empty())?;
+            crate::runtime_env::var("CLAUDE_CODE_EVAL_ARTIFACT_STUB_DIR").ok().filter(|dir| !dir.is_empty())?;
             STUB.captures(href).map(|found| found[1].to_string())
         })
 }
@@ -2488,7 +2488,7 @@ fn fork_briefing_row(text: &str, briefing: &str, source_session_id: &str, cwd: &
         "rendered": [{"content": format!("<system-reminder>\n{}\n</system-reminder>", crate::agent::escape_reminder_tags(briefing))}],
         "renderedRole": "user",
     });
-    if let Some(kind) = std::env::var("CLAUDE_CODE_SESSION_KIND").ok().filter(|kind| matches!(kind.as_str(), "bg" | "daemon" | "daemon-worker")) {
+    if let Some(kind) = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").ok().filter(|kind| matches!(kind.as_str(), "bg" | "daemon" | "daemon-worker")) {
         row["sessionKind"] = json!(kind);
     }
     row["userType"] = json!("external");
@@ -3104,7 +3104,7 @@ fn held_refusal(title: Option<&str>, job: Option<&str>, handoff: &HeldOpen, can_
 
 fn open_held(job: &str, prompt: Option<&str>) -> std::result::Result<i32, HeldOpen> {
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal()
-        || matches!(std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref(), Ok("bg" | "daemon" | "daemon-worker"))
+        || matches!(crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref(), Ok("bg" | "daemon" | "daemon-worker"))
     {
         return Err(HeldOpen::NotOpenable);
     }
@@ -4782,11 +4782,11 @@ pub(crate) fn pin_held_in(pin: &str, env: crate::env_registry::Getter<'_>) -> Op
 }
 
 pub(crate) fn pin_held(pin: &str) -> Option<bool> {
-    pin_held_in(pin, &|name| std::env::var(name).ok())
+    pin_held_in(pin, &|name| crate::runtime_env::var(name).ok())
 }
 
 fn own_pin() -> Option<String> {
-    crate::bg_rv::background_session().then(|| std::env::var("CLAUDE_BG_SESSION_CREDENTIAL").ok()).flatten().filter(|pin| valid_pin(pin))
+    crate::bg_rv::background_session().then(|| crate::runtime_env::var("CLAUDE_BG_SESSION_CREDENTIAL").ok()).flatten().filter(|pin| valid_pin(pin))
 }
 
 pub(crate) const SESSION_PROFILE_HELD: &str = "Nothing was sent: this session's profile isn't here, changed organization, or is overruled by settings. Sign in to that profile again, or stop this session first and reopen it as you started it.";
@@ -4837,14 +4837,14 @@ fn start_address() -> String {
 }
 
 fn address_moved() -> bool {
-    start_address_counts() && session_address(std::env::var("ANTHROPIC_BASE_URL").ok().as_deref()) != start_address() && watches_start_address()
+    start_address_counts() && session_address(crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().as_deref()) != start_address() && watches_start_address()
 }
 
 fn resolved_address_moved() -> bool {
     if !crate::wif::in_use() {
         return false;
     }
-    let resolved = std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).or_else(crate::wif::profile_base_url).unwrap_or_default();
+    let resolved = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()).or_else(crate::wif::profile_base_url).unwrap_or_default();
     start_address_counts() && api_address(&resolved) != start_address() && watches_start_address()
 }
 
@@ -4864,7 +4864,7 @@ fn keys_added() -> bool {
         return false;
     }
     let started = custom_api_keys(&crate::config::launch_env("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
-    custom_api_keys(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default()).iter().any(|key| !started.contains(key))
+    custom_api_keys(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default()).iter().any(|key| !started.contains(key))
 }
 
 fn pin_organization(id: &str) -> bool {
@@ -4885,7 +4885,7 @@ pub(crate) struct ProfileSelection {
 pub(crate) fn profile_selection() -> Option<ProfileSelection> {
     let dir = crate::oauth::anthropic_config_dir()?;
     let dir = crate::config::normalize_lexically(&std::path::absolute(&dir).unwrap_or(dir));
-    let profile = std::env::var("ANTHROPIC_PROFILE")
+    let profile = crate::runtime_env::var("ANTHROPIC_PROFILE")
         .ok()
         .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty())
@@ -4925,7 +4925,7 @@ fn api_key_helper_set() -> bool {
 }
 
 fn api_key_in_use() -> bool {
-    (std::env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty()) && (crate::config::bare_session() || crate::config::env_key_approved()))
+    (crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.is_empty()) && (crate::config::bare_session() || crate::config::env_key_approved()))
         || crate::oauth::stored_api_key().is_some()
 }
 
@@ -4994,7 +4994,7 @@ pub(crate) fn session_sign_in_hold(first_party: bool) -> Option<&'static str> {
         let helper = crate::config::load_settings(&cwd, None, None, false).merged.api_key_helper.is_some_and(|helper| !helper.trim().is_empty());
         environment_credential(helper).or_else(|| {
             (!helper && crate::wif::precedence() == Some(crate::wif::Precedence::EnvQuad)).then(|| {
-                let ids = ["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"].map(|name| std::env::var(name).unwrap_or_default());
+                let ids = ["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"].map(|name| crate::runtime_env::var(name).unwrap_or_default());
                 ("env-federation", pin_secret(&ids))
             })
         })
@@ -5024,7 +5024,7 @@ fn memo_digest(salt: &str, secret: &str) -> String {
 }
 
 fn environment_credential(api_key_helper: bool) -> Option<(&'static str, String)> {
-    let set = |name: &str| std::env::var(name).ok().filter(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty());
     if let Some(token) = set("ANTHROPIC_AUTH_TOKEN") {
         return Some(("env-token", token));
     }
@@ -5041,10 +5041,10 @@ fn session_pin() -> Option<String> {
     if crate::config::growthbook_feature("tengu_steady_anchor") == Some(Value::Bool(false)) {
         return None;
     }
-    if let Some(pin) = std::env::var("CLAUDE_BG_SESSION_CREDENTIAL").ok().filter(|pin| digest_pin(pin).is_some()) {
+    if let Some(pin) = crate::runtime_env::var("CLAUDE_BG_SESSION_CREDENTIAL").ok().filter(|pin| digest_pin(pin).is_some()) {
         return Some(pin);
     }
-    if !crate::tips::first_party_backend() || std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|value| !value.is_empty()) || current_profile_pin(false).is_some() {
+    if !crate::tips::first_party_backend() || crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|value| !value.is_empty()) || current_profile_pin(false).is_some() {
         return None;
     }
     let (kind, secret) = environment_credential(api_key_helper_set())?;
@@ -5077,13 +5077,13 @@ pub(crate) fn pin_kind(pin: &str) -> &str {
 }
 
 fn on_saved_login(api_key_helper: bool) -> bool {
-    let set = |name: &str| std::env::var(name).ok().is_some_and(|value| !value.is_empty());
-    if std::env::var("ANTHROPIC_PROFILE").ok().is_some_and(|value| !value.trim().is_empty())
+    let set = |name: &str| crate::runtime_env::var(name).ok().is_some_and(|value| !value.is_empty());
+    if crate::runtime_env::var("ANTHROPIC_PROFILE").ok().is_some_and(|value| !value.trim().is_empty())
         || !crate::tips::first_party_backend()
-        || std::env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_some()
+        || crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_some()
         || set("ANTHROPIC_UNIX_SOCKET")
         || set("CLAUDE_CODE_HOST_AUTH_ENV_VAR")
-        || std::env::var("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+        || crate::runtime_env::var("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
         || api_key_helper
         || (set("ANTHROPIC_API_KEY") && (crate::config::bare_session() || crate::config::env_key_approved()))
     {
@@ -5145,7 +5145,7 @@ pub(crate) fn pin_dispatch_credential(env: &mut Map<String, Value>, same_folder:
     if !kind.starts_with("env-") {
         return;
     }
-    if let Some(pin) = credential_pin_override(&kind, session_pin(), same_folder, &crate::config::launch_env, &|name| std::env::var(name).ok()) {
+    if let Some(pin) = credential_pin_override(&kind, session_pin(), same_folder, &crate::config::launch_env, &|name| crate::runtime_env::var(name).ok()) {
         env.insert("CLAUDE_BG_SESSION_CREDENTIAL".into(), Value::from(pin));
     }
 }
@@ -5224,7 +5224,7 @@ fn shell_settings_unpin(args: &[String], dispatch: &mut Map<String, Value>) {
         std::env::current_dir().ok().and_then(|cwd| std::fs::read_to_string(cwd.join(flag)).ok())
     };
     let Some(settings) = text.and_then(|text| serde_json::from_str::<Value>(&text).ok()) else { return };
-    if settings_supply_credential(&settings, dispatch, &|name| std::env::var(name).ok()) {
+    if settings_supply_credential(&settings, dispatch, &|name| crate::runtime_env::var(name).ok()) {
         dispatch.insert("CLAUDE_BG_SESSION_CREDENTIAL".into(), Value::from("none"));
     }
 }
@@ -5261,7 +5261,7 @@ fn pin_refusal(pin: &str, args: &[String]) -> Option<&'static str> {
     let check = PinCheck {
         bare: crate::config::bare_session(),
         key_approved: crate::config::env_key_approved(),
-        env: &|name| std::env::var(name).ok(),
+        env: &|name| crate::runtime_env::var(name).ok(),
         settings_env: &settings_env,
     };
     pin_refusal_in(pin, args, &check, crate::daemon_client::holds_credential)
@@ -5276,8 +5276,8 @@ fn launch_credential_refusal(args: &[String]) -> Option<&'static str> {
 }
 
 fn oauth_token_refusal() -> Option<&'static str> {
-    let token = std::env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.is_empty())?;
-    let set = |name: &str| std::env::var(name).ok().is_some_and(|value| !value.is_empty());
+    let token = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.is_empty())?;
+    let set = |name: &str| crate::runtime_env::var(name).ok().is_some_and(|value| !value.is_empty());
     let saved_organization = crate::oauth::load().and_then(|credentials| credentials.organization_uuid);
     let answering_organization = crate::api::answering_organization();
     let gate = TokenCheckGate {
@@ -5287,7 +5287,7 @@ fn oauth_token_refusal() -> Option<&'static str> {
         pin_env_oauth: !set("ANTHROPIC_AUTH_TOKEN") && !set("ANTHROPIC_API_KEY"),
         steady_anchor: crate::config::growthbook_feature("tengu_steady_anchor") != Some(Value::Bool(false)),
         first_party: crate::tips::first_party_backend(),
-        remote_session: std::env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_some(),
+        remote_session: crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_some(),
         host_routed: set("ANTHROPIC_UNIX_SOCKET")
             || crate::env_registry::env_bool("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST")
             || set("CLAUDE_CODE_HOST_AUTH_ENV_VAR"),

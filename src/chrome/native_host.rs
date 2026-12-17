@@ -21,8 +21,8 @@ fn log(message: &str) {
 pub fn user_name() -> String {
     crate::platform::user_name()
         .filter(|name| !name.is_empty())
-        .or_else(|| std::env::var("USER").ok().filter(|name| !name.is_empty()))
-        .or_else(|| std::env::var("USERNAME").ok().filter(|name| !name.is_empty()))
+        .or_else(|| crate::runtime_env::var("USER").ok().filter(|name| !name.is_empty()))
+        .or_else(|| crate::runtime_env::var("USERNAME").ok().filter(|name| !name.is_empty()))
         .unwrap_or_else(|| "default".into())
 }
 
@@ -96,7 +96,7 @@ async fn lookup() -> Option<String> {
     }
     #[cfg(windows)]
     {
-        clean_name(&std::env::var("COMPUTERNAME").unwrap_or_default())
+        clean_name(&crate::runtime_env::var("COMPUTERNAME").unwrap_or_default())
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {

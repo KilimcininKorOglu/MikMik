@@ -22,12 +22,12 @@ const OPTIONS_DESCRIPTION_FIXED: &str = "The available choices for this question
 const EXTRA_HOSTS: [&str; 6] = ["sdk-ts", "sdk-py", "sdk-cli", "local-agent", "claude-desktop", "claude-desktop-3p"];
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 pub(crate) fn entrypoint() -> String {
     let print = !crate::transcript::interactive();
-    match std::env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty()) {
+    match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty()) {
         Some(value) if value == "local_agent" => "local-agent".into(),
         Some(value) if value == "cli" && print => "sdk-cli".into(),
         Some(value) => value,
@@ -81,7 +81,7 @@ pub fn preview_format() -> Option<&'static str> {
     if terminal_questions() {
         return None;
     }
-    match std::env::var("CLAUDE_CODE_QUESTION_PREVIEW_FORMAT").as_deref() {
+    match crate::runtime_env::var("CLAUDE_CODE_QUESTION_PREVIEW_FORMAT").as_deref() {
         Ok("markdown") => return Some("markdown"),
         Ok("html") => return Some("html"),
         _ => {}

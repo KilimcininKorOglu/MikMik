@@ -1993,7 +1993,7 @@ fn refresh_origin_fate() {
     let mut guard = ORIGIN.lock().unwrap_or_else(|error| error.into_inner());
     let Some(state) = guard.as_mut() else { return };
     let record = crate::bg::job_record(&state.origin.short);
-    let host_managed = std::env::var("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_ok_and(|value| !value.is_empty());
+    let host_managed = crate::runtime_env::var("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_ok_and(|value| !value.is_empty());
     state.fate = origin_fate(state.origin.ends_on_quit, state.opened_this_visit, record.as_ref(), host_managed);
 }
 
@@ -2076,7 +2076,7 @@ fn send_reply(id: &str, text: &str) -> Option<String> {
 fn edit_draft(text: &str) -> Result<Option<String>, String> {
     use std::io::Write;
     let editor = ["VISUAL", "EDITOR"].iter()
-        .find_map(|name| std::env::var(name).ok().filter(|value| !value.trim().is_empty()))
+        .find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty()))
         .ok_or_else(|| "No editor is configured. Set $EDITOR or $VISUAL.".to_string())?;
     let path = crate::temp_root::ensure()?.join(format!("claude-prompt-{}.md", uuid::Uuid::new_v4()));
     let mut options = std::fs::OpenOptions::new();
@@ -2258,7 +2258,7 @@ fn run_inner(args: &Args, selected_id: Option<&str>, auto_open: Option<String>) 
     };
     let chip = launch_chip(&args.worker_flags, &launch).spans(theme.as_ref());
     let motion_start = Instant::now();
-    let ghostty = std::env::var("TERM").is_ok_and(|term| term == "xterm-ghostty");
+    let ghostty = crate::runtime_env::var("TERM").is_ok_and(|term| term == "xterm-ghostty");
     let reduced_motion = crate::config::settings_sources().iter().rev()
         .find_map(|(_, source)| source.get("prefersReducedMotion").and_then(serde_json::Value::as_bool))
         .unwrap_or(false);
@@ -2270,7 +2270,7 @@ fn run_inner(args: &Args, selected_id: Option<&str>, auto_open: Option<String>) 
             && crate::config::read_config_root().get("tui").and_then(|v| v.as_str()) == Some("default"));
     let mut terminal_guard = FleetTerminalGuard {
         active: true, alternate: false, raw: false, modes: false, keyboard: false, modify_other_keys: false, title: None,
-        titles: std::env::var_os("CLAUDE_CODE_DISABLE_TERMINAL_TITLE").is_none_or(|value| value.is_empty()),
+        titles: crate::runtime_env::var_os("CLAUDE_CODE_DISABLE_TERMINAL_TITLE").is_none_or(|value| value.is_empty()),
         kitty: crate::daemon_client::terminal_name().as_deref() == Some("kitty"),
     };
     terminal_guard.raw = enable_raw_mode().is_ok();
@@ -2369,7 +2369,7 @@ fn run_inner(args: &Args, selected_id: Option<&str>, auto_open: Option<String>) 
     let launcher = args.cwd.as_deref().or_else(|| draft_cwd.as_deref().ok()).unwrap_or_default();
     let mut target_catalog = None;
     let terminal_name = crate::daemon_client::terminal_name();
-    let start_and_open = ["TMUX", "STY"].iter().all(|name| std::env::var_os(name).is_none_or(|value| value.is_empty()))
+    let start_and_open = ["TMUX", "STY"].iter().all(|name| crate::runtime_env::var_os(name).is_none_or(|value| value.is_empty()))
         && crate::daemon_client::extended_keys(terminal_name.as_deref())
         && terminal_name.as_deref() != Some("windows-terminal");
     let mut saved_draft = (String::new(), false);
@@ -4775,7 +4775,7 @@ mod interaction_tests {
         assert_eq!(line.spans[2].style.fg, Some(light.suggestion));
         let tiny = styled_row_line(&row, "Needs you · waiting", 0, 16, 2, Some(&theme), false, true, false, false, glyph(&row, Motion::default()));
         assert!(tiny.spans.iter().map(|span| span.content.as_ref()).collect::<String>().starts_with("✻ "));
-        if std::env::var_os("NO_COLOR").is_none() {
+        if crate::runtime_env::var_os("NO_COLOR").is_none() {
             let rows = [row];
             let groups = Groups::new(&rows, false, &[]);
             let lines = frame_grouped(&rows, [1, 0, 0], Some(Selection::Row(0)), &[false; 1],

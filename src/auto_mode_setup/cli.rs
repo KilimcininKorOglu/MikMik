@@ -163,7 +163,7 @@ fn failure(code: &str, reason: impl Into<String>) -> Map<String, Value> {
 fn allowed_apply_path(path: &Path) -> bool {
     let target = lexical(path);
     let mut roots = Vec::new();
-    for dir in [std::env::temp_dir(), crate::config::config_dir()] {
+    for dir in [crate::runtime_env::temp_dir(), crate::config::config_dir()] {
         roots.push(lexical(&dir));
         if let Ok(real) = crate::platform::canonicalize(&dir) {
             roots.push(real);

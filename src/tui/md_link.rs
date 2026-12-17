@@ -212,7 +212,7 @@ fn desktop_allows(target: &str) -> bool {
     });
     static ENCODED_SLASH: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"%(?:2[fF]|5[cC])").expect("encoded slash pattern"));
     static LINE: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r":\d+(?:-\d+)?(?:#|$)").expect("line suffix pattern"));
-    let desktop = std::env::var("TERM_PROGRAM").is_ok_and(|program| program == "claude-desktop");
+    let desktop = crate::runtime_env::var("TERM_PROGRAM").is_ok_and(|program| program == "claude-desktop");
     !desktop || WEB.is_match(target) || FILE.is_match(target) && !ENCODED_SLASH.is_match(target) && !LINE.is_match(target)
 }
 

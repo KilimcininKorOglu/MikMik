@@ -124,7 +124,7 @@ fn platform() -> &'static str {
 }
 
 fn env_id(name: &str) -> Option<u32> {
-    std::env::var(name).ok()?.trim().parse().ok()
+    crate::runtime_env::var(name).ok()?.trim().parse().ok()
 }
 
 fn in_container(ctx: &TrustCtx) -> bool {
@@ -137,7 +137,7 @@ fn sudo_invoker(ctx: &TrustCtx) -> Option<SudoInvoker> {
     }
     let uid = env_id("SUDO_UID")?;
     let gid = env_id("SUDO_GID")?;
-    let user = std::env::var("SUDO_USER").ok()?;
+    let user = crate::runtime_env::var("SUDO_USER").ok()?;
     (ctx.sudo_verified == Some(true)).then(|| SudoInvoker { uid, gid: ctx.sudo_primary_gid.unwrap_or(gid), user })
 }
 
@@ -206,7 +206,7 @@ fn account_name() -> Option<String> {
 
 #[cfg(not(unix))]
 fn account_name() -> Option<String> {
-    std::env::var("USERNAME").ok()
+    crate::runtime_env::var("USERNAME").ok()
 }
 
 fn userdb_extended() -> bool {
@@ -307,7 +307,7 @@ fn verify_sudo(ctx: &mut TrustCtx) {
     if current_uid() != Some(0) {
         return;
     }
-    let (Ok(user), Some(sudo_uid), Some(sudo_gid)) = (std::env::var("SUDO_USER"), env_id("SUDO_UID"), env_id("SUDO_GID")) else {
+    let (Ok(user), Some(sudo_uid), Some(sudo_gid)) = (crate::runtime_env::var("SUDO_USER"), env_id("SUDO_UID"), env_id("SUDO_GID")) else {
         return;
     };
     if !ACCOUNT.is_match(&user) {
@@ -473,7 +473,7 @@ pub(crate) enum FindingCode {
 
 fn foreign_owner_message(ctx: &TrustCtx) -> String {
     if current_uid() == Some(0) && sudo_invoker(ctx).is_none() && !in_container(ctx) {
-        if let Ok(user) = std::env::var("SUDO_USER") {
+        if let Ok(user) = crate::runtime_env::var("SUDO_USER") {
             return format!(
                 "is not owned by root, and the sudo invoker {} could not be confirmed on this system (run it as yourself, without sudo)",
                 quote_name(&user)
@@ -917,7 +917,7 @@ fn modes_probe(path: &Path, ctx: &mut TrustCtx, dir_hint: Option<&Path>, meta: O
     let probe_parent = dir_hint
         .map(Path::to_path_buf)
         .unwrap_or_else(|| if meta.is_dir() { path.to_path_buf() } else { path.parent().map(Path::to_path_buf).unwrap_or_default() });
-    let tmp = std::env::temp_dir();
+    let tmp = crate::runtime_env::temp_dir();
     if ctx.tmpdir_device.is_none() {
         ctx.tmpdir_device = Some(std::fs::symlink_metadata(&tmp).ok().map(|meta| meta.dev()));
     }
@@ -1210,7 +1210,7 @@ fn trusted_with(request: TrustRequest<'_>, ask: &mut dyn FnMut(&str, &str) -> bo
 }
 
 fn persist_trust(dir: &Path) {
-    let home = dirs::home_dir().and_then(|home| crate::platform::canonicalize(home).ok());
+    let home = crate::platform::home_dir().and_then(|home| crate::platform::canonicalize(home).ok());
     let resolved = crate::platform::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     if home.is_some_and(|home| home == resolved) {
         crate::config::trust_session();

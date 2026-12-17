@@ -190,7 +190,7 @@ pub(crate) fn status_entry(text: &str) -> String {
 }
 
 fn host_managed() -> bool {
-    std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty())
+    crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty())
 }
 
 fn flag(name: &str) -> bool {
@@ -226,7 +226,7 @@ fn may_run(setting: &str, command: &str) -> bool {
 }
 
 fn config_probe(setting: &str) -> bool {
-    if std::env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty()) {
         crate::skills::debug_log_line(&format!("Skipping {setting} in the IDE config probe"));
         return true;
     }
@@ -463,7 +463,7 @@ fn helper_lifetime(expires_at_ms: Option<i64>, now_ms: i64) -> Duration {
 }
 
 fn sts_client(host: &str, get: &dyn Fn(&str) -> Option<String>) -> Option<reqwest::Client> {
-    let mut builder = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let mut builder = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(STS_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
         .no_proxy();
@@ -495,7 +495,7 @@ async fn assume_profile() -> Option<Exported> {
     }
     let suffix = if region.starts_with("cn-") { "amazonaws.com.cn" } else { "amazonaws.com" };
     let host = format!("sts.{region}.{suffix}");
-    let client = sts_client(&host, &|key| std::env::var(key).ok())?;
+    let client = sts_client(&host, &|key| crate::runtime_env::var(key).ok())?;
     let session = get("role_session_name").map(str::to_owned).unwrap_or_else(|| format!("aws-sdk-js-{}", chrono::Utc::now().timestamp_millis()));
     let (creds, expires) = crate::gateway::aws::Role::assume_role(
         &client, &format!("https://{host}"), &region, &source, arn, &session, get("external_id"),
@@ -513,7 +513,7 @@ async fn caller_identity_valid() -> bool {
         ("host".to_string(), host.clone()),
     ];
     let (authorization, date) = super::sign(&creds, &region, "sts", "POST", "/", &headers, body);
-    let Some(client) = sts_client(&host, &|key| std::env::var(key).ok()) else {
+    let Some(client) = sts_client(&host, &|key| crate::runtime_env::var(key).ok()) else {
         return false;
     };
     let mut request = client
@@ -857,8 +857,8 @@ pub(crate) fn prefetch() {
     if crate::gateway_signin::idp::active().is_some() {
         return;
     }
-    if std::env::var_os("CLAUDE_CODE_EXIT_AFTER_FIRST_RENDER").is_some_and(|value| !value.is_empty())
-        || std::env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty())
+    if crate::runtime_env::var_os("CLAUDE_CODE_EXIT_AFTER_FIRST_RENDER").is_some_and(|value| !value.is_empty())
+        || crate::runtime_env::var_os("CLAUDE_CODE_CONFIG_PROBE").is_some_and(|value| !value.is_empty())
     {
         return;
     }

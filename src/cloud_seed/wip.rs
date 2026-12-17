@@ -518,7 +518,7 @@ fn same_info(before: &InfoAttributes, after: &InfoAttributes) -> bool {
 
 fn scratch_dir(name: &str) -> Result<Scratch, Stop> {
     let id = uuid::Uuid::new_v4().simple().to_string();
-    let dir = std::env::temp_dir().join(format!("{name}-{}-{}", std::process::id(), &id[..12]));
+    let dir = crate::runtime_env::temp_dir().join(format!("{name}-{}-{}", std::process::id(), &id[..12]));
     std::fs::create_dir(&dir).map_err(|error| fail("scratch-index", &error.to_string(), None))?;
     Ok(Scratch(dir))
 }

@@ -60,7 +60,7 @@ fn settled(value: bool, source: impl Into<String>) -> Reading {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn forced(name: &str) -> bool {
@@ -86,7 +86,7 @@ impl Setting {
     fn read() -> Setting {
         Setting {
             terminal: crate::daemon_client::terminal_name(),
-            bg_worker: std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"),
+            bg_worker: crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"),
             multiplexed: env("TMUX").is_some() || env("STY").is_some(),
             tmux: env("TMUX").is_some() && env("STY").is_none(),
         }
@@ -201,7 +201,7 @@ impl Setting {
 }
 
 fn jetbrains() -> bool {
-    std::env::var("TERMINAL_EMULATOR").as_deref() == Ok("JetBrains-JediTerm")
+    crate::runtime_env::var("TERMINAL_EMULATOR").as_deref() == Ok("JetBrains-JediTerm")
 }
 
 fn known_sync_terminal() -> Option<String> {
@@ -228,7 +228,7 @@ fn known_sync_terminal() -> Option<String> {
     if env("WT_SESSION").is_some() {
         return Some("WT_SESSION".into());
     }
-    let vte = std::env::var("VTE_VERSION").unwrap_or_default();
+    let vte = crate::runtime_env::var("VTE_VERSION").unwrap_or_default();
     if parse_int(&vte).is_some_and(|version| version >= 6800) {
         return Some(format!("VTE_VERSION={vte}"));
     }
@@ -589,7 +589,7 @@ type PaneAsk = std::thread::JoinHandle<(Option<crate::terminal_io::images::TmuxP
 static PANE_ASK: Mutex<Option<PaneAsk>> = Mutex::new(None);
 
 pub(super) fn probe() {
-    if std::env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon") {
+    if crate::runtime_env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon") {
         return;
     }
     if env("TMUX").is_some() {
@@ -688,7 +688,7 @@ fn first_round_done(asked: Asked, mut batch: Batch) {
     if asked.program && !program {
         answer(Cap::ProgramStatus, false, "probe: no reply to OSC 7501 ; ?");
     }
-    let skipped = version.is_none() || std::env::var("TERM_PROGRAM").as_deref() == Ok("Apple_Terminal");
+    let skipped = version.is_none() || crate::runtime_env::var("TERM_PROGRAM").as_deref() == Ok("Apple_Terminal");
     let found = Found {
         asked,
         named: version.is_some(),
@@ -834,14 +834,14 @@ fn finish(found: Found, batch: Option<Batch>) {
         "DECSTBM: {} (TMUX={} ZELLIJ={} TERM_PROGRAM={} TERM={})",
         if *DECSTBM { "enabled" } else { "gated" },
         set("TMUX"),
-        if std::env::var_os("ZELLIJ").is_some() { "set" } else { "unset" },
-        std::env::var("TERM_PROGRAM").unwrap_or_else(|_| "unset".into()),
-        std::env::var("TERM").unwrap_or_else(|_| "unset".into()),
+        if crate::runtime_env::var_os("ZELLIJ").is_some() { "set" } else { "unset" },
+        crate::runtime_env::var("TERM_PROGRAM").unwrap_or_else(|_| "unset".into()),
+        crate::runtime_env::var("TERM").unwrap_or_else(|_| "unset".into()),
     ));
 }
 
 static DECSTBM: LazyLock<bool> = LazyLock::new(|| {
-    if std::env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon") {
+    if crate::runtime_env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon") {
         return false;
     }
     let tmux = env("TMUX").is_some();
@@ -854,9 +854,9 @@ static DECSTBM: LazyLock<bool> = LazyLock::new(|| {
         }
     };
     sync && !tmux
-        && std::env::var_os("ZELLIJ").is_none()
+        && crate::runtime_env::var_os("ZELLIJ").is_none()
         && !jetbrains()
-        && std::env::var("TERM_PROGRAM").as_deref() != Ok("vscode")
+        && crate::runtime_env::var("TERM_PROGRAM").as_deref() != Ok("vscode")
         && env("WT_SESSION").is_none()
 });
 

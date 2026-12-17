@@ -127,7 +127,7 @@ fn settings_hint_allowed() -> bool {
         "claude_in_slack", "claude-in-slack", "claude-in-teams", "remote_trigger",
         "remote_cowork_trigger", "remote_aibo_trigger", "remote_cowork", "remote_baku",
     ];
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").map_or(true, |entrypoint| !HIDDEN.contains(&entrypoint.as_str()))
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").map_or(true, |entrypoint| !HIDDEN.contains(&entrypoint.as_str()))
 }
 
 fn calls(count: u64) -> &'static str {
@@ -926,7 +926,7 @@ impl Fetched {
 }
 
 async fn fetch_page(url: &str, host: &str) -> Result<Outcome, ToolOutput> {
-    let client = match crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let client = match crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .redirect(reqwest::redirect::Policy::none())
         .user_agent(format!("claude-cli/{}", crate::config::VERSION))
         .build()
@@ -1027,7 +1027,7 @@ async fn fetch_within(client: &reqwest::Client, url: &str, mut watch: Watch) -> 
         }
     }
     if is_binary_mime(&content_type) {
-        let path = std::env::temp_dir().join(format!("claude-webfetch-{}.bin", uuid::Uuid::new_v4()));
+        let path = crate::runtime_env::temp_dir().join(format!("claude-webfetch-{}.bin", uuid::Uuid::new_v4()));
         if let Err(e) = write_private_binary(&path, &bytes) {
             return Err(ToolOutput::err(format!("Could not persist binary response: {e}")));
         }
@@ -1153,7 +1153,7 @@ impl Watch {
 }
 
 fn cloud_container() -> bool {
-    crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && std::env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
+    crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
 }
 
 fn unresolved_host(error: &reqwest::Error) -> bool {

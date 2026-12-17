@@ -32,7 +32,7 @@ pub fn generation() -> u64 {
 pub fn current() -> Option<&'static str> {
     let cached = *CACHED.lock();
     cached.or_else(|| {
-        let value = std::env::var("COLORFGBG").ok()?;
+        let value = crate::runtime_env::var("COLORFGBG").ok()?;
         from_colorfgbg(Some(value.trim()).filter(|value| !value.is_empty()))
     })
 }
@@ -73,7 +73,7 @@ impl Watch {
 }
 
 fn hosted() -> bool {
-    std::env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon")
+    crate::runtime_env::var("CLAUDE_BG_BACKEND").as_deref() == Ok("daemon")
 }
 
 fn ask() {

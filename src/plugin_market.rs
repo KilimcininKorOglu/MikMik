@@ -1167,7 +1167,7 @@ fn parse_source(input: &str, cwd: &Path) -> std::result::Result<Option<Source>, 
     }
     if input.starts_with("./") || input.starts_with("../") || input.starts_with('/') || input.starts_with('~') {
         let expanded = match input.strip_prefix('~') {
-            Some(rest) => format!("{}{rest}", dirs::home_dir().unwrap_or_default().display()),
+            Some(rest) => format!("{}{rest}", crate::platform::home_dir().unwrap_or_default().display()),
             None => input.to_string(),
         };
         let path = normalize(&cwd.join(expanded));
@@ -1608,10 +1608,10 @@ fn location_suspect(location: &str, entry: &Value) -> bool {
     }
     let absolute = normalize(&cwd().join(location));
     let mut roots = vec![plugins_dir()];
-    if let Some(cache) = std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR").filter(|dir| !dir.is_empty()) {
+    if let Some(cache) = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR").filter(|dir| !dir.is_empty()) {
         roots.push(normalize(&cwd().join(cache)));
     }
-    if let Some(seeds) = std::env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR") {
+    if let Some(seeds) = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR") {
         roots.extend(std::env::split_paths(&seeds).filter(|dir| !dir.as_os_str().is_empty()).map(|dir| normalize(&cwd().join(dir))));
     }
     roots.extend(local_source_root(entry));
@@ -3674,7 +3674,7 @@ fn github_shorthand(text: &str) -> bool {
 fn prefer_https() -> bool {
     ["CLAUDE_CODE_REMOTE", "CLAUDE_CODE_PLUGIN_PREFER_HTTPS"]
         .iter()
-        .any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
+        .any(|key| crate::runtime_env::var_os(key).is_some_and(|value| !value.is_empty()))
 }
 
 fn github_url(repo: &str) -> String {
@@ -4017,7 +4017,7 @@ fn download_archive(url: &str, declared: &std::collections::BTreeMap<String, Str
         let timed_out = format!("Timed out downloading plugin archive from {display}. The server may be slow or unreachable.\n\nTechnical details: timeout of {TIMEOUT_MS}ms exceeded");
         let failed = |detail: &dyn std::fmt::Display| format!("Failed to download plugin archive from {display}: {detail}");
         runtime.block_on(tokio::time::timeout(Duration::from_millis(TIMEOUT_MS), async {
-            let proxies = hyper_util::client::proxy::matcher::Matcher::from_system();
+            let proxies = crate::runtime_env::proxy_matcher();
             let mut url = original.clone();
             let mut redirects = 0;
             let mut response = loop {
@@ -4031,7 +4031,7 @@ fn download_archive(url: &str, declared: &std::collections::BTreeMap<String, Str
                 let through_proxy = archive_through_proxy(&url, &proxies);
                 let host = url.host_str().ok_or("Archive URL has no host")?.trim_matches(['[', ']']);
                 let port = url.port_or_known_default().ok_or("Archive URL has no port")?;
-                let mut builder = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+                let mut builder = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                     .redirect(reqwest::redirect::Policy::none())
                     .timeout(Duration::from_millis(TIMEOUT_MS));
                 let addresses: Vec<std::net::SocketAddr> = if through_proxy {
@@ -5204,7 +5204,7 @@ enum CommandReview {
 }
 
 fn inside_session() -> bool {
-    ["CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE"].iter().any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
+    ["CLAUDE_CODE_CHILD_SESSION", "CLAUDECODE"].iter().any(|key| crate::runtime_env::var_os(key).is_some_and(|value| !value.is_empty()))
 }
 
 fn confirm_command(disclosure: &str) -> bool {
@@ -7649,7 +7649,7 @@ mod dependency_graph_tests {
 
     #[test]
     fn snapshot_migration_is_private_and_corruption_fails_closed() {
-        if std::env::var_os("PLUGIN_SNAPSHOT_CHILD").is_none() {
+        if crate::runtime_env::var_os("PLUGIN_SNAPSHOT_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("plugin-private-snapshot-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -7706,7 +7706,7 @@ mod dependency_graph_tests {
 
     #[test]
     fn cached_install_plan_uses_live_provenance_and_replaces_unreferenced_cache() {
-        if std::env::var_os("PLUGIN_CACHE_PLAN_CHILD").is_none() {
+        if crate::runtime_env::var_os("PLUGIN_CACHE_PLAN_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("plugin-cache-plan-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -7771,7 +7771,7 @@ mod dependency_graph_tests {
 
     #[test]
     fn installed_graph_consumer_handles_local_legacy_and_cached_object_sources() {
-        if std::env::var_os("PLUGIN_GRAPH_CONSUMER_CHILD").is_none() {
+        if crate::runtime_env::var_os("PLUGIN_GRAPH_CONSUMER_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("plugin-graph-consumer-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -7842,7 +7842,7 @@ mod dependency_graph_tests {
 
     #[test]
     fn installed_manifest_provenance_guards_prune_consumers() {
-        let scenario = match std::env::var("PLUGIN_MANIFEST_PROVENANCE_CHILD") {
+        let scenario = match crate::runtime_env::var("PLUGIN_MANIFEST_PROVENANCE_CHILD") {
             Ok(scenario) => scenario,
             Err(_) => {
                 for scenario in ["deleted", "empty-present", "edited", "manifest-free", "legacy-inline", "legacy-private", "reuse", "legacy-reuse", "corrupt"] {
@@ -8025,7 +8025,7 @@ mod dependency_graph_tests {
     }
 
     fn isolated_scenario(variable: &str, test: &str, scenarios: &[&str]) -> Option<String> {
-        if let Ok(scenario) = std::env::var(variable) { return Some(scenario); }
+        if let Ok(scenario) = crate::runtime_env::var(variable) { return Some(scenario); }
         for scenario in scenarios {
             let dir = std::env::temp_dir().join(format!("plugin-provenance-case-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
@@ -8045,10 +8045,10 @@ mod dependency_graph_tests {
             "plugin_market::dependency_graph_tests::marketplace_git_default_and_override",
             &["case"]) else { return };
         let key = "CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS";
-        std::env::remove_var(key);
+        crate::runtime_env::remove_var(key);
         assert_eq!(git_env::git_timeout(), Duration::from_secs(120));
         for (value, ms) in [("1250", 1250), ("300000", 300_000), ("0", 120_000), ("-5", 120_000), ("99999999999", 2_147_483_647)] {
-            std::env::set_var(key, value);
+            crate::runtime_env::set_var(key, value);
             assert_eq!(git_env::git_timeout(), Duration::from_millis(ms), "{value}");
         }
     }
@@ -8071,7 +8071,7 @@ mod dependency_graph_tests {
             "plugin_market::dependency_graph_tests::github_marketplace_timeout_retries_other_transport",
             &["case"]) else { return };
         let root = cwd();
-        let path = std::env::var("PATH").unwrap();
+        let path = crate::runtime_env::var("PATH").unwrap();
         for (name, script) in [
             ("ssh", "exit 1"),
             ("git", r#"case " $* " in
@@ -8084,14 +8084,14 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
             std::fs::write(&file, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
-        std::env::set_var("FIXTURE_GIT_PATH", &path);
-        std::env::set_var("PATH", format!("{}:{path}", root.display()));
-        std::env::remove_var("CLAUDE_CODE_REMOTE");
-        std::env::remove_var("CLAUDE_CODE_PLUGIN_PREFER_HTTPS");
-        std::env::set_var("GIT_CONFIG_GLOBAL", "/dev/null");
-        std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
-        std::env::set_var("GIT_ALLOW_PROTOCOL", "file");
-        std::env::set_var("CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS", "1250");
+        crate::runtime_env::set_var("FIXTURE_GIT_PATH", &path);
+        crate::runtime_env::set_var("PATH", format!("{}:{path}", root.display()));
+        crate::runtime_env::remove_var("CLAUDE_CODE_REMOTE");
+        crate::runtime_env::remove_var("CLAUDE_CODE_PLUGIN_PREFER_HTTPS");
+        crate::runtime_env::set_var("GIT_CONFIG_GLOBAL", "/dev/null");
+        crate::runtime_env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        crate::runtime_env::set_var("GIT_ALLOW_PROTOCOL", "file");
+        crate::runtime_env::set_var("CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS", "1250");
         // real-plugins-mcp: cc #1, official #1, skills #1. Scale down each transport's deadline.
         for repo in ["anthropics/claude-code", "anthropics/claude-plugins-official", "anthropics/skills"] {
             let Err(AddError::Failed(message)) = add_core(repo, "user", false, false, &[]) else { panic!("expected clone failure") };
@@ -8106,15 +8106,15 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
             "plugin_market::dependency_graph_tests::marketplace_clone_argv_and_shallow_bare_checkout",
             &["case"]) else { return };
         let root = cwd();
-        std::env::set_var("GIT_CONFIG_GLOBAL", root.join("empty"));
-        std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
-        std::env::set_var("GIT_ALLOW_PROTOCOL", "file");
-        std::env::remove_var("CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS");
+        crate::runtime_env::set_var("GIT_CONFIG_GLOBAL", root.join("empty"));
+        crate::runtime_env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        crate::runtime_env::set_var("GIT_ALLOW_PROTOCOL", "file");
+        crate::runtime_env::remove_var("CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS");
         let repo = root.join("repo");
         std::fs::create_dir_all(repo.join("other")).unwrap();
         std::fs::create_dir(repo.join(".claude-plugin")).unwrap();
         let git = |args: &[&str]| {
-            assert!(Command::new("git").current_dir(&repo).args(args).status().unwrap().success());
+            assert!(crate::runtime_env::command("git").current_dir(&repo).args(args).status().unwrap().success());
         };
         git(&["init", "-q"]);
         for path in ["other/file", ".claude-plugin/marketplace.json"] {
@@ -8152,10 +8152,10 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
         let template = root.join("template");
         std::fs::create_dir(&template).unwrap();
         std::fs::write(template.join("config"), "[url \"file:///mirror/\"]\n\tinsteadOf = file:///source/\n").unwrap();
-        std::env::set_var("GIT_TEMPLATE_DIR", &template);
-        std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
-        std::env::set_var("GIT_CONFIG_GLOBAL", root.join("empty"));
-        std::env::set_var("GIT_ALLOW_PROTOCOL", "file");
+        crate::runtime_env::set_var("GIT_TEMPLATE_DIR", &template);
+        crate::runtime_env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        crate::runtime_env::set_var("GIT_CONFIG_GLOBAL", root.join("empty"));
+        crate::runtime_env::set_var("GIT_ALLOW_PROTOCOL", "file");
         let url = "file:///source/plugin.git";
         let refused = "plugin fetch refused: a git template's URL rewrite could not be used or checked";
         assert_eq!(git_clone(url, None, &[]).unwrap_err(), format!("Failed to clone marketplace repository: {refused}"));
@@ -8180,7 +8180,7 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
             r#"{"name":"market","owner":{"name":"owner"},"plugins":[]}"#).unwrap();
         std::fs::write(repo.join("new"), "new clone").unwrap();
         let git = |args: &[&str]| {
-            assert!(Command::new("git").current_dir(&repo).args(args).status().unwrap().success());
+            assert!(crate::runtime_env::command("git").current_dir(&repo).args(args).status().unwrap().success());
         };
         git(&["init", "-q"]);
         git(&["add", "."]);
@@ -8188,10 +8188,10 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
         let config = root.join("gitconfig");
         let url = "https://invalid.example/fixture.git";
         let replacement = format!("url.{}.insteadOf", crate::lsp::uri::path_to_file_url(&repo.display().to_string()));
-        assert!(Command::new("git").args(["config", "--file"]).arg(&config).args([&replacement, url]).status().unwrap().success());
-        std::env::set_var("GIT_CONFIG_GLOBAL", &config);
-        std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
-        std::env::set_var("GIT_ALLOW_PROTOCOL", "file");
+        assert!(crate::runtime_env::command("git").args(["config", "--file"]).arg(&config).args([&replacement, url]).status().unwrap().success());
+        crate::runtime_env::set_var("GIT_CONFIG_GLOBAL", &config);
+        crate::runtime_env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        crate::runtime_env::set_var("GIT_ALLOW_PROTOCOL", "file");
         let target = plugins_dir().join("marketplaces/market");
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(target.join("old"), "original clone").unwrap();
@@ -8231,17 +8231,17 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
         let clone = root.join("clone");
         std::fs::create_dir_all(clone.join(".claude-plugin")).unwrap();
         std::fs::write(clone.join(".claude-plugin/marketplace.json"), r#"{"name":"market","owner":{"name":"owner"},"plugins":[]}"#).unwrap();
-        let git = |args: &[&str]| assert!(Command::new("git").current_dir(&clone).args(args).status().unwrap().success());
+        let git = |args: &[&str]| assert!(crate::runtime_env::command("git").current_dir(&clone).args(args).status().unwrap().success());
         git(&["init", "-q"]);
         git(&["add", "."]);
         git(&["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"]);
-        std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
-        std::env::set_var("GIT_ALLOW_PROTOCOL", "file");
+        crate::runtime_env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        crate::runtime_env::set_var("GIT_ALLOW_PROTOCOL", "file");
         let gone = crate::lsp::uri::path_to_file_url(&root.join("gone.git").display().to_string());
         let here = crate::lsp::uri::path_to_file_url(&clone.display().to_string());
         let entry = json!({"source": {"source": "git", "url": gone}, "installLocation": clone, "lastUpdated": "before"});
         assert!(!kept_stale(&entry, &gone, None));
-        std::env::set_var("CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE", "1");
+        crate::runtime_env::set_var("CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE", "1");
         assert!(!kept_stale(&entry, &here, None));
         assert!(kept_stale(&entry, &gone, None));
         let mut known = Map::new();
@@ -8406,7 +8406,7 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
     #[test]
     fn plugin_grants_follow_the_installed_hooks_on_cli_and_typed_install() {
         const CHILD: &str = "PLUGIN_INSTALL_GRANTS_CHILD";
-        let Ok(mode) = std::env::var(CHILD) else {
+        let Ok(mode) = crate::runtime_env::var(CHILD) else {
             for mode in ["cli", "typed", "json"] {
                 let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
                 std::fs::create_dir(&dir).unwrap();
@@ -8452,7 +8452,7 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
     #[test]
     fn first_cli_install_registers_an_official_seed_without_interactive_startup() {
         const CHILD: &str = "PLUGIN_OFFICIAL_CHILD";
-        let Ok(arg) = std::env::var(CHILD) else {
+        let Ok(arg) = crate::runtime_env::var(CHILD) else {
             for arg in ["demo", "demo@claude-plugins-official"] {
                 let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
                 std::fs::create_dir(&dir).unwrap();
@@ -9824,7 +9824,7 @@ fn no_backing(id: &str, verb: &str) -> Option<String> {
         "synced" => format!("This plugin is synced from your claude.ai account with no marketplace backing \u{2014} it cannot be {verb} here. Manage it on claude.ai, or `claude plugin disable` to turn it off on this machine."),
         "skills-dir" => {
             let folder = config::config_dir().join("skills");
-            let shown = match dirs::home_dir().and_then(|home| folder.strip_prefix(home).ok().map(Path::to_path_buf)) {
+            let shown = match crate::platform::home_dir().and_then(|home| folder.strip_prefix(home).ok().map(Path::to_path_buf)) {
                 Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
                 Some(rest) => format!("~/{}", rest.display()),
                 None => folder.display().to_string(),
@@ -11177,7 +11177,7 @@ fn shown_path(path: &Path) -> String {
             return relative.display().to_string();
         }
     }
-    match dirs::home_dir().and_then(|home| path.strip_prefix(home).ok().map(Path::to_path_buf)) {
+    match crate::platform::home_dir().and_then(|home| path.strip_prefix(home).ok().map(Path::to_path_buf)) {
         Some(rest) => format!("~/{}", rest.display()),
         None => path.display().to_string(),
     }
@@ -11709,7 +11709,7 @@ impl CountText {
             return None;
         }
         let settings = config::load_settings(&cwd(), None, None, false).merged;
-        let model = std::env::var("ANTHROPIC_MODEL").ok().filter(|s| !s.is_empty())
+        let model = crate::runtime_env::var("ANTHROPIC_MODEL").ok().filter(|s| !s.is_empty())
             .or_else(|| settings.model.clone())
             .map(|s| crate::requested_model_id(&s))
             .unwrap_or_else(crate::agent::default_model);
@@ -13166,7 +13166,7 @@ mod directory_pin_tests {
 
     #[test]
     fn an_install_says_why_it_did_not_check_optional_dependencies() {
-        let scenario = match std::env::var("OPTIONAL_NOT_CHECKED_CHILD") {
+        let scenario = match crate::runtime_env::var("OPTIONAL_NOT_CHECKED_CHILD") {
             Ok(scenario) => scenario,
             Err(_) => {
                 for scenario in ["listed", "declined-unreadable", "settings-unreadable", "version-conflict", "local-shared"] {
@@ -13243,7 +13243,7 @@ mod directory_pin_tests {
 
     #[test]
     fn a_pass_not_named_for_a_plugin_says_only_what_an_install_could_change_and_was_not_said() {
-        if std::env::var("OPTIONAL_FOREGROUND_CHILD").is_err() {
+        if crate::runtime_env::var("OPTIONAL_FOREGROUND_CHILD").is_err() {
             let dir = std::env::temp_dir().join(format!("optional-foreground-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -13411,7 +13411,7 @@ mod command_printed_tests {
 
     #[test]
     fn install_json_says_when_the_command_printed_or_failed() {
-        if std::env::var("COMMAND_PRINTED_CHILD").is_err() {
+        if crate::runtime_env::var("COMMAND_PRINTED_CHILD").is_err() {
             let dir = std::env::temp_dir().join(format!("command-printed-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
