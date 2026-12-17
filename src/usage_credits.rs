@@ -246,7 +246,7 @@ fn expiry(at: chrono::DateTime<chrono::Local>) -> String {
 }
 
 pub(crate) fn local_zone_name() -> String {
-    if let Some(zone) = std::env::var("TZ").ok().map(|zone| zone.trim_start_matches(':').to_string()).filter(|zone| zone.contains('/')) {
+    if let Some(zone) = crate::runtime_env::var("TZ").ok().map(|zone| zone.trim_start_matches(':').to_string()).filter(|zone| zone.contains('/')) {
         return zone;
     }
     std::fs::read_link("/etc/localtime")

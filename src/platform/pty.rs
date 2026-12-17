@@ -120,11 +120,12 @@ mod conpty {
         pub(crate) fn kill(&self) -> io::Result<()> {
             // SAFETY: the process handle this value owns.
             if unsafe { TerminateProcess(self.process.0, 1) } == 0 {
+                let error = io::Error::last_os_error();
                 // A process that already ended refuses: that is not a failure.
                 if self.try_wait()?.is_some() {
                     return Ok(());
                 }
-                return Err(io::Error::last_os_error());
+                return Err(error);
             }
             Ok(())
         }
@@ -183,6 +184,18 @@ mod conpty {
     }
 
     pub(crate) fn spawn(program: &str, args: &[String], cols: u16, rows: u16) -> io::Result<(Pty, File, File)> {
+        let mut list_size = 0usize;
+        // SAFETY: the null-list size query fails with ERROR_INSUFFICIENT_BUFFER
+        // and reports the required byte count.
+        unsafe { InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut list_size) };
+        if list_size == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // The opaque list stores pointer-sized fields. Round the allocation
+        // up to whole words, keeping the Win32 size argument in bytes.
+        let mut list = vec![0usize; list_size.div_ceil(std::mem::size_of::<usize>())];
+        let attributes = list.as_mut_ptr() as LPPROC_THREAD_ATTRIBUTE_LIST;
+
         let (input_read, input_write) = pipe()?;
         let (output_read, output_write) = pipe()?;
         let mut console: HPCON = 0;
@@ -192,13 +205,7 @@ mod conpty {
         drop((input_read, output_write));
         let pty = |process: Owned, pid: u32| Pty { console: Mutex::new(Some(console)), process, pid };
 
-        let mut list_size = 0usize;
-        // SAFETY: the size query: a null list is allowed and fails with
-        // `ERROR_INSUFFICIENT_BUFFER` after setting the size.
-        unsafe { InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut list_size) };
-        let mut list = vec![0u8; list_size.max(1)];
-        let attributes = list.as_mut_ptr() as LPPROC_THREAD_ATTRIBUTE_LIST;
-        // SAFETY: a buffer of the size asked for.
+        // SAFETY: the aligned buffer stays live through DeleteProcThreadAttributeList.
         if unsafe { InitializeProcThreadAttributeList(attributes, 1, 0, &mut list_size) } == 0 {
             let error = io::Error::last_os_error();
             // SAFETY: the console made above, not yet attached to anything.
@@ -304,7 +311,7 @@ mod tests {
     #[test]
     fn pty_conpty_session_output_reads_back() {
         use std::io::Read;
-        let comspec = std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".into());
+        let comspec = crate::runtime_env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".into());
         let (pty, mut output, _input) = super::spawn(&comspec, &["/d".into(), "/c".into(), "echo pty-ready".into()], 80, 24).expect("spawn");
         let reader = std::thread::spawn(move || {
             let mut seen = Vec::new();

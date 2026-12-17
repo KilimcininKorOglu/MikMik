@@ -103,25 +103,27 @@ fn head(command: &str) -> &str {
     command
 }
 
-fn first<'a>(table: &'a [Pattern], command: &str) -> Option<&'a Pattern> {
+fn first<'a>(table: &'a [Pattern], command: &str) -> Result<Option<&'a Pattern>, ()> {
     let command = head(command);
-    table.iter().find(|entry| entry.pattern.is_match(command))
+    crate::bash_ast::jsre::checked(|| table.iter().find(|entry| entry.pattern.is_match(command)))
 }
 
+const UNCHECKED: &str = "Could not check this command for destructive actions.";
+
 pub fn bash_warning(command: &str) -> Option<&'static str> {
-    first(bash_patterns(), command).map(|entry| entry.warning)
+    first(bash_patterns(), command).map_or(Some(UNCHECKED), |entry| entry.map(|p| p.warning))
 }
 
 pub fn bash_category(command: &str) -> Option<&'static str> {
-    first(bash_patterns(), command).map(|entry| entry.category)
+    first(bash_patterns(), command).map_or(Some("unchecked"), |entry| entry.map(|p| p.category))
 }
 
 pub fn powershell_warning(command: &str) -> Option<&'static str> {
-    first(powershell_patterns(), command).map(|entry| entry.warning)
+    first(powershell_patterns(), command).map_or(Some(UNCHECKED), |entry| entry.map(|p| p.warning))
 }
 
 pub fn powershell_category(command: &str) -> Option<&'static str> {
-    first(powershell_patterns(), command).map(|entry| entry.category)
+    first(powershell_patterns(), command).map_or(Some("unchecked"), |entry| entry.map(|p| p.category))
 }
 
 pub fn enabled() -> bool {
@@ -131,6 +133,13 @@ pub fn enabled() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn regex_failure_warns_without_claiming_a_specific_action() {
+        use crate::bash_ast::jsre::fail_next;
+        assert_eq!(fail_next(|| bash_warning("git reset --hard")), Some(UNCHECKED));
+        assert_eq!(fail_next(|| powershell_warning("Get-ChildItem")), Some(UNCHECKED));
+    }
 
     #[test]
     fn bash_catalog_picks_the_first_matching_entry() {

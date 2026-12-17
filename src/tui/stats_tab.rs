@@ -32,7 +32,7 @@ fn allowed() -> Result<(), String> {
 }
 
 fn plain_console() -> bool {
-    std::env::var("TERM").as_deref() == Ok("linux")
+    crate::runtime_env::var("TERM").as_deref() == Ok("linux")
 }
 
 fn star() -> &'static str {

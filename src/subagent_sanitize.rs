@@ -313,7 +313,7 @@ fn banner(patterns: &[&str]) -> String {
 }
 
 fn frame_rule_enabled() -> bool {
-    std::env::var_os("CLAUDE_CODE_HANDBACK_PROVENANCE").map_or(true, |value| !value.is_empty())
+    crate::runtime_env::var_os("CLAUDE_CODE_HANDBACK_PROVENANCE").map_or(true, |value| !value.is_empty())
 }
 
 const INVISIBLE: &str = r"\u00ad\u034f\u0600-\u0605\u061c\u06dd\u070f\u0890\u0891\u08e2\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb\u{110bd}\u{110cd}\u{13430}-\u{1343f}\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{16fe4}\u{e0000}-\u{e0fff}";

@@ -185,7 +185,7 @@ fn text(value: &Js) -> Option<String> {
 }
 
 fn credential_client() -> reqwest::Client {
-    reqwest::Client::builder().timeout(Duration::from_secs(10)).build().unwrap_or_default()
+    crate::runtime_env::http_builder().timeout(Duration::from_secs(10)).build().unwrap_or_default()
 }
 
 pub fn build(upstreams: &[Js], sts_endpoint: Option<&str>, imds: Option<&str>, allow_loopback: bool) -> Result<Vec<Arc<Upstream>>, String> {

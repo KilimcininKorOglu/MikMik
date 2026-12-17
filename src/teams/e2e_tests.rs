@@ -92,7 +92,7 @@ fn request_with(requests: &std::sync::mpsc::Receiver<Value>, needle: &str) -> St
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_teammate_spawns_reports_idle_and_is_woken_by_a_routed_message() {
-    if std::env::var_os(CHILD).is_none() {
+    if crate::runtime_env::var_os(CHILD).is_none() {
         let config = std::env::temp_dir().join(format!("teams-e2e-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&config).unwrap();
         let output = std::process::Command::new(std::env::current_exe().unwrap())

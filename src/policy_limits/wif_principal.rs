@@ -16,7 +16,7 @@ fn is_uuid(text: &str) -> bool {
 }
 
 fn env_org() -> Option<String> {
-    std::env::var("ANTHROPIC_ORGANIZATION_ID").ok().map(|org| org.trim().to_string())
+    crate::runtime_env::var("ANTHROPIC_ORGANIZATION_ID").ok().map(|org| org.trim().to_string())
 }
 
 impl Memo {
@@ -26,7 +26,7 @@ impl Memo {
         }
         let precedence = crate::wif::precedence();
         let env_quad = precedence == Some(Precedence::EnvQuad);
-        let explicit = std::env::var("ANTHROPIC_PROFILE").ok();
+        let explicit = crate::runtime_env::var("ANTHROPIC_PROFILE").ok();
         let org = if env_quad { env_org() } else { crate::wif::profile_organization().map(|org| org.trim().to_string()) }.unwrap_or_default();
         if !org.is_empty() && self.source_location.is_none() {
             match precedence {

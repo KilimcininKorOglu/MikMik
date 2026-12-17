@@ -599,7 +599,7 @@ fn skill_param_matches(expected: &str, skill: &str) -> bool {
 }
 
 fn desktop_host_session() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
+    matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
         && !(crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION") || crate::env_registry::env_bool("CLAUDECODE"))
 }
 
@@ -1228,6 +1228,10 @@ impl PermissionPolicy {
     }
 
     pub fn rule_floor(&self, cwd: &Path, tool: &str, input: &Value) -> Option<Decision> {
+        crate::bash_ast::jsre::checked(|| self.rule_floor_inner(cwd, tool, input)).unwrap_or(Some(Decision::Deny))
+    }
+
+    fn rule_floor_inner(&self, cwd: &Path, tool: &str, input: &Value) -> Option<Decision> {
         let file = file_rules::FileRulePath::new(cwd, &self.root, &self.additional_dirs, tool, input);
         if file_rules::matching_restriction_cached(&self.rule_cache, &self.deny, tool, input, file.as_ref(), true)
             .is_some_and(|rule| !(tool == "Bash" && self.exact_ask_precedes(rule, input)))
@@ -1243,6 +1247,10 @@ impl PermissionPolicy {
     }
 
     pub fn hook_allow_floor(&mut self, cwd: &Path, tool: &str, input: &Value) -> Option<Decision> {
+        crate::bash_ast::jsre::checked(|| self.hook_allow_floor_inner(cwd, tool, input)).unwrap_or(Some(Decision::Deny))
+    }
+
+    fn hook_allow_floor_inner(&mut self, cwd: &Path, tool: &str, input: &Value) -> Option<Decision> {
         let _memo = BashMemo::scope();
         if let Some(floor) = self.rule_floor(cwd, tool, input) {
             return Some(floor);
@@ -1275,6 +1283,16 @@ impl PermissionPolicy {
     }
 
     pub fn judge_at_with_host(&self, cwd: &Path, tool: &str, input: &Value, host: bool) -> Verdict {
+        crate::bash_ast::jsre::checked(|| self.judge_with_rules(cwd, tool, input, host)).unwrap_or_else(|_| {
+            Verdict::Deny(Denial {
+                message: UNFINISHED_CHECK_MSG.into(), code: "safetyCheck", kind: "permission-rule",
+                reason_type: Some("safetyCheck"), reason: Some(UNFINISHED_CHECK_MSG.into()),
+                transcript_reason_type: None, stream_reason_type: None, hook_source: None,
+            })
+        })
+    }
+
+    fn judge_with_rules(&self, cwd: &Path, tool: &str, input: &Value, host: bool) -> Verdict {
         // No rule, mode or classifier holds EndConversation back (`cYs`,
         // 337@339008458): it answers with a bare allow.
         if crate::compact::ended::exempt(tool) {
@@ -5984,7 +6002,7 @@ fn splice_substitutions(
 }
 
 fn home_dir() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from("~"))
+    crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("~"))
 }
 
 fn expansion_refusal(part: &str) -> Option<&'static str> {
@@ -9460,11 +9478,13 @@ pub fn analyze_bash(
     if let Some(effect) = BashMemo::get(command, cwd, roots, shell_ready) {
         return effect;
     }
-    let effect = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let effect = crate::bash_ast::jsre::checked(|| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let legacy = analyze_bash_inner(command, cwd, roots, shell_ready, true);
         refine_with_analyzer_v2(command, legacy)
-    }))
-    .unwrap_or(BashEffect::Refuse { message: Cow::Borrowed(UNFINISHED_CHECK_MSG), reason: Some(Cow::Borrowed(UNFINISHED_CHECK_MSG)) });
+    })));
+    let Ok(Ok(effect)) = effect else {
+        return BashEffect::Refuse { message: Cow::Borrowed(UNFINISHED_CHECK_MSG), reason: Some(Cow::Borrowed(UNFINISHED_CHECK_MSG)) };
+    };
     BashMemo::put(command, cwd, roots, shell_ready, &effect);
     effect
 }
@@ -10007,7 +10027,7 @@ fn target_is_dir(input: &Value, cwd: &Path) -> bool {
 }
 
 pub(crate) fn resolve(cwd: &Path, raw: &str) -> PathBuf {
-    let home = || dirs::home_dir().unwrap_or_else(|| PathBuf::from("~"));
+    let home = || crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("~"));
     let path = if raw == "~" {
         home()
     } else if let Some(rest) = raw.strip_prefix("~/") {
@@ -10060,7 +10080,7 @@ pub fn path_inside_dirs(cwd: &Path, additional_dirs: &[PathBuf], raw: &str) -> b
 }
 
 fn lexical_absolute(cwd: &Path, raw: &str) -> String {
-    let home = || dirs::home_dir().unwrap_or_else(|| PathBuf::from("~"));
+    let home = || crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("~"));
     if raw == "~" {
         home().display().to_string()
     } else if let Some(rest) = raw.strip_prefix("~/") {
@@ -10221,7 +10241,7 @@ pub fn is_read_only(tool: &str) -> bool {
 const WEB_TOOLS: [&str; 2] = ["WebFetch", "WebSearch"];
 
 fn cowork_session() -> bool {
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
 }
 
 fn dangerous_allow_rule(rule: &Rule) -> bool {
@@ -10258,8 +10278,8 @@ pub(crate) fn allow_rule_unused_in(tool: &str, content: Option<&str>, mode: &str
 }
 
 fn preapproved_fetch(input: &Value) -> bool {
-    std::env::var("CLAUDE_CODE_EVAL_CONFINED").map_or(true, |value| value.is_empty())
-        && std::env::var("CLAUDE_CODE_WEBFETCH_MCP_TOOL").map_or(true, |value| value.is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_EVAL_CONFINED").map_or(true, |value| value.is_empty())
+        && crate::runtime_env::var("CLAUDE_CODE_WEBFETCH_MCP_TOOL").map_or(true, |value| value.is_empty())
         && input.get("url").and_then(Value::as_str).is_some_and(crate::tools::web_fetch_raw::preapproved)
 }
 
@@ -10365,6 +10385,18 @@ mod tests {
         assert!(matches!(default.judge("WebFetch", &fetch), Verdict::Ask));
         default.allow.push(Rule::parse("WebSearch"));
         assert!(matches!(default.judge("WebSearch", &json!({"query": "x"})), Verdict::Allow("rule")));
+    }
+
+    #[test]
+    fn regex_failure_blocks_bypass_whole_tool_and_hook_grants() {
+        use crate::bash_ast::jsre::fail_next;
+        let cwd = PathBuf::from("/fixture/proj");
+        for mode in [Mode::Default, Mode::BypassPermissions] {
+            let mut policy = PermissionPolicy::new(mode, &["Bash".into()], &[], &[], cwd.clone(), vec![], true);
+            let input = json!({"command": "echo $HOME"});
+            assert!(matches!(fail_next(|| policy.judge("Bash", &input)), Verdict::Deny(d) if d.message == UNFINISHED_CHECK_MSG));
+            assert!(matches!(fail_next(|| policy.hook_allow_floor(&cwd, "Bash", &input)), Some(Decision::Deny)));
+        }
     }
 
     #[test]

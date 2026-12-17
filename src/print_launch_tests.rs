@@ -18,7 +18,7 @@ const MODEL: &str = "claude-haiku-5-5";
 /// The parent's half: runs `name` again in a child process and returns its
 /// stdout and the main-loop request bodies it recorded. `None` in the child.
 fn run_in_child(name: &str) -> Option<(String, Vec<Value>)> {
-    if std::env::var_os(CHILD).is_some() {
+    if crate::runtime_env::var_os(CHILD).is_some() {
         return None;
     }
     let root = std::env::temp_dir().join(format!("print-launch-{}", uuid::Uuid::new_v4()));
@@ -147,14 +147,14 @@ fn launch(args: &[&str], replies: Vec<(String, Option<(String, Value)>)>, before
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
     runtime.block_on(async {
         let (base, seen) = messages_endpoint(replies).await;
-        std::env::set_var("ANTHROPIC_BASE_URL", &base);
+        crate::runtime_env::set_var("ANTHROPIC_BASE_URL", &base);
         let cwd = std::env::current_dir().unwrap();
         before(&cwd);
         let cli = crate::Cli::try_parse_from(std::iter::once("claude").chain(args.iter().copied())).unwrap();
         let code = crate::real_main(cli, None).await.expect("the launch ran");
         assert_eq!(code, 0);
         let bodies = seen.lock().unwrap().clone();
-        std::fs::write(PathBuf::from(std::env::var_os(BODIES).unwrap()), serde_json::to_string(&bodies).unwrap()).unwrap();
+        std::fs::write(PathBuf::from(crate::runtime_env::var_os(BODIES).unwrap()), serde_json::to_string(&bodies).unwrap()).unwrap();
     });
     runtime.shutdown_timeout(std::time::Duration::from_secs(1));
 }

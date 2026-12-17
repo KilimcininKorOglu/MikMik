@@ -355,7 +355,7 @@ pub(super) fn available() -> bool {
 
 fn store_path() -> PathBuf {
     use sha2::{Digest, Sha256};
-    let root = std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
+    let root = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| crate::config::config_dir().join("plugins"));

@@ -132,7 +132,7 @@ fn eval_on() -> bool {
 
 fn eval_model(requested: Option<&str>) -> String {
     let selected = requested.map(str::to_owned)
-        .or_else(|| std::env::var("ANTHROPIC_MODEL").ok())
+        .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
         .or_else(|| {
             let sources = crate::config::settings_sources();
             if crate::model::access::use_org_instead_of_saved(&sources) {
@@ -185,7 +185,7 @@ fn own_credential() -> bool {
     }
     crate::config::env_key_approved()
         || crate::oauth::stored_api_key().is_some()
-        || std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.is_empty())
+        || crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.is_empty())
 }
 
 fn repo_trusted(repo: &Path) -> bool {

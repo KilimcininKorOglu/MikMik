@@ -404,16 +404,16 @@ pub fn marks_unanswered_fallback(api: &crate::api::ApiClient, tool: &str) -> boo
 }
 
 fn marks_eligible(api: &crate::api::ApiClient, tool: &str) -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     tool != "REPL"
         && crate::tips::provider() == "firstParty"
         && api.third_party_classifier()
         && !set("CLAUDE_CODE_REMOTE")
-        && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() != Ok("byoc")
-        && std::env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() != Ok("self_hosted")
+        && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() != Ok("byoc")
+        && crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() != Ok("self_hosted")
         && !crate::argv::args().any(|arg| arg == "--sdk-url" || arg.starts_with("--sdk-url="))
-        && std::env::var_os("CLAUDE_RUNNER_SESSION_UUID").is_none()
+        && crate::runtime_env::var_os("CLAUDE_RUNNER_SESSION_UUID").is_none()
         && (!set("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST") || matches!(entrypoint.as_str(), "claude-vscode" | "claude-desktop" | "claude-desktop-3p"))
         && !crate::bg_env::user_delegated_session()
         && !crate::bg_env::delegated_direct_api()

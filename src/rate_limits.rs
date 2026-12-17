@@ -44,7 +44,7 @@ fn member_spend(headers: &HeaderMap) -> Option<Option<String>> {
 pub fn parse(headers: &HeaderMap) -> Extra {
     let group = (scope(headers) == Some("group_pool")
         && crate::tips::provider() == "firstParty"
-        && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none())
+        && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none())
     .then(|| header(headers, OVERAGE_GROUP))
     .flatten()
     .map(str::trim)

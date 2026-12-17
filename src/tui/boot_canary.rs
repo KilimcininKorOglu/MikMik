@@ -362,7 +362,7 @@ pub fn interface_error_message(message: &str) -> String {
 }
 
 fn persist_trial() {
-    if std::env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() != Ok("fullscreen") {
+    if crate::runtime_env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() != Ok("fullscreen") {
         return;
     }
     if crate::config::read_config_root().get("tui").is_some() {

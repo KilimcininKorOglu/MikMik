@@ -314,7 +314,7 @@ fn error_message_of(body: &Value) -> String {
 }
 
 fn enabled_by_env() -> bool {
-    let off = std::env::var("CLAUDE_CODE_DISABLE_STREAM_DAMAGE_CHECK").ok().is_some_and(|value| {
+    let off = crate::runtime_env::var("CLAUDE_CODE_DISABLE_STREAM_DAMAGE_CHECK").ok().is_some_and(|value| {
         matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on")
     });
     !off

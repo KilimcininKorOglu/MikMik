@@ -63,7 +63,7 @@ fn region_default(region: &str) -> &'static str {
 }
 
 pub(super) fn endpoint(bedrock: &Bedrock) -> String {
-    std::env::var("ANTHROPIC_BEDROCK_BASE_URL").ok().filter(|url| !url.is_empty())
+    crate::runtime_env::var("ANTHROPIC_BEDROCK_BASE_URL").ok().filter(|url| !url.is_empty())
         .unwrap_or_else(|| format!("https://bedrock.{}.amazonaws.com", bedrock.region))
 }
 
@@ -196,7 +196,7 @@ mod tests {
 
     #[test]
     fn a_tier_routes_to_the_profile_the_account_lists() {
-        if std::env::var_os("ANTHROPIC_BEDROCK_REGION_PREFIX").is_some() {
+        if crate::runtime_env::var_os("ANTHROPIC_BEDROCK_REGION_PREFIX").is_some() {
             return;
         }
         let ids: Vec<String> = ["global.anthropic.claude-sonnet-4-5-20250929-v1:0", "eu.anthropic.claude-haiku-4-5-20251001-v1:0"].map(String::from).to_vec();
@@ -211,7 +211,7 @@ mod tests {
         use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 
         const CHILD: &str = "CLAUDE_TEST_BEDROCK_DISCOVERY";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let home = std::env::temp_dir().join(format!("bedrock-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&home).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -229,8 +229,8 @@ mod tests {
 
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
-        std::env::set_var("AWS_EC2_METADATA_SERVICE_ENDPOINT", &base);
-        std::env::set_var("ANTHROPIC_BEDROCK_BASE_URL", &base);
+        crate::runtime_env::set_var("AWS_EC2_METADATA_SERVICE_ENDPOINT", &base);
+        crate::runtime_env::set_var("ANTHROPIC_BEDROCK_BASE_URL", &base);
         let lane = Lane::resolve("haiku");
         let http = reqwest::Client::new();
         let mut seen = Vec::new();
@@ -268,11 +268,11 @@ mod tests {
             }
         };
         let discover = async {
-            std::env::set_var("AWS_EC2_METADATA_DISABLED", "0");
+            crate::runtime_env::set_var("AWS_EC2_METADATA_DISABLED", "0");
             settle(&http, &lane).await;
             assert!(settled().is_none());
-            std::env::set_var("AWS_EC2_METADATA_DISABLED", "false");
-            let config = std::env::var_os("AWS_CONFIG_FILE").unwrap();
+            crate::runtime_env::set_var("AWS_EC2_METADATA_DISABLED", "false");
+            let config = crate::runtime_env::var_os("AWS_CONFIG_FILE").unwrap();
             std::fs::write(&config, "[default]\nsso_region=us-east-1\n").unwrap();
             settle(&http, &lane).await;
             assert!(settled().is_none());

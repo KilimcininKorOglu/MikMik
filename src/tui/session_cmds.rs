@@ -35,7 +35,7 @@ impl App {
     }
 
     pub(super) fn stickers_command(&mut self) {
-        let colorless = std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
+        let colorless = crate::runtime_env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty());
         let note = "All claimed for now. Thanks for the love.";
         let text = if colorless {
             format!("Claude Code sticker pack\n{note}")

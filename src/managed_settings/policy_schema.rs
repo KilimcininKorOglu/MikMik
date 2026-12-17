@@ -2954,7 +2954,7 @@ fn strict_run(doc: &Doc, kept_at: &[(&'static str, Vec<usize>)]) -> Vec<Issue> {
 pub(crate) const MANAGED_ONLY: [&str; 5] = ["managedMcpServers", "isolation", "attributionProjectPolicy", "deniedModels", "availableModelsMatch"];
 
 fn managed_servers_anywhere() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop-3p" | "local-agent"))
+    matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop-3p" | "local-agent"))
 }
 
 fn server_name_lists(doc: &mut Doc) {

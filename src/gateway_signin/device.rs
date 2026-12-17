@@ -391,7 +391,7 @@ impl SignIn {
         let metadata_client = match &basis {
             Basis::Allowlisted { judged, .. } => tls::client(Some(&judged.fingerprint), &url, 10_000),
             _ if helper.is_some() => tls::client(None, &url, 10_000),
-            _ => crate::onboarding::provider::extra_roots(reqwest::Client::builder().timeout(Duration::from_secs(10))).build(),
+            _ => crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder().timeout(Duration::from_secs(10))).build(),
         }.map_err(|error| Failure::from_request(&error))?;
         let request = metadata_client.get(format!("{url}/.well-known/oauth-authorization-server")).header("user-agent", super::user_agent());
         let document = send(request, helper).await?;

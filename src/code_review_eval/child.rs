@@ -427,7 +427,7 @@ pub(crate) fn child_settings(cwd: &Path, confinement: &Confinement) -> String {
         }
     }
     let config = crate::config::config_dir();
-    let memory = std::env::var("CLAUDE_CODE_REMOTE_MEMORY_DIR").ok().filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| config.clone());
+    let memory = crate::runtime_env::var("CLAUDE_CODE_REMOTE_MEMORY_DIR").ok().filter(|v| !v.is_empty()).map(PathBuf::from).unwrap_or_else(|| config.clone());
     let mut deny = confinement.deny_rules.clone();
     deny.extend([config, memory].iter().map(|dir| format!("Edit(/{}/**)", dir.display())));
     let mut permissions = Map::new();
@@ -653,7 +653,7 @@ fn glob_part(pattern: &str, text: &str) -> bool {
 }
 
 fn covering_rule(repo: &[PathBuf], rules: &[String]) -> Option<(String, String)> {
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::platform::home_dir().unwrap_or_default();
     for rule in rules {
         let Some((tool, content)) = rule.strip_suffix(')').and_then(|r| r.split_once('(')) else { continue };
         if tool != "Read" {
@@ -724,7 +724,7 @@ pub(crate) fn deny_rules(repo: &Path, real: &Path) -> Result<Vec<String>, Fault>
     all.extend(deny_of(Some(&user_settings())));
     all.extend(policy.iter().cloned());
     let spellings: Vec<String> = dedupe([repo, real].iter().map(|p| p.to_string_lossy().into_owned()));
-    let home = dirs::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
+    let home = crate::platform::home_dir().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default();
     let rewritten: Vec<String> = all
         .iter()
         .map(|rule| {
@@ -757,7 +757,7 @@ pub(crate) fn deny_rules(repo: &Path, real: &Path) -> Result<Vec<String>, Fault>
 }
 
 pub(crate) fn confined_path(repo: &Path) -> String {
-    let path = std::env::var("PATH").unwrap_or_default();
+    let path = crate::runtime_env::var("PATH").unwrap_or_default();
     let mut roots: Vec<PathBuf> = vec![repo.to_path_buf()];
     if let Some(root) = super::place::git_root(repo) {
         roots.push(root);

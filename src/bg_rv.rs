@@ -32,7 +32,7 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 static REPLIES: Mutex<Vec<Reply>> = Mutex::new(Vec::new());
 static REPAINT: AtomicBool = AtomicBool::new(false);
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
-static NATIVE_BROWSER: LazyLock<Option<String>> = LazyLock::new(|| std::env::var("BROWSER").ok());
+static NATIVE_BROWSER: LazyLock<Option<String>> = LazyLock::new(|| crate::runtime_env::var("BROWSER").ok());
 static ATTACHER: Mutex<Option<Attacher>> = Mutex::new(None);
 
 #[derive(Clone, Debug, Default)]
@@ -47,7 +47,7 @@ pub(crate) fn attacher() -> Option<Attacher> {
 }
 
 pub(crate) fn background_session() -> bool {
-    std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
 }
 
 pub fn job_id() -> Option<&'static str> {
@@ -55,11 +55,11 @@ pub fn job_id() -> Option<&'static str> {
 }
 
 pub fn take_env() {
-    let socket = std::env::var("CLAUDE_BG_RENDEZVOUS_SOCK").ok().filter(|value| !value.is_empty());
-    let mut token = std::env::var("CLAUDE_BG_RV_AUTH").ok().unwrap_or_default();
-    let tokens = std::env::var("CLAUDE_BG_SOCKET_TOKENS_PATH").ok().filter(|value| !value.is_empty());
+    let socket = crate::runtime_env::var("CLAUDE_BG_RENDEZVOUS_SOCK").ok().filter(|value| !value.is_empty());
+    let mut token = crate::runtime_env::var("CLAUDE_BG_RV_AUTH").ok().unwrap_or_default();
+    let tokens = crate::runtime_env::var("CLAUDE_BG_SOCKET_TOKENS_PATH").ok().filter(|value| !value.is_empty());
     for name in ["CLAUDE_BG_RENDEZVOUS_SOCK", "CLAUDE_BG_RV_AUTH", "CLAUDE_BG_SOCKET_TOKENS_PATH"] {
-        std::env::remove_var(name);
+        crate::runtime_env::remove_var(name);
     }
     if let Some(path) = tokens {
         let stored = std::fs::read_to_string(&path)
@@ -71,7 +71,7 @@ pub fn take_env() {
         }
         let _ = std::fs::remove_file(&path);
     }
-    let job = std::env::var("CLAUDE_JOB_DIR").ok().and_then(|dir| {
+    let job = crate::runtime_env::var("CLAUDE_JOB_DIR").ok().and_then(|dir| {
         let name = PathBuf::from(dir).file_name()?.to_str()?.to_string();
         (name.len() == 8 && name.bytes().all(|byte| byte.is_ascii_hexdigit())).then_some(name)
     });
@@ -223,7 +223,7 @@ pub(crate) fn on_attach_change(listener: fn()) {
 }
 
 pub(crate) fn request_detach(message: Option<&str>) {
-    if std::env::var("CLAUDE_BG_BACKEND").as_deref() != Ok("daemon") {
+    if crate::runtime_env::var("CLAUDE_BG_BACKEND").as_deref() != Ok("daemon") {
         return;
     }
     let mut out = String::new();
@@ -688,11 +688,11 @@ fn apply_caps(caps: Option<&Map<String, Value>>) {
     }
     match caps.map(|caps| caps.get("browser")) {
         None => match NATIVE_BROWSER.as_deref() {
-            Some(browser) => std::env::set_var("BROWSER", browser),
-            None => std::env::remove_var("BROWSER"),
+            Some(browser) => crate::runtime_env::set_var("BROWSER", browser),
+            None => crate::runtime_env::remove_var("BROWSER"),
         },
-        Some(Some(Value::String(browser))) => std::env::set_var("BROWSER", browser),
-        Some(_) => std::env::remove_var("BROWSER"),
+        Some(Some(Value::String(browser))) => crate::runtime_env::set_var("BROWSER", browser),
+        Some(_) => crate::runtime_env::remove_var("BROWSER"),
     }
     if let Some(Value::String(theme)) = caps.and_then(|caps| caps.get("systemTheme")) {
         crate::system_theme::set(theme);

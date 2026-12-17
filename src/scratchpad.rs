@@ -21,7 +21,7 @@ pub fn enabled() -> bool {
 }
 
 static TEMP_ROOT: LazyLock<PathBuf> = LazyLock::new(|| {
-    let base = std::env::var_os("CLAUDE_CODE_TMPDIR")
+    let base = crate::runtime_env::var_os("CLAUDE_CODE_TMPDIR")
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/tmp"));
@@ -84,7 +84,7 @@ fn base36(mut value: u64) -> String {
 }
 
 pub fn dir_for(session_id: &str) -> Option<PathBuf> {
-    if let Ok(override_dir) = std::env::var("CLAUDE_CODE_SCRATCHPAD_DIR") {
+    if let Ok(override_dir) = crate::runtime_env::var("CLAUDE_CODE_SCRATCHPAD_DIR") {
         if !override_dir.trim().is_empty() {
             return Some(PathBuf::from(override_dir));
         }
@@ -144,7 +144,7 @@ fn ensure() {
 }
 
 pub fn announced() -> Option<PathBuf> {
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
         return None;
     }
     current()

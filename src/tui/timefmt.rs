@@ -309,7 +309,7 @@ pub fn env_locale() -> Option<String> {
 fn read_env_locale() -> Option<String> {
     let raw = ["LC_ALL", "LC_TIME", "LANG"]
         .iter()
-        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))?;
+        .find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()))?;
     if raw == "C" || raw == "POSIX" {
         return None;
     }

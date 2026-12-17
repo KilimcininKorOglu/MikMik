@@ -14,7 +14,7 @@ fn path() -> std::path::PathBuf {
 }
 
 fn unseen_credential() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     set("AWS_BEARER_TOKEN_BEDROCK")
         || set("CLOUDSDK_AUTH_ACCESS_TOKEN")
         || (set("CLAUDE_CODE_SKIP_VERTEX_AUTH") && set("ANTHROPIC_API_KEY"))
@@ -22,7 +22,7 @@ fn unseen_credential() -> bool {
 }
 
 fn custom_header_names() -> String {
-    let mut names: Vec<String> = std::env::var("ANTHROPIC_CUSTOM_HEADERS")
+    let mut names: Vec<String> = crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS")
         .unwrap_or_default()
         .lines()
         .filter_map(|line| line.split_once(':').map(|(name, _)| name.trim().to_ascii_lowercase()))
@@ -33,21 +33,21 @@ fn custom_header_names() -> String {
 }
 
 fn credential_text(provider: &str) -> Option<String> {
-    let home = dirs::home_dir()?;
+    let home = crate::platform::home_dir()?;
     let read = |path: std::path::PathBuf| std::fs::read_to_string(path).unwrap_or_default();
     if provider == "vertex" {
-        let gcloud = std::env::var("CLOUDSDK_CONFIG").ok().filter(|dir| !dir.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| home.join(".config").join("gcloud"));
-        let active = std::env::var("CLOUDSDK_ACTIVE_CONFIG_NAME").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| {
+        let gcloud = crate::runtime_env::var("CLOUDSDK_CONFIG").ok().filter(|dir| !dir.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| home.join(".config").join("gcloud"));
+        let active = crate::runtime_env::var("CLOUDSDK_ACTIVE_CONFIG_NAME").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| {
             let text = read(gcloud.join("active_config"));
             let name = text.trim();
             if name.is_empty() { "default".to_string() } else { name.to_string() }
         });
-        let adc = std::env::var("GOOGLE_APPLICATION_CREDENTIALS").ok().filter(|path| !path.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| gcloud.join("application_default_credentials.json"));
+        let adc = crate::runtime_env::var("GOOGLE_APPLICATION_CREDENTIALS").ok().filter(|path| !path.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| gcloud.join("application_default_credentials.json"));
         return Some(format!("config={active}\n{}\n{}", read(gcloud.join("configurations").join(format!("config_{active}"))), read(adc)));
     }
-    let config = std::env::var("AWS_CONFIG_FILE").ok().filter(|path| !path.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| home.join(".aws").join("config"));
-    let credentials = std::env::var("AWS_SHARED_CREDENTIALS_FILE").ok().filter(|path| !path.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| home.join(".aws").join("credentials"));
-    let profile = std::env::var("AWS_PROFILE").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| "default".into());
+    let config = crate::runtime_env::var("AWS_CONFIG_FILE").ok().filter(|path| !path.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| home.join(".aws").join("config"));
+    let credentials = crate::runtime_env::var("AWS_SHARED_CREDENTIALS_FILE").ok().filter(|path| !path.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| home.join(".aws").join("credentials"));
+    let profile = crate::runtime_env::var("AWS_PROFILE").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| "default".into());
     Some(format!("profile={profile}\n{}\n{}", read(config), read(credentials)))
 }
 

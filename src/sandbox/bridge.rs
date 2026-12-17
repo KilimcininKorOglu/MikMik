@@ -339,7 +339,7 @@ fn start(http_port: u16, socks_port: u16) -> Result<Sockets, String> {
     let socat = super::programs::SOCAT.configured().and_then(|path| path.into_os_string().into_string().ok())
         .ok_or_else(|| "socat not installed".to_string())?;
     let hex = super::proxy::random_hex(8).ok_or_else(|| "Failed to start HTTP bridge process".to_string())?;
-    let dir = std::env::temp_dir();
+    let dir = crate::runtime_env::temp_dir();
     let http = dir.join(format!("claude-http-{hex}.sock"));
     let http_bridge = host::spawn("HTTP", &socat, &http, http_port).ok_or_else(|| "Failed to start HTTP bridge process".to_string())?;
     let (socks, socks_bridge) = if socks_port == http_port {

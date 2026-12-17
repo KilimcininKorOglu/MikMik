@@ -228,7 +228,7 @@ mod cap {
         if state.decided.is_some() {
             return;
         }
-        let env = std::env::var("CLAUDE_CODE_TOOL_MEMORY_LIMIT").ok().map(|value| value.trim().to_lowercase());
+        let env = crate::runtime_env::var("CLAUDE_CODE_TOOL_MEMORY_LIMIT").ok().map(|value| value.trim().to_lowercase());
         let env = env.as_deref().filter(|value| !value.is_empty());
         if env.is_some_and(|value| matches!(value, "0" | "false" | "no" | "off" | "none")) {
             state.decided = Some(None);

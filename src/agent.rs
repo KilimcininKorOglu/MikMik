@@ -1094,7 +1094,7 @@ fn snapshot_tools(recorded: &[Value], tools: &[ToolDef]) -> Vec<Value> {
     }
     let listed = || snapshot_declarations(recorded, tools);
     let drop_tool_search = !listed().any(|tool| tool.name == "ToolSearch")
-        && std::env::var_os("ENABLE_TOOL_SEARCH").is_none_or(|value| value.is_empty())
+        && crate::runtime_env::var_os("ENABLE_TOOL_SEARCH").is_none_or(|value| value.is_empty())
         && crate::tips::provider() == "firstParty"
         && !crate::tips::first_party_backend();
     let recorded_names: std::collections::HashSet<&str> = recorded.iter().filter_map(name).collect();
@@ -3201,7 +3201,7 @@ pub(crate) fn hook_payload(rt: &Runtime, event: &str, prompt: Option<&str>, effo
         .and_then(|guard| {
             guard.as_ref().map(|session| (session.id.clone(), session.path.to_string_lossy().into_owned(), session.record.prompt_id.clone()))
         })
-        .unwrap_or_else(|| (std::env::var("CLAUDE_SESSION_ID").unwrap_or_default(), String::new(), None));
+        .unwrap_or_else(|| (crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default(), String::new(), None));
     map.insert("session_id".into(), json!(session_id));
     map.insert("transcript_path".into(), json!(transcript));
     map.insert("cwd".into(), json!(rt.cwd()));
@@ -6552,7 +6552,7 @@ async fn run_with_agent_filter(
                 }
             }
             if rt.depth == 0 && opts.task.is_none() && !rt.bare && !crate::config::attachments_disabled()
-                && (rt.interactive || std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode"))
+                && (rt.interactive || crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode"))
             {
                 turn_items.extend(crate::prompt::first_week::load(&rt, &messages).await);
             }
@@ -7361,7 +7361,7 @@ async fn run_with_agent_filter(
                     session.record.prompt_cache_requested = Some(if !request.cache_breakpoints {
                         "off"
                     } else if request.cache_ttl_1h && request.compaction.is_none() && !request.prompt_suggestion
-                        && std::env::var("CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL").as_deref() != Ok("5m") {
+                        && crate::runtime_env::var("CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL").as_deref() != Ok("5m") {
                         "1h"
                     } else {
                         "5m"
@@ -17310,7 +17310,7 @@ pub fn family_default(alias: &str) -> Option<String> {
         "fable" => "ANTHROPIC_DEFAULT_FABLE_MODEL",
         _ => return None,
     };
-    std::env::var(key)
+    crate::runtime_env::var(key)
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -17331,7 +17331,7 @@ fn paid_sign_in() -> bool {
     // `Sonnet 5.5 · Claude API` while `env-token` (token plus a stored Claude
     // Max profile) and `console-keyless` (a console profile with no key) keep
     // `Opus 5.5`. Signed-out `select-arrows`/`paste-success` are Opus too.
-    let env_token = std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty());
+    let env_token = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty());
     !env_token || crate::oauth::load().is_some()
 }
 
@@ -17380,7 +17380,7 @@ pub(crate) fn tier_default_model() -> String {
 }
 
 fn api_key() -> bool {
-    std::env::var("ANTHROPIC_API_KEY")
+    crate::runtime_env::var("ANTHROPIC_API_KEY")
         .map(|value| !value.trim().is_empty())
         .unwrap_or(false)
 }
@@ -17404,8 +17404,8 @@ fn auto_default_on() -> bool {
 
 pub(crate) fn vscode_owned_session() -> bool {
     crate::config::startup_entrypoint(true) == "claude-vscode"
-        && std::env::var_os("CLAUDE_CODE_CHILD_SESSION").is_none()
-        && std::env::var_os("CLAUDECODE").is_none()
+        && crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_none()
+        && crate::runtime_env::var_os("CLAUDECODE").is_none()
 }
 
 fn plan_ask_fallback(rt: &Runtime) -> bool {

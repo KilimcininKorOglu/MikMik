@@ -3687,7 +3687,7 @@ impl TitleStyle {
                 .rev()
                 .find_map(|(_, value)| value.get("terminalTitleFromRename").and_then(Value::as_bool))
                 .unwrap_or(true),
-            multiplexed: ["TMUX", "STY", "ZELLIJ"].iter().any(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty())),
+            multiplexed: ["TMUX", "STY", "ZELLIJ"].iter().any(|key| crate::runtime_env::var_os(key).is_some_and(|value| !value.is_empty())),
             no_prefix: matches!(config::growthbook_feature("tengu_terminal_sidebar"), Some(Value::Bool(true)))
                 && config::read_global_root().get("showStatusInTerminalTab").and_then(Value::as_bool) == Some(true)
                 || !crate::commands::builtin_running("cc-plugin-title-mark"),
@@ -4429,7 +4429,7 @@ impl App {
         // million-token models and one per four otherwise; JSON schemas use
         // one per two.
         let divisor: u64 = if window_max >= 1_000_000 { 3 } else { 4 };
-        let configured = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
+        let configured = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
             .ok()
             .and_then(|value| ctx_parse_window(value.trim()));
         let resolved = crate::autocompact_command::resolve(&self.model);
@@ -13084,7 +13084,7 @@ impl App {
 
     fn empty_ghost_style(&self) -> Style {
         let plain = !self.shell.is_bash()
-            && std::env::var_os("CI").is_some_and(|value| !value.is_empty())
+            && crate::runtime_env::var_os("CI").is_some_and(|value| !value.is_empty())
             && self.placeholder_reasked
             && !self.auth_failed_reply
             && !self.queued_prompt_pending()
@@ -16124,7 +16124,7 @@ impl App {
             session_id: &self.session_id,
             session_name: self.session_titles.shown().or(self.title.as_deref()),
             cloud_session_id: self.rc_session(),
-            tmux_session: std::env::var("CLAUDE_CODE_TMUX_SESSION")
+            tmux_session: crate::runtime_env::var("CLAUDE_CODE_TMUX_SESSION")
                 .ok()
                 .filter(|value| !value.is_empty()),
             channels: panel::process_channel_refs(),
@@ -16156,7 +16156,7 @@ impl App {
         let home = crate::platform::home_dir().unwrap_or_default();
         let bin_dir = home.join(".local").join("bin");
         let bin = bin_dir.to_string_lossy().into_owned();
-        let on_path = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).any(|entry| {
+        let on_path = std::env::split_paths(&crate::runtime_env::var_os("PATH").unwrap_or_default()).any(|entry| {
             if cfg!(windows) { entry.to_string_lossy().to_lowercase() == bin.to_lowercase() } else { entry == bin_dir }
         });
         let binary = bin_dir.join(crate::updater::LAUNCHER);
@@ -16172,7 +16172,7 @@ impl App {
             ));
             // The file named follows $SHELL (measured on macOS, where bash
             // reads its login profile); any other shell gets a generic name.
-            let shell = std::env::var("SHELL").unwrap_or_default();
+            let shell = crate::runtime_env::var("SHELL").unwrap_or_default();
             let file = match shell.rsplit('/').next().unwrap_or("") {
                 name if name.contains("zsh") => "~/.zshrc",
                 name if name.contains("bash") => "~/.bash_profile",
@@ -17824,7 +17824,7 @@ impl App {
         lines.push(Line::from(vec![Span::raw("  "), Span::raw(preview.meta.clone())]));
         let scrolls = self.fullscreen
             && self.resume_picker.as_ref().is_some_and(|picker| picker.is_launch())
-            && std::env::var_os("CLAUDE_CODE_DISABLE_VIRTUAL_SCROLL").is_none_or(|value| value.is_empty());
+            && crate::runtime_env::var_os("CLAUDE_CODE_DISABLE_VIRTUAL_SCROLL").is_none_or(|value| value.is_empty());
         let mut hints = Vec::new();
         if scrolls {
             hints.push(crate::keybindings::keys_hint(&["up", "down"], "scroll"));
@@ -21047,7 +21047,7 @@ fn first_party_billing() -> String {
     thread_local! {
         static KEPT: std::cell::RefCell<Option<(Stamp, Instant, String)>> = const { std::cell::RefCell::new(None) };
     }
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     let file = std::fs::metadata(crate::keychain::plaintext_path()).ok().map(|meta| {
         #[cfg(unix)]
         let inode = std::os::unix::fs::MetadataExt::ino(&meta);
@@ -21830,7 +21830,7 @@ fn past_verb(seed: &str, shipped: bool) -> &'static str {
 }
 
 fn transcript_warning() -> Option<(&'static str, &'static str)> {
-    let set = |name: &str| std::env::var_os(name).is_some_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty());
     if set("CLAUDE_CODE_SKIP_PROMPT_HISTORY") {
         return Some((
             "Transcript saving is off — CLAUDE_CODE_SKIP_PROMPT_HISTORY is set",
@@ -22463,7 +22463,7 @@ mod composer_zone_tests {
 
 fn spinner_frames() -> &'static [&'static str; 6] {
     static GHOSTTY: std::sync::LazyLock<bool> =
-        std::sync::LazyLock::new(|| std::env::var("TERM").is_ok_and(|term| term == "xterm-ghostty"));
+        std::sync::LazyLock::new(|| crate::runtime_env::var("TERM").is_ok_and(|term| term == "xterm-ghostty"));
     spinner_frame_set(*GHOSTTY)
 }
 
@@ -22567,9 +22567,9 @@ fn spinner_token_count(tokens: usize) -> String {
 }
 
 fn terminal_is_tmux() -> bool {
-    match std::env::var("TERM_PROGRAM") {
+    match crate::runtime_env::var("TERM_PROGRAM") {
         Ok(value) if !value.is_empty() => false,
-        _ => std::env::var("TMUX").is_ok_and(|value| !value.is_empty()),
+        _ => crate::runtime_env::var("TMUX").is_ok_and(|value| !value.is_empty()),
     }
 }
 
@@ -23046,8 +23046,8 @@ fn debug_notice() -> Option<String> {
 }
 
 fn tmux_session_notice() -> Option<String> {
-    let session = std::env::var("CLAUDE_CODE_TMUX_SESSION").ok().filter(|value| !value.is_empty())?;
-    let prefix = std::env::var("CLAUDE_CODE_TMUX_PREFIX").unwrap_or_default();
+    let session = crate::runtime_env::var("CLAUDE_CODE_TMUX_SESSION").ok().filter(|value| !value.is_empty())?;
+    let prefix = crate::runtime_env::var("CLAUDE_CODE_TMUX_PREFIX").unwrap_or_default();
     let conflicts = crate::env_registry::env_bool("CLAUDE_CODE_TMUX_PREFIX_CONFLICTS");
     let chord = if conflicts {
         format!("{prefix} {prefix} d (press prefix twice - Claude uses {prefix})")
@@ -23396,7 +23396,7 @@ fn header_path(path: &str, cwd: &std::path::Path) -> String {
             return rel.into_owned();
         }
     }
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         if let Ok(rel) = p.strip_prefix(&home) {
             return format!("~/{}", rel.to_string_lossy());
         }
@@ -25490,14 +25490,14 @@ fn mcp_log_path(cwd: &std::path::Path, server_name: &str) -> String {
     let cache = if cfg!(target_os = "macos") {
         home.join("Library").join("Caches").join("claude-cli-nodejs")
     } else if cfg!(windows) {
-        std::env::var_os("LOCALAPPDATA")
+        crate::runtime_env::var_os("LOCALAPPDATA")
             .filter(|val| !val.is_empty())
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| home.join("AppData").join("Local"))
             .join("claude-cli-nodejs")
             .join("Cache")
     } else {
-        std::env::var_os("XDG_CACHE_HOME")
+        crate::runtime_env::var_os("XDG_CACHE_HOME")
             .filter(|val| !val.is_empty())
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| home.join(".cache"))
@@ -27237,7 +27237,7 @@ mod diff_wording_tests {
 }
 
 fn fullscreen_reason() -> &'static str {
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
         return "bg_forced_on";
     }
     // Screen Reader Mode always runs the classic renderer.
@@ -27258,7 +27258,7 @@ fn fullscreen_reason() -> &'static str {
         return "tmux_cc_auto_off";
     }
     let saved = config::read_config_root().get("tui").and_then(Value::as_str).map(str::to_string);
-    let trial = std::env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() == Ok("fullscreen");
+    let trial = crate::runtime_env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() == Ok("fullscreen");
     match saved.as_deref() {
         Some("fullscreen") => return "settings_on",
         Some("default") => return "settings_off",
@@ -27387,7 +27387,7 @@ fn setup_terminal_with_resume(resuming: bool) -> Result<Terminal<CrosstermBacken
 pub(crate) fn alt_screen_full_repaint() -> bool {
     alt_screen_full_repaint_from(
         crate::config::env_flag("CLAUDE_CODE_ALT_SCREEN_FULL_REPAINT"),
-        cfg!(windows) || std::env::var_os("WT_SESSION").is_some_and(|v| !v.is_empty()),
+        cfg!(windows) || crate::runtime_env::var_os("WT_SESSION").is_some_and(|v| !v.is_empty()),
     )
 }
 
@@ -28687,7 +28687,7 @@ pub async fn run(opts: InteractiveOptions) -> Result<()> {
         }
     }
     if !app.remote_attached() {
-        let p4port = std::env::var("P4PORT").ok();
+        let p4port = crate::runtime_env::var("P4PORT").ok();
         let seen = notifications::seen_count(notifications::PERFORCE_MODE_OFF);
         if let Some(note) = notifications::perforce_mode_off(&cwd, p4port.as_deref(), crate::tools::file_io::perforce_mode(), seen) {
             app.notifications.add(note, Instant::now());
@@ -30538,7 +30538,7 @@ mod input_paste_tests {
         use std::os::unix::process::CommandExt;
         use std::time::Duration;
         const CHILD: &str = "CLAUDE_TEST_SLOW_PASTE_CHILD";
-        if std::env::var_os(CHILD).is_some() {
+        if crate::runtime_env::var_os(CHILD).is_some() {
             let mut input = InputState::new();
             let mut paste_id = Default::default();
             for i in 0..2 {
@@ -32757,7 +32757,7 @@ mod hunt2_fix_tests {
 
     #[tokio::test]
     async fn a_typed_install_updates_an_open_slash_search_without_reloading_twice() {
-        if std::env::var_os("PLUGIN_MENU_CHILD").is_none() {
+        if crate::runtime_env::var_os("PLUGIN_MENU_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("plugin-menu-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("cfg/plugins")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

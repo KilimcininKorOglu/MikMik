@@ -103,6 +103,11 @@ fn raw(command: &str, effect_of: &dyn Fn(&str) -> BashEffect, cwd: &Path, mode: 
 }
 
 pub fn prompt_facts(command: &str, effect_of: &dyn Fn(&str) -> BashEffect, cwd: &Path, mode: Mode, safety_reason: bool) -> Facts {
+    crate::bash_ast::jsre::checked(|| prompt_facts_inner(command, effect_of, cwd, mode, safety_reason))
+        .unwrap_or_else(|_| Facts { blocked_path: None, suggestions: Some(Vec::new()) })
+}
+
+fn prompt_facts_inner(command: &str, effect_of: &dyn Fn(&str) -> BashEffect, cwd: &Path, mode: Mode, safety_reason: bool) -> Facts {
     let (suggestions, blocked_path) = raw(command, effect_of, cwd, mode, 0);
     let Some(list) = suggestions else { return Facts { blocked_path, suggestions: None } };
     let list = crate::bash_ast::suggest::with_command_rule(command, list, safety_reason);

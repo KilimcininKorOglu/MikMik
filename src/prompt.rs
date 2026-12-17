@@ -155,7 +155,7 @@ pub(crate) fn pasted_content_tagged() -> bool {
         .and_then(|v| v.as_bool())
         .unwrap_or_else(|| privacy_default() || (
             config::env_flag("CLAUDE_CODE_REMOTE") == Some(true)
-                && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "anthropic_cloud")
+                && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "anthropic_cloud")
         ))
 }
 
@@ -359,7 +359,7 @@ pub fn first_user_text(messages: &[Message]) -> Result<&str, UnknownBillingOrigi
 }
 
 fn env_value(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.is_empty())
+    crate::runtime_env::var(name).ok().filter(|v| !v.is_empty())
 }
 
 pub fn reminder_kind(cwd: &Path, model: &str) -> Option<String> {
@@ -578,7 +578,7 @@ pub(crate) fn marked_body(blocks: &mut Vec<SystemBlock>, before: &str, after: &s
 /// `CLAUDE_CODE_ATTRIBUTION_HEADER` set to a false word drops the billing
 /// line from the system prompt.
 pub(crate) fn attribution_header_enabled() -> bool {
-    !crate::env_registry::defined_falsy(std::env::var("CLAUDE_CODE_ATTRIBUTION_HEADER").ok().as_deref())
+    !crate::env_registry::defined_falsy(crate::runtime_env::var("CLAUDE_CODE_ATTRIBUTION_HEADER").ok().as_deref())
 }
 
 pub fn build_harness(ctx: &PromptContext<'_>, sdk: bool) -> Vec<SystemBlock> {
@@ -1043,7 +1043,7 @@ pub fn shell_name() -> String {
             raw.to_string()
         }
     };
-    let raw_shell = std::env::var("SHELL").unwrap_or_default();
+    let raw_shell = crate::runtime_env::var("SHELL").unwrap_or_default();
     let login = if raw_shell.is_empty() {
         "unknown".to_string()
     } else {
@@ -1055,7 +1055,7 @@ pub fn shell_name() -> String {
     let detect_posix = || -> Option<String> {
         let mut candidates: Vec<String> = Vec::new();
         for key in ["CLAUDE_CODE_SHELL", "SHELL"] {
-            if let Ok(val) = std::env::var(key) {
+            if let Ok(val) = crate::runtime_env::var(key) {
                 let v = val.trim();
                 if !v.is_empty() && (v.contains("bash") || v.contains("zsh")) {
                     candidates.push(v.to_string());
@@ -1071,7 +1071,7 @@ pub fn shell_name() -> String {
         } else {
             ("zsh", "bash")
         };
-        let path_dirs: Vec<String> = std::env::var("PATH")
+        let path_dirs: Vec<String> = crate::runtime_env::var("PATH")
             .unwrap_or_default()
             .split(':')
             .filter(|s| !s.is_empty())
@@ -1522,7 +1522,7 @@ pub fn session_context_sections(cwd: &Path) -> Vec<(&'static str, String)> {
 }
 
 pub(crate) fn user_email() -> Option<String> {
-    if std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() || !crate::api::claude_ai_login_in_use() {
+    if crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() || !crate::api::claude_ai_login_in_use() {
         return None;
     }
     config::global_oauth_account()?.get("emailAddress")?.as_str().filter(|email| !email.is_empty()).map(str::to_string)
@@ -2593,7 +2593,7 @@ fn reminder(text: &str) -> String {
 }
 
 fn logical_path(path: &Path) -> PathBuf {
-    if let Ok(pwd) = std::env::var("PWD") {
+    if let Ok(pwd) = crate::runtime_env::var("PWD") {
         let candidate = PathBuf::from(&pwd);
         if candidate.is_absolute()
             && crate::platform::canonicalize(&candidate)
@@ -3289,7 +3289,7 @@ pub(crate) mod first_week {
         let credentials = crate::oauth::load()?;
         let client = Client {
             base: &base, token: &credentials.access_token, org: &org,
-            http: crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+            http: crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                 .redirect(reqwest::redirect::Policy::none()).build().ok()?,
         };
         let allowed = tokio::time::timeout(Duration::from_millis(1500), admit(&client, entered, assigned, &session)).await.ok()??;
@@ -3363,7 +3363,7 @@ pub(crate) mod first_week {
                     stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}", reply.len()).as_bytes()).await.unwrap();
                 }
             });
-            let client = Client { base:&base, token:"test", org:"org", http:reqwest::Client::builder().no_proxy().build().unwrap() };
+            let client = Client { base:&base, token:"test", org:"org", http:crate::runtime_env::http_builder().no_proxy().build().unwrap() };
             assert_eq!(admit(&client, true, true, "session").await, Some(true));
             server.await.unwrap();
             let mut candidate = Eligibility { organization_eligible:true, new_to_claude_code:true, engineer:true };
@@ -3553,7 +3553,7 @@ pub(crate) fn catalog_changes<'a>(turn: &crate::turn_reminders::Turn, history: i
         }
     }
     if !turn.rt.bare && (remote || crate::env_registry::js_truthy("CLAUDE_CODE_CONTAINER_ID")) {
-        if let Some(rules) = std::env::var("CLAUDE_CODE_PLUGIN_RULES").ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) {
+        if let Some(rules) = crate::runtime_env::var("CLAUDE_CODE_PLUGIN_RULES").ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) {
             let skills = crate::skills::discover(&cwd);
             let servers = crate::mcp::ui_servers();
             let active = |name: &str| {

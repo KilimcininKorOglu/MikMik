@@ -534,8 +534,8 @@ fn refusal() -> Option<&'static str> {
     let policy = policy();
     let flag = |value: &Value, key: &str| value.get(key) == Some(&Value::Bool(true));
     let hooks_modules_off = crate::config::growthbook_feature("tengu_plugin_hooks_modules") == Some(Value::Bool(false))
-        || std::env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some_and(|value| !value.is_empty());
-    let safe = std::env::var("CLAUDE_CODE_SAFE_MODE").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+        || crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some_and(|value| !value.is_empty());
+    let safe = crate::runtime_env::var("CLAUDE_CODE_SAFE_MODE").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
         || crate::argv::args().any(|arg| arg == "--safe-mode");
     let skills_dir = |list: &Value| list.as_array().is_some_and(|list| list.iter().any(|entry| entry.get("source").and_then(Value::as_str) == Some("skills-dir")));
     let local_blocked = policy.get("blockedMarketplaces").is_some_and(skills_dir)

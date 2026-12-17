@@ -39,8 +39,8 @@ static RUNTIME: std::sync::LazyLock<tokio::runtime::Handle> = std::sync::LazyLoc
 
 pub(crate) fn deferred_to_remote_host() -> bool {
     let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
-        || std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|value| !value.is_empty())
-        || std::env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").is_ok_and(|value| !value.is_empty());
+        || crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|value| !value.is_empty())
+        || crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").is_ok_and(|value| !value.is_empty());
     if !remote {
         return false;
     }

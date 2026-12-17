@@ -34,7 +34,7 @@ const POLL: Duration = Duration::from_millis(500);
 const STRUCTURED_OUTPUT: &str = "StructuredOutput";
 
 fn env_switch(name: &str) -> Option<bool> {
-    match std::env::var(name).ok()?.trim().to_ascii_lowercase().as_str() {
+    match crate::runtime_env::var(name).ok()?.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
         _ => None,
@@ -392,7 +392,7 @@ impl Away {
             self.enabled = enabled;
             if enabled {
                 self.focus(blurred, now);
-                let polls = crate::bg_rv::background_session().then(|| std::env::var_os("CLAUDE_JOB_DIR")).flatten();
+                let polls = crate::bg_rv::background_session().then(|| crate::runtime_env::var_os("CLAUDE_JOB_DIR")).flatten();
                 self.trigger = polls.map(|dir| TriggerWatch::start(Path::new(&dir).join(TRIGGER_FILE)));
             } else {
                 self.abort();

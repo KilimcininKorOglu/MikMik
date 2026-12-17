@@ -53,7 +53,7 @@ fn folder_name(agent_type: &str) -> String {
 
 pub fn folder(agent_type: &str, scope: MemoryScope, cwd: &Path) -> PathBuf {
     let name = folder_name(agent_type);
-    let remote = std::env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from);
+    let remote = crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from);
     let base = match scope {
         MemoryScope::Project => cwd.join(".claude").join("agent-memory"),
         MemoryScope::Local => match &remote {
@@ -105,7 +105,7 @@ pub fn prompt(agent_type: &str, scope: MemoryScope, cwd: &Path) -> String {
         _ => (std::fs::read_to_string(&index).unwrap_or_default(), false),
     };
     let mut guidelines = vec![scope.guideline().to_string()];
-    if let Some(extra) = std::env::var("CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES").ok().filter(|extra| !extra.trim().is_empty()) {
+    if let Some(extra) = crate::runtime_env::var("CLAUDE_COWORK_MEMORY_EXTRA_GUIDELINES").ok().filter(|extra| !extra.trim().is_empty()) {
         guidelines.push(extra);
     }
     let mut lines = vec![guidelines_section("Persistent Agent Memory", &folder, refused), String::new(), guidelines.join("\n"), String::new(), "## MEMORY.md".to_string(), String::new()];

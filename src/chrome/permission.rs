@@ -415,7 +415,7 @@ impl View {
 }
 
 pub fn classifier_floor() -> bool {
-    if let Some(flag) = super::tri_bool(std::env::var("CLAUDE_CHROME_CLASSIFIER_FLOOR").ok().as_deref()) {
+    if let Some(flag) = super::tri_bool(crate::runtime_env::var("CLAUDE_CHROME_CLASSIFIER_FLOOR").ok().as_deref()) {
         return flag;
     }
     if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {

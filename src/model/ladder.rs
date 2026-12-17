@@ -82,9 +82,9 @@ fn probe_wrote(env: Getter<'_>, var: &str, value: &str) -> bool {
 }
 
 pub(crate) fn set_probed_default(var: &str, model: &str) {
-    std::env::set_var(var, model);
+    crate::runtime_env::set_var(var, model);
     if let Some(probe) = probe_variable(var) {
-        std::env::set_var(probe, model);
+        crate::runtime_env::set_var(probe, model);
     }
 }
 
@@ -99,7 +99,7 @@ fn picker_pin_in(family: &str, env: Getter<'_>) -> Option<String> {
 }
 
 pub(super) fn picker_pin(family: &str) -> Option<String> {
-    picker_pin_in(family, &|name| std::env::var(name).ok())
+    picker_pin_in(family, &|name| crate::runtime_env::var(name).ok())
 }
 
 fn tier_of_model(model: &str) -> Option<&'static str> {
@@ -191,7 +191,7 @@ pub fn ladders() -> Vec<Ladder> {
     let pinned_tier = user_setting().or_else(super::access::env_default).and_then(|model| tier_of_model(&resolve(&model)));
     build(&Inputs {
         provider,
-        env: &|name| std::env::var(name).ok(),
+        env: &|name| crate::runtime_env::var(name).ok(),
         overrides: &overrides,
         pinned_tier,
         retired: &super::unknown::retired,
@@ -291,7 +291,7 @@ fn picked_in(model: &str, setting: Option<&str>, env: Getter<'_>) -> bool {
 }
 
 pub fn user_pick(model: &str) -> bool {
-    picked_in(model, user_setting().as_deref(), &|name| std::env::var(name).ok())
+    picked_in(model, user_setting().as_deref(), &|name| crate::runtime_env::var(name).ok())
 }
 
 fn tier_variable_names(model: &str) -> bool {
@@ -313,7 +313,7 @@ fn newest_of_family(model: &str) -> bool {
 fn eligible(model: &str, ladders: &[Ladder]) -> bool {
     !disabled()
         && locate(model, ladders).is_some()
-        && (is_head(model, ladders, &|name| std::env::var(name).ok()) || former_head(model) || newest_of_family(model))
+        && (is_head(model, ladders, &|name| crate::runtime_env::var(name).ok()) || former_head(model) || newest_of_family(model))
         && !user_pick(model)
 }
 
@@ -505,7 +505,7 @@ pub fn answered_in(model: &str, auto_active: bool, conversation_tokens: &dyn Fn(
     if disabled() || configured {
         return;
     }
-    let env = |name: &str| std::env::var(name).ok();
+    let env = |name: &str| crate::runtime_env::var(name).ok();
     let refused = |rung: &str| refused_at(rung, now);
     let skipped = |rung: &str, head: &str| skipped_for(rung, head, &ladders, &conversation_tokens, now);
     let accepts = |rung: &str| auto_accepts(rung, auto_active);

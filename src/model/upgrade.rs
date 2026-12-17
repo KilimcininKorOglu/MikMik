@@ -137,7 +137,7 @@ pub fn accept(candidate: &Candidate) -> bool {
         return false;
     }
     for (name, value) in env {
-        std::env::set_var(name, value);
+        crate::runtime_env::set_var(name, value);
     }
     true
 }

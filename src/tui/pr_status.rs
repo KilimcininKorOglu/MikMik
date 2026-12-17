@@ -787,18 +787,18 @@ fn is_github(host: &str) -> bool {
 }
 
 fn gh_host_is(host: &str) -> bool {
-    std::env::var("GH_HOST").ok().filter(|configured| !configured.is_empty()).is_some_and(|configured| {
+    crate::runtime_env::var("GH_HOST").ok().filter(|configured| !configured.is_empty()).is_some_and(|configured| {
         let key = host_key(&configured);
         !key.is_empty() && key == host_key(host)
     })
 }
 
 fn env_nonempty(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn on_path(program: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| {
+    crate::runtime_env::var_os("PATH").is_some_and(|path| {
         std::env::split_paths(&path).any(|dir| std::fs::metadata(dir.join(program)).is_ok_and(|meta| meta.is_file()))
     })
 }
@@ -849,7 +849,7 @@ async fn resolve_token(host: &str) -> Token {
 }
 
 fn cloud_container() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_REMOTE").as_deref(), Ok("1" | "true")) && std::env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
+    matches!(crate::runtime_env::var("CLAUDE_CODE_REMOTE").as_deref(), Ok("1" | "true")) && crate::runtime_env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
 }
 
 fn gh_configured() -> bool {
@@ -866,7 +866,7 @@ fn gh_configured() -> bool {
 
 fn client() -> &'static reqwest::Client {
     static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-        crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+        crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
             .redirect(reqwest::redirect::Policy::none())
             .build()
             .unwrap_or_default()

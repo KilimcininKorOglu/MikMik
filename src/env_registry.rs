@@ -287,7 +287,7 @@ pub fn parse(kind: &Kind, value: Option<&str>) -> Parsed {
 pub type Getter<'a> = &'a dyn Fn(&str) -> Option<String>;
 
 pub fn process_env(name: &str) -> Option<String> {
-    std::env::var_os(name).map(|value| value.to_string_lossy().into_owned())
+    crate::runtime_env::var_os(name).map(|value| value.to_string_lossy().into_owned())
 }
 
 pub fn js_truthy_in(get: Getter<'_>, name: &str) -> bool {

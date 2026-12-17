@@ -205,7 +205,7 @@ pub fn keeps_tool(name: &str) -> bool {
     KEPT_TOOLS.contains(&name)
         || PR_ACTIVITY.iter().any(|suffix| name.ends_with(suffix))
         || (env_bool("CLAUDE_CODE_BRIEF") && matches!(name, "SendUserMessage" | "SendUserFile"))
-        || std::env::var("CLAUDE_CODE_COORDINATOR_EXTRA_TOOLS")
+        || crate::runtime_env::var("CLAUDE_CODE_COORDINATOR_EXTRA_TOOLS")
             .unwrap_or_default()
             .split(',')
             .map(str::trim)

@@ -108,7 +108,7 @@ exit $({{ {{ "$helper" "$@" 3>&- 4>&-; echo $? >&4; }} | filter_own_replies >&3 
 }
 
 pub(in crate::runner) async fn startup(log: &Log) -> Check {
-    if std::env::var("CLAUDE_RUNNER_DISABLE_GIT_REPLY_CHECK").as_deref() == Ok("1") { return Check::Off; }
+    if crate::runtime_env::var("CLAUDE_RUNNER_DISABLE_GIT_REPLY_CHECK").as_deref() == Ok("1") { return Check::Off; }
     match discover(log).await {
         Ok(check) => check,
         Err(reason) => {

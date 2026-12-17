@@ -102,7 +102,7 @@ pub(super) fn expand_home(source: &mut Value) {
     if path != "~" && !path.starts_with("~/") {
         return;
     }
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::platform::home_dir().unwrap_or_default();
     let expanded = format!("{}{}", home.display(), &path[1..]);
     source["path"] = json!(expanded);
 }
@@ -370,7 +370,7 @@ fn clear_plugin_cache(reason: &str) {
 }
 
 pub(super) fn seed_dirs() -> Vec<PathBuf> {
-    let Some(seeds) = std::env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR") else { return Vec::new() };
+    let Some(seeds) = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR") else { return Vec::new() };
     std::env::split_paths(&seeds).filter(|dir| !dir.as_os_str().is_empty()).map(|dir| normalize(&cwd().join(dir))).collect()
 }
 
@@ -553,7 +553,7 @@ mod tests {
     #[test]
     fn a_settings_source_writes_its_catalog_and_records_the_declared_source() {
         const CHILD: &str = "CLAUDE_TEST_SETTINGS_MARKETPLACE_ROOT";
-        if std::env::var_os(CHILD).is_some() {
+        if crate::runtime_env::var_os(CHILD).is_some() {
             let source = json!({"source": "settings", "name": "inline-m", "plugins": [{"name": "lint", "source": "./lint", "description": "Lints"}]});
             materialize(&source).unwrap();
             let catalog: Value = serde_json::from_str(&std::fs::read_to_string(plugins_dir().join("marketplaces/inline-m/.claude-plugin/marketplace.json")).unwrap()).unwrap();

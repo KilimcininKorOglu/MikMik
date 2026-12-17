@@ -19,18 +19,18 @@ fn claude_ai_login() -> bool {
     }
     if ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
         .iter()
-        .any(|name| std::env::var(name).is_ok_and(|value| !value.trim().is_empty()))
+        .any(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty()))
     {
         return false;
     }
-    if std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty()) {
         return true;
     }
     crate::oauth::load().is_some_and(|stored| stored.scopes.iter().any(|scope| scope == "user:inference"))
 }
 
 fn artifact_env() -> Option<bool> {
-    let value = std::env::var("CLAUDE_CODE_ARTIFACT").ok()?;
+    let value = crate::runtime_env::var("CLAUDE_CODE_ARTIFACT").ok()?;
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
@@ -123,7 +123,7 @@ pub fn eligible() -> bool {
 }
 
 fn surface_excluded() -> bool {
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     entrypoint == "local-agent" || entrypoint.starts_with("claude-coworker")
 }
 
@@ -198,7 +198,7 @@ static CLOUD_SESSION_ID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex:
 static TOOL_USE_ID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^[0-9A-Za-z_-]{1,256}$").unwrap());
 
 fn session_headers(call: &CallIds) -> Vec<(&'static str, String)> {
-    let local = if call.session.is_empty() { std::env::var("CLAUDE_SESSION_ID").unwrap_or_default() } else { call.session.clone() };
+    let local = if call.session.is_empty() { crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default() } else { call.session.clone() };
     let cloud = crate::env_registry::env_str("CLAUDE_CODE_REMOTE_SESSION_ID").filter(|id| CLOUD_SESSION_ID.is_match(id));
     let mut headers = vec![("x-frame-session-id", cloud.unwrap_or_else(|| local.clone())), ("x-frame-claude-code-session-id", local)];
     if let Some(id) = call.tool_use.as_ref().filter(|id| TOOL_USE_ID.is_match(id)) {
@@ -266,6 +266,29 @@ pub(super) async fn frame_send_to(
     extra: &[(&str, String)],
     timeout: Duration,
 ) -> Result<Answer, String> {
+    frame_send_bounded(link, method, path, body, extra, timeout, None).await
+}
+
+pub(super) async fn response_body(response: reqwest::Response, max_content_length: Option<u64>) -> Result<Vec<u8>, String> {
+    let limit = max_content_length.unwrap_or(u64::MAX).min(super::artifact_frame::MAX_PAGE_BYTES as u64) as usize;
+    crate::util::bounded_body(response, limit).await.map_err(|error| {
+        if error.is::<crate::util::BodyTooLarge>() {
+            format!("maxContentLength size of {limit} exceeded")
+        } else {
+            error.to_string()
+        }
+    })
+}
+
+pub(super) async fn frame_send_bounded(
+    link: &Link,
+    method: reqwest::Method,
+    path: &str,
+    body: Option<&Value>,
+    extra: &[(&str, String)],
+    timeout: Duration,
+    max_content_length: Option<u64>,
+) -> Result<Answer, String> {
     let Link { base, token, .. } = link;
     let mut request = crate::cloud::http_client()
         .request(method, format!("{base}{path}"))
@@ -304,7 +327,7 @@ pub(super) async fn frame_send_to(
     let response = request.send().await.map_err(|error| error.to_string())?;
     let status = response.status().as_u16();
     let headers = response.headers().clone();
-    let raw = response.bytes().await.map_err(|error| error.to_string())?.to_vec();
+    let raw = response_body(response, max_content_length).await?;
     let data = serde_json::from_slice(&raw).unwrap_or_else(|_| Value::String(String::from_utf8_lossy(&raw).into_owned()));
     Ok(Answer { status, data, headers, raw })
 }
@@ -334,7 +357,7 @@ enum Kick {
 static KICK: Mutex<Kick> = Mutex::new(Kick::Idle);
 
 fn env_text(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn roster_identity() -> Option<RosterIdentity> {

@@ -108,7 +108,7 @@ pub(super) fn source(command: Option<&str>, file: Option<&str>, get: &dyn Fn(&st
 }
 
 pub(super) fn configured(command: Option<&str>, file: Option<&str>) -> Result<Option<Configured>, String> {
-    configured_in(command, file, &|name| std::env::var(name).ok())
+    configured_in(command, file, &|name| crate::runtime_env::var(name).ok())
 }
 
 fn configured_in(command: Option<&str>, file: Option<&str>, get: &dyn Fn(&str) -> Option<String>) -> Result<Option<Configured>, String> {
@@ -935,7 +935,7 @@ fn original_env(active: Option<&Active>, current: impl Iterator<Item = (String, 
 }
 
 fn process_vars() -> impl Iterator<Item = (String, String)> {
-    std::env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()))
+    crate::runtime_env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned()))
 }
 
 fn command_env() -> Vec<(String, String)> {
@@ -971,7 +971,7 @@ pub(super) async fn start(configured: &Configured, log: &Log) -> Result<Listener
     let minter = Arc::new(Minter::new(configured.source.clone(), &configured.upstream, Box::new(command_env)));
     let tls = crate::api::ca_certs::store::client_config();
     let listener = listen(&configured.upstream, minter, tls, log.clone()).await?;
-    let active = rewrite(&listener.url, &|name| std::env::var(name).ok(), &mut |name, value| std::env::set_var(name, value));
+    let active = rewrite(&listener.url, &|name| crate::runtime_env::var(name).ok(), &mut |name, value| crate::runtime_env::set_var(name, value));
     let named: HashSet<&String> = active.rewritten.iter().filter_map(|name| active.original.get(name)).collect();
     if named.len() > 1 {
         log.line(&format!(
@@ -982,7 +982,7 @@ pub(super) async fn start(configured: &Configured, log: &Log) -> Result<Listener
     }
     let rewritten = active.rewritten.join(", ");
     *ACTIVE.lock().unwrap() = Some(active);
-    if std::env::var("CLAUDE_CODE_ENABLE_PROXY_AUTH_HELPER").is_ok_and(|v| !v.is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_ENABLE_PROXY_AUTH_HELPER").is_ok_and(|v| !v.is_empty()) {
         log.line("[runner:egress-proxy] note: CLAUDE_CODE_ENABLE_PROXY_AUTH_HELPER is set on the runner; it is cleared for sessions while --proxy-authorization-* is active (the runner now mints Proxy-Authorization for all proxied traffic, and a session-side proxyAuthHelper header would be refused by the loopback listener)");
     }
     log.line(&format!(

@@ -261,7 +261,7 @@ pub(crate) fn sda(e: &Element) -> bool {
 
 fn pathext() -> Vec<String> {
     let mut out: Vec<String> = ["", ".exe", ".bat", ".cmd", ".com", ".ps1", ".vbs", ".js", ".wsf", ".vbe", ".jse", ".wsh", ".msc", ".cpl"].iter().map(|s| s.to_string()).collect();
-    let env = std::env::var("PATHEXT").unwrap_or_default();
+    let env = crate::runtime_env::var("PATHEXT").unwrap_or_default();
     for s in env.split(';').take(64) {
         let a = s.trim().to_lowercase();
         if a.starts_with('.') && a.chars().count() <= 16 && !out.contains(&a) {

@@ -69,7 +69,7 @@ const RECONNECT_ATTEMPTS: u32 = 5;
 const SEARCH_BUDGET: Duration = Duration::from_secs(30);
 
 fn env_flag(name: &str) -> Option<bool> {
-    let value = std::env::var(name).ok()?;
+    let value = crate::runtime_env::var(name).ok()?;
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
@@ -78,8 +78,8 @@ fn env_flag(name: &str) -> Option<bool> {
 }
 
 pub fn supported_terminal() -> bool {
-    std::env::var("TERM_PROGRAM").is_ok_and(|value| value == "vscode")
-        || std::env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm")
+    crate::runtime_env::var("TERM_PROGRAM").is_ok_and(|value| value == "vscode")
+        || crate::runtime_env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm")
         || crate::env_registry::js_truthy("FORCE_CODE_TERMINAL")
 }
 
@@ -102,17 +102,17 @@ pub fn auto_connect_enabled(flag: bool) -> bool {
 fn lock_dirs() -> Vec<PathBuf> {
     let config_dir = crate::config::config_dir();
     let mut dirs = vec![config_dir.join("ide")];
-    let moved = std::env::var("CLAUDE_CONFIG_DIR").is_ok_and(|value| !value.is_empty())
+    let moved = crate::runtime_env::var("CLAUDE_CONFIG_DIR").is_ok_and(|value| !value.is_empty())
         || config_dir.as_os_str().is_empty();
     if moved {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::platform::home_dir() {
             dirs.push(home.join(".claude").join("ide"));
         }
     }
     #[cfg(target_os = "linux")]
     if wsl() {
         use crate::platform::wsl;
-        let profile = std::env::var("USERPROFILE").ok().filter(|value| !value.is_empty());
+        let profile = crate::runtime_env::var("USERPROFILE").ok().filter(|value| !value.is_empty());
         if let Some(mounted) = profile.as_deref().and_then(wsl::mounted_drive_path) {
             dirs.push(Path::new(&mounted).join(".claude").join("ide"));
         }
@@ -214,7 +214,7 @@ fn pid_alive(pid: i64) -> bool {
 }
 
 fn host(running_in_windows: bool, port: u16) -> String {
-    if let Some(host) = std::env::var("CLAUDE_CODE_IDE_HOST_OVERRIDE").ok().filter(|value| !value.is_empty()) {
+    if let Some(host) = crate::runtime_env::var("CLAUDE_CODE_IDE_HOST_OVERRIDE").ok().filter(|value| !value.is_empty()) {
         return host;
     }
     #[cfg(target_os = "linux")]
@@ -303,7 +303,7 @@ fn ancestors() -> Vec<i64> {
         "$currentPid = {}\n      $ancestors = @()\n      for ($i = 0; $i -lt 10; $i++) {{\n        $proc = Get-CimInstance Win32_Process -Filter \"ProcessId=$currentPid\" -ErrorAction SilentlyContinue\n        if (-not $proc -or -not $proc.ParentProcessId -or $proc.ParentProcessId -eq 0) {{ break }}\n        $currentPid = $proc.ParentProcessId\n        $ancestors += $currentPid\n      }}\n      $ancestors -join ','",
         std::process::id()
     );
-    let mut command = std::process::Command::new("powershell.exe");
+    let mut command = crate::runtime_env::command("powershell.exe");
     command.args(["-NoProfile", "-Command", &script]);
     let Ok(run) = crate::plugin_market::git_env::run_with_timeout(&mut command, Some(std::time::Duration::from_millis(3000))) else { return Vec::new() };
     if run.timed_out || !run.output.status.success() {
@@ -328,7 +328,7 @@ pub fn detect(include_invalid: bool) -> Vec<Ide> {
     let skip_check = crate::env_registry::env_bool("CLAUDE_CODE_IDE_SKIP_VALID_CHECK");
     let terminal = supported_terminal() && !wsl();
     #[cfg(target_os = "linux")]
-    let distro = std::env::var("WSL_DISTRO_NAME").ok().filter(|value| !value.is_empty() && wsl());
+    let distro = crate::runtime_env::var("WSL_DISTRO_NAME").ok().filter(|value| !value.is_empty() && wsl());
     let mut parents: Option<Vec<i64>> = None;
     let mut out = Vec::new();
     for path in lockfiles() {
@@ -1015,7 +1015,7 @@ pub fn apply_diff_outcome_to_input(
 
 fn ide_path_for_diff(local_path: &Path, running_in_windows: bool) -> String {
     let raw = local_path.to_string_lossy().into_owned();
-    if !(wsl() && running_in_windows && std::env::var("WSL_DISTRO_NAME").is_ok_and(|distro| !distro.is_empty())) {
+    if !(wsl() && running_in_windows && crate::runtime_env::var("WSL_DISTRO_NAME").is_ok_and(|distro| !distro.is_empty())) {
         return raw;
     }
     if let Ok(output) = crate::platform::command("wslpath")
@@ -1040,7 +1040,7 @@ fn ide_path_for_diff(local_path: &Path, running_in_windows: bool) -> String {
             }
         }
     }
-    if let Ok(distro) = std::env::var("WSL_DISTRO_NAME") {
+    if let Ok(distro) = crate::runtime_env::var("WSL_DISTRO_NAME") {
         if !distro.is_empty() {
             let tail = raw.trim_start_matches('/').replace('/', "\\");
             return format!("\\\\wsl.localhost\\{distro}\\{tail}");

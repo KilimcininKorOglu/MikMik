@@ -517,7 +517,7 @@ impl SessionTemps {
     }
 
     pub(crate) fn finish(self) {
-        let current = std::env::var("CLAUDE_SESSION_ID").unwrap_or_default();
+        let current = crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default();
         let registry = crate::config::config_dir().join("sessions");
         let live = || (!crate::desktop_launch::registry_unreadable(&registry)).then(|| crate::registry_names::live_names().into_iter().map(|live| live.session_id).collect::<Vec<String>>());
         self.finish_with(&current, live);

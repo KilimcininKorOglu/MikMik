@@ -98,7 +98,7 @@ pub(crate) fn repository_of(dir: &Path) -> Option<Repository> {
 const NOT_A_REPOSITORY: &str = "/dev/null/not-a-git-repository";
 
 pub(crate) fn environment(dir: &Path, user_locale: bool) -> BTreeMap<String, String> {
-    let mut env: BTreeMap<String, String> = std::env::vars().collect();
+    let mut env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     env.retain(|key, _| {
         let upper = key.to_ascii_uppercase();
         let numbered = ["GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"]

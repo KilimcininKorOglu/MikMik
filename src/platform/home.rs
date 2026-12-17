@@ -1,11 +1,11 @@
 use std::path::PathBuf;
 
 fn set(name: &str) -> Option<std::ffi::OsString> {
-    std::env::var_os(name).filter(|value| !value.is_empty())
+    crate::runtime_env::var_os(name).filter(|value| !value.is_empty())
 }
 
 fn trimmed(name: &str) -> Option<String> {
-    std::env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
 pub(crate) fn home_dir() -> Option<PathBuf> {

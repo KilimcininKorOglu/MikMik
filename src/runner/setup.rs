@@ -209,7 +209,7 @@ fn ask_for_key(origin: &str) -> Asked {
     eprintln!(
         "A self-hosted runner needs an environment and its key.\nIf you already have an environment key, paste it here and press Enter. Otherwise:\n\n1. In a browser, open {origin}/admin-settings/cloud-environments and\n   make sure the Allow self-hosted environments setting is on.\n2. In the Self-hosted environments section, click New, enter a name, and click Create.\n3. Click Copy environment key, paste the key here, and press Enter.\n\nNothing shows as you paste, and the key isn\u{2019}t sent to Claude.\n\nIf the key is in a file, you\u{2019}ve lost it, or you\u{2019}d like help from Claude,\ntype help and press Enter."
     );
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::platform::home_dir().unwrap_or_default();
     let mut lines = HiddenLines { input: std::io::stdin().lock(), last_cr: false };
     let asked = loop {
         match lines.next_line() {
@@ -273,7 +273,7 @@ pub async fn run(which: &str, args: &[String]) -> i32 {
         None => argv.extend(["--permission-mode".to_string(), "default".to_string()]),
     }
     argv.extend(args.iter().cloned());
-    if let (Some(system), true) = (&system, std::env::var("DEBUG").is_ok_and(|v| !v.is_empty())) {
+    if let (Some(system), true) = (&system, crate::runtime_env::var("DEBUG").is_ok_and(|v| !v.is_empty())) {
         let exe = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
         let shown: Vec<String> = std::iter::once(exe).chain(argv.iter().map(|arg| if arg == system { format!("<{} chars>", system.encode_utf16().count()) } else { arg.clone() })).collect();
         eprintln!("[self-hosted-runner:setup] spawning: {}", serde_json::json!({"argv": shown}));

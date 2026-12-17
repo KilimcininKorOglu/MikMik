@@ -296,7 +296,7 @@ fn reason(kind: NotText) -> &'static str {
 }
 
 pub fn perforce_mode() -> bool {
-    std::env::var("CLAUDE_CODE_PERFORCE_MODE").is_ok_and(|value| {
+    crate::runtime_env::var("CLAUDE_CODE_PERFORCE_MODE").is_ok_and(|value| {
         matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on")
     })
 }

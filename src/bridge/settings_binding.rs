@@ -30,9 +30,9 @@ pub fn binding(path: &str, content: &[u8]) -> String {
 }
 
 fn restart_hint() -> String {
-    let job = std::env::var("CLAUDE_JOB_DIR").unwrap_or_default();
+    let job = crate::runtime_env::var("CLAUDE_JOB_DIR").unwrap_or_default();
     let job = Path::new(&job).file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
-    let background = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+    let background = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
     if background && job.len() == 8 && job.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()) {
         format!("Run `claude respawn {job}` in a terminal")
     } else {

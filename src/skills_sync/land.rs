@@ -160,7 +160,7 @@ fn land_once(item: &Row, job: &Job<'_>) -> Result<Result<(), Failure>, Unexpecte
     let Ok(target) = names::dir_for(root, &item.name) else { return Err(Unexpected) };
     let folder = target.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     let unpack_dir = store::staging(root).join(&folder);
-    let archive = std::env::temp_dir().join(format!("claude-skill-{}-{}.zip", std::process::id(), random_suffix(11)));
+    let archive = crate::runtime_env::temp_dir().join(format!("claude-skill-{}-{}.zip", std::process::id(), random_suffix(11)));
     let outcome = (|| -> Result<Result<(), Failure>, Unexpected> {
         if !store::verify_root(root, job.config_home) {
             return Ok(Err(root_refused()));

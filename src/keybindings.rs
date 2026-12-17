@@ -101,7 +101,7 @@ fn chord_text(chord: &Chord) -> String {
 }
 
 fn macos_keys() -> bool {
-    let env = |name: &str| std::env::var(name).ok();
+    let env = |name: &str| crate::runtime_env::var(name).ok();
     cfg!(target_os = "macos")
         || env("LC_TERMINAL").as_deref() == Some("iTerm2")
         || matches!(env("TERM_PROGRAM").as_deref(), Some("Apple_Terminal" | "iTerm.app"))

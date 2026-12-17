@@ -484,7 +484,7 @@ mod tests {
     #[test]
     #[ignore]
     fn child_entry() {
-        if std::env::var_os("__REALM_CHILD_TEST").is_some() {
+        if crate::runtime_env::var_os("__REALM_CHILD_TEST").is_some() {
             std::process::exit(crate::code_mode::realm_child::child_main(test_precheck));
         }
     }

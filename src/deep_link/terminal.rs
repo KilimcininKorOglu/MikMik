@@ -68,7 +68,7 @@ pub(super) fn handle_uri(uri: &str) -> i32 {
 }
 
 fn home() -> String {
-    dirs::home_dir().unwrap_or_default().to_string_lossy().into_owned()
+    crate::platform::home_dir().unwrap_or_default().to_string_lossy().into_owned()
 }
 
 fn resolve_open(cwd: Option<String>, repo: Option<String>) -> (String, Option<String>) {
@@ -149,7 +149,7 @@ fn detect() -> &'static Terminal {
     if let Some(found) = configured.and_then(|app| TERMINALS.iter().find(|terminal| terminal.app == app)) {
         return found;
     }
-    if let Some(program) = std::env::var("TERM_PROGRAM").ok().filter(|program| !program.is_empty()) {
+    if let Some(program) = crate::runtime_env::var("TERM_PROGRAM").ok().filter(|program| !program.is_empty()) {
         let lower = program.to_lowercase();
         let program = lower.strip_suffix(".app").unwrap_or(&lower);
         if let Some(found) = TERMINALS.iter().find(|terminal| {

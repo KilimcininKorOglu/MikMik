@@ -15,7 +15,7 @@ const PLAN_PROMPT: &str = include_str!("../assets/subagent/plan.txt");
 const GENERAL_PURPOSE_PROMPT: &str = include_str!("../assets/subagent/general_purpose.txt");
 
 pub fn statusline_prompt() -> String {
-    statusline_prompt_for(&crate::config::config_dir(), dirs::home_dir().as_deref())
+    statusline_prompt_for(&crate::config::config_dir(), crate::platform::home_dir().as_deref())
 }
 
 fn statusline_prompt_for(dir: &Path, home: Option<&Path>) -> String {

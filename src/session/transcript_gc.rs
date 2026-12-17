@@ -78,7 +78,7 @@ pub(crate) fn session_gate(resumed: bool) -> LocalGc {
     if let Some(gate) = TEST_GATE.with(std::cell::Cell::get) {
         return gate;
     }
-    let get: Getter<'_> = &|name| std::env::var(name).ok();
+    let get: Getter<'_> = &|name| crate::runtime_env::var(name).ok();
     if crate::tools::sdk_host() {
         return if resumed { sdk_resume_gate(get) } else { LocalGc::Off };
     }
@@ -93,7 +93,7 @@ pub(crate) struct Host {
 
 impl Host {
     pub(crate) fn current() -> Host {
-        Host::read(&|name| std::env::var(name).ok())
+        Host::read(&|name| crate::runtime_env::var(name).ok())
     }
 
     fn read(get: Getter<'_>) -> Host {

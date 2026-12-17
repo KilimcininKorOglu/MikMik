@@ -188,7 +188,9 @@ pub fn parse(src: &str) -> ParseOut {
             return out;
         }
     }
-    let out = parse_uncached(src);
+    let Ok(out) = super::jsre::checked(|| parse_uncached(src)) else {
+        return ParseOut { root: None, asked: 0, answers: 0 };
+    };
     if kept {
         PARSED.with(|cache| {
             let mut cache = cache.borrow_mut();

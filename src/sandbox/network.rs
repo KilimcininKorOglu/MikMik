@@ -102,7 +102,7 @@ pub(crate) fn whatwg_ipv4(host: &str) -> Option<Option<Ipv4Addr>> {
 pub fn canonical_host(host: &str) -> Option<String> {
     let bare = unbracket(host);
     if let Ok(v6) = bare.parse::<Ipv6Addr>() {
-        return Some(v6.to_string());
+        return Some(std::net::IpAddr::V6(v6).to_canonical().to_string());
     }
     if bare.is_empty() || bare.contains(['\0', '\t', '\n', '\r', ' ', '#', '/', ':', '<', '>', '?', '@', '[', '\\', ']', '^', '|', '%']) {
         return None;
@@ -416,6 +416,24 @@ mod tests {
         assert_eq!(parse_entry("github.com:0"), ("github.com:0".into(), None));
         assert_eq!(parse_entry("[::1]:443"), ("::1".into(), Some(443)));
         assert_eq!(parse_entry("*:22"), ("*".into(), Some(22)));
+    }
+
+    #[test]
+    fn mapped_and_native_ipv4_share_port_scoped_rules() {
+        let none = HashSet::new();
+        for (deny, allow) in [("127.0.0.1", "[::ffff:7f00:1]"), ("[::ffff:127.0.0.1]", "127.0.0.1")] {
+            let rules = Rules {
+                denied_domains: vec![format!("{deny}:80")],
+                allowed_domains: vec![allow.into()],
+                ..Rules::default()
+            };
+            for host in ["127.0.0.1", "::ffff:127.0.0.1", "[::FFFF:7f00:1]", "127.1"] {
+                assert_eq!(decide(&rules, host, 80, &[], &none), Verdict::Deny(DENY_LIST_REASON.into()));
+                assert_eq!(decide(&rules, host, 443, &[], &none), Verdict::Allow);
+            }
+        }
+        assert_eq!(canonical_host("[::1]").as_deref(), Some("::1"));
+        assert_ne!(canonical_host("::127.0.0.1"), canonical_host("127.0.0.1"));
     }
 
     #[test]

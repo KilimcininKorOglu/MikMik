@@ -153,7 +153,7 @@ mod checkout {
 
     #[test]
     fn overlapping_commands_cannot_quarantine_each_others_checkout() {
-        let root = std::env::temp_dir().join(format!("repo-watch-{}", uuid::Uuid::new_v4()));
+        let root = crate::runtime_env::temp_dir().join(format!("repo-watch-{}", uuid::Uuid::new_v4()));
         let cwd = root.join("nested");
         fs::create_dir_all(root.join(".git")).unwrap();
         fs::create_dir_all(&cwd).unwrap();

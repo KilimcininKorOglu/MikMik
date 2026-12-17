@@ -8,7 +8,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use super::script::{ALIAS_SHADOW, LOAD_GUARD, PARSE_SCRIPT, PREFIX};
-use crate::bash_ast::jsre::re;
+use crate::bash_ast::jsre::{checked, re};
 
 pub(crate) const MODULE_LOAD_WHILE_PARSING: &str = "ModuleLoadWhileParsing";
 
@@ -371,6 +371,10 @@ fn spaced(word: &str) -> String {
 }
 
 pub(crate) fn may_load_code(e: &str) -> bool {
+    checked(|| may_load_code_inner(e)).unwrap_or(true)
+}
+
+fn may_load_code_inner(e: &str) -> bool {
     let o = marked(e);
     let import = format!("{}[{}\\-\\u2013-\\u2015]+{}(?![A-Z0-9_])", spaced("IMPORT"), "\0\u{1}", spaced("DSCRESOURCE"));
     if re(&import, "").is_match(&o) || o.contains("#REQUIRES") {
@@ -553,13 +557,15 @@ fn parse_with(pwsh: Option<&Path>, command: &str) -> Parsed {
     if bytes > MAX_BYTES {
         return Parsed::failed(command, &format!("Command too long for parsing ({bytes} bytes). Maximum supported length is {MAX_BYTES} bytes."), "CommandTooLong");
     }
-    if re(r"`u\{[0-9A-Fa-f]", "").is_match(command) {
+    if checked(|| re(r"`u\{[0-9A-Fa-f]", "").is_match(command)).unwrap_or(true) {
         return Parsed::failed(command, "PowerShell `u{HEX} codepoint escape is runtime-resolved and cannot be statically validated.", "UnicodeCodepointEscape");
     }
     let Some(pwsh) = pwsh else {
         return Parsed::failed(command, "PowerShell is not available", "NoPowerShell");
     };
-    let guard = guarded(pwsh, command);
+    let Ok(guard) = checked(|| guarded(pwsh, command)) else {
+        return Parsed::failed(command, GUARDED_MESSAGE, MODULE_LOAD_WHILE_PARSING);
+    };
     let fail = |message: &str, id: &str| if guard { Parsed::failed(command, GUARDED_MESSAGE, MODULE_LOAD_WHILE_PARSING) } else { Parsed::failed(command, message, id) };
     let (args, input) = invocation(command, guard);
     let limit = timeout_ms();
@@ -608,7 +614,10 @@ pub(crate) fn with_answer<T>(command: &str, raw: &Value, f: impl FnOnce() -> T) 
 static CACHE: LazyLock<Mutex<HashMap<String, Parsed>>> = LazyLock::new(Mutex::default);
 
 pub(crate) fn parse(command: &str) -> Parsed {
-    if may_load_code(command) && crate::config::growthbook_safe_gate("tengu_unopened_parcel", true) {
+    let Ok(loads_code) = checked(|| may_load_code(command)) else {
+        return Parsed::failed(command, GUARDED_MESSAGE, MODULE_LOAD_WHILE_PARSING);
+    };
+    if loads_code && crate::config::growthbook_safe_gate("tengu_unopened_parcel", true) {
         return Parsed::failed(command, LOADS_CODE_MESSAGE, MODULE_LOAD_WHILE_PARSING);
     }
     #[cfg(test)]
@@ -619,7 +628,9 @@ pub(crate) fn parse(command: &str) -> Parsed {
         return hit.clone();
     }
     let pwsh = crate::platform::shell::powershell();
-    let parsed = parse_with(pwsh, command);
+    let Ok(parsed) = checked(|| parse_with(pwsh, command)) else {
+        return Parsed::failed(command, GUARDED_MESSAGE, MODULE_LOAD_WHILE_PARSING);
+    };
     if parsed.valid || !UNCACHED.contains(&parsed.first_error_id()) {
         let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
         if cache.len() >= 256 {
@@ -682,6 +693,17 @@ mod tests {
         assert_eq!(call.commands[0].element_type, "CommandExpressionAst");
         assert_eq!(call.commands[0].element_types.as_deref(), Some(&["MemberInvocation"][..]));
         assert!(call.security_patterns.as_ref().is_some_and(|p| p.has_member_invocations));
+    }
+
+    #[test]
+    fn regex_failure_stops_before_powershell_parsing() {
+        let command = "Get-Module";
+        let answer = json!({"valid": true, "originalCommand": command});
+        with_answer(command, &answer, || {
+            let result = crate::bash_ast::jsre::fail_next(|| parse(command));
+            assert_eq!(result.first_error_id(), MODULE_LOAD_WHILE_PARSING);
+            assert!(parse(command).valid);
+        });
     }
 
     #[test]

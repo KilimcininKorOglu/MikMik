@@ -27,7 +27,7 @@ pub fn workspace_untrusted_stop(folder: &str, resume: bool) -> String {
 fn job_dir(explicit: Option<&Path>) -> Option<PathBuf> {
     explicit
         .map(Path::to_path_buf)
-        .or_else(|| std::env::var_os("CLAUDE_JOB_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from))
+        .or_else(|| crate::runtime_env::var_os("CLAUDE_JOB_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from))
 }
 
 fn replace(path: &Path, text: &str) -> std::io::Result<()> {
@@ -90,14 +90,14 @@ pub fn take_detail(job_dir: &Path, cause: &str) -> Option<String> {
 /// terminal start does; it stops only where a Yes given earlier no longer
 /// counts, the case its stop message explains.
 pub fn refuse_untrusted_background(cwd: &Path) -> Option<i32> {
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg")
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() != Ok("bg")
         || crate::config::project_trusted(cwd)
-        || std::env::var_os("CLAUDE_CODE_SANDBOXED").is_some()
+        || crate::runtime_env::var_os("CLAUDE_CODE_SANDBOXED").is_some()
         || !crate::config::trust_asked_again(cwd)
     {
         return None;
     }
-    let home = dirs::home_dir();
+    let home = crate::platform::home_dir();
     let at_home = home.as_deref().is_some_and(|home| same_folder(home, cwd));
     let message = workspace_untrusted_stop(&cwd.display().to_string(), at_home);
     eprintln!("\x1b[31m{message}\x1b[39m");

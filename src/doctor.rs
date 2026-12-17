@@ -111,7 +111,7 @@ pub(crate) fn keychain_issue() -> Option<(String, String)> {
 }
 
 fn keychain_account() -> String {
-    let user = std::env::var("USER").ok().filter(|user| !user.is_empty()).or_else(|| std::env::var("LOGNAME").ok()).unwrap_or_else(|| "claude-code-user".into());
+    let user = crate::runtime_env::var("USER").ok().filter(|user| !user.is_empty()).or_else(|| crate::runtime_env::var("LOGNAME").ok()).unwrap_or_else(|| "claude-code-user".into());
     if !user.is_empty() && user.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) {
         user
     } else {
@@ -164,10 +164,10 @@ fn refusal(settings: &LoadedSettings) -> Option<Vec<String>> {
     if let Some(line) = crate::managed_settings::doctor_connectivity_refusal() {
         return Some(vec![line]);
     }
-    if std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|socket| !socket.is_empty()) {
+    if crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|socket| !socket.is_empty()) {
         return Some(vec!["- Not tested: API requests go through ANTHROPIC_UNIX_SOCKET, which this test does not use".into()]);
     }
-    if crate::oauth::endpoints().is_err() && std::env::var_os("CLAUDE_CODE_CUSTOM_OAUTH_URL").is_some_and(|url| !url.is_empty()) {
+    if crate::oauth::endpoints().is_err() && crate::runtime_env::var_os("CLAUDE_CODE_CUSTOM_OAUTH_URL").is_some_and(|url| !url.is_empty()) {
         return Some(vec!["- Not tested: CLAUDE_CODE_CUSTOM_OAUTH_URL is not an approved endpoint".into()]);
     }
     let held_by_policy: Vec<String> = ["flagSettings", "policySettings"]
@@ -203,14 +203,14 @@ fn refusal(settings: &LoadedSettings) -> Option<Vec<String>> {
     {
         return Some(vec!["- Not tested: claude doctor does not run the proxyAuthHelper, so its requests would lack the proxy's credential".into()]);
     }
-    if std::env::var_os("ANTHROPIC_BASE_URL").is_none() && crate::wif::profile_base_url().is_some() {
+    if crate::runtime_env::var_os("ANTHROPIC_BASE_URL").is_none() && crate::wif::profile_base_url().is_some() {
         return Some(vec!["- Not tested: a workload identity profile sets its own base_url, which this test does not use".into()]);
     }
     None
 }
 
 fn proxy_for(url: &reqwest::Url) -> Option<(String, String)> {
-    let first = |names: &[&str]| names.iter().find_map(|name| std::env::var(name).ok().filter(|value| !value.trim().is_empty()).map(|value| (name.to_ascii_uppercase(), value)));
+    let first = |names: &[&str]| names.iter().find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty()).map(|value| (name.to_ascii_uppercase(), value)));
     let found = if url.scheme() == "https" { first(&["HTTPS_PROXY", "https_proxy"]) } else { first(&["HTTP_PROXY", "http_proxy"]) }.or_else(|| first(&["ALL_PROXY", "all_proxy"]))?;
     let exempt = first(&["NO_PROXY", "no_proxy"]).map(|(_, list)| list).unwrap_or_default();
     if crate::hook_kinds::no_proxy_matches(url.host_str()?, &exempt) {
@@ -240,7 +240,7 @@ async fn probe(url: String) -> Probe {
     let started = Instant::now();
     let parsed = reqwest::Url::parse(&url).ok();
     let routed = parsed.as_ref().and_then(proxy_for);
-    let mut builder = crate::onboarding::provider::extra_roots(reqwest::Client::builder()).no_proxy();
+    let mut builder = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).no_proxy();
     if let Some((_, proxy)) = &routed {
         if let Ok(proxy) = reqwest::Proxy::all(proxy.as_str()) {
             builder = builder.proxy(proxy);
@@ -279,7 +279,7 @@ pub(crate) async fn connectivity(settings: &LoadedSettings) -> Vec<String> {
     let Ok(endpoints) = crate::oauth::endpoints() else {
         return vec!["- Not tested: an internal error stopped this test".into()];
     };
-    let base = std::env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty()).unwrap_or_else(|| endpoints.base_api_url.clone());
+    let base = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty()).unwrap_or_else(|| endpoints.base_api_url.clone());
     let api = format!("{}/api/hello", base.trim_end_matches('/'));
     let sign_in = reqwest::Url::parse(&endpoints.token_url).map(|url| format!("{}/v1/oauth/hello", url.origin().ascii_serialization())).unwrap_or_default();
     let probes = if cloud_sign_in_possible() { vec![api.clone(), sign_in.clone()] } else { vec![api.clone()] };
@@ -306,12 +306,12 @@ pub(crate) async fn connectivity(settings: &LoadedSettings) -> Vec<String> {
             if wrong_status { " (expected 200)" } else { "" }
         ));
     }
-    let base_state = match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty()) {
+    let base_state = match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty()) {
         None => "not set",
         Some(base) if reqwest::Url::parse(&base).ok().and_then(|url| url.host_str().map(anthropic_host)) == Some(true) => "set to an Anthropic host",
         Some(_) => "set to a custom host",
     };
-    let set = |name: &str| if std::env::var_os(name).is_some_and(|value| !value.is_empty()) { "set" } else { "not set" };
+    let set = |name: &str| if crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()) { "set" } else { "not set" };
     lines.push(format!(
         "- ANTHROPIC_BASE_URL: {base_state} \u{b7} NODE_EXTRA_CA_CERTS: {} \u{b7} CLAUDE_CODE_CLIENT_CERT: {}",
         set("NODE_EXTRA_CA_CERTS"),
@@ -324,7 +324,7 @@ pub(crate) async fn connectivity(settings: &LoadedSettings) -> Vec<String> {
 }
 
 fn cloud_sign_in_possible() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     !(set("ANTHROPIC_API_KEY") || set("ANTHROPIC_AUTH_TOKEN") || set("CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR"))
 }
 
@@ -355,7 +355,7 @@ fn route_reason() -> Option<String> {
     if !crate::tips::first_party_base_url() {
         return Some(format!("{PREFIX} ANTHROPIC_BASE_URL is set and does not point at api.anthropic.com, so this session is using a custom endpoint \u{2014} unset it (or run in a shell without it) to use Remote Control."));
     }
-    if std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|socket| !socket.is_empty()) {
+    if crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some_and(|socket| !socket.is_empty()) {
         return Some(format!("{PREFIX} ANTHROPIC_UNIX_SOCKET is set, so this session sends requests through a local socket rather than to api.anthropic.com \u{2014} unset it (or run in a shell without it) to use Remote Control."));
     }
     None
@@ -369,7 +369,7 @@ pub(crate) async fn remote_control() -> Vec<String> {
     let stored = crate::oauth::load();
     let scope = |name: &str| stored.as_ref().is_some_and(|stored| stored.scopes.iter().any(|scope| scope == name));
     let connected = crate::tips::provider() == "firstParty"
-        && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none_or(|socket| socket.is_empty())
+        && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none_or(|socket| socket.is_empty())
         && crate::tips::first_party_base_url();
     let policy_off = crate::config::remote_control_off_in_settings();
     let signed_in = scope("user:inference");

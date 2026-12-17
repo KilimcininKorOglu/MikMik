@@ -216,7 +216,7 @@ mod launch {
             || crate::config::setting_by_source("disableWindowsBashCommandSplit").iter().any(|(s, v)| s == "policySettings" && v == true)
             || crate::config::growthbook_feature("tengu_groovy_crane") == Some(false.into()) { return None; }
         let mut env = Env::new();
-        for (name, value) in std::env::vars_os() {
+        for (name, value) in crate::runtime_env::vars_os() {
             if env.insert(name.to_str()?.to_ascii_uppercase(), value.into_string().ok()?).is_some() { return None; }
         }
         for (name, value) in original.get_envs() {

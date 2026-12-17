@@ -192,7 +192,7 @@ fn narrow_ago(at_ms: i64, now_ms: i64) -> String {
 }
 
 pub fn has_team_store() -> bool {
-    std::env::var("CLAUDE_MEMORY_STORES").ok().is_some_and(|raw| has_team_store_in(&raw))
+    crate::runtime_env::var("CLAUDE_MEMORY_STORES").ok().is_some_and(|raw| has_team_store_in(&raw))
 }
 
 pub fn team_memory_dir(auto_memory_dir: &Path) -> String {

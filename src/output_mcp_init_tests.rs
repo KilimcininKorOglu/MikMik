@@ -191,7 +191,7 @@ async fn fetch_pending_does_not_create_project_settings() {
     launcher("uvx");
     let cwd = env::current_dir().unwrap();
     mcp::add_server(&cwd, "local", "fetch", &json!({"command":"uvx", "args":["mcp-server-fetch"]})).unwrap();
-    env::set_var("CLAUDE_CODE_MCP_STARTUP_WAIT_MS", "200");
+    crate::runtime_env::set_var("CLAUDE_CODE_MCP_STARTUP_WAIT_MS", "200");
     discover(&[]).await;
     let event = init();
     fs::write("ready", "").unwrap();
@@ -206,7 +206,7 @@ async fn pending_project_tool_finishes_after_init() {
     let cwd = env::current_dir().unwrap();
     fs::write(config::config_dir().join("settings.json"), r#"{"enabledMcpjsonServers":["proj"]}"#).unwrap();
     mcp::add_server(&cwd, "project", "proj", &json!({"command":"npx","args":["-y","@modelcontextprotocol/server-everything"]})).unwrap();
-    env::set_var("CLAUDE_CODE_MCP_STARTUP_WAIT_MS", "200");
+    crate::runtime_env::set_var("CLAUDE_CODE_MCP_STARTUP_WAIT_MS", "200");
     discover(&[]).await;
     let event = init();
     fs::write("ready", "").unwrap();
@@ -235,7 +235,7 @@ async fn pending_project_tool_finishes_after_init() {
 async fn cold_inline_everything_uses_full_connection_budget() {
     if isolated().is_some() { return; }
     launcher("npx");
-    env::set_var("MCP_TIMEOUT", "4500");
+    crate::runtime_env::set_var("MCP_TIMEOUT", "4500");
     fs::write("cold", "").unwrap();
     discover(&[r#"{"mcpServers": {"cfg": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-everything"]}}}"#.into()]).await;
     let event = init();

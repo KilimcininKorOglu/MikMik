@@ -2152,7 +2152,7 @@ fn handle(service: &Arc<Service>, mut stream: UnixStream) {
             let pin = request.get("pin").and_then(Value::as_str).unwrap_or_default();
             let held = crate::bg::pin_held(pin).unwrap_or_else(|| {
                 !cfg!(target_os = "macos")
-                    && std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty() && crate::daemon_client::credential_pin(&token) == pin)
+                    && crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty() && crate::daemon_client::credential_pin(&token) == pin)
             });
             json!({"ok": true, "op": "check-credential", "held": held})
         }
@@ -2795,9 +2795,9 @@ fn sibling_build(exe: &Path, versions: Option<&Path>, version: &str) -> Option<P
 
 fn build_deleted(version: &str) -> bool {
     let Ok(exe) = std::env::current_exe() else { return false };
-    let versions = std::env::var_os("XDG_DATA_HOME")
+    let versions = crate::runtime_env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|home| home.join(".local").join("share")))
+        .or_else(|| crate::platform::home_dir().map(|home| home.join(".local").join("share")))
         .map(|data| data.join("claude").join("versions"));
     sibling_build(&exe, versions.as_deref(), version)
         .is_some_and(|build| std::fs::metadata(&build).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound))
@@ -3520,7 +3520,7 @@ fn spawn_spare() -> Result<(Spare, std::process::Child), String> {
     let claim_socket = dir.join(format!("{id}.claim.sock"));
     let pty_auth = random_hex(16)?;
     let claim_auth = random_hex(16)?;
-    let service_env: BTreeMap<String, String> = std::env::vars().collect();
+    let service_env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     let mut env = crate::bg_env::spare_env(&service_env);
     env.insert("CLAUDE_BG_PTY_AUTH".into(), pty_auth.clone());
     env.insert("CLAUDE_BG_CLAIM_AUTH".into(), claim_auth.clone());
@@ -3862,7 +3862,7 @@ fn start_session(
     let _ = std::fs::remove_file(&rv_path);
     let host_auth = random_hex(16).map_err(|error| failure("ESPAWN", error))?;
     let rv_auth = random_hex(16).map_err(|error| failure("ESPAWN", error))?;
-    let service_env: BTreeMap<String, String> = std::env::vars().collect();
+    let service_env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     let dispatch_env = crate::bg_env::worker_dispatch_env(dispatch);
     let job_dir = crate::config::config_dir().join("jobs").join(&short);
     let identity = [
@@ -4488,12 +4488,12 @@ fn held_on_sign_in(session: &Session) -> bool {
     crate::config::growthbook_gate("tengu_tethered_buoy")
         && sign_in_held(sign_in, |name| match env.and_then(|env| env.get(name)).filter(|value| !value.is_null()) {
             Some(value) => Some(value.as_str().unwrap_or_default().to_string()),
-            None => std::env::var(name).ok(),
+            None => crate::runtime_env::var(name).ok(),
         })
 }
 
 fn held_on_gateway(session: &Session) -> bool {
-    let service_env: BTreeMap<String, String> = std::env::vars().collect();
+    let service_env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     let session_env = crate::bg_env::session_env(&service_env, &crate::bg_env::accepted_dispatch_env(session.dispatch.get("env")), &[]);
     crate::daemon::gateway::held_on_gateway(&session.dispatch, &session_env)
 }
@@ -4631,7 +4631,7 @@ fn finish_session(service: &Arc<Service>, session: &Arc<Session>, exit: Option<&
 fn gateway_lost(service: &Service, session: &Session, cause: Option<&str>) -> Option<String> {
     let cause = cause?;
     let job_dir = crate::config::config_dir().join("jobs").join(&session.short);
-    let service_env: BTreeMap<String, String> = std::env::vars().collect();
+    let service_env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     let session_env = crate::bg_env::session_env(&service_env, &crate::bg_env::accepted_dispatch_env(session.dispatch.get("env")), &[]);
     let detail = crate::daemon::gateway::lost_on_exit(cause, &session.dispatch, &session_env, &session.cwd, service.origin == "service");
     if detail.is_some() {
@@ -4752,7 +4752,7 @@ fn before_init_detail(signal: Option<&str>, code: i64, said: Said<'_>, refused_f
 }
 
 pub(crate) fn home_relative(path: &str) -> String {
-    let Some(home) = dirs::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
+    let Some(home) = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
     if path == home {
         "~".into()
     } else if let Some(rest) = path.strip_prefix(&format!("{home}/")) {

@@ -49,7 +49,7 @@ fn entrypoint_allows() -> bool {
         "remote_aibo_trigger", "remote_desktop", "remote_mobile", "remote_projects", "claude_in_slack",
         "claude-in-slack", "claude-in-teams",
     ];
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     !REMOTE.contains(&entrypoint.as_str()) && !crate::builtin_agents::sdk_entrypoint()
 }
 
@@ -118,9 +118,9 @@ pub(crate) fn select(command: &str) -> Mode {
 }
 
 fn credential_lane() -> Option<(&'static str, &'static str)> {
-    let base = std::env::var("ANTHROPIC_BASE_URL").ok().filter(|s| !s.is_empty());
+    let base = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|s| !s.is_empty());
     let gateway = base.as_deref().is_some_and(|base| !reqwest::Url::parse(base).is_ok_and(|url| url.host_str() == Some("api.anthropic.com")));
-    let key = std::env::var("ANTHROPIC_API_KEY").ok().filter(|key| !key.is_empty()).or_else(crate::oauth::stored_api_key);
+    let key = crate::runtime_env::var("ANTHROPIC_API_KEY").ok().filter(|key| !key.is_empty()).or_else(crate::oauth::stored_api_key);
     if crate::oauth::load().is_some() {
         return None;
     }

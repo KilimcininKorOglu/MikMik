@@ -292,7 +292,7 @@ fn block_on<T: Send + 'static>(future: impl Future<Output = T> + Send + 'static)
 }
 
 fn local_zone_name() -> String {
-    let name = std::env::var("TZ").ok().map(|zone| zone.trim_start_matches(':').to_string()).filter(|zone| !zone.is_empty())
+    let name = crate::runtime_env::var("TZ").ok().map(|zone| zone.trim_start_matches(':').to_string()).filter(|zone| !zone.is_empty())
         .or_else(|| {
             let target = std::fs::read_link("/etc/localtime").ok()?;
             let target = target.to_string_lossy().into_owned();
@@ -306,7 +306,7 @@ fn local_zone_name() -> String {
 }
 
 fn github_not_connected(what: &str) -> String {
-    let desktop = matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
+    let desktop = matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
     let how = if !desktop && crate::commands::web_setup_enabled() {
         "Run /web-setup to connect with your GitHub CLI login, or connect on the web at https://claude.ai/connect-github"
     } else {
@@ -316,7 +316,7 @@ fn github_not_connected(what: &str) -> String {
 }
 
 fn skip_reason() -> Option<SkipReason> {
-    let env_off = std::env::var("ENABLE_CLAUDEAI_MCP_SERVERS").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"));
+    let env_off = crate::runtime_env::var("ENABLE_CLAUDEAI_MCP_SERVERS").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off"));
     let scopes = crate::oauth::load().map(|stored| stored.scopes).unwrap_or_default();
     let bare = crate::env_registry::env_bool("CLAUDE_CODE_SIMPLE") || crate::argv::args().any(|arg| arg == "--bare");
     if crate::mcp::policy::Policy::claudeai_locked_out() {
@@ -549,7 +549,7 @@ fn account_facts(token: &str, env: &SlashEnv<'_>, notes: &mut Vec<String>, remin
                 if let Some((check, false)) = check.filter(|(check, synced)| !check.installed && !synced) {
                     *reminder = true;
                     let repo = format!("{owner}/{name}");
-                    let desktop = matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
+                    let desktop = matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
                     let setup = !desktop && crate::commands::web_setup_enabled();
                     notes.push(if check.linked_access != "github_not_connected" && check.transient {
                         format!("Couldn't verify GitHub access for {repo} (the check failed in a way that may be temporary) \u{2014} if your scheduled task needs this repo and this persists, install the Claude GitHub App at {GITHUB_APP_SETUP}.")

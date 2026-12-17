@@ -25,7 +25,7 @@ pub(super) struct Terminal {
 impl Terminal {
     pub(super) fn current() -> Terminal {
         Terminal {
-            program: std::env::var("TERM_PROGRAM").ok(),
+            program: crate::runtime_env::var("TERM_PROGRAM").ok(),
             xtversion: super::term_query::version_name(),
             macos: cfg!(target_os = "macos"),
             links: crate::ansi::links_supported(),

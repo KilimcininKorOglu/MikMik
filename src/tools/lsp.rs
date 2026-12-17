@@ -81,7 +81,7 @@ pub fn enabled() -> bool {
 
 fn resolve(rt: &Runtime, raw: &str) -> String {
     let expanded = match raw.strip_prefix('~').filter(|rest| rest.is_empty() || rest.starts_with('/')) {
-        Some(rest) => format!("{}{rest}", dirs::home_dir().unwrap_or_default().display()),
+        Some(rest) => format!("{}{rest}", crate::platform::home_dir().unwrap_or_default().display()),
         None => raw.to_string(),
     };
     rt.resolve_path(&expanded).to_string_lossy().into_owned()
@@ -608,7 +608,7 @@ fn display_path(raw: &str, cwd: &Path) -> String {
     if !relative.is_empty() && !relative.starts_with("..") {
         return relative;
     }
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         let home = home.to_string_lossy().into_owned();
         if let Some(rest) = raw.strip_prefix(&format!("{home}/")) {
             return format!("~/{rest}");

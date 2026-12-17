@@ -8,7 +8,7 @@ const REVERSAL: Duration = Duration::from_millis(250);
 const GESTURE_GAP: Duration = Duration::from_millis(200);
 
 static JEDITERM: LazyLock<bool> =
-    LazyLock::new(|| std::env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm"));
+    LazyLock::new(|| crate::runtime_env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm"));
 
 pub(super) fn is_jediterm() -> bool {
     *JEDITERM
@@ -48,8 +48,8 @@ pub(super) fn take_trackpad_boost() -> Option<u32> {
 impl Input {
     fn confirmed(&mut self) -> bool {
         if !self.bug_confirmed
-            && (std::env::var_os("INTELLIJ_TERMINAL_COMMAND_BLOCKS_REWORKED").is_some()
-                || std::env::var_os("INTELLIJ_TERMINAL_COMMAND_BLOCKS").is_some())
+            && (crate::runtime_env::var_os("INTELLIJ_TERMINAL_COMMAND_BLOCKS_REWORKED").is_some()
+                || crate::runtime_env::var_os("INTELLIJ_TERMINAL_COMMAND_BLOCKS").is_some())
         {
             self.bug_confirmed = true;
         }

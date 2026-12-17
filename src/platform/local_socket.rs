@@ -1,3 +1,4 @@
+use std::cell::UnsafeCell;
 use std::io::{self, Read, Write};
 use std::net::Shutdown;
 use std::os::windows::ffi::OsStrExt;
@@ -7,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use parking_lot::{Mutex, RwLock};
-use windows_sys::Win32::Foundation::{CloseHandle, ERROR_BROKEN_PIPE, ERROR_IO_PENDING, ERROR_NO_DATA, ERROR_OPERATION_ABORTED, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0, WAIT_TIMEOUT};
+use windows_sys::Win32::Foundation::{CloseHandle, ERROR_BROKEN_PIPE, ERROR_IO_INCOMPLETE, ERROR_IO_PENDING, ERROR_NO_DATA, ERROR_OPERATION_ABORTED, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, GENERIC_READ, GENERIC_WRITE, GetLastError, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, ReadFile, WriteFile};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows_sys::Win32::System::Pipes::{ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientProcessId, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT, PeekNamedPipe, WaitNamedPipeW};
@@ -41,12 +42,12 @@ impl Drop for Owned {
 }
 
 struct Pending {
-    overlapped: Box<OVERLAPPED>,
-    _event: Owned,
+    overlapped: Box<UnsafeCell<OVERLAPPED>>,
+    event: Owned,
 }
 
-// SAFETY: the `OVERLAPPED` and its event are owned by this operation and
-// only touched by the thread holding it.
+// SAFETY: moving a Pending between threads leaves the kernel's pointer
+// stable. Only one thread at a time owns or waits on the operation.
 unsafe impl Send for Pending {}
 
 impl Pending {
@@ -57,47 +58,66 @@ impl Pending {
             return Err(last_error());
         }
         // SAFETY: `OVERLAPPED` is plain data; all-zero is its initial state.
-        let mut overlapped: Box<OVERLAPPED> = Box::new(unsafe { std::mem::zeroed() });
+        let mut overlapped: OVERLAPPED = unsafe { std::mem::zeroed() };
         overlapped.hEvent = event;
-        Ok(Pending { overlapped, _event: Owned(event) })
+        Ok(Pending { overlapped: Box::new(UnsafeCell::new(overlapped)), event: Owned(event) })
     }
 
-    fn ptr(&mut self) -> *mut OVERLAPPED {
-        &mut *self.overlapped
+    fn ptr(&self) -> *mut OVERLAPPED {
+        // Never make a Rust reference to the structure while Windows can write it.
+        self.overlapped.get()
     }
 
-    fn finish(&mut self, handle: HANDLE, started: bool, timeout: Option<Duration>) -> io::Result<u32> {
-        if !started {
-            // SAFETY: reads this thread's last error.
-            let code = unsafe { GetLastError() };
-            if code != ERROR_IO_PENDING {
-                return Err(io::Error::from_raw_os_error(code as i32));
+    fn result(&self, handle: HANDLE) -> io::Result<u32> {
+        loop {
+            let mut done = 0;
+            // SAFETY: the handle, OVERLAPPED and any borrowed buffer stay live
+            // until a terminal status. Poll without relying on a working event:
+            // even GetOverlappedResult(..., TRUE) can fail in its own wait.
+            if unsafe { GetOverlappedResult(handle, self.ptr(), &mut done, 0) } != 0 {
+                return Ok(done);
             }
-            let millis = timeout.map_or(INFINITE, |timeout| timeout.as_millis().clamp(1, (INFINITE - 1) as u128) as u32);
-            // SAFETY: the event belongs to this operation and is live.
-            let waited = unsafe { WaitForSingleObject(self.overlapped.hEvent, millis) };
-            if waited == WAIT_TIMEOUT {
-                // SAFETY: cancels this operation only; the wait below lets the
-                // kernel finish with the buffer before it is released.
-                unsafe { CancelIoEx(handle, self.ptr()) };
-                let mut done = 0u32;
-                // SAFETY: as above.
-                let finished = unsafe { GetOverlappedResult(handle, self.ptr(), &mut done, 1) } != 0;
-                if finished {
-                    return Ok(done);
-                }
-                return Err(io::Error::from(io::ErrorKind::WouldBlock));
+            let error = last_error();
+            if error.raw_os_error() != Some(ERROR_IO_INCOMPLETE as i32) {
+                return Err(error);
             }
-            if waited != WAIT_OBJECT_0 {
-                return Err(last_error());
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    fn cancel_and_drain(&self, handle: HANDLE) -> io::Result<u32> {
+        // SAFETY: target just this operation. Cancellation is asynchronous
+        // and can lose a race with completion, so always collect the result.
+        unsafe { CancelIoEx(handle, self.ptr()) };
+        self.result(handle)
+    }
+
+    fn wait(&self, handle: HANDLE, millis: u32) -> io::Result<Option<u32>> {
+        // SAFETY: the event belongs to this operation and is live.
+        match unsafe { WaitForSingleObject(self.event.0, millis) } {
+            WAIT_OBJECT_0 => self.result(handle).map(Some),
+            WAIT_TIMEOUT => Ok(None),
+            _ => {
+                let error = last_error();
+                let _ = self.cancel_and_drain(handle);
+                Err(error)
             }
         }
-        let mut done = 0u32;
-        // SAFETY: the operation has completed; this reads its result.
-        if unsafe { GetOverlappedResult(handle, self.ptr(), &mut done, 1) } == 0 {
-            return Err(last_error());
+    }
+
+    fn finish(&self, handle: HANDLE, started: bool, timeout: Option<Duration>) -> io::Result<u32> {
+        if started {
+            return self.result(handle);
         }
-        Ok(done)
+        let error = last_error();
+        if error.raw_os_error() != Some(ERROR_IO_PENDING as i32) {
+            return Err(error);
+        }
+        let millis = timeout.map_or(INFINITE, |timeout| timeout.as_millis().clamp(1, (INFINITE - 1) as u128) as u32);
+        match self.wait(handle, millis)? {
+            Some(done) => Ok(done),
+            None => self.cancel_and_drain(handle).map_err(|_| io::Error::from(io::ErrorKind::WouldBlock)),
+        }
     }
 }
 
@@ -236,12 +256,14 @@ impl UnixStream {
                 return Err(io::Error::from(io::ErrorKind::WouldBlock));
             }
         }
-        let mut pending = Pending::new()?;
+        let pending = Pending::new()?;
+        // Lock before submission: contention can overwrite GetLastError.
+        let timeout = *self.0.read_timeout.lock();
         let length = buf.len().min(u32::MAX as usize) as u32;
         // SAFETY: `buf` and the `OVERLAPPED` outlive the operation, which
         // `finish` waits out (or cancels and waits out).
         let started = unsafe { ReadFile(handle, buf.as_mut_ptr(), length, std::ptr::null_mut(), pending.ptr()) } != 0;
-        match pending.finish(handle, started, *self.0.read_timeout.lock()) {
+        match pending.finish(handle, started, timeout) {
             Ok(read) => Ok(read as usize),
             Err(error) if error.raw_os_error().is_some_and(|code| closed(code as u32)) => Ok(0),
             Err(error) => Err(error),
@@ -257,11 +279,12 @@ impl UnixStream {
             Some(owned) if !self.0.shut.load(Ordering::SeqCst) => owned.0,
             _ => return Err(io::Error::from(io::ErrorKind::BrokenPipe)),
         };
-        let mut pending = Pending::new()?;
+        let pending = Pending::new()?;
+        let timeout = *self.0.write_timeout.lock();
         let length = buf.len().min(u32::MAX as usize) as u32;
         // SAFETY: as in `read_bytes`.
         let started = unsafe { WriteFile(handle, buf.as_ptr(), length, std::ptr::null_mut(), pending.ptr()) } != 0;
-        match pending.finish(handle, started, *self.0.write_timeout.lock()) {
+        match pending.finish(handle, started, timeout) {
             Ok(written) => Ok(written as usize),
             Err(error) if error.raw_os_error().is_some_and(|code| closed(code as u32)) => Err(io::Error::from(io::ErrorKind::BrokenPipe)),
             Err(error) => Err(error),
@@ -329,43 +352,39 @@ impl UnixListener {
         let mut waiting = self.waiting.lock();
         let mut slot = self.pending.lock();
         let handle = waiting.0;
-        let mut pending = match slot.take() {
+        let pending = match slot.take() {
             Some(pending) => pending,
             None => {
-                let mut pending = Pending::new()?;
+                let pending = Pending::new()?;
                 // SAFETY: a live server instance; the `OVERLAPPED` is kept
                 // in `self.pending` until the connect completes.
-                if unsafe { ConnectNamedPipe(handle, pending.ptr()) } == 0 {
-                    // SAFETY: reads this thread's last error.
-                    let code = unsafe { GetLastError() };
-                    if code == ERROR_PIPE_CONNECTED {
-                        return self.hand_over(&mut waiting);
-                    }
-                    if code != ERROR_IO_PENDING {
-                        return Err(io::Error::from_raw_os_error(code as i32));
-                    }
+                if unsafe { ConnectNamedPipe(handle, pending.ptr()) } != 0 {
+                    return self.hand_over(&mut waiting);
+                }
+                // SAFETY: reads this thread's last error.
+                let code = unsafe { GetLastError() };
+                if code == ERROR_PIPE_CONNECTED {
+                    return self.hand_over(&mut waiting);
+                }
+                if code != ERROR_IO_PENDING {
+                    return Err(io::Error::from_raw_os_error(code as i32));
                 }
                 pending
             }
         };
-        let timeout = self.nonblocking.load(Ordering::Relaxed).then_some(Duration::from_millis(1));
-        // SAFETY: waits on the event of the connect started above.
-        let waited = unsafe { WaitForSingleObject(pending.overlapped.hEvent, timeout.map_or(INFINITE, |_| 0)) };
-        if waited == WAIT_TIMEOUT {
-            *slot = Some(pending);
-            return Err(io::Error::from(io::ErrorKind::WouldBlock));
-        }
-        let mut done = 0u32;
-        // SAFETY: the connect has completed; this reads its result.
-        if unsafe { GetOverlappedResult(handle, pending.ptr(), &mut done, 1) } == 0 {
-            let error = last_error();
-            if error.raw_os_error() != Some(ERROR_PIPE_CONNECTED as i32) {
+        let millis = if self.nonblocking.load(Ordering::Relaxed) { 0 } else { INFINITE };
+        match pending.wait(handle, millis) {
+            Ok(None) => {
+                *slot = Some(pending);
+                Err(io::Error::from(io::ErrorKind::WouldBlock))
+            }
+            Err(error) if error.raw_os_error() != Some(ERROR_PIPE_CONNECTED as i32) => {
                 // A client that came and went: start over on a new instance.
                 *waiting = instance(&self.name, false)?;
-                return Err(error);
+                Err(error)
             }
+            _ => self.hand_over(&mut waiting),
         }
-        self.hand_over(&mut waiting)
     }
 
     fn hand_over(&self, waiting: &mut Owned) -> io::Result<(UnixStream, ())> {
@@ -388,15 +407,9 @@ impl UnixListener {
 
 impl Drop for UnixListener {
     fn drop(&mut self) {
-        let waiting = self.waiting.lock().0;
-        if let Some(mut pending) = self.pending.lock().take() {
-            // SAFETY: cancels the connect in flight and waits it out before
-            // its `OVERLAPPED` is released.
-            unsafe {
-                CancelIoEx(waiting, pending.ptr());
-                let mut done = 0u32;
-                GetOverlappedResult(waiting, pending.ptr(), &mut done, 1);
-            }
+        let waiting = self.waiting.get_mut().0;
+        if let Some(pending) = self.pending.get_mut().take() {
+            let _ = pending.cancel_and_drain(waiting);
         }
     }
 }
@@ -481,4 +494,81 @@ pub(crate) fn pipe_exists(path: &Path) -> bool {
     // SAFETY: reads this thread's last error.
     let error = unsafe { GetLastError() };
     error != ERROR_FILE_NOT_FOUND
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timed_out_read_does_not_consume_the_next_byte() -> io::Result<()> {
+        let (mut client, mut server) = UnixStream::pair()?;
+        server.set_read_timeout(Some(Duration::from_millis(1)))?;
+        let mut byte = [0];
+        assert_eq!(server.read(&mut byte).unwrap_err().kind(), io::ErrorKind::WouldBlock);
+        client.write_all(b"x")?;
+        server.set_read_timeout(Some(Duration::from_secs(1)))?;
+        server.read_exact(&mut byte)?;
+        assert_eq!(byte, *b"x");
+        Ok(())
+    }
+
+    #[test]
+    fn failed_wait_drains_connect_and_preserves_wait_error() -> io::Result<()> {
+        use windows_sys::Win32::Foundation::{DuplicateHandle, ERROR_ACCESS_DENIED};
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+
+        let name = format!(r"\\.\pipe\claude-wait-test-{}", std::process::id());
+        let listener = UnixListener::bind(&name)?;
+        listener.set_nonblocking(true)?;
+        assert!(matches!(listener.accept(), Err(e) if e.kind() == io::ErrorKind::WouldBlock));
+        let handle = listener.waiting.lock().0;
+        let mut slot = listener.pending.lock();
+        let pending = slot.as_mut().unwrap();
+
+        // Wait through a duplicate without SYNCHRONIZE access. The kernel
+        // still has the original, valid event in the OVERLAPPED.
+        let mut restricted = std::ptr::null_mut();
+        // SAFETY: both processes are ours, with a live event and valid out pointer.
+        unsafe {
+            let process = GetCurrentProcess();
+            if DuplicateHandle(process, pending.event.0, process, &mut restricted, 0, 0, 0) == 0 {
+                return Err(last_error());
+            }
+        }
+        let original = std::mem::replace(&mut pending.event, Owned(restricted));
+        let result = pending.wait(handle, 0);
+        pending.event = original;
+        let mut done = 0;
+        // SAFETY: the listener retains the operation through this nonblocking
+        // check and drains it on drop even if an assertion fails.
+        let completed = unsafe { GetOverlappedResult(handle, pending.ptr(), &mut done, 0) };
+        let status = last_error();
+        assert_eq!(result.unwrap_err().raw_os_error(), Some(ERROR_ACCESS_DENIED as i32));
+        assert_eq!(completed, 0);
+        assert_eq!(status.raw_os_error(), Some(ERROR_OPERATION_ABORTED as i32));
+        Ok(())
+    }
+
+    #[test]
+    fn pending_connect_survives_poll_and_is_drained_on_drop() -> io::Result<()> {
+        let name = format!(r"\\.\pipe\claude-poll-test-{}", std::process::id());
+        let listener = UnixListener::bind(&name)?;
+        listener.set_nonblocking(true)?;
+        assert!(matches!(listener.accept(), Err(e) if e.kind() == io::ErrorKind::WouldBlock));
+        let mut client = UnixStream::connect(&name)?;
+        listener.set_nonblocking(false)?;
+        let (mut server, ()) = listener.accept()?;
+        client.write_all(b"x")?;
+        let mut byte = [0];
+        server.read_exact(&mut byte)?;
+        assert_eq!(byte, *b"x");
+        drop((client, server));
+
+        listener.set_nonblocking(true)?;
+        assert!(matches!(listener.accept(), Err(e) if e.kind() == io::ErrorKind::WouldBlock));
+        drop(listener);
+        let _rebound = UnixListener::bind(&name)?;
+        Ok(())
+    }
 }

@@ -30,7 +30,7 @@ pub mod osc_code {
 }
 
 pub(crate) fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn env_set(name: &str) -> bool {
@@ -112,7 +112,7 @@ pub fn is_vte_based(terminal: Option<&str>) -> bool {
         && env("TERM").unwrap_or_default().trim().starts_with("xterm")
         && !env_set("TMUX")
         && !env_set("STY")
-        && std::env::var_os("ZELLIJ").is_none()
+        && crate::runtime_env::var_os("ZELLIJ").is_none()
         && !["XTERM_VERSION", "ALACRITTY_WINDOW_ID", "ALACRITTY_LOG", "KITTY_WINDOW_ID", "WEZTERM_PANE", "INSIDE_EMACS", "VIM_TERMINAL", "NVIM"]
             .iter()
             .any(|name| env(name).is_some_and(|value| !value.trim().is_empty()))
@@ -123,10 +123,10 @@ pub fn prints_unknown_sequences() -> bool {
 }
 
 pub fn osc52_utf8_bug() -> bool {
-    if std::env::var("TERM_PROGRAM").as_deref() != Ok("vscode") {
+    if crate::runtime_env::var("TERM_PROGRAM").as_deref() != Ok("vscode") {
         return false;
     }
-    let Some(version) = std::env::var("TERM_PROGRAM_VERSION").ok() else { return false };
+    let Some(version) = crate::runtime_env::var("TERM_PROGRAM_VERSION").ok() else { return false };
     let Some(caps) = DOTTED.captures(&version) else { return false };
     let part = |index: usize| caps.get(index).and_then(|m| m.as_str().parse::<u64>().ok());
     let (Some(major), Some(minor), Some(patch)) = (part(1), part(2), part(3)) else { return false };

@@ -43,7 +43,11 @@ fn host_managed_unpinned() -> bool {
 
 async fn renew(held: Arc<GatewayAuth>, refresh_token: String) {
     let endpoint = held.token_endpoint.clone().unwrap_or_else(|| format!("{}/oauth/token", held.url));
-    let pin = match storage::pinned_fingerprint(&super::address::hostname(&endpoint)) {
+    if super::address::same_origin(&held.url, Some(&endpoint)).is_none() {
+        warn_failure("Gateway token endpoint changed origin");
+        return;
+    }
+    let pin = match storage::request_pin(&held.url, held.pinned()) {
         Ok(pin) => pin,
         Err(error) => {
             warn_failure(&error);

@@ -415,7 +415,7 @@ pub(crate) fn file_settings() -> Option<Doc> {
 mod policy_schema;
 
 use policy_schema::salvage;
-pub(crate) use policy_schema::user_file::{read_file as read_settings_file, FileError as SettingsFileError};
+pub(crate) use policy_schema::user_file::{parse_document as parse_settings_document, read_file as read_settings_file, FileError as SettingsFileError};
 pub(crate) use policy_schema::user_file::Severity as SettingsSeverity;
 pub(crate) use policy_schema::user_file::edit_problems as settings_edit_problems;
 pub(crate) use policy_schema::{entries_a_write_would_drop, settings_for_write};
@@ -1785,7 +1785,7 @@ fn local_third_party_desktop() -> bool {
     };
     let spawned = ["CLAUDE_CODE_SPAWNED_BY_SERVER", "CLAUDE_SSH_DAEMON_CHILD", "CLAUDE_SSH_RUN_DIR"]
         .iter()
-        .any(|name| std::env::var_os(name).is_some());
+        .any(|name| crate::runtime_env::var_os(name).is_some());
     host_managed_provider() && desktop && !env_bool("CLAUDE_CODE_REMOTE") && !spawned
 }
 
@@ -2316,14 +2316,14 @@ fn remote_state() -> std::sync::MutexGuard<'static, Remote> {
 }
 
 fn env_value(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.trim().is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty())
 }
 
 fn anthropic_base_url() -> bool {
     if config::env_flag("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL") == Some(true) {
         return true;
     }
-    match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()) {
+    match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()) {
         None => true,
         Some(url) => reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none()),
     }
@@ -2378,7 +2378,7 @@ fn check_eligibility() -> Result<(), Ineligible> {
     if !anthropic_base_url() {
         return Err(Ineligible::CustomBaseUrl);
     }
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default();
     if entrypoint == "local-agent" || entrypoint.starts_with("claude-coworker") {
         return Err(Ineligible::SandboxedEntrypoint);
     }
@@ -2498,9 +2498,6 @@ enum Answer {
 }
 
 fn authorize(request: reqwest::RequestBuilder) -> Result<(reqwest::RequestBuilder, Option<String>), Failure> {
-    if let Some(auth) = crate::gateway_signin::held() {
-        return Ok((request.header("Authorization", format!("Bearer {}", auth.jwt)), None));
-    }
     let oauth = |request: reqwest::RequestBuilder, token: String| {
         (request.bearer_auth(&token).header("anthropic-beta", "oauth-2025-04-20"), Some(token))
     };
@@ -2522,10 +2519,10 @@ fn authorize(request: reqwest::RequestBuilder) -> Result<(reqwest::RequestBuilde
 
 static FORCED_REFRESH_TRIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-async fn fetch_authorized(client: &reqwest::Client, cached: Option<&str>) -> Result<Answer, Failure> {
+async fn fetch_authorized(cached: Option<&str>) -> Result<Answer, Failure> {
     crate::oauth::refresh_stored(false).await;
     crate::gateway_signin::refresh::ensure_fresh(false).await;
-    let (answer, token) = fetch_once(client, cached).await;
+    let (answer, token) = fetch_once(cached).await;
     let Err(Failure { kind: ErrorKind::Http401, .. }) = answer else { return answer };
     let Some(token) = token else { return answer };
     if FORCED_REFRESH_TRIED.swap(true, std::sync::atomic::Ordering::SeqCst) {
@@ -2534,22 +2531,37 @@ async fn fetch_authorized(client: &reqwest::Client, cached: Option<&str>) -> Res
     crate::oauth::refresh_stored(true).await;
     if claude_ai_login().is_some_and(|(fresh, _)| fresh != token) {
         debug("Remote settings: retrying after a forced token refresh (401)");
-        return fetch_once(client, cached).await.0;
+        return fetch_once(cached).await.0;
     }
     answer
 }
 
 fn settings_url() -> String {
-    if let Some(url) = crate::gateway_signin::managed::settings_url() {
-        return url;
-    }
     let base = crate::oauth::endpoints().map(|endpoints| endpoints.base_api_url).unwrap_or_else(|_| "https://api.anthropic.com".into());
     format!("{base}/api/claude_code/settings")
 }
 
-async fn fetch_once(client: &reqwest::Client, cached: Option<&str>) -> (Result<Answer, Failure>, Option<String>) {
-    let mut request = client
-        .get(settings_url())
+fn settings_request(gateway: Option<&crate::gateway_signin::GatewayAuth>) -> Result<(reqwest::RequestBuilder, Option<String>), Failure> {
+    if let Some(auth) = gateway {
+        let pin = crate::gateway_signin::storage::request_pin(&auth.url, auth.pinned())
+            .map_err(|_| Failure::new(ErrorKind::GatewayPinUnreadable, None))?;
+        let client = crate::gateway_signin::tls::client(pin.as_deref(), &auth.url, 10_000).map_err(send_failure)?;
+        return Ok((client.get(format!("{}/managed/settings", auth.url)).bearer_auth(&auth.jwt), None));
+    }
+    let client = settings_request_client(crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()))
+        .build()
+        .map_err(|_| Failure::new(ErrorKind::Unknown, None))?;
+    authorize(client.get(settings_url()))
+}
+
+async fn fetch_once(cached: Option<&str>) -> (Result<Answer, Failure>, Option<String>) {
+    // A refresh can replace the session. Bind the URL, pin and bearer to one snapshot.
+    let gateway = crate::gateway_signin::held();
+    let (request, token) = match settings_request(gateway.as_deref()) {
+        Ok(authorized) => authorized,
+        Err(failure) => return (Err(failure), None),
+    };
+    let mut request = request
         .header("accept", "application/json, text/plain, */*")
         .header("user-agent", format!("claude-code/{VERSION}"))
         .header("cache-control", "no-cache")
@@ -2560,13 +2572,7 @@ async fn fetch_once(client: &reqwest::Client, cached: Option<&str>) -> (Result<A
     if let Some(checksum) = cached {
         request = request.header("if-none-match", format!("\"{checksum}\""));
     }
-    let (request, token) = match authorize(request) {
-        Ok(authorized) => authorized,
-        Err(failure) => return (Err(failure), None),
-    };
-    // Only the pinned gateway client disables redirects. A server-provided
-    // helper must never run to authorize the settings download itself.
-    let helper = if let Some(auth) = crate::gateway_signin::held() {
+    let helper = if let Some(auth) = gateway {
         gateway_headers(&auth.url).await
     } else {
         None
@@ -2599,7 +2605,8 @@ async fn read_answer(request: reqwest::RequestBuilder, cached: Option<&str>, hel
             Ok(Answer::Settings(Body { settings: Doc::new(), stored: Doc::new(), signature }))
         }
         200 => {
-            let body = response.json::<Value>().await.map_err(|_| Failure::new(ErrorKind::Parse, None))?;
+            let bytes = crate::util::bounded_body(response, MAX_CACHE_BYTES as usize).await.map_err(|_| Failure::new(ErrorKind::Parse, None))?;
+            let body: Value = serde_json::from_slice(&bytes).map_err(|_| Failure::new(ErrorKind::Parse, None))?;
             let valid = body.get("uuid").is_some_and(Value::is_string) && body.get("checksum").is_some_and(Value::is_string);
             match (valid, body.get("settings")) {
                 (true, Some(Value::Object(settings))) => {
@@ -2615,14 +2622,15 @@ async fn read_answer(request: reqwest::RequestBuilder, cached: Option<&str>, hel
         500..=u16::MAX => Err(Failure::new(ErrorKind::Http5xx, Some(status))),
         400..=499 => {
             let cloudflare = crate::api::edge_of(response.headers()) == crate::api::Edge::Cloudflare;
-            let body = response.json::<Value>().await.ok();
+            let url = response.url().clone();
+            let body = crate::util::bounded_body(response, MAX_CACHE_BYTES as usize).await.ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
             let (code, denial) = server_error(body.as_ref());
             let kind = match status {
                 401 => ErrorKind::Http401,
                 403 => ErrorKind::Http403,
                 _ => ErrorKind::Http4xx,
             };
-            let edge_blocked = status == 403 && edge_refusal(cloudflare, body.as_ref(), &settings_url());
+            let edge_blocked = status == 403 && edge_refusal(cloudflare, body.as_ref(), url.as_str());
             let status = (kind == ErrorKind::Http4xx).then_some(status);
             Err(Failure { code, denial, edge_blocked, ..Failure::new(kind, status) })
         }
@@ -2646,23 +2654,9 @@ fn edge_refusal(cloudflare: bool, body: Option<&Value>, url: &str) -> bool {
 }
 
 async fn fetch(cached: Option<&str>) -> Result<Answer, Failure> {
-    let client = match crate::gateway_signin::held() {
-        Some(auth) => {
-            let pin = if auth.pinned() {
-                crate::gateway_signin::storage::pinned_fingerprint(&crate::gateway_signin::address::hostname(&auth.url))
-                    .map_err(|_| Failure::new(ErrorKind::GatewayPinUnreadable, None))?
-            } else {
-                None
-            };
-            crate::gateway_signin::tls::client(pin.as_deref(), &auth.url, 10_000).map_err(send_failure)?
-        }
-        None => settings_request_client(crate::onboarding::provider::extra_roots(reqwest::Client::builder()))
-            .build()
-            .map_err(|_| Failure::new(ErrorKind::Unknown, None))?,
-    };
     let mut attempt = 1u32;
     loop {
-        match fetch_authorized(&client, cached).await {
+        match fetch_authorized(cached).await {
             Ok(answer) => return Ok(answer),
             Err(failure) => {
                 debug(&format!("Remote settings: Fetch attempt failed ({})", failure.label()));
@@ -3076,7 +3070,7 @@ pub(crate) fn doctor_connectivity_refusal() -> Option<String> {
     let (name, _) = served_env(&doc).into_iter().find(|(name, value)| {
         let upper = name.to_uppercase();
         let shown = value.as_str().map_or_else(|| value.to_string(), str::to_string);
-        (transport(name) || upper == "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") && std::env::var(name).ok().as_deref() != Some(shown.as_str())
+        (transport(name) || upper == "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") && crate::runtime_env::var(name).ok().as_deref() != Some(shown.as_str())
     })?;
     let name = name.to_uppercase();
     Some(if name == "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" {
@@ -3190,7 +3184,7 @@ fn settings_requests_skip_proxy_with(set: impl Fn(&str) -> bool, gate: bool) -> 
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn settings_requests_skip_proxy() -> bool {
@@ -3301,9 +3295,9 @@ fn remote_rulings() -> Vec<Notice> {
 }
 
 fn desktop_headless() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     !INTERACTIVE.load(std::sync::atomic::Ordering::SeqCst)
-        && matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
+        && matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
         && !set("CLAUDE_CODE_CHILD_SESSION")
         && !set("CLAUDECODE")
 }
@@ -4552,7 +4546,15 @@ mod tests {
     fn a_gateway_session_asks_its_gateway_only_with_a_pinned_sign_in() {
         crate::gateway_signin::hold(Some(gateway_sign_in(false)));
         assert_eq!(check_eligibility(), Ok(()));
-        assert_eq!(settings_url(), "https://gw.example/managed/settings");
+        let gateway = crate::gateway_signin::held().unwrap();
+        crate::gateway_signin::storage::reset();
+        assert!(matches!(settings_request(Some(&gateway)), Err(Failure { kind: ErrorKind::GatewayPinUnreadable, .. })));
+        crate::gateway_signin::storage::save_pin("gw.example", &"a".repeat(64)).unwrap();
+        let (request, _) = settings_request(Some(&gateway)).unwrap();
+        let request = request.build().unwrap();
+        assert_eq!(request.url().as_str(), "https://gw.example/managed/settings");
+        assert_eq!(request.headers()["authorization"], "Bearer jwt");
+        crate::gateway_signin::storage::reset();
         crate::gateway_signin::hold(Some(gateway_sign_in(true)));
         assert_eq!(check_eligibility(), Err(Ineligible::UnpinnedGateway));
         crate::gateway_signin::hold(None);

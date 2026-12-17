@@ -12,7 +12,7 @@ use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 pub(crate) fn restore_interrupted_at_start() {
-    let in_iterm2 = std::env::var("TERM_PROGRAM").is_ok_and(|program| program == "iTerm.app");
+    let in_iterm2 = crate::runtime_env::var("TERM_PROGRAM").is_ok_and(|program| program == "iTerm.app");
     let color = crate::daemon_client::claude_color_level(std::io::stdout().is_terminal()) > 0;
     for restored in apple::restore_interrupted(in_iterm2) {
         let Some(notice) = interrupted::notice(restored.app, restored.domain, &restored.outcome, color) else { continue };

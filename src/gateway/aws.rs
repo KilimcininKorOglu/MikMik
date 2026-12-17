@@ -27,7 +27,7 @@ pub fn credential_error(name: Option<&str>, message: &str) -> bool {
 
 pub fn evict_ambient(region: &str) -> bool {
     static EVICTED: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-    let key = format!("{}\u{0}{region}", std::env::var("AWS_PROFILE").unwrap_or_default());
+    let key = format!("{}\u{0}{region}", crate::runtime_env::var("AWS_PROFILE").unwrap_or_default());
     let mut evicted = EVICTED.lock().unwrap();
     if evicted.get(&key).is_some_and(|at| at.elapsed() < EVICT_DEBOUNCE) {
         return false;
@@ -122,10 +122,10 @@ impl Role {
         if region.is_empty() || !region.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-') {
             return Err("region is not a plain AWS region name".into());
         }
-        let fips = std::env::var("AWS_USE_FIPS_ENDPOINT").ok().as_deref() == Some("true") && sts_endpoint.is_none();
+        let fips = crate::runtime_env::var("AWS_USE_FIPS_ENDPOINT").ok().as_deref() == Some("true") && sts_endpoint.is_none();
         let host = if fips && !region.starts_with("us-gov-") { "sts-fips" } else { "sts" };
         let endpoint = sts_endpoint.map(str::to_string).unwrap_or_else(|| format!("https://{host}.{region}.amazonaws.com"));
-        let client = reqwest::Client::builder().timeout(STS_TIMEOUT).build().map_err(|error| error.to_string())?;
+        let client = crate::runtime_env::http_builder().timeout(STS_TIMEOUT).build().map_err(|error| error.to_string())?;
         Ok(Role {
             upstream: upstream.to_string(),
             region: region.to_string(),

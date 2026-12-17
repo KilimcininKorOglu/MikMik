@@ -47,8 +47,8 @@ fn namespace() -> String {
 }
 
 fn socket_root() -> PathBuf {
-    let termux = std::env::var("TERMUX_VERSION").is_ok_and(|value| !value.is_empty());
-    match std::env::var("PREFIX") {
+    let termux = crate::runtime_env::var("TERMUX_VERSION").is_ok_and(|value| !value.is_empty());
+    match crate::runtime_env::var("PREFIX") {
         Ok(prefix) if termux && !prefix.is_empty() => PathBuf::from(prefix).join("tmp"),
         _ => PathBuf::from("/tmp"),
     }
@@ -1436,7 +1436,7 @@ impl Session {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn env_set(name: &str) -> bool {
@@ -1654,7 +1654,7 @@ pub(crate) fn color_level(tty_out: bool) -> u8 {
     }
     let basic = ["screen", "xterm", "vt100", "vt220", "rxvt"].iter().any(|prefix| lower.starts_with(prefix))
         || ["color", "ansi", "cygwin", "linux"].iter().any(|part| lower.contains(part));
-    if basic || std::env::var_os("COLORTERM").is_some() {
+    if basic || crate::runtime_env::var_os("COLORTERM").is_some() {
         return 1;
     }
     floor
@@ -1741,7 +1741,7 @@ pub(crate) fn hyperlinks(tty_out: bool, colors: u8) -> bool {
 }
 
 fn wheel_flood() -> bool {
-    if std::env::var_os("CURSOR_TRACE_ID").is_some() {
+    if crate::runtime_env::var_os("CURSOR_TRACE_ID").is_some() {
         return true;
     }
     if env("VSCODE_GIT_ASKPASS_MAIN").is_some_and(|value| value.contains("cursor")) {
@@ -1775,7 +1775,7 @@ fn capabilities(tty_out: bool) -> Value {
     let colors = color_level(tty_out);
     let mux = if env_set("TMUX") {
         Value::from("tmux")
-    } else if std::env::var_os("ZELLIJ").is_some() {
+    } else if crate::runtime_env::var_os("ZELLIJ").is_some() {
         Value::from("zellij")
     } else if env_set("STY") {
         Value::from("screen")
@@ -2080,7 +2080,7 @@ fn sibling_holder(spawned_ms: u64) -> bool {
 
 #[cfg(unix)]
 fn spawn_log() -> Option<(PathBuf, std::fs::File)> {
-    let template = std::env::temp_dir().join("cc-daemon-XXXXXX");
+    let template = crate::runtime_env::temp_dir().join("cc-daemon-XXXXXX");
     let mut bytes = template.to_string_lossy().into_owned().into_bytes();
     bytes.push(0);
     // SAFETY: a writable NUL-terminated template for the call's duration.
@@ -2101,7 +2101,7 @@ fn spawn_log() -> Option<(PathBuf, std::fs::File)> {
 
 #[cfg(windows)]
 fn spawn_log() -> Option<(PathBuf, std::fs::File)> {
-    let dir = crate::plugin_eval::trust::make_temp_dir(&std::env::temp_dir(), "cc-daemon-").ok()?;
+    let dir = crate::plugin_eval::trust::make_temp_dir(&crate::runtime_env::temp_dir(), "cc-daemon-").ok()?;
     let path = dir.join("stderr.log");
     match std::fs::File::create(&path) {
         Ok(file) => Some((path, file)),
@@ -2169,7 +2169,7 @@ fn wmi_spawn(argv: &[String]) -> Result<(), String> {
     let script = wmi_script(argv)?;
     let Some(powershell) = crate::platform::shell::powershell() else { return Err("no-powershell".into()) };
     let encoded: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let mut command = std::process::Command::new(powershell);
+    let mut command = crate::runtime_env::command(powershell);
     command
         .args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &base64::engine::general_purpose::STANDARD.encode(encoded)])
         .stdin(std::process::Stdio::null())
@@ -2362,12 +2362,12 @@ fn spawn_fallbacks(exe: &Path) -> Vec<(PathBuf, Settle)> {
     if let Some(link) = homebrew_link(exe) {
         fallbacks.push((link, Settle::OnSuccess));
     }
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         fallbacks.push((home.join(".local").join("bin").join(crate::updater::LAUNCHER), Settle::UnlessMissing));
     }
-    let versions = std::env::var_os("XDG_DATA_HOME")
+    let versions = crate::runtime_env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|home| home.join(".local").join("share")))
+        .or_else(|| crate::platform::home_dir().map(|home| home.join(".local").join("share")))
         .map(|data| data.join("claude").join("versions"));
     if let Some(newest) = versions.and_then(|dir| newest_installed(&dir)) {
         fallbacks.push((newest, Settle::Always));

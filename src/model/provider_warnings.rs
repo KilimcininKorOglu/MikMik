@@ -42,12 +42,12 @@ pub fn startup(model: &str) -> Vec<Warning> {
         return Vec::new();
     }
     let session_model = crate::requested_model_id(model);
-    let env = |name: &str| std::env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty());
+    let env = |name: &str| crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty());
     let model_setting = crate::config::merged_setting("model")
         .and_then(|value| value.as_str().map(str::trim).filter(|value| !value.is_empty()).map(str::to_string))
         .filter(|value| super::same_model(value, &session_model));
     let managed = managed_names();
-    let vertex_vars: Vec<String> = std::env::vars()
+    let vertex_vars: Vec<String> = crate::runtime_env::vars()
         .filter(|(name, value)| name.starts_with("VERTEX_REGION_CLAUDE_") && !value.trim().is_empty())
         .map(|(name, _)| name)
         .collect();

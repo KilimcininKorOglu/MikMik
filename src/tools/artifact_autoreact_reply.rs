@@ -575,7 +575,7 @@ fn paused_quietly(rt: &Runtime) -> bool {
 async fn publish_edit(rt: &Arc<Runtime>, turn: &Turn, content: &str, reply: &str, source_ver: Option<String>, favicon: Option<String>, title: Option<String>) {
     let seq = next_seq();
     let id = format!("autoedit-{}-{seq}-{}", turn.summon.thread_id, uuid::Uuid::new_v4());
-    let dir = std::env::temp_dir().join(format!("autoedit-{}", uuid::Uuid::new_v4().simple()));
+    let dir = crate::runtime_env::temp_dir().join(format!("autoedit-{}", uuid::Uuid::new_v4().simple()));
     let path = dir.join("artifact.html");
     let mut input = json!({"file_path": path.to_string_lossy(), "url": turn.url});
     if let Some(favicon) = &favicon {

@@ -25,7 +25,7 @@ struct Record {
 }
 
 fn store() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")).join(".claude").join("state").join("unattended-serving-consent.json")
+    crate::platform::home_dir().unwrap_or_else(|| PathBuf::from(".")).join(".claude").join("state").join("unattended-serving-consent.json")
 }
 
 fn host_key(name: &str) -> String {
@@ -90,14 +90,14 @@ fn lock_reason() -> Option<&'static str> {
 
 fn serving() -> bool {
     let flag = |name: &str| crate::config::growthbook_feature(name) == Some(Value::Bool(true));
-    let switch_on = std::env::var("CLAUDE_CODE_REMOTE_TOOLS_SERVE")
+    let switch_on = crate::runtime_env::var("CLAUDE_CODE_REMOTE_TOOLS_SERVE")
         .map_or(true, |value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
     let from_home = std::env::current_dir().map_or(true, |cwd| launched_from_home(&cwd));
     flag("tengu_violin_wood") && !flag("tengu_violin_mute") && switch_on && !from_home
 }
 
 fn launched_from_home(cwd: &Path) -> bool {
-    let Some(home) = dirs::home_dir() else { return true };
+    let Some(home) = crate::platform::home_dir() else { return true };
     let mut folders = vec![cwd.to_path_buf()];
     if let Ok(resolved) = crate::platform::canonicalize(cwd) {
         folders.push(resolved);

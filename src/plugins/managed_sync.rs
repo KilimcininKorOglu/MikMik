@@ -624,7 +624,7 @@ mod tests {
     #[test]
     fn unavailable_managed_sources_and_failed_local_installs_are_reported() {
         const CHILD: &str = "PLUGIN_SYNC_FAILURE_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
             std::fs::create_dir(&dir).unwrap();
             let status = Command::new(std::env::current_exe().unwrap())
@@ -680,7 +680,7 @@ mod tests {
     #[test]
     fn managed_install_warning_reaches_only_the_active_startup_surface() {
         const CHILD: &str = "CLAUDE_TEST_MANAGED_INSTALL_WARNING";
-        if std::env::var_os(CHILD).is_some() {
+        if crate::runtime_env::var_os(CHILD).is_some() {
             for headless in [false, true] {
                 crate::builtin_agents::set_print_mode(headless);
                 let mut failures = InstallFailures::default();

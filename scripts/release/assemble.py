@@ -103,14 +103,6 @@ def compress(source: Path, target: Path, level: int) -> None:
 
 class Signer:
     def __init__(self, key_file: Path):
-        text = subprocess.run(
-            ["openssl", "pkey", "-in", str(key_file), "-noout", "-text"],
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-        if "modulus:" not in text:
-            raise SystemExit("MANIFEST_SIGNING_KEY is not an RSA private key")
         self.key_file = key_file
         spki = subprocess.run(
             ["openssl", "pkey", "-in", str(key_file), "-pubout", "-outform", "DER"],
@@ -118,6 +110,13 @@ class Signer:
             capture_output=True,
         ).stdout
         self.public_key_sha256 = hashlib.sha256(spki).hexdigest()
+        info = subprocess.run(
+            ["openssl", "rsa", "-pubin", "-inform", "DER", "-text", "-noout"],
+            input=spki, check=True, capture_output=True,
+        ).stdout
+        bits = int(info.split(b"(", 1)[1].split()[0])
+        if not 2048 <= bits <= 8192:
+            raise SystemExit("Manifest signing requires a 2048–8192 bit RSA key")
         self.public_pem = subprocess.run(
             ["openssl", "pkey", "-in", str(key_file), "-pubout"],
             check=True,
@@ -165,6 +164,7 @@ def main() -> int:
     parser.add_argument("--enforcement", default="flag", choices=ENFORCEMENT_VALUES,
                         help="manifestSignatureEnforcement (the published releases say \"flag\")")
     parser.add_argument("--sdk-compat", type=Path, help="JSON file whose object becomes `sdkCompat`")
+    parser.add_argument("--require-signature", action="store_true", help="require the signing key pinned in release binaries")
     parser.add_argument("--allow-partial", action="store_true", help="accept a subset of the 8 platforms")
     parser.add_argument("--zstd-level", type=int, default=19)
     parser.add_argument("--asset-prefix", default="claude", help="flat release asset name prefix")
@@ -191,6 +191,12 @@ def main() -> int:
 
     key_file = os.environ.get("MANIFEST_SIGNING_KEY_FILE")
     signer = Signer(Path(key_file)) if key_file else None
+    if args.require_signature:
+        if signer is None or args.enforcement != "always" or args.allow_partial:
+            raise SystemExit("Publishing requires signed, enforcing manifests for all platforms")
+        public = os.environ.get("DARIO_MANIFEST_PUBLIC_KEY", "").strip()
+        if public != signer.public_pem.decode("ascii").strip():
+            raise SystemExit("Signing key does not match DARIO_MANIFEST_PUBLIC_KEY")
 
     if args.out.exists():
         shutil.rmtree(args.out)

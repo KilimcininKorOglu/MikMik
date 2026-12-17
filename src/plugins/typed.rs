@@ -211,7 +211,7 @@ mod tests {
 
     #[test]
     fn a_typed_install_marks_only_the_plugins_it_newly_turned_on() {
-        if std::env::var_os("TYPED_MARK_CHILD").is_none() {
+        if crate::runtime_env::var_os("TYPED_MARK_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("typed-mark-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("config")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

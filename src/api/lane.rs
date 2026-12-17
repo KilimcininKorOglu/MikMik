@@ -84,7 +84,7 @@ pub enum Lane {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
 fn flag(name: &str) -> bool {
@@ -599,7 +599,7 @@ impl Lane {
         ]
         .into_iter()
         .find_map(|name| {
-            let value = std::env::var(name).ok().filter(|value| !value.is_empty())?;
+            let value = crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())?;
             (!value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))).then(|| Refusal {
                 text: format!(
                     "API Error: {name} may only contain letters, digits, hyphens, and underscores \u{2014} it is interpolated into the claude.googleapis.com request path, so URL metacharacters in its value would rewrite the project/workspace the request targets. Unset it or correct its value."
@@ -611,7 +611,7 @@ impl Lane {
     }
 
     fn foundry() -> Lane {
-        let raw = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+        let raw = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
         let resource = raw("ANTHROPIC_FOUNDRY_RESOURCE");
         let configured = env("ANTHROPIC_FOUNDRY_BASE_URL");
         let refuse = |text: &str, kind: &'static str| Refusal { text: format!("API Error: {text}"), kind, retries: 0 };
@@ -739,7 +739,7 @@ fn google_token(refusal: &mut Option<Refusal>) -> Option<String> {
 }
 
 fn gcloud_project() -> Option<String> {
-    let home = dirs::home_dir()?;
+    let home = crate::platform::home_dir()?;
     let text = std::fs::read_to_string(home.join(".config/gcloud/configurations/config_default")).ok()?;
     text.lines()
         .map(str::trim)

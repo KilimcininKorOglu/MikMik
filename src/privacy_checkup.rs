@@ -273,7 +273,7 @@ pub fn due() -> Option<Due> {
 pub fn startup_pick(launch_prompt_pending: bool) -> Option<Due> {
     static PICK: LazyLock<Option<Due>> = LazyLock::new(due);
     let pick = PICK.clone()?;
-    let reattach = std::env::var("CLAUDE_BRIDGE_REATTACH_SESSION").is_ok_and(|value| !value.is_empty());
+    let reattach = crate::runtime_env::var("CLAUDE_BRIDGE_REATTACH_SESSION").is_ok_and(|value| !value.is_empty());
     (!launch_prompt_pending && !usage_limits::background() && !reattach).then_some(pick)
 }
 
@@ -284,7 +284,7 @@ enum Unanswered {
 }
 
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .redirect(reqwest::redirect::Policy::none())
         .timeout(TIMEOUT)
         .build()

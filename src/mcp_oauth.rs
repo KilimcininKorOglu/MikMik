@@ -224,7 +224,7 @@ mod storage {
 
     #[cfg(test)]
     pub fn secure_dir() -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("mcp-oauth-tests-{}", std::process::id()))
+        crate::runtime_env::temp_dir().join(format!("mcp-oauth-tests-{}", std::process::id()))
     }
 
     #[cfg(test)]
@@ -336,7 +336,7 @@ pub fn uses_xaa(config: &ServerConfig) -> bool {
 }
 
 fn xaa_enabled() -> bool {
-    std::env::var("CLAUDE_CODE_ENABLE_XAA").is_ok_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var("CLAUDE_CODE_ENABLE_XAA").is_ok_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn has_authorization_header(config: &ServerConfig) -> bool {
@@ -533,7 +533,7 @@ impl Answer {
 }
 
 fn http_client() -> reqwest::Client {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(FETCH_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
         .build()
@@ -1087,7 +1087,7 @@ fn is_document_redirect(url: &str) -> bool {
 }
 
 fn client_metadata_document() -> String {
-    non_empty(std::env::var("MCP_OAUTH_CLIENT_METADATA_URL").ok()).unwrap_or_else(|| CLIENT_METADATA_DOCUMENT.to_string())
+    non_empty(crate::runtime_env::var("MCP_OAUTH_CLIENT_METADATA_URL").ok()).unwrap_or_else(|| CLIENT_METADATA_DOCUMENT.to_string())
 }
 
 fn is_document_client(client_id: Option<&str>) -> bool {
@@ -2436,13 +2436,13 @@ fn headless() -> bool {
     if !std::io::stdout().is_terminal() {
         return true;
     }
-    if std::env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
+    if crate::runtime_env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
         return false;
     }
-    if std::env::var("SSH_CONNECTION").is_ok_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var("SSH_CONNECTION").is_ok_and(|value| !value.is_empty()) {
         return true;
     }
-    cfg!(target_os = "linux") && std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none()
+    cfg!(target_os = "linux") && crate::runtime_env::var_os("DISPLAY").is_none() && crate::runtime_env::var_os("WAYLAND_DISPLAY").is_none()
 }
 
 fn open_browser(url: &str) {
@@ -3113,8 +3113,8 @@ pub fn complete_schema() -> Value {
 }
 
 fn remote_session() -> bool {
-    ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|key| std::env::var(key).is_ok_and(|value| !value.is_empty()))
-        || std::env::var("CLAUDE_CODE_REMOTE").is_ok_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|key| crate::runtime_env::var(key).is_ok_and(|value| !value.is_empty()))
+        || crate::runtime_env::var("CLAUDE_CODE_REMOTE").is_ok_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn redirect_of(auth_url: &str) -> String {

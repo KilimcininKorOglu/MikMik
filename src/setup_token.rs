@@ -201,7 +201,7 @@ fn read_keys(tx: tokio::sync::mpsc::UnboundedSender<Event>) -> std::io::Result<(
 }
 
 fn other_auth_configured() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     let cwd = std::env::current_dir().unwrap_or_default();
     crate::config::env_key_approved()
         || set("ANTHROPIC_AUTH_TOKEN")

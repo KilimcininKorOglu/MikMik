@@ -141,7 +141,7 @@ pub(crate) fn command_description() -> String {
     let cheap = posture.enabled_in_settings() && posture.in_enabled_list() && posture.supported();
     let dependencies_ok = !cheap || posture.dependency_errors().is_empty();
     let enabled = cheap && dependencies_ok;
-    let linux_console = std::env::var("TERM").as_deref() == Ok("linux");
+    let linux_console = crate::runtime_env::var("TERM").as_deref() == Ok("linux");
     let glyph = match (dependencies_ok, enabled, linux_console) {
         (false, _, false) => "\u{26a0}",
         (false, _, true) => "\u{203c}",
@@ -200,7 +200,7 @@ fn status(flag_settings: Option<&str>, setting_sources: Option<&str>) -> i32 {
 #[test]
 fn status_respects_invalid_managed_settings_over_local_grants() {
     const CHILD: &str = "CLAUDE_TEST_SANDBOX_POSTURE";
-    if std::env::var_os(CHILD).is_none() {
+    if crate::runtime_env::var_os(CHILD).is_none() {
         let home = std::env::temp_dir().join(format!("sandbox-posture-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&home).unwrap();
         std::fs::write(home.join("remote-settings.json"), r#"{"sandbox":{"enabled":"bad","allowUnsandboxedCommands":"bad","autoAllowBashIfSandboxed":"bad"}}"#).unwrap();
@@ -275,7 +275,7 @@ fn node_basename(path: &str) -> &str {
 }
 
 fn env_truthy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn sandbox_of(settings: Option<&Map<String, Value>>) -> Option<&Map<String, Value>> {

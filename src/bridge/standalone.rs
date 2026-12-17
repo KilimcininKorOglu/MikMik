@@ -1112,7 +1112,7 @@ fn machine_id() -> String {
 }
 
 fn session_model(cwd: &Path) -> String {
-    if let Ok(model) = std::env::var("ANTHROPIC_MODEL") {
+    if let Ok(model) = crate::runtime_env::var("ANTHROPIC_MODEL") {
         if !model.trim().is_empty() {
             return crate::agent::resolve_model_alias(model.trim());
         }
@@ -1608,14 +1608,12 @@ pub async fn run(args: &[String]) -> i32 {
             return 1;
         }
     }
-    if opts.allow_unattended && (!stdin_tty() || !stdout_tty() || std::env::var("CLAUDE_CODE_CHILD_SESSION").is_ok()) {
+    if opts.allow_unattended && (!stdin_tty() || !stdout_tty() || crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok()) {
         console_error!("Error: --allow-unattended-tool-calls needs you at a terminal: it cannot start from a script, a pipe, or a Claude Code session.");
         return 1;
     }
     if let Some(prefix) = &opts.name_prefix {
-        // SAFETY: still single-threaded with respect to environment access;
-        // nothing else reads or writes the environment concurrently here.
-        unsafe { std::env::set_var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX", prefix) };
+        crate::runtime_env::set_var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX", prefix);
     }
     if let Some(path) = &opts.debug_file {
         if let Some(parent) = path.parent() {
@@ -1683,7 +1681,7 @@ pub async fn run(args: &[String]) -> i32 {
             }
         }
     }
-    let base = std::env::var("CLAUDE_BRIDGE_BASE_URL")
+    let base = crate::runtime_env::var("CLAUDE_BRIDGE_BASE_URL")
         .ok()
         .filter(|v| !v.is_empty())
         .unwrap_or_else(|| "https://api.anthropic.com".to_string());
@@ -2444,7 +2442,7 @@ impl Ctx {
             }
         });
         let child_debug = child_debug.or_else(|| {
-            self.opts.verbose.then(|| std::env::temp_dir().join(format!("bridge-session-{}.log", file_safe(&session))).to_string_lossy().into_owned())
+            self.opts.verbose.then(|| crate::runtime_env::temp_dir().join(format!("bridge-session-{}.log", file_safe(&session))).to_string_lossy().into_owned())
         });
         let mut args: Vec<String> = vec![
             "--print".into(),

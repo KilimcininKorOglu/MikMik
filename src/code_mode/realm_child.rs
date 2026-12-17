@@ -757,7 +757,7 @@ fn check_scripts(
 pub fn child_main(check: Precheck) -> i32 {
     #[cfg(unix)]
     if restrict_process().is_err() { return unavailable(); }
-    let probe = std::env::var_os("__REALM_PROBE").is_some();
+    let probe = crate::runtime_env::var_os("__REALM_PROBE").is_some();
     let (tx, rx) = std::sync::mpsc::channel::<ToChild>();
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().lines() {

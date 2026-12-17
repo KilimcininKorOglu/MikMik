@@ -64,7 +64,7 @@ fn eligible(app: &App) -> bool {
     if app.fullscreen
         || crate::terminal_setup::screen_reader()
         || crate::config::read_config_root().get("tui").is_some()
-        || std::env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() == Ok("fullscreen")
+        || crate::runtime_env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() == Ok("fullscreen")
     {
         return false;
     }

@@ -1491,7 +1491,7 @@ fn host_provided(config: &Value) -> bool {
 }
 
 fn managed_servers() -> Option<Value> {
-    if matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop-3p" | "local-agent"))
+    if matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop-3p" | "local-agent"))
         || crate::managed_settings::all_tiers().is_empty()
     {
         return None;
@@ -4072,7 +4072,7 @@ fn user_agent() -> String {
 
 fn configured_http_user_agent() -> String {
     let default = crate::transcript::entrypoint();
-    let configured = std::env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty());
+    let configured = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty());
     let entrypoint = match configured.as_deref() {
         Some("cli") if default == "sdk-cli" => "sdk-cli",
         Some("local_agent") => "local-agent",
@@ -5469,7 +5469,7 @@ fn apply_mcp_env(
     allowlist_raw: Option<&str>,
     server_env: &BTreeMap<String, String>,
 ) {
-    let mut inherited_bearer = std::env::var_os(BEDROCK_BEARER);
+    let mut inherited_bearer = crate::runtime_env::var_os(BEDROCK_BEARER);
     if let Some(raw) = allowlist_raw.map(str::trim).filter(|s| !s.is_empty()) {
         let allowed: std::collections::HashSet<&str> = raw
             .split(',')
@@ -5477,7 +5477,7 @@ fn apply_mcp_env(
             .filter(|s| !s.is_empty())
             .collect();
         cmd.env_clear();
-        for (key, value) in std::env::vars_os() {
+        for (key, value) in crate::runtime_env::vars_os() {
             let Some(name) = key.to_str() else { continue };
             if MCP_BASELINE_ENV.contains(&name)
                 || name.starts_with("LC_")
@@ -5499,7 +5499,7 @@ fn apply_mcp_env(
     }
     cmd.env_remove(PLUGIN_FEATURE_FLAGS);
     cmd.envs(server_env);
-    let lent: Vec<std::ffi::OsString> = std::env::vars_os()
+    let lent: Vec<std::ffi::OsString> = crate::runtime_env::vars_os()
         .map(|(key, _)| key)
         .chain(server_env.keys().map(std::ffi::OsString::from))
         .filter(|key| key.to_str().is_some_and(|key| key.eq_ignore_ascii_case(LENT_TO)))
@@ -5615,7 +5615,7 @@ fn spawn_stdio(
             cmd
         }
     };
-    let allowlist = std::env::var("CLAUDE_CODE_MCP_ALLOWLIST_ENV").ok();
+    let allowlist = crate::runtime_env::var("CLAUDE_CODE_MCP_ALLOWLIST_ENV").ok();
     apply_mcp_env(&mut cmd, allowlist.as_deref(), &config.env);
     // Stdio servers have three private pipes. Do not make Python and its
     // subprocesses share the terminal's console or its control events.
@@ -6408,12 +6408,12 @@ impl Client {
                 }
                 let accept = configured_headers.get(reqwest::header::ACCEPT).cloned();
                 let content_type = configured_headers.get(reqwest::header::CONTENT_TYPE).cloned();
-                let stream_client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+                let stream_client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                     .default_headers(configured_headers.clone())
                     .http1_only()
                     .redirect(redirect())
                     .build()?;
-                let mut builder = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+                let mut builder = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                     .default_headers(configured_headers)
                     .http1_only()
                     .timeout(REQUEST_TIMEOUT);
@@ -6455,7 +6455,7 @@ impl Client {
                 if let Some(session) = CLAUDEAI_SESSION_ID.get() {
                     headers.push(("x-mcp-client-session-id", session.clone()));
                 }
-                let proxy_client = || crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+                let proxy_client = || crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
                     .redirect(reqwest::redirect::Policy::none())
                     .user_agent(user_agent());
                 Link::Http {
@@ -6481,7 +6481,7 @@ impl Client {
                     .ok_or_else(|| anyhow!("MCP SSE server has no url"))?;
                 // A stored sign-in authorizes the stream and its POSTs; the
                 // client never follows a redirect to another origin with it.
-                let builder = || crate::onboarding::provider::extra_roots(reqwest::Client::builder()).redirect(reqwest::redirect::Policy::custom(|attempt| {
+                let builder = || crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).redirect(reqwest::redirect::Policy::custom(|attempt| {
                     if attempt.previous().len() > 10 {
                         attempt.error("too many redirects")
                     } else if attempt.previous().first().is_some_and(|original| original.origin() != attempt.url().origin()) {

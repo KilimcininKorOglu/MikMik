@@ -307,12 +307,12 @@ fn truthy(value: &str) -> bool {
 }
 
 pub(crate) fn delegated_direct_api() -> bool {
-    std::env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_DIRECT_API").is_ok_and(|value| truthy(&value))
+    crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_DIRECT_API").is_ok_and(|value| truthy(&value))
 }
 
 pub(crate) fn user_delegated_session() -> bool {
     delegated_direct_api()
-        || std::env::var("CLAUDE_CODE_USER_DELEGATED_SESSION").is_ok_and(|value| truthy(&value))
+        || crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION").is_ok_and(|value| truthy(&value))
 }
 
 fn truthy_at(env: &BTreeMap<String, String>, name: &str) -> bool {
@@ -493,7 +493,7 @@ fn drop_shell_entrypoint(env: &mut BTreeMap<String, String>) {
 pub(crate) fn provider_env() -> Map<String, Value> {
     let mut carried = Map::new();
     for &name in PROVIDER_ALLOW {
-        let Ok(value) = std::env::var(name) else { continue };
+        let Ok(value) = crate::runtime_env::var(name) else { continue };
         if FLAG_ONLY.contains(&name) {
             if truthy(&value) {
                 carried.insert(name.into(), Value::from("1"));
@@ -540,7 +540,7 @@ fn carry_code_mode(env: &mut Map<String, Value>, repl: bool) {
 }
 
 pub fn dispatch_env(same_folder: bool, repl: bool) -> Map<String, Value> {
-    let shell: BTreeMap<String, String> = std::env::vars().collect();
+    let shell: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     let mut env = provider_env();
     carry_code_mode(&mut env, repl);
     if env.get("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").and_then(Value::as_str).is_some_and(truthy) {
@@ -548,7 +548,7 @@ pub fn dispatch_env(same_folder: bool, repl: bool) -> Map<String, Value> {
             env.insert("CLAUDE_CODE_HOST_CREDS_FILE".into(), Value::from(file.as_str()));
         }
     }
-    let elsewhere = !repl && !same_folder && PROFILE_VARIABLES.iter().any(|name| crate::config::launch_env(name) != std::env::var(name).ok());
+    let elsewhere = !repl && !same_folder && PROFILE_VARIABLES.iter().any(|name| crate::config::launch_env(name) != crate::runtime_env::var(name).ok());
     let chosen = if elsewhere { crate::bg::DispatchPin { pin: "none".to_string(), profile: None } } else { crate::bg::dispatch_pin() };
     let profile = if chosen.profile.is_some() {
         chosen.profile
@@ -557,7 +557,7 @@ pub fn dispatch_env(same_folder: bool, repl: bool) -> Map<String, Value> {
     } else if elsewhere {
         crate::config::launch_env("ANTHROPIC_PROFILE")
     } else {
-        std::env::var("ANTHROPIC_PROFILE").ok()
+        crate::runtime_env::var("ANTHROPIC_PROFILE").ok()
     };
     env.insert("CLAUDE_BG_SESSION_CREDENTIAL".into(), Value::from(chosen.pin));
     if let Some(profile) = profile.map(|profile| profile.trim().to_string()).filter(|profile| !profile.is_empty()) {
@@ -648,7 +648,7 @@ const RESTRICTIONS: &[&str] = &[
 pub fn restriction_env() -> Map<String, Value> {
     RESTRICTIONS
         .iter()
-        .filter(|name| std::env::var(name).is_ok_and(|value| truthy(&value)))
+        .filter(|name| crate::runtime_env::var(name).is_ok_and(|value| truthy(&value)))
         .map(|name| ((*name).to_string(), Value::from("1")))
         .collect()
 }
@@ -670,9 +670,9 @@ fn dispatch_path_usable(path: &str) -> bool {
         return false;
     }
     let config = crate::config::config_dir();
-    let temp = std::env::var("CLAUDE_CODE_TMPDIR").ok().filter(|dir| !dir.is_empty()).unwrap_or_else(|| "/tmp".into());
+    let temp = crate::runtime_env::var("CLAUDE_CODE_TMPDIR").ok().filter(|dir| !dir.is_empty()).unwrap_or_else(|| "/tmp".into());
     let mut written = vec![config.join("jobs"), Path::new(&temp).join(&temp_leaf), config.join("projects"), config.join("plans"), config.join("agent-memory")];
-    if let Some(remote) = std::env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty()).map(std::path::PathBuf::from) {
+    if let Some(remote) = crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty()).map(std::path::PathBuf::from) {
         written.extend([remote.join("projects"), remote.join("agent-memory")]);
     }
     !written.iter().any(|folder| resolved.starts_with(crate::config::normalize_lexically(&std::path::absolute(folder).unwrap_or_else(|_| folder.clone()))))
@@ -1043,7 +1043,7 @@ struct Wrapper {
 static WRAPPER: Mutex<Option<(String, Wrapper)>> = Mutex::new(None);
 
 fn wrapper() -> Wrapper {
-    let raw = std::env::var_os(PROCESS_WRAPPER).map(|raw| raw.to_string_lossy().into_owned()).unwrap_or_default();
+    let raw = crate::runtime_env::var_os(PROCESS_WRAPPER).map(|raw| raw.to_string_lossy().into_owned()).unwrap_or_default();
     if raw.is_empty() {
         return Wrapper::default();
     }

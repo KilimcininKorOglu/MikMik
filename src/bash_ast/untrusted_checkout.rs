@@ -3,7 +3,6 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
 const GATE: &str = "bot_protected_tengu_frolicking_pelican";
-const GIT_FILE_LIMIT: u64 = 65_536;
 
 #[derive(Debug, PartialEq, Eq)]
 enum Checkout {
@@ -48,37 +47,6 @@ fn checkout_of(dir: &Path, may_be_gone: bool) -> Checkout {
     }
 }
 
-fn small_file(path: &Path) -> Option<String> {
-    let meta = std::fs::metadata(path).ok()?;
-    (meta.is_file() && meta.len() <= GIT_FILE_LIMIT).then(|| std::fs::read_to_string(path).ok()).flatten()
-}
-
-fn git_dirs(checkout: &Path) -> Option<(PathBuf, PathBuf)> {
-    let dot_git = checkout.join(".git");
-    let meta = std::fs::symlink_metadata(&dot_git).ok()?;
-    let git_dir = if meta.is_dir() {
-        dot_git
-    } else {
-        let text = small_file(&dot_git)?;
-        let named = text.strip_prefix("gitdir:")?.trim();
-        if named.is_empty() {
-            return None;
-        }
-        crate::config::normalize_lexically(&checkout.join(named))
-    };
-    let common = match small_file(&git_dir.join("commondir")) {
-        Some(text) if !text.trim().is_empty() => crate::config::normalize_lexically(&git_dir.join(text.trim())),
-        _ => git_dir.clone(),
-    };
-    Some((git_dir, common))
-}
-
-fn shares_git_folder(repository: &Path, common: &Path) -> bool {
-    let Some((_, own)) = git_dirs(repository) else { return false };
-    own == common
-        || own.components().any(|part| part.as_os_str() == ".git") && ["modules", "worktrees"].iter().any(|admin| common.starts_with(own.join(admin)))
-}
-
 fn known(checkout: &Path, project: &Path, trusted: &dyn Fn(&Path) -> bool, added: &[PathBuf]) -> bool {
     let same = |other: &Path| other == checkout || same_file(other, checkout);
     let project = match checkout_of(project, false) {
@@ -88,11 +56,12 @@ fn known(checkout: &Path, project: &Path, trusted: &dyn Fn(&Path) -> bool, added
     if project.as_deref().is_some_and(same) {
         return true;
     }
-    let common = git_dirs(checkout).map(|(_, common)| common);
-    let matches = |other: &Path| same(other) || common.as_deref().is_some_and(|common| shares_git_folder(other, common));
+    // Only the repository's own worktree registration can confer trust.
+    let common = crate::config::checkout_common_dir(checkout);
+    let matches = |other: &Path| same(other) || crate::config::checkout_common_dir(other) == common;
     project.as_deref().is_some_and(matches)
-        || common.is_some() && trusted(checkout)
         || added.iter().any(|dir| matches!(checkout_of(dir, false), Checkout::At(repository) if matches(&repository)))
+        || std::fs::symlink_metadata(checkout.join(".git")).is_ok_and(|meta| meta.is_dir() || meta.is_file()) && trusted(checkout)
 }
 
 fn shown_folder(checkout: &Path) -> String {
@@ -110,7 +79,7 @@ fn trusted_folder(dir: &Path, project: &Path) -> bool {
 
 pub fn reason(cwd: &Path, project: &Path) -> Option<String> {
     let remote = crate::config::env_flag("CLAUDE_CODE_REMOTE") == Some(true);
-    if remote && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "anthropic_cloud") {
+    if remote && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_ok_and(|kind| kind == "anthropic_cloud") {
         return None;
     }
     let local = !remote && !crate::argv_fast::ignoring_persisted_trust();
@@ -196,6 +165,23 @@ mod tests {
     }
 
     #[test]
+    fn unregistered_common_directory_does_not_inherit_trust() {
+        let base = folder();
+        let project = base.join("project");
+        let other = base.join("other");
+        repo(&project);
+        repo(&other);
+        for target in [".git", ".git/modules/lib", ".git/worktrees/other"] {
+            let admin = project.join(target);
+            std::fs::create_dir_all(&admin).unwrap();
+            std::fs::write(other.join(".git/commondir"), format!("{}\n", admin.display())).unwrap();
+            assert!(reason_with(&other, &project, &|_| false, true, &[]).is_some());
+            assert!(!known(&other, &base, &|_| false, std::slice::from_ref(&project)));
+        }
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
     fn a_linked_worktree_of_the_project_counts_as_the_project() {
         let base = folder();
         let project = base.join("project");
@@ -206,7 +192,14 @@ mod tests {
         let side = base.join("side");
         std::fs::create_dir_all(&side).unwrap();
         std::fs::write(side.join(".git"), format!("gitdir: {}\n", admin.display())).unwrap();
+        assert!(reason_with(&side, &project, &|_| false, true, &[]).is_some());
+        std::fs::write(admin.join("gitdir"), format!("{}\n", side.join(".git").display())).unwrap();
         assert_eq!(reason_with(&side, &project, &|_| false, true, &[]), None);
+        assert_eq!(reason_with(&project, &side, &|_| false, true, &[]), None);
+        let impostor = base.join("impostor");
+        std::fs::create_dir(&impostor).unwrap();
+        std::fs::copy(side.join(".git"), impostor.join(".git")).unwrap();
+        assert!(reason_with(&impostor, &project, &|_| false, true, &[]).is_some());
         assert_eq!(shown_folder(Path::new("/tmp/a  b\u{1}c")), "/tmp/a?b?c");
     }
 }

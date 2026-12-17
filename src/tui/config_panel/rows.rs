@@ -620,7 +620,7 @@ impl App {
                 if approved { "on" } else { "off" },
             ));
         }
-        if let Ok(key) = std::env::var("ANTHROPIC_API_KEY") {
+        if let Ok(key) = crate::runtime_env::var("ANTHROPIC_API_KEY") {
             if !key.is_empty() {
                 let tail = config::key_fingerprint(&key);
                 let approved = global
@@ -1184,7 +1184,7 @@ fn default_view_value<'a>(local: &'a Value, project: &'a Value, user: &'a Value)
 fn feedback_drafts_row_enabled() -> bool {
     feedback_drafts_gate(
         crate::feedback::gate::select("/feedback"),
-        &std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default(),
+        &crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default(),
         crate::builtin_agents::sdk_entrypoint(),
         crate::tips::provider(),
         crate::env_registry::env_tri("CLAUDE_CODE_SEND_FEEDBACK"),

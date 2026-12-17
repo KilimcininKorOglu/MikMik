@@ -324,7 +324,7 @@ fn spans_for(run: &Run, layout: &Layout, selected: bool, now: Instant, theme: &T
         if screen_reader {
             status.push(Span::styled(percent, text));
         } else {
-            let ghostty = std::env::var("TERM").as_deref() == Ok("xterm-ghostty") || std::env::var("TERM_PROGRAM").as_deref() == Ok("ghostty");
+            let ghostty = crate::runtime_env::var("TERM").as_deref() == Ok("xterm-ghostty") || crate::runtime_env::var("TERM_PROGRAM").as_deref() == Ok("ghostty");
             let (fill, empty) = if ghostty { ("\u{2588}", "\u{2591}") } else { ("\u{25b0}", "\u{25b1}") };
             let done = filled(counts, fit.bar);
             status.push(Span::raw(fill.repeat(done)));

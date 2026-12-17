@@ -26,7 +26,7 @@ pub(crate) fn base_api_url() -> String {
 }
 
 pub(crate) fn client(timeout: Duration) -> Option<reqwest::Client> {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(timeout)
         .build()
         .ok()
@@ -649,8 +649,8 @@ mod tests {
      #[cfg(target_os = "linux")]
      #[test]
      fn connector_notice_checks_auth_source_not_organization() {
-         if let Ok(expected) = std::env::var("__TEST_CONNECTOR_NOTICE") {
-             let session = Session { print: true, claude_ai: false, api_key: std::env::var("ANTHROPIC_API_KEY").ok() };
+         if let Ok(expected) = crate::runtime_env::var("__TEST_CONNECTOR_NOTICE") {
+             let session = Session { print: true, claude_ai: false, api_key: crate::runtime_env::var("ANTHROPIC_API_KEY").ok() };
              assert!(has_scope(&stored_login().unwrap(), "user:mcp_servers"));
              note_list_eligibility(&session);
              assert_eq!(take_cross_org_notice().as_deref(), (expected == "yes").then_some(CROSS_ORG_NOTICE_TEXT));

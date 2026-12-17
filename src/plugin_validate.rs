@@ -2911,8 +2911,8 @@ fn type_check_child(root: &Path, entry: &Path) -> Value {
     command.args(["plugin", "validate", "--module"]).arg(entry).arg(root).arg(TYPE_CHECK_BYTES.to_string())
         .env_clear()
         .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
-    command.envs(TYPE_CHECK_ENV.iter().filter_map(|name| std::env::var_os(name).map(|value| (*name, value))));
-    if std::env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some() {
+    command.envs(TYPE_CHECK_ENV.iter().filter_map(|name| crate::runtime_env::var_os(name).map(|value| (*name, value))));
+    if crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some() {
         command.env("CLAUDE_CODE_MCP_SERVE_CHILD", "1");
     }
     let Ok(mut child) = command.spawn() else { return json!({"kind": "no-answer"}) };
@@ -5002,8 +5002,8 @@ fn test_file_child(root: &Path, file: &Path) -> FileReport {
         let mut command = crate::platform::command(exe);
         command.args(["plugin", "test", "--file"]).arg(file).arg(root).current_dir(root).env_clear()
             .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::inherit());
-        command.envs(TYPE_CHECK_ENV.iter().filter_map(|name| std::env::var_os(name).map(|value| (*name, value))));
-        if std::env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some() {
+        command.envs(TYPE_CHECK_ENV.iter().filter_map(|name| crate::runtime_env::var_os(name).map(|value| (*name, value))));
+        if crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some() {
             command.env("CLAUDE_CODE_MCP_SERVE_CHILD", "1");
         }
         if crate::gateway_signin::held().is_some() {
@@ -5132,7 +5132,7 @@ pub(crate) fn hooks_modules_offered() -> bool {
 }
 
 fn hooks_kept_out() -> bool {
-    let on = |name: &str| std::env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"));
+    let on = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"));
     let argv: Vec<String> = crate::argv::args().skip(1).take_while(|arg| arg != "--").collect();
     let flagged = |flag: &str| argv.iter().any(|arg| arg == flag);
     on("CLAUDE_CODE_SIMPLE") || flagged("--bare") || on("CLAUDE_CODE_SAFE_MODE") || flagged("--safe-mode")

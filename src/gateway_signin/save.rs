@@ -146,7 +146,7 @@ pub(crate) fn urlencode(text: &str) -> String {
 }
 
 pub(crate) async fn revoke(auth: &GatewayAuth, pinned: bool) {
-    let pin = if pinned { storage::pinned_fingerprint(&super::address::hostname(&auth.url)).ok().flatten() } else { None };
+    let Ok(pin) = storage::request_pin(&auth.url, pinned) else { return };
     let client = match super::tls::client(pin.as_deref(), &auth.url, 5000) {
         Ok(client) => client,
         Err(error) => {

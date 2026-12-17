@@ -325,7 +325,7 @@ enum Lookup {
 }
 
 fn find_gh() -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
+    let path = crate::runtime_env::var_os("PATH")?;
     std::env::split_paths(&path).map(|dir| dir.join("gh")).find(|candidate| candidate.is_file())
 }
 

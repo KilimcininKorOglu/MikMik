@@ -63,7 +63,7 @@ impl Why {
 }
 
 fn github_not_connected() -> String {
-    let desktop = matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
+    let desktop = matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
     let how = if !desktop && crate::commands::web_setup_enabled() {
         format!("Run /web-setup to connect with your GitHub CLI login, or connect on the web at {CONNECT_GITHUB}")
     } else {
@@ -157,14 +157,14 @@ fn git_root(cwd: &Path) -> Option<PathBuf> {
 }
 
 fn bundle_temp_root() -> PathBuf {
-    if let Ok(dir) = std::env::var("CLAUDE_CODE_TMPDIR") {
+    if let Ok(dir) = crate::runtime_env::var("CLAUDE_CODE_TMPDIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
     }
     if !cfg!(target_os = "macos") {
         for name in ["TMPDIR", "TMP", "TEMP"] {
-            if let Ok(dir) = std::env::var(name) {
+            if let Ok(dir) = crate::runtime_env::var(name) {
                 if !dir.is_empty() {
                     return PathBuf::from(if dir.len() > 1 { dir.trim_end_matches('/') } else { &dir });
                 }

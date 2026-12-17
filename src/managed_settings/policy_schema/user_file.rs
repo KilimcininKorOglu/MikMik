@@ -65,38 +65,83 @@ pub(crate) struct FileRead {
     pub errors: Vec<FileError>,
 }
 
-fn parse_unbounded(text: &str) -> serde_json::Result<Value> {
-    use serde::Deserialize;
-    let mut reader = serde_json::Deserializer::from_str(text);
-    reader.disable_recursion_limit();
-    let value = Value::deserialize(&mut reader)?;
-    reader.end()?;
-    Ok(value)
+pub(crate) fn parse_document(text: &str) -> serde_json::Result<Value> {
+    match serde_json::from_str(text) {
+        Err(error) if error.to_string().starts_with("recursion limit exceeded") => {}
+        result => return result,
+    }
+
+    // RawValue validates the entire document with an iterative container stack.
+    // Keep the siblings and the information cut_depth needs at the boundary,
+    // without ever constructing (or dropping) an arbitrarily deep Value.
+    serde_json::from_str::<&serde_json::value::RawValue>(text)?;
+    let mut out = String::new();
+    let mut depth = 0;
+    let mut objects_only = true;
+    let mut start = 0;
+    let mut at = 0;
+    while at < text.len() {
+        match text.as_bytes()[at] {
+            open @ (b'{' | b'[') => {
+                if depth == MAX_DEPTH {
+                    out.push_str(&text[start..at]);
+                    objects_only = true;
+                }
+                depth += 1;
+                if open == b'[' {
+                    objects_only = false;
+                }
+            }
+            b'}' | b']' => {
+                depth -= 1;
+                if depth == MAX_DEPTH {
+                    // Empty objects are omitted, other containers become null.
+                    out.push_str(if objects_only { "{}" } else { "[]" });
+                    start = at + 1;
+                }
+            }
+            b',' | b':' | b' ' | b'\r' | b'\n' | b'\t' => {}
+            _ => {
+                // Let serde handle escapes, surrogate pairs and number ranges.
+                let mut scalar = serde_json::Deserializer::from_str(&text[at..]).into_iter::<Value>();
+                scalar.next().expect("validated scalar")?;
+                at += scalar.byte_offset();
+                if !text[at..].trim_start().starts_with(':') {
+                    objects_only = false;
+                }
+                continue;
+            }
+        }
+        at += 1;
+    }
+    out.push_str(&text[start..]);
+    serde_json::from_str(&out)
 }
 
 pub(crate) fn read_file(file: &str, text: &str) -> FileRead {
     if text.trim().is_empty() {
         return FileRead { doc: Some(Doc::new()), errors: Vec::new() };
     }
-    let parsed = parse_unbounded(text).ok();
-    let Some(Value::Object(doc)) = parsed.clone() else {
-        let error = match &parsed {
-            None | Some(Value::Null) => {
+    let parsed = parse_document(text);
+    let Ok(doc @ Value::Object(_)) = parsed else {
+        let error = match parsed {
+            Err(_) | Ok(Value::Null) => {
                 let mut error = FileError::new(file, "", "Invalid or malformed JSON", Severity::Error).with_value("null");
-                if let Err(failure) = parse_unbounded(text) {
+                if let Err(failure) = parsed {
                     error.line = Some(failure.line());
                     error.column = Some(failure.column() + usize::from(failure.is_eof()));
                 }
                 error
             }
-            other => {
-                let got = js_type(other.as_ref());
+            Ok(other) => {
+                let got = js_type(Some(&other));
                 FileError::new(file, "", format!("Expected object, but received {got}"), Severity::Error).with_value(got)
             }
         };
         return FileRead { doc: None, errors: vec![error] };
     };
-    let (cut, dropped) = cut_depth(&Value::Object(doc));
+    let (cut, dropped) = cut_depth(&doc);
+    drop(doc);
     let Value::Object(mut doc) = cut else { unreachable!("an object cuts to an object") };
     let mut records = Vec::new();
     set_aside_managed_keys(&mut doc, file, &mut records);
@@ -700,6 +745,18 @@ fn helper_payload_problems(doc: &Doc) -> Vec<String> {
 #[cfg(test)]
 mod depth_tests {
     use super::*;
+
+    #[test]
+    fn deep_settings_preserve_siblings_but_never_skip_syntax_errors() {
+        let nested = |leaf: &str| format!(r#"{{"customThing":{}{leaf}{},"verbose":true}}"#, "[".repeat(20_000), "]".repeat(20_000));
+        let read = read_file("/s.json", &nested(r#"{"quoted":"\"[}"}"#));
+        assert_eq!(read.doc.unwrap()["verbose"], true);
+        assert_eq!(read.errors.len(), 1);
+        assert_eq!(read.errors[0].severity, Severity::Warning);
+        for bad in ["1,", r#""\ud800""#, "1e999"] {
+            assert!(read_file("/s.json", &nested(bad)).doc.is_none());
+        }
+    }
 
     #[test]
     fn a_document_nested_past_the_parser_limit_is_cut_like_any_deep_one() {

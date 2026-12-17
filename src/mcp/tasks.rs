@@ -1299,7 +1299,7 @@ fn cannot_follow_reason(code: &str) -> Option<String> {
 fn sign_in_place(interactive: bool) -> &'static str {
     if interactive {
         "for claude.ai connectors, via their claude.ai connector settings or /mcp; for other servers, via /mcp"
-    } else if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() != Ok("bridge") {
+    } else if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() != Ok("bridge") {
         "for claude.ai connectors, via their claude.ai connector settings; other servers cannot be signed in to from this session"
     } else {
         "for claude.ai connectors, via their claude.ai connector settings; for other servers, in a terminal, via `claude mcp` or /mcp in an interactive Claude Code session, since /mcp in this session cannot sign in"

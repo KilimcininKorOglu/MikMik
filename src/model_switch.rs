@@ -621,7 +621,7 @@ fn opus_tier() -> bool {
 }
 
 pub(crate) fn sonnet_only() -> bool {
-    let set = |name: &str| std::env::var_os(name).is_some();
+    let set = |name: &str| crate::runtime_env::var_os(name).is_some();
     set("ANTHROPIC_DEFAULT_SONNET_MODEL") && !set("ANTHROPIC_DEFAULT_OPUS_MODEL") && !crate::model::access::restricted()
 }
 
@@ -656,7 +656,7 @@ pub(crate) fn take_resume_warning() -> Option<String> {
 }
 
 pub(crate) fn model_pinned() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     PINNED.load(std::sync::atomic::Ordering::Relaxed)
         || [
             "ANTHROPIC_MODEL",

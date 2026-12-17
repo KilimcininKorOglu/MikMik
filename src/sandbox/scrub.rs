@@ -36,7 +36,7 @@ pub(crate) fn enabled() -> bool {
 pub(crate) fn applies() -> bool {
     enabled()
         || (crate::env_registry::env_tri("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") != Some(false)
-            && std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("local-agent"))
+            && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("local-agent"))
 }
 
 pub(crate) fn bwrap_command() -> OsString {
@@ -76,7 +76,7 @@ pub(crate) struct Paths {
 static PATHS: std::sync::OnceLock<Paths> = std::sync::OnceLock::new();
 
 fn var(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn dirname(path: &str) -> String {
@@ -126,7 +126,7 @@ impl Paths {
             workspace: var("GITHUB_WORKSPACE"),
             action_path: var("GITHUB_ACTION_PATH"),
             event_path: var("GITHUB_EVENT_PATH"),
-            path_dirs: std::env::var("PATH")
+            path_dirs: crate::runtime_env::var("PATH")
                 .unwrap_or_default()
                 .split(':')
                 .filter(|entry| !entry.is_empty())
@@ -289,7 +289,7 @@ fn put_stubs(paths: &Paths) {
 }
 
 fn script_caps() -> Option<&'static [(String, f64)]> {
-    static CAPS: LazyLock<Option<Vec<(String, f64)>>> = LazyLock::new(|| parse_script_caps(&std::env::var("CLAUDE_CODE_SCRIPT_CAPS").ok()?));
+    static CAPS: LazyLock<Option<Vec<(String, f64)>>> = LazyLock::new(|| parse_script_caps(&crate::runtime_env::var("CLAUDE_CODE_SCRIPT_CAPS").ok()?));
     CAPS.as_deref()
 }
 
@@ -319,7 +319,9 @@ pub(crate) fn count_script_calls(command: &str) -> Result<(), String> {
 }
 
 fn count_against(caps: &[(String, f64)], counts: &mut Vec<(String, u64)>, command: &str) -> Result<(), String> {
-    let text = match crate::bash_ast::analyze::analyze(command) {
+    let analysis = crate::bash_ast::jsre::checked(|| crate::bash_ast::analyze::analyze(command))
+        .map_err(|_| "Could not check this command against the script call limits.".to_string())?;
+    let text = match analysis {
         crate::bash_ast::analyze::Outcome::Simple(simple) => simple.commands.iter().map(|cmd| cmd.text.as_str()).collect::<Vec<_>>().join("\n"),
         crate::bash_ast::analyze::Outcome::Complex(_) => command.to_string(),
     };
@@ -408,7 +410,7 @@ pub(crate) fn process_changes() -> Vec<Change> {
     if !applies() {
         return Vec::new();
     }
-    let env: Vec<(String, String)> = std::env::vars_os()
+    let env: Vec<(String, String)> = crate::runtime_env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)))
         .collect();
     changes(&env)
@@ -543,6 +545,15 @@ mod tests {
         assert!(exclude.starts_with("\n# claude-code scrub-mode stubs\n/bunfig.toml\n/package.json\n"), "{exclude}");
         assert!(exclude.ends_with("/.env.production.local\n"));
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn regex_failure_does_not_fall_back_to_counting_raw_command_text() {
+        let mut counts = Vec::new();
+        let caps = [("upload".to_string(), 1.0)];
+        let result = crate::bash_ast::jsre::fail_next(|| count_against(&caps, &mut counts, "upload $HOME"));
+        assert!(result.is_err());
+        assert!(counts.is_empty());
     }
 
     #[test]

@@ -114,7 +114,7 @@ fn launch_key(command: &Command, script: &str) -> Option<[u8; 32]> {
     if args.next()? != "-Command" || args.next()? != script {
         return None;
     }
-    for (name, value) in std::env::vars_os() {
+    for (name, value) in crate::runtime_env::vars_os() {
         field(4, &name);
         field(5, &value);
     }

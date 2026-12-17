@@ -102,7 +102,7 @@ fn context_usage(rt: &Runtime, inputs: &Inputs) -> Value {
     let model = rt.model.lock().map(|model| model.clone()).unwrap_or_default();
     let window_max = crate::config::catalog_or_assumed_window(&model);
     let divisor: u64 = if window_max >= 1_000_000 { 3 } else { 4 };
-    let window = std::env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
+    let window = crate::runtime_env::var("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
         .ok()
         .and_then(|value| parse_window(value.trim()))
         .map(|n| n.clamp(100_000, 1_000_000).min(window_max))
@@ -285,7 +285,7 @@ fn rt_auto_compact_enabled() -> bool {
     if crate::env_registry::env_bool("DISABLE_AUTO_COMPACT") {
         return false;
     }
-    if std::env::var("DISABLE_COMPACT").is_ok_and(|value| !matches!(value.as_str(), "" | "0" | "false")) {
+    if crate::runtime_env::var("DISABLE_COMPACT").is_ok_and(|value| !matches!(value.as_str(), "" | "0" | "false")) {
         return false;
     }
     true

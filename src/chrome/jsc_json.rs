@@ -168,6 +168,9 @@ fn unexpected(token: &Token) -> String {
 }
 
 fn value(lexer: &mut Lexer<'_>, first: Token, depth: usize) -> Result<(), String> {
+    if depth >= 128 {
+        return Err("Nesting limit exceeded".into());
+    }
     match first {
         Token::Value => Ok(()),
         Token::LBracket => {

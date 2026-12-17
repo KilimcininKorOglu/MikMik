@@ -471,7 +471,7 @@ impl Dialog {
         let policy = crate::sandbox::Policy::session();
         let tiers = crate::config::settings_sources();
         let cwd = std::env::current_dir().unwrap_or_default();
-        let session_id = std::env::var("CLAUDE_SESSION_ID").unwrap_or_default();
+        let session_id = crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default();
         let shown = crate::sandbox::shown_lists::build(&crate::sandbox::shown_lists::Inputs::session(&tiers, &policy, &cwd, &session_id));
         let none: Vec<String> = Vec::new();
         let rows = [

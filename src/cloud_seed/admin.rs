@@ -274,7 +274,7 @@ fn started(pid: u32) -> String {
     let text = crate::platform::process_start(pid).unwrap_or_default();
     #[cfg(not(target_os = "linux"))]
     let text = {
-        let path: Vec<String> = std::env::var("PATH").unwrap_or_default().split(':').filter(|dir| regex::Regex::new(r"^/bin/*$").expect("static regex").is_match(dir)).map(str::to_string).collect();
+        let path: Vec<String> = crate::runtime_env::var("PATH").unwrap_or_default().split(':').filter(|dir| regex::Regex::new(r"^/bin/*$").expect("static regex").is_match(dir)).map(str::to_string).collect();
         let Some(ps) = path.iter().map(|dir| Path::new(dir).join("ps")).find(|ps| ps.is_file()) else { return String::new() };
         let output = crate::platform::command(ps)
             .args(["-o", "lstart=", "-p", &pid.to_string()])
@@ -398,7 +398,7 @@ pub(crate) fn private_dir(config_home: &Path, work_tree: &Path, git_dir: &Path, 
     if !config_home.is_absolute() {
         return Err(Placement::Placement("the configuration home (CLAUDE_CONFIG_DIR) is not an absolute path".into()));
     }
-    if SETTINGS_HOME.iter().any(|name| std::env::var_os(name) != crate::config::launch_env_os(name)) {
+    if SETTINGS_HOME.iter().any(|name| crate::runtime_env::var_os(name) != crate::config::launch_env_os(name)) {
         return Err(Placement::Placement("where your own settings are found (CLAUDE_CONFIG_DIR, the HOME it defaults from, or the cowork settings switch) changed after Claude Code started: set it in the shell, not a settings file, and restart".into()));
     }
     let root = crate::platform::canonicalize(&config_home).unwrap_or_else(|_| config_home.clone()).join("seed-admin");

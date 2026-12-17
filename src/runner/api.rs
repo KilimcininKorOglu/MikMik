@@ -268,7 +268,7 @@ pub(super) struct Api {
 const EMPTY_POLL_EVERY: u64 = 30;
 
 fn fresh_client() -> reqwest::Client {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder()).connect_timeout(Duration::from_secs(15)).build().unwrap_or_default()
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).connect_timeout(Duration::from_secs(15)).build().unwrap_or_default()
 }
 
 fn closes_connection(status: u16) -> bool {

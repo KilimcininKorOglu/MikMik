@@ -55,7 +55,7 @@ pub(super) fn release(
 
 impl Press {
     pub(super) fn native_paste(self) -> bool {
-        std::env::var("TERM_PROGRAM").is_ok_and(|program| program == "vscode")
+        crate::runtime_env::var("TERM_PROGRAM").is_ok_and(|program| program == "vscode")
             || super::term_query::version_name().is_some_and(|name| name.starts_with("xterm.js"))
             || self.button == MouseButton::Middle && super::jediterm::is_jediterm()
     }

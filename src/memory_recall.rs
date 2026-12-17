@@ -306,7 +306,7 @@ fn selector_payload(entrypoint: &str, model: &str, user_id: String, messages: Ve
 
 pub(crate) fn replaces_index() -> bool {
     matches!(crate::config::growthbook_feature(FEATURE), Some(Value::Bool(true)))
-        || std::env::var(STORES_ENV).is_ok_and(|value| !value.trim().is_empty())
+        || crate::runtime_env::var(STORES_ENV).is_ok_and(|value| !value.trim().is_empty())
 }
 
 pub(crate) fn without_index_step(section: &str) -> String {

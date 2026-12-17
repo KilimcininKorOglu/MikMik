@@ -342,7 +342,7 @@ pub(crate) fn sign_in_notice_text(sources: &[(String, Value)], set: &dyn Fn(&str
 }
 
 pub(crate) fn sign_in_notice() -> Option<String> {
-    sign_in_notice_text(&super::settings_sources(), &|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+    sign_in_notice_text(&super::settings_sources(), &|name| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
 #[cfg(test)]

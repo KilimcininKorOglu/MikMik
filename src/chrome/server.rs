@@ -72,8 +72,8 @@ fn request_user_tab_tool() -> Value {
 }
 
 fn host_tools() -> Vec<Value> {
-    let side_panel = std::env::var("CLAUDE_CODE_CHROME_SIDE_PANEL").as_deref() == Ok("1");
-    let trigger = std::env::var("CLAUDE_CODE_ENTRYPOINT")
+    let side_panel = crate::runtime_env::var("CLAUDE_CODE_CHROME_SIDE_PANEL").as_deref() == Ok("1");
+    let trigger = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT")
         .is_ok_and(|entry| matches!(entry.as_str(), "remote_trigger" | "remote_cowork_trigger" | "remote_aibo_trigger"));
     if side_panel || trigger || !super::attended() {
         return Vec::new();
@@ -110,19 +110,19 @@ enum Policy {
 }
 
 fn first_party_base_url() -> bool {
-    match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()) {
+    match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()) {
         None => true,
         Some(url) => reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none()),
     }
 }
 
 fn local_oauth() -> bool {
-    std::env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL").map_or(true, |value| value.is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_CUSTOM_OAUTH_URL").map_or(true, |value| value.is_empty())
         && crate::env_registry::env_bool("USE_LOCAL_OAUTH")
 }
 
 fn policy_shortcut() -> Option<Policy> {
-    if std::env::var("CLAUDE_CODE_CHROME_MCP_ORG_DENIED").is_ok_and(|value| super::truthy(&value)) {
+    if crate::runtime_env::var("CLAUDE_CODE_CHROME_MCP_ORG_DENIED").is_ok_and(|value| super::truthy(&value)) {
         return Some(Policy::Denied);
     }
     if crate::tips::provider() != "firstParty" {
@@ -271,7 +271,7 @@ const PHONE: &str = "Browser extension is not connected. The user's last message
 pub(crate) const ANTHROPIC_SIDE: &str = "The link between Claude and the user's browser failed on Anthropic's side. The failure says nothing about that browser or the Claude extension. This call did nothing on any page.";
 
 fn phone_answer() -> Option<&'static str> {
-    let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_err();
+    let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_err();
     (remote
         && super::cowork_chat()
         && super::last_turn_from_phone()
@@ -299,11 +299,11 @@ pub(crate) fn disconnected_text(bridge: &Bridge) -> String {
     if let Some(text) = phone_answer() {
         return text.to_string();
     }
-    let env_paired = std::env::var("CLAUDE_CHROME_PAIRED_DEVICE_ID").ok().filter(|id| valid_device_env(id));
+    let env_paired = crate::runtime_env::var("CLAUDE_CHROME_PAIRED_DEVICE_ID").ok().filter(|id| valid_device_env(id));
     if env_paired.is_some() && super::paired_device_id().is_none() {
         return format!("Browser extension is not connected. The browser chosen for this session could not be reached. The computer running it may be closed or asleep, Chrome may not be running there, the Claude extension there may be signed out, or this session may not be able to connect to Chrome; this result does not say which. Tell the user these possible causes, and ask them to make sure that computer is awake, Chrome is open there and the extension is signed in to the same claude.ai account they use here. Once they have, retry.{ORG_NOTE} {ALTERNATIVES}");
     }
-    let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_err();
+    let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_err();
     if remote {
         return remote_unreachable();
     }
@@ -469,7 +469,7 @@ fn screenshot_dir() -> Result<std::path::PathBuf, String> {
             return Ok(dir.clone());
         }
     }
-    let base = std::env::temp_dir();
+    let base = crate::runtime_env::temp_dir();
     for _ in 0..16 {
         let suffix: String = uuid::Uuid::new_v4().simple().to_string().chars().take(6).collect();
         let dir = base.join(format!("claude-chrome-screenshots-{suffix}"));
@@ -1042,7 +1042,7 @@ fn paired_device(value: Option<String>) -> Option<String> {
 
 pub fn start_in_process(env: &BTreeMap<String, String>, responses: mpsc::UnboundedSender<Value>) -> mpsc::UnboundedSender<Value> {
     IN_PROCESS.store(true, Ordering::Relaxed);
-    let read = |name: &str| env.get(name).cloned().or_else(|| std::env::var(name).ok());
+    let read = |name: &str| env.get(name).cloned().or_else(|| crate::runtime_env::var(name).ok());
     let permission_mode = permission_mode(read("CLAUDE_CHROME_PERMISSION_MODE"));
     let paired = paired_device(read("CLAUDE_CHROME_PAIRED_DEVICE_ID"));
     log("INFO", &format!("Bridge URL: {}", bridge::bridge_url()));
@@ -1074,8 +1074,8 @@ pub async fn run() -> i32 {
         Policy::Unverified(reason) => log("WARN", &format!("[Claude in Chrome] {}", unverified_text(reason))),
         Policy::Verified => {}
     }
-    let permission_mode = permission_mode(std::env::var("CLAUDE_CHROME_PERMISSION_MODE").ok());
-    let paired = paired_device(std::env::var("CLAUDE_CHROME_PAIRED_DEVICE_ID").ok());
+    let permission_mode = permission_mode(crate::runtime_env::var("CLAUDE_CHROME_PERMISSION_MODE").ok());
+    let paired = paired_device(crate::runtime_env::var("CLAUDE_CHROME_PAIRED_DEVICE_ID").ok());
     log("INFO", &format!("Bridge URL: {}", bridge::bridge_url()));
     let bridge = Bridge::new(permission_mode, paired);
     log("DEBUG", "[Claude in Chrome] Starting MCP server");

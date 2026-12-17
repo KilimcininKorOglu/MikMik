@@ -30,7 +30,7 @@ pub(crate) fn env_bool(name: &str) -> bool {
 }
 
 pub(crate) fn env_tribool(name: &str) -> Option<bool> {
-    let value = std::env::var(name).ok()?;
+    let value = crate::runtime_env::var(name).ok()?;
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
@@ -68,7 +68,7 @@ fn spawn_steer() -> bool {
         return true;
     }
     crate::env_registry::env_bool("CLAUDE_CODE_WITTY_DEWDROP")
-        && matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("remote_cowork" | "remote_cowork_trigger"))
+        && matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("remote_cowork" | "remote_cowork_trigger"))
 }
 
 pub fn apply(defs: &mut [super::ToolDef], model: &str) {

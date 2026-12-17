@@ -524,7 +524,7 @@ mod mac {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped());
             for key in INHERITED_ENV {
-                if let Some(value) = std::env::var_os(key) {
+                if let Some(value) = crate::runtime_env::var_os(key) {
                     command.env(key, value);
                 }
             }

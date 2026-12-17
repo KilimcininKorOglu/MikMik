@@ -207,7 +207,7 @@ pub async fn execute(
         .unwrap_or_default();
     let host = host_name(&url);
     let port = url.port_or_known_default().unwrap_or(80);
-    let proxy = crate::ws::proxy_for(url.host_str().unwrap_or_default(), port, &|name| std::env::var(name).ok());
+    let proxy = crate::ws::proxy_for(url.host_str().unwrap_or_default(), port, &|name| crate::runtime_env::var(name).ok());
     let addrs: Vec<SocketAddr> = match host.parse::<IpAddr>() {
         Ok(ip) => vec![SocketAddr::new(ip, port)],
         Err(_) => match tokio::net::lookup_host((host.as_str(), port)).await {

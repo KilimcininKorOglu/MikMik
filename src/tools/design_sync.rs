@@ -104,7 +104,7 @@ struct Login {
 }
 
 fn env_token() -> Option<String> {
-    std::env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.trim().is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").ok().filter(|token| !token.trim().is_empty())
 }
 
 fn claude_login() -> Option<Login> {
@@ -853,7 +853,7 @@ pub enum Check {
 
 pub fn check(cwd: &Path, input: &Value, interactive: bool) -> Check {
     let caller = Caller {
-        entrypoint: std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_else(|_| (if interactive { "cli" } else { "sdk-cli" }).to_string()),
+        entrypoint: crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_else(|_| (if interactive { "cli" } else { "sdk-cli" }).to_string()),
         interactive,
     };
     let method = input.get("method").and_then(Value::as_str).unwrap_or("");

@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
 pub(crate) fn temp_base() -> PathBuf {
-    if let Some(dir) = std::env::var_os("CLAUDE_CODE_TMPDIR").filter(|value| !value.is_empty()) {
+    if let Some(dir) = crate::runtime_env::var_os("CLAUDE_CODE_TMPDIR").filter(|value| !value.is_empty()) {
         return long_temp_path(PathBuf::from(dir));
     }
     if cfg!(target_os = "macos") { PathBuf::from("/tmp") } else { tmpdir() }
 }
 
 pub(crate) fn tmpdir() -> PathBuf {
-    let get = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let get = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
     if cfg!(windows) {
         let path = get("TEMP")
             .or_else(|| get("TMP"))

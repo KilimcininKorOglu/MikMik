@@ -125,7 +125,7 @@ fn select_trusted(key: &str, launch: Vec<PathBuf>, trusted: &dyn Fn(&str) -> boo
         let them = if marketplaces + enabled == 1 { "it" } else { "them" };
         let why = match &trust_key {
             None => ", because the directory's own path could not be resolved to a real folder (it is missing, or a link on it loops, cannot be followed, or leads onto another host), so no trust record can match it.".to_string(),
-            Some(key) if dirs::home_dir().and_then(|home| crate::platform::canonicalize(home).ok()).is_some_and(|home| home.display().to_string() == *key) => format!(
+            Some(key) if crate::platform::home_dir().and_then(|home| crate::platform::canonicalize(home).ok()).is_some_and(|home| home.display().to_string() == *key) => format!(
                 ", because the home folder's trust is never recorded (its trust dialog's answer holds for one session only). Put {them} in user or managed settings instead."
             ),
             Some(key) => {

@@ -521,7 +521,7 @@ fn markdown_files(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 fn project_folders(cwd: &Path, folder: &str) -> Vec<PathBuf> {
-    let home = dirs::home_dir().map(|home| normalize(&home));
+    let home = crate::platform::home_dir().map(|home| normalize(&home));
     let root = git_root(cwd);
     let mut dirs = Vec::new();
     let mut current = normalize(cwd);
@@ -644,7 +644,7 @@ fn defer_home_scan(cwd: &Path, home: &Path) -> bool {
 pub(super) fn prewarm(cwd: &Path, additional: &[PathBuf]) {
     // On macOS the recursive fallback can prompt for Documents, Desktop, etc.
     // Wait for an actual file query when launched at home.
-    if cfg!(target_os = "macos") && dirs::home_dir().is_some_and(|home| defer_home_scan(cwd, &home)) {
+    if cfg!(target_os = "macos") && crate::platform::home_dir().is_some_and(|home| defer_home_scan(cwd, &home)) {
         return;
     }
     refresh(cwd, additional);
@@ -751,7 +751,7 @@ pub(crate) fn suggestions(query: &str, show_on_empty: bool, cwd: &Path, addition
     refresh(cwd, additional);
     let mut wanted = query.strip_prefix("./").unwrap_or(query).to_string();
     if wanted.starts_with('~') {
-        let home = || dirs::home_dir().unwrap_or_default();
+        let home = || crate::platform::home_dir().unwrap_or_default();
         let trimmed = wanted.trim().to_string();
         wanted = if trimmed == "~" {
             normalize(&home()).to_string_lossy().into_owned()

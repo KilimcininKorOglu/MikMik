@@ -36,7 +36,7 @@ impl Pin {
     /// the check is on. None when the sign-in names no account.
     pub fn now() -> Option<Pin> {
         if crate::config::growthbook_feature("tengu_bridge_owner_pinned_end") == Some(Value::Bool(false))
-            || std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty())
+            || crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.trim().is_empty())
         {
             return None;
         }

@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn the_first_subagent_on_a_model_waits_for_that_models_client_data() {
-        if std::env::var_os("MODEL_CLIENT_DATA_CHILD").is_none() {
+        if crate::runtime_env::var_os("MODEL_CLIENT_DATA_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("model-client-data-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("config")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -193,7 +193,7 @@ mod tests {
 
     #[test]
     fn a_print_prompt_waits_for_the_session_fetch_only_where_wte_would() {
-        if std::env::var_os("MODEL_CLIENT_DATA_CHILD").is_none() {
+        if crate::runtime_env::var_os("MODEL_CLIENT_DATA_CHILD").is_none() {
             let dir = std::env::temp_dir().join(format!("model-client-data-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(dir.join("config")).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

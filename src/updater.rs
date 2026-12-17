@@ -63,7 +63,7 @@ pub fn disabled_reason() -> Option<&'static str> {
 }
 
 pub(crate) fn client(timeout: Duration) -> Option<reqwest::Client> {
-    crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(timeout)
         .build()
         .ok()
@@ -202,7 +202,7 @@ pub(crate) async fn resolve_target(target: &str) -> Result<String, String> {
 
 async fn github_latest_version(base: &str, repo: &str) -> Result<String, String> {
     let latest_url = format!("{base}/latest");
-    let no_redirect = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let no_redirect = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(VERSION_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
         .build()
@@ -238,9 +238,8 @@ async fn github_latest_version(base: &str, repo: &str) -> Result<String, String>
             response.status().as_u16()
         ));
     }
-    let doc: serde_json::Value = response
-        .json()
-        .await
+    let body = crate::util::bounded_body(response, 1_048_576).await.map_err(|error| error.to_string())?;
+    let doc: serde_json::Value = serde_json::from_slice(&body)
         .map_err(|error| format!("TelemetrySafeError: Failed to parse GitHub release metadata: {error}"))?;
     let raw = doc.get("tag_name").and_then(serde_json::Value::as_str).unwrap_or("").trim();
     let version = raw.strip_prefix('v').unwrap_or(raw);
@@ -269,9 +268,9 @@ async fn version_pointer(channel: &str) -> Result<String, String> {
     let body = loop {
         attempt += 1;
         let error = match get(&client, &url).send().await {
-            Ok(response) if response.status().is_success() => match response.text().await {
-                Ok(body) => break body,
-                Err(error) => request_message(&error, &url),
+            Ok(response) if response.status().is_success() => match crate::util::bounded_body(response, 4096).await {
+                Ok(body) => break String::from_utf8(body).map_err(|error| failed(attempt, &error.to_string()))?,
+                Err(error) => error.to_string(),
             },
             Ok(response) => format!("Request failed with status code {}", response.status().as_u16()),
             Err(error) => request_message(&error, &url),
@@ -305,7 +304,7 @@ pub(crate) fn request_message(error: &reqwest::Error, url: &str) -> String {
     if error.is_connect() {
         let proxied = ["HTTPS_PROXY", "https_proxy"]
             .iter()
-            .any(|name| std::env::var(name).is_ok_and(|value| !value.is_empty()));
+            .any(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty()));
         if let Some(host) = reqwest::Url::parse(url).ok().and_then(|url| url.host_str().map(str::to_string)) {
             if !proxied && (host.as_str(), 443).to_socket_addrs().is_err() {
                 return format!("getaddrinfo ENOTFOUND {host}");
@@ -320,11 +319,11 @@ pub(crate) fn executable(path: &std::path::Path) -> bool {
 }
 
 fn install_home() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from).or_else(crate::platform::home_dir)
+    crate::runtime_env::var_os("HOME").map(PathBuf::from).or_else(crate::platform::home_dir)
 }
 
 fn data_home() -> Option<PathBuf> {
-    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| install_home().map(|home| home.join(".local").join("share")))
+    crate::runtime_env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| install_home().map(|home| home.join(".local").join("share")))
 }
 
 pub(crate) const LAUNCHER: &str = if cfg!(windows) { "claude.exe" } else { "claude" };
@@ -697,7 +696,7 @@ pub fn package_manager_command(manager: &str, cask: Option<&str>) -> Option<(Str
             vec!["upgrade".to_string(), "--cask".to_string(), cask.unwrap_or("claude-code").to_string()],
         )),
         "winget" => {
-            let program = std::env::var("LOCALAPPDATA")
+            let program = crate::runtime_env::var("LOCALAPPDATA")
                 .ok()
                 .filter(|dir| !dir.is_empty())
                 .map(|dir| {
@@ -787,7 +786,7 @@ async fn package_manager_check(manager: &'static str) -> PackageManagerCheck {
     event("tengu_pkg_manager_auto_updater_start", &properties);
     let started = Instant::now();
     let env = package_manager_env(manager);
-    let cwd = dirs::home_dir();
+    let cwd = crate::platform::home_dir();
     let program_name = program.clone();
     let run = tokio::task::spawn_blocking(move || {
         let args: Vec<&str> = args.iter().map(String::as_str).collect();

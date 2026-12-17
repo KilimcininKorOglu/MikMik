@@ -21,7 +21,7 @@ pub(crate) enum Status {
 }
 
 pub(crate) fn host_owned_folder() -> bool {
-    host_owned(std::env::var("CLAUDE_CODE_HOST_OWNED_CONFIG_DIR").ok().as_deref(), &config::config_dir().to_string_lossy())
+    host_owned(crate::runtime_env::var("CLAUDE_CODE_HOST_OWNED_CONFIG_DIR").ok().as_deref(), &config::config_dir().to_string_lossy())
 }
 
 fn host_owned(named: Option<&str>, config_dir: &str) -> bool {

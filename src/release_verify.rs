@@ -435,13 +435,16 @@ async fn fetch_sidecar(client: &reqwest::Client, url: &str) -> Result<Value, Sid
     loop {
         attempt += 1;
         let (failure, retry) = match updater::get(client, url).send().await {
-            Ok(response) if response.status().is_success() => match response.bytes().await {
-                Ok(body) if body.len() <= 65_536 => match serde_json::from_slice(&body) {
+            Ok(response) if response.status().is_success() => match crate::util::bounded_body(response, 65_536).await {
+                Ok(body) => match serde_json::from_slice(&body) {
                     Ok(value) => return Ok(value),
                     Err(_) => (SidecarFailure::HttpError, false),
                 },
-                Ok(_) => (SidecarFailure::HttpError, false),
-                Err(error) => (if error.is_timeout() { SidecarFailure::Timeout } else { SidecarFailure::Connection }, true),
+                Err(error) => match error.downcast_ref::<reqwest::Error>() {
+                    Some(e) if e.is_timeout() => (SidecarFailure::Timeout, true),
+                    Some(_) => (SidecarFailure::Connection, true),
+                    None => (SidecarFailure::HttpError, false),
+                },
             },
             Ok(response) => {
                 let status = response.status().as_u16();
@@ -465,38 +468,58 @@ async fn fetch_sidecar(client: &reqwest::Client, url: &str) -> Result<Value, Sid
     }
 }
 
+fn verify_github_manifest(
+    bytes: &[u8],
+    sidecar: Result<Value, SidecarFailure>,
+    version: &str,
+    key: Option<&str>,
+) -> Result<VerifiedRelease, ManifestSignatureError> {
+    let fail = |reason| ManifestSignatureError::update(version, reason);
+    let key = key.filter(|key| !key.trim().is_empty()).ok_or_else(|| fail("missing_dario_signing_key"))?;
+    let signature = sidecar.map_err(|failure| fail(failure.reason()))?;
+    let manifest = verify_manifest(bytes, &signature, version, key)?;
+    enforcement_check(SignaturePolicy::RequireAlwaysEnforcingRelease, manifest.enforcement.as_deref(), version)?;
+    Ok(VerifiedRelease { manifest, signature_verified: true })
+}
+
 pub(crate) async fn verify_release(version: &str, policy: SignaturePolicy) -> Result<VerifiedRelease, Refusal> {
     let base = releases_base().map_err(Refusal::error)?;
+    verify_from(&base, version, policy).await
+}
+
+pub(crate) async fn verify_from(base: &str, version: &str, policy: SignaturePolicy) -> Result<VerifiedRelease, Refusal> {
     let Some(client) = updater::client(MANIFEST_TIMEOUT) else {
         return Err(Refusal::error("client unavailable"));
     };
-    let is_github = updater::github_repo_from_releases_base(&base).is_some();
+    let is_github = updater::github_repo_from_releases_base(base).is_some();
     let url = if is_github {
-        format!("{base}/download/v{version}/manifest.json")
+        github_manifest_url(base, version)
     } else {
         format!("{base}/{version}/manifest.json")
     };
     let bytes = match updater::get(&client, &url).send().await {
-        Ok(response) if response.status().is_success() => match response.bytes().await {
-            Ok(body) if body.len() <= 1_048_576 => body,
-            Ok(_) => return Err(Refusal::error("maxContentLength size of 1048576 exceeded")),
-            Err(error) => return Err(Refusal::error(error.to_string())),
-        },
+        Ok(response) if response.status().is_success() => crate::util::bounded_body(response, 1_048_576)
+            .await
+            .map_err(|error| Refusal::error(error.to_string()))?,
         Ok(response) => return Err(Refusal::error(format!("Request failed with status code {}", response.status().as_u16()))),
         Err(error) => return Err(Refusal::error(updater::request_message(&error, &url))),
     };
-    let Some(manifest) = parse_manifest(&bytes) else {
-        return Err(Refusal::error(format!("Manifest for {version} is not a valid release manifest")));
-    };
-    let sidecar = if policy == SignaturePolicy::Skip {
+    let sidecar = if !is_github && policy == SignaturePolicy::Skip {
         Err(SidecarFailure::Missing)
     } else {
-        let sidecar_url = if is_github {
-            format!("{base}/download/v{version}/manifest.json.raw-sig.json")
-        } else {
-            format!("{base}/{version}/manifest.json.raw-sig.json")
-        };
-        fetch_sidecar(&client, &sidecar_url).await
+        fetch_sidecar(&client, &format!("{url}.raw-sig.json")).await
+    };
+    // The legacy mirror's enforcement flag and signing key do not apply to Dario.
+    if is_github {
+        return verify_github_manifest(&bytes, sidecar, version, option_env!("DARIO_MANIFEST_PUBLIC_KEY"))
+            .map_err(|error| Refusal {
+                skipped_unverified: false,
+                force_may_help: false,
+                message: format!("Dario release {version} could not be verified ({}). Nothing was installed.", error.reason),
+            });
+    }
+    let Some(manifest) = parse_manifest(&bytes) else {
+        return Err(Refusal::error(format!("Manifest for {version} is not a valid release manifest")));
     };
     judge_release(&bytes, manifest, sidecar, version, policy, signatures_enforced()).map_err(|error| Refusal {
         skipped_unverified: error.reason == "release_predates_enforcement"
@@ -515,16 +538,6 @@ pub(crate) fn github_manifest_url(base: &str, version: &str) -> String {
     format!("{}/download/v{version}/manifest.json", base.trim_end_matches('/'))
 }
 
-pub(crate) fn manifest_platform_checksum(manifest: &Value, platform: &str) -> Option<String> {
-    let checksum = manifest
-        .get("platforms")?
-        .get(platform)?
-        .get("checksum")?
-        .as_str()?
-        .trim()
-        .to_ascii_lowercase();
-    (checksum.len() == 64 && checksum.bytes().all(|b| b.is_ascii_hexdigit())).then_some(checksum)
-}
 
 pub(crate) fn file_sha256(path: &Path) -> std::io::Result<String> {
     let mut file = std::fs::File::open(path)?;
@@ -811,6 +824,24 @@ wL3t7A+msoV6d/Za9Hj77BnKawRQN4dBYb/8FNZVmvkDDKC+0cztmXQewR7/GF60
     }
 
     #[test]
+    fn github_requires_the_pinned_key_exact_version_and_enforcing_manifest() {
+        let bytes = manifest("2.1.400");
+        let signature = sign(&bytes);
+        let check = |body: &[u8], sidecar, version: &str, key: Option<&str>| {
+            verify_github_manifest(body, sidecar, version, key).map_err(|error| error.reason)
+        };
+        let key = Some(TEST_KEY_PEM);
+        assert!(check(&bytes, Ok(signature.clone()), "2.1.400", key).unwrap().signature_verified);
+        assert_eq!(check(&bytes, Err(SidecarFailure::Missing), "2.1.400", key).unwrap_err(), "sidecar_missing");
+        assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.400", None).unwrap_err(), "missing_dario_signing_key");
+        assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.401", key).unwrap_err(), "version_mismatch");
+        assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.400", Some(OTHER_KEY_PEM)).unwrap_err(), "key_mismatch");
+        assert_eq!(check(b"{}", Ok(signature), "2.1.400", key).unwrap_err(), "signature_invalid");
+        let weak = br#"{"version":"2.1.400","platforms":{}}"#;
+        assert_eq!(check(weak, Ok(sign(weak)), "2.1.400", key).unwrap_err(), "release_predates_enforcement");
+    }
+
+    #[test]
     fn tampering_the_wrong_key_or_the_wrong_version_is_refused() {
         let bytes = manifest("2.1.400");
         let sidecar = sign(&bytes);
@@ -971,7 +1002,7 @@ wL3t7A+msoV6d/Za9Hj77BnKawRQN4dBYb/8FNZVmvkDDKC+0cztmXQewR7/GF60
     }
 
     fn scratch() -> PathBuf {
-        let path = crate::platform::canonicalize(&std::env::temp_dir()).unwrap().join(format!("release-verify-{}", uuid::Uuid::new_v4()));
+        let path = crate::platform::canonicalize(&crate::runtime_env::temp_dir()).unwrap().join(format!("release-verify-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&path).unwrap();
         path
     }

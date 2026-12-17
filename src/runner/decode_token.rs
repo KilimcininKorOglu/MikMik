@@ -265,7 +265,7 @@ fn token_from(args: &Args) -> Result<String, String> {
     if let Some(token) = args.token.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         return Ok(token.to_string());
     }
-    if let Some(token) = std::env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
+    if let Some(token) = crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
         return Ok(token);
     }
     let piped = read_stdin()?.trim().to_string();
@@ -294,7 +294,7 @@ pub async fn run(args: &[String]) -> i32 {
     let outcome: Result<String, String> = async {
         let identity = parsed.identity.is_some();
         let token = if identity {
-            parsed.token.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string).or_else(|| std::env::var("CLAUDE_CODE_SESSION_IDENTITY_TOKEN").ok().filter(|t| !t.is_empty()))
+            parsed.token.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string).or_else(|| crate::runtime_env::var("CLAUDE_CODE_SESSION_IDENTITY_TOKEN").ok().filter(|t| !t.is_empty()))
         } else {
             Some(token_from(&parsed)?)
         };
@@ -307,7 +307,7 @@ pub async fn run(args: &[String]) -> i32 {
             let base = parsed
                 .api_url
                 .clone()
-                .or_else(|| std::env::var("ANTHROPIC_BASE_URL").ok().filter(|v| !v.is_empty()))
+                .or_else(|| crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|v| !v.is_empty()))
                 .unwrap_or_else(|| "https://api.anthropic.com".to_string());
             let file = if identity { "session-identity-jwks.json" } else { "jwks.json" };
             let url = format!("{}/v1/code/.well-known/{file}", base.trim_end_matches('/'));

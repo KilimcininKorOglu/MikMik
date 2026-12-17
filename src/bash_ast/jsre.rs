@@ -1,8 +1,33 @@
-use fancy_regex::Regex;
+use fancy_regex::{Regex, RegexBuilder};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
-pub struct Re(Arc<Regex>);
+pub struct Re(Option<Arc<Regex>>);
+
+thread_local! {
+    static FAILURES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(test)]
+    static FAIL_NEXT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Synchronous safety decisions combine positive and negative tests, often
+/// several calls deep. A failed match invalidates the *whole* decision, not
+/// just that predicate. Nested guards observe the same failure; a later
+/// decision (even on the same worker) starts with a fresh snapshot.
+pub(crate) fn checked<T>(decide: impl FnOnce() -> T) -> Result<T, ()> {
+    let before = FAILURES.get();
+    let value = decide();
+    if FAILURES.get() == before { Ok(value) } else { Err(()) }
+}
+
+#[cfg(test)]
+pub(crate) fn fail_next<T>(decide: impl FnOnce() -> T) -> T {
+    FAIL_NEXT.set(true);
+    let result = decide();
+    assert!(!FAIL_NEXT.replace(false), "no regex operation ran");
+    result
+}
 
 macro_rules! lre {
     ($vis:vis $name:ident, $src:expr, $flags:expr $(,)?) => {
@@ -16,39 +41,76 @@ pub(crate) use lre;
 
 static COMPILED: LazyLock<Mutex<HashMap<String, HashMap<String, Arc<Regex>>>>> = LazyLock::new(Mutex::default);
 
-const COMPILED_KEPT: usize = 4096;
+const COMPILED_KEPT: usize = 256;
+const CACHE_KEY_BYTES: usize = 4096;
+const MAX_PATTERN_BYTES: usize = 64 * 1024;
 
 pub fn re(src: &str, flags: &str) -> Re {
+    compile(src, flags, true)
+}
+
+/// One-off patterns containing input text must not retain it in the shared cache.
+pub(crate) fn uncached(src: &str, flags: &str) -> Re {
+    compile(src, flags, false)
+}
+
+fn compile(src: &str, flags: &str, cache: bool) -> Re {
+    if src.len() > MAX_PATTERN_BYTES || flags.len() > 16 {
+        return Re(None);
+    }
+    let cacheable = cache && src.len() + flags.len() <= CACHE_KEY_BYTES;
+    if cacheable {
+        let compiled = COMPILED.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(regex) = compiled.get(flags).and_then(|by_source| by_source.get(src)) {
+            return Re(Some(Arc::clone(regex)));
+        }
+    }
+    let Some(translated) = translate(src, flags.contains('s')) else { return Re(None) };
+    let Ok(regex) = RegexBuilder::new(&translated)
+        .case_insensitive(flags.contains('i'))
+        .multi_line(flags.contains('m'))
+        .backtrack_limit(1_000_000)
+        .delegate_size_limit(10 * 1024 * 1024)
+        .delegate_dfa_size_limit(2 * 1024 * 1024)
+        .build()
+    else { return Re(None) };
+    let regex = Arc::new(regex);
+    if !cacheable {
+        return Re(Some(regex));
+    }
     let mut compiled = COMPILED.lock().unwrap_or_else(|error| error.into_inner());
-    if let Some(regex) = compiled.get(flags).and_then(|by_source| by_source.get(src)) {
-        return Re(Arc::clone(regex));
-    }
-    let translated = translate(src, flags.contains('s'));
-    let mut prefix = String::new();
-    if flags.contains('i') {
-        prefix.push_str("(?i)");
-    }
-    if flags.contains('m') {
-        prefix.push_str("(?m)");
-    }
-    let regex = match Regex::new(&format!("{prefix}{translated}")) {
-        Ok(regex) => Arc::new(regex),
-        Err(error) => panic!("bad regex /{src}/{flags} -> {translated}: {error}"),
-    };
     if compiled.values().map(HashMap::len).sum::<usize>() >= COMPILED_KEPT {
         compiled.clear();
     }
     compiled.entry(flags.to_string()).or_default().insert(src.to_string(), Arc::clone(&regex));
-    Re(regex)
+    Re(Some(regex))
 }
 
 impl Re {
+    // Empty intermediate values let the parser finish its normal cleanup.
+    // Never publish or memoize a security decision without `checked`.
+    fn run<T: Default>(&self, operation: impl FnOnce(&Regex) -> fancy_regex::Result<T>) -> T {
+        #[cfg(test)]
+        let failed = FAIL_NEXT.replace(false);
+        #[cfg(not(test))]
+        let failed = false;
+        if !failed {
+            if let Some(regex) = &self.0 {
+                if let Ok(value) = operation(regex) {
+                    return value;
+                }
+            }
+        }
+        FAILURES.set(FAILURES.get().wrapping_add(1));
+        T::default()
+    }
+
     pub fn is_match(&self, text: &str) -> bool {
-        self.0.is_match(text).unwrap_or(false)
+        self.run(|regex| regex.is_match(text))
     }
 
     pub fn find_from(&self, text: &str, pos: usize) -> Option<(usize, usize)> {
-        self.0.find_from_pos(text, pos).ok().flatten().map(|m| (m.start(), m.end()))
+        self.run(|regex| regex.find_from_pos(text, pos)).map(|m| (m.start(), m.end()))
     }
 
     pub fn sticky(&self, text: &str, pos: usize) -> Option<(usize, usize)> {
@@ -56,40 +118,32 @@ impl Re {
     }
 
     pub fn captures<'t>(&self, text: &'t str) -> Option<fancy_regex::Captures<'t>> {
-        self.0.captures(text).ok().flatten()
+        self.run(|regex| regex.captures(text))
     }
 
     pub fn captures_from<'t>(&self, text: &'t str, pos: usize) -> Option<fancy_regex::Captures<'t>> {
-        self.0.captures_from_pos(text, pos).ok().flatten()
+        self.run(|regex| regex.captures_from_pos(text, pos))
     }
 
     pub fn find_all(&self, text: &str) -> Vec<(usize, usize)> {
-        let mut out = Vec::new();
-        let mut pos = 0;
-        while pos <= text.len() {
-            let Some((start, end)) = self.find_from(text, pos) else { break };
-            out.push((start, end));
-            pos = if end == start { next_boundary(text, end) } else { end };
-        }
-        out
+        self.run(|regex| {
+            let mut out = Vec::new();
+            let mut pos = 0;
+            while pos <= text.len() {
+                let Some(m) = regex.find_from_pos(text, pos)? else { break };
+                out.push((m.start(), m.end()));
+                pos = if m.end() == m.start() { next_boundary(text, m.end()) } else { m.end() };
+            }
+            Ok(out)
+        })
     }
 
     pub fn replace_all(&self, text: &str, with: &str) -> String {
-        self.0.replace_all(text, with).into_owned()
+        self.run(|regex| regex.try_replacen(text, 0, with)).into_owned()
     }
 
-    pub fn replace_with(&self, text: &str, mut with: impl FnMut(&fancy_regex::Captures) -> String) -> String {
-        let mut out = String::with_capacity(text.len());
-        let mut at = 0;
-        for caps in self.0.captures_iter(text) {
-            let Ok(caps) = caps else { break };
-            let Some(whole) = caps.get(0) else { continue };
-            out.push_str(&text[at..whole.start()]);
-            out.push_str(&with(&caps));
-            at = whole.end();
-        }
-        out.push_str(&text[at..]);
-        out
+    pub fn replace_with(&self, text: &str, with: impl FnMut(&fancy_regex::Captures) -> String) -> String {
+        self.run(|regex| regex.try_replacen(text, 0, with)).into_owned()
     }
 }
 
@@ -101,7 +155,7 @@ fn next_boundary(text: &str, at: usize) -> usize {
     next
 }
 
-fn translate(src: &str, dot_all: bool) -> String {
+fn translate(src: &str, dot_all: bool) -> Option<String> {
     let chars: Vec<char> = src.chars().collect();
     let mut out = String::new();
     let mut i = 0;
@@ -122,12 +176,12 @@ fn translate(src: &str, dot_all: bool) -> String {
                 'b' if !in_class => out.push_str("(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))"),
                 'B' if !in_class => out.push_str("(?:(?<=[A-Za-z0-9_])(?=[A-Za-z0-9_])|(?<![A-Za-z0-9_])(?![A-Za-z0-9_]))"),
                 'u' => {
-                    let hex: String = chars[i..i + 4].iter().collect();
+                    let hex: String = chars.get(i..i + 4)?.iter().collect();
                     i += 4;
                     out.push_str(&format!("\\x{{{hex}}}"));
                 }
                 'x' => {
-                    let hex: String = chars[i..i + 2].iter().collect();
+                    let hex: String = chars.get(i..i + 2)?.iter().collect();
                     i += 2;
                     out.push_str(&format!("\\x{{{hex}}}"));
                 }
@@ -146,7 +200,7 @@ fn translate(src: &str, dot_all: bool) -> String {
                 }
                 other => {
                     if other.is_ascii_alphanumeric() {
-                        panic!("unsupported JS escape \\{other} in /{src}/");
+                        return None;
                     }
                     out.push('\\');
                     out.push(other);
@@ -196,16 +250,51 @@ fn translate(src: &str, dot_all: bool) -> String {
         }
         i += 1;
     }
-    out
+    Some(out)
 }
 
 impl Re {
     pub fn captures_all(&self, text: &str) -> Vec<Vec<Option<(usize, usize)>>> {
-        let mut out = Vec::new();
-        for caps in self.0.captures_iter(text) {
-            let Ok(caps) = caps else { break };
-            out.push((0..caps.len()).map(|k| caps.get(k).map(|m| (m.start(), m.end()))).collect());
+        self.run(|regex| {
+            let mut out = Vec::new();
+            for caps in regex.captures_iter(text) {
+                let caps = caps?;
+                out.push((0..caps.len()).map(|k| caps.get(k).map(|m| (m.start(), m.end()))).collect());
+            }
+            Ok(out)
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn regex_failure_invalidates_nested_decisions_not_later_requests() {
+        for pattern in ["(", r"\u1", r"\x", r"\q", &"x".repeat(MAX_PATTERN_BYTES + 1)] {
+            let invalid = re(pattern, "");
+            assert_eq!(checked(|| checked(|| !invalid.is_match("text"))), Err(()));
+            assert_eq!(checked(|| invalid.is_match("text")), Err(()));
         }
-        out
+        assert_eq!(checked(|| !re("deny", "").is_match("safe")), Ok(true));
+    }
+
+    #[test]
+    fn regex_failure_discards_partial_scans_and_replacements_on_backtrack_limit() {
+        let regex = RegexBuilder::new(r"ok|(?:(?=a)a)+b").backtrack_limit(1).build().unwrap();
+        let tail = "aaaaaaaaaaaaaaaa";
+        let text = "okaaaaaaaaaaaaaaaa";
+        assert_eq!(regex.find(text).unwrap().unwrap().as_str(), "ok");
+        assert!(regex.is_match(tail).is_err());
+        let r = Re(Some(Arc::new(regex)));
+        assert_eq!(checked(|| r.is_match(tail)), Err(()));
+        assert!(checked(|| r.captures(tail)).is_err());
+        assert!(checked(|| r.captures_from(text, 2)).is_err());
+        assert!(checked(|| r.sticky(text, 2)).is_err());
+        assert!(checked(|| r.find_all(text)).is_err());
+        assert!(checked(|| r.captures_all(text)).is_err());
+        assert!(checked(|| r.replace_all(text, "x")).is_err());
+        assert!(checked(|| r.replace_with(text, |_| "x".into())).is_err());
     }
 }

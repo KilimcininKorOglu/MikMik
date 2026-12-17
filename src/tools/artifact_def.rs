@@ -27,11 +27,11 @@ fn remote() -> bool {
 }
 
 pub(super) fn cloud_session() -> bool {
-    remote() && std::env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
+    remote() && crate::runtime_env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
 }
 
 fn entrypoint_env() -> String {
-    std::env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default()
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").unwrap_or_default()
 }
 
 fn cowork_entrypoint() -> bool {

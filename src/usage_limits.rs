@@ -75,7 +75,7 @@ pub(crate) fn first_party() -> bool {
 }
 
 pub(crate) fn claude_ai_login() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     !set("ANTHROPIC_AUTH_TOKEN")
         && !set("CLAUDE_CODE_OAUTH_TOKEN")
         && !set("CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR")
@@ -83,7 +83,7 @@ pub(crate) fn claude_ai_login() -> bool {
 }
 
 pub(crate) fn session_ingress() -> bool {
-    std::env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty())
 }
 
 pub(crate) fn background() -> bool {
@@ -231,7 +231,7 @@ fn base_url() -> String {
 }
 
 fn token() -> Option<String> {
-    std::env::var("CLAUDE_CODE_OAUTH_TOKEN")
+    crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN")
         .ok()
         .filter(|t| !t.trim().is_empty())
         .or_else(|| crate::oauth::load().map(|stored| stored.access_token).filter(|t| !t.is_empty()))

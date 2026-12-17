@@ -1116,7 +1116,7 @@ fn set_var(env: &mut Vec<(String, String)>, name: &str, value: &str) {
 
 fn os_admin_env() -> Vec<(String, String)> {
     let managed = crate::config::settings_sources().into_iter().find(|(name, _)| name == "policySettings").and_then(|(_, source)| source.get("env").cloned());
-    os_admin_env_from(crate::config::launch_env_vars(), |name| std::env::var_os(name).is_some(), managed.as_ref())
+    os_admin_env_from(crate::config::launch_env_vars(), |name| crate::runtime_env::var_os(name).is_some(), managed.as_ref())
 }
 
 fn os_admin_env_from(launch: Vec<(String, String)>, still_set: impl Fn(&str) -> bool, managed: Option<&Value>) -> Vec<(String, String)> {
@@ -1630,8 +1630,8 @@ pub(crate) mod scrub {
     }
 
     pub(crate) fn scrub_requested() -> bool {
-        let scrub = std::env::var("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB").ok();
-        truthy(scrub.as_deref()) || (truthy(std::env::var("GITHUB_ACTIONS").ok().as_deref()) && !falsy(scrub.as_deref()))
+        let scrub = crate::runtime_env::var("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB").ok();
+        truthy(scrub.as_deref()) || (truthy(crate::runtime_env::var("GITHUB_ACTIONS").ok().as_deref()) && !falsy(scrub.as_deref()))
     }
 
     pub(super) fn listed(name: &str, scrub: bool) -> bool {

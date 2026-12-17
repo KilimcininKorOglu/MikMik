@@ -38,6 +38,28 @@ use std::path::Path;
 #[cfg(windows)]
 use std::future::Future;
 
+/// `value` must be a live Core Foundation object. The caller owns the
+/// returned array and must release it if creation succeeded.
+#[cfg(target_os = "macos")]
+pub(crate) unsafe fn cf_singleton(value: *const std::ffi::c_void) -> *const std::ffi::c_void {
+    type Ref = *const std::ffi::c_void;
+    #[repr(C)]
+    struct CFArrayCallBacks {
+        version: isize,
+        retain: Ref,
+        release: Ref,
+        copy_description: Ref,
+        equal: Ref,
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        static kCFTypeArrayCallBacks: CFArrayCallBacks;
+        fn CFArrayCreate(allocator: Ref, values: *const Ref, count: isize, callbacks: *const CFArrayCallBacks) -> Ref;
+    }
+    unsafe { CFArrayCreate(std::ptr::null(), &value, 1, &raw const kCFTypeArrayCallBacks) }
+}
+
 /// Enumerate and close non-stdio descriptors. `Ok(false)` means the OS
 /// couldn't provide a complete list; no descriptors were closed in that case.
 ///
@@ -887,7 +909,7 @@ pub(crate) fn kill(pid: i32, signal: i32) -> io::Result<()> {
 /// Exec preserves ignored signals, including INT and QUIT when launched as a
 /// background shell job. Start children with the reference's default handlers.
 pub(crate) fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
-    let command = std::process::Command::new(program);
+    let command = crate::runtime_env::command(program);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -942,7 +964,7 @@ fn child_signal_state() {
     const STAGE: &str = "DARIO_TEST_CHILD_SIGNALS";
     const TEST: [&str; 2] = ["--exact", "platform::child_signal_state"];
     let exe = std::env::current_exe().unwrap();
-    match std::env::var(STAGE).as_deref() {
+    match crate::runtime_env::var(STAGE).as_deref() {
         Err(_) => {
             // Isolate changes to the process-wide dispositions from other tests.
             let mut parent = std::process::Command::new(exe);

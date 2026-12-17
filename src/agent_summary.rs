@@ -215,7 +215,7 @@ struct Memory {
 }
 
 fn claude_ai_chat() -> bool {
-    std::env::var("CLAUDE_CODE_SESSION_ORIGIN").as_deref() == Ok("claude_ai_chat")
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_ORIGIN").as_deref() == Ok("claude_ai_chat")
 }
 
 async fn timer(rt: Arc<Runtime>, opts: RunOptions, scope: RequestScope, tx: UnboundedSender<AgentEvent>, shared: Arc<Shared>) {
@@ -247,7 +247,7 @@ async fn fire(
     }
     let config = memory.reads_config.then(notes::current_config);
     let writer = notes::writer_model(config, memory.writer_failed, &opts.model, || {
-        let auth_token = std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.is_empty());
+        let auth_token = crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|token| !token.is_empty());
         notes::small_fast_writer(notes::issued_api_key(auth_token, rt.api.api_key().as_deref(), rt.api.auth_source()))
     });
     // A claude.ai chat never sends the whole conversation.

@@ -114,7 +114,7 @@ fn exec_path() -> String {
 }
 
 pub(crate) fn env_truthy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
+    crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
 fn homebrew(exe: &str) -> bool {
@@ -289,9 +289,9 @@ fn installations(this: &str, method_native: bool) -> Vec<Installation> {
 
 fn shell_config_file() -> String {
     let home = home();
-    let shell = std::env::var("SHELL").unwrap_or_default();
+    let shell = crate::runtime_env::var("SHELL").unwrap_or_default();
     let file = if shell.contains("zsh") {
-        let base = std::env::var_os("ZDOTDIR").filter(|dir| !dir.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.clone());
+        let base = crate::runtime_env::var_os("ZDOTDIR").filter(|dir| !dir.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.clone());
         base.join(".zshrc")
     } else if shell.contains("bash") {
         let name = [".bash_profile", ".bash_login", ".profile"]
@@ -309,7 +309,7 @@ fn shell_config_file() -> String {
 
 fn shell_config_paths() -> Vec<PathBuf> {
     let home = home();
-    let zdotdir = std::env::var_os("ZDOTDIR")
+    let zdotdir = crate::runtime_env::var_os("ZDOTDIR")
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| home.clone());
@@ -423,7 +423,7 @@ fn install_warnings(kind: InstallType, method: Option<&str>) -> Vec<Issue> {
             });
         }
         let wanted = bin.display().to_string();
-        let path = std::env::var("PATH").unwrap_or_default();
+        let path = crate::runtime_env::var("PATH").unwrap_or_default();
         let on_path = path.split(':').any(|entry| {
             entry.trim_end_matches('/') == wanted
                 || matches!(entry.trim_end_matches(['/', '\\']), "~/.local/bin" | "$HOME/.local/bin")
@@ -679,7 +679,7 @@ impl NativePaths {
     fn resolve() -> Self {
         let home = home();
         let xdg = |name: &str, fallback: &[&str]| {
-            std::env::var_os(name)
+            crate::runtime_env::var_os(name)
                 .map(PathBuf::from)
                 .unwrap_or_else(|| fallback.iter().fold(home.clone(), |path, part| path.join(part)))
         };
@@ -746,7 +746,7 @@ fn npm_from_windows_path() -> bool {
     if !interop {
         return false;
     }
-    let path = std::env::var("PATH").unwrap_or_default();
+    let path = crate::runtime_env::var("PATH").unwrap_or_default();
     let npm = std::env::split_paths(&path).map(|dir| dir.join("npm")).find(|candidate| updater::executable(candidate));
     windows_npm_in_wsl(interop, npm.as_deref().and_then(Path::to_str))
 }
@@ -767,68 +767,81 @@ fn current_release_platform() -> Option<&'static str> {
     }
 }
 
-fn replace_binary_verified(dest: &Path, bytes: &[u8], expected_sha256: &str) -> Result<(), String> {
-    use sha2::Digest;
-    let actual: String = sha2::Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect();
-    if actual != expected_sha256.to_ascii_lowercase() {
-        return Err(format!(
-            "SHA-256 verification failed: expected {expected_sha256}, got {actual}"
-        ));
+async fn replace_binary_verified(
+    dest: &Path,
+    mut response: reqwest::Response,
+    expected_size: u64,
+    expected_sha256: &str,
+) -> anyhow::Result<()> {
+    use sha2::{Digest, Sha256};
+    use tokio::io::AsyncWriteExt;
+
+    if response.content_length().is_some_and(|length| length != expected_size) {
+        anyhow::bail!("Update size differs from the signed manifest");
     }
-    let parent = dest.parent().ok_or_else(|| format!("Cannot determine parent directory for {}", dest.display()))?;
-    let file_name = dest.file_name().and_then(|n| n.to_str()).unwrap_or("dario");
-    let tmp = parent.join(format!(".{file_name}.update-{}.tmp", std::process::id()));
-    std::fs::write(&tmp, bytes).map_err(|e| format!("Failed to write update temp file {}: {e}", tmp.display()))?;
+    let parent = dest.parent().ok_or_else(|| anyhow::anyhow!("Cannot locate update directory"))?;
+    let (file, path) = tempfile::Builder::new().prefix(".dario-update-").tempfile_in(parent)?.into_parts();
+    let mut file = tokio::fs::File::from_std(file);
+    let mut hash = Sha256::new();
+    let mut remaining = expected_size;
+    while let Some(chunk) = response.chunk().await? {
+        remaining = remaining.checked_sub(chunk.len() as u64)
+            .ok_or_else(|| anyhow::anyhow!("Update exceeds signed size"))?;
+        hash.update(&chunk);
+        file.write_all(&chunk).await?;
+    }
+    if remaining != 0 {
+        anyhow::bail!("Incomplete update download");
+    }
+    if format!("{:x}", hash.finalize()) != expected_sha256 {
+        anyhow::bail!("SHA-256 verification failed");
+    }
+    file.flush().await?;
+    let file = file.into_std().await;
     #[cfg(unix)]
-    if let Err(e) = crate::platform::set_mode(&tmp, 0o755) {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(format!("Failed to mark update executable: {e}"));
-    }
+    crate::platform::set_file_mode(&file, 0o755)?;
+    file.sync_all()?;
+    drop(file);
+
     #[cfg(windows)]
     {
-        let backup = parent.join(format!("{file_name}.old"));
-        let _ = std::fs::remove_file(&backup);
-        if dest.exists() {
-            if let Err(e) = std::fs::rename(dest, &backup) {
-                let _ = std::fs::remove_file(&tmp);
-                return Err(format!("Failed to move running binary aside: {e}"));
-            }
+        // A mapped executable cannot be overwritten. Keep the old image if rollback fails.
+        let backup = parent.join(format!(".dario-old-{}.exe", uuid::Uuid::new_v4()));
+        std::fs::rename(dest, &backup)?;
+        if let Err(error) = path.persist(dest) {
+            std::fs::rename(&backup, dest).map_err(|rollback| {
+                anyhow::anyhow!("Update failed ({error}); restore {} manually: {rollback}", backup.display())
+            })?;
+            return Err(error.error.into());
         }
+        let _ = std::fs::remove_file(backup);
     }
-    if let Err(e) = std::fs::rename(&tmp, dest) {
-        let _ = std::fs::remove_file(&tmp);
-        return Err(format!("Failed to replace {}: {e}", dest.display()));
-    }
+    #[cfg(not(windows))]
+    path.persist(dest).map_err(|error| error.error)?;
     Ok(())
+}
+
+fn update_asset<'a>(manifest: &'a crate::release_verify::Manifest, platform: &str) -> Result<(u64, &'a str), String> {
+    const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
+    let entry = manifest.platforms.get(platform).ok_or_else(|| format!("No update for {platform}"))?;
+    let size = entry.size.filter(|size| size.fract() == 0.0 && *size >= 1.0 && *size <= MAX_BINARY_BYTES as f64);
+    if entry.binary.as_deref() != Some(crate::release_verify::binary_name(platform))
+        || entry.checksum.len() != 64
+        || !entry.checksum.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err(format!("Invalid update entry for {platform}"));
+    }
+    Ok((size.ok_or_else(|| format!("Invalid update size for {platform}"))? as u64, &entry.checksum))
 }
 
 async fn install_from_github_release(base: &str, target: &str) -> Result<(), String> {
     let platform = current_release_platform().ok_or_else(|| {
         format!("Unsupported platform for self-update: {}-{}", std::env::consts::OS, std::env::consts::ARCH)
     })?;
-    let Some(meta_client) = updater::client(std::time::Duration::from_secs(30)) else {
-        return Err("HTTP client unavailable".to_string());
-    };
-    let manifest_url = crate::release_verify::github_manifest_url(base, target);
-    let manifest_resp = meta_client
-        .get(&manifest_url)
-        .header("user-agent", format!("dario-code/{VERSION}"))
-        .send()
-        .await
-        .map_err(|e| format!("Failed to fetch release manifest from {manifest_url}: {e}"))?;
-    if !manifest_resp.status().is_success() {
-        return Err(format!(
-            "Release v{target} manifest not available yet ({} from {manifest_url})",
-            manifest_resp.status()
-        ));
-    }
-    let manifest: Value = manifest_resp
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse release manifest: {e}"))?;
-    let expected = crate::release_verify::manifest_platform_checksum(&manifest, platform)
-        .ok_or_else(|| format!("Release v{target} manifest does not contain a SHA-256 checksum for {platform}"))?;
-
+    let release = crate::release_verify::verify_from(
+        base, target, crate::release_verify::SignaturePolicy::RequireAlwaysEnforcingRelease,
+    ).await.map_err(|error| error.message)?;
+    let (size, checksum) = update_asset(&release.manifest, platform)?;
     let Some(dl_client) = updater::client(std::time::Duration::from_secs(180)) else {
         return Err("HTTP client unavailable".to_string());
     };
@@ -842,13 +855,9 @@ async fn install_from_github_release(base: &str, target: &str) -> Result<(), Str
     if !asset_resp.status().is_success() {
         return Err(format!("Failed to download {asset_url}: HTTP {}", asset_resp.status()));
     }
-    let bytes = asset_resp
-        .bytes()
-        .await
-        .map_err(|e| format!("Failed to read update binary bytes: {e}"))?;
     let current = std::env::current_exe().map_err(|e| format!("Cannot locate running executable: {e}"))?;
-    let dest = crate::platform::canonicalize(&current).unwrap_or(current);
-    replace_binary_verified(&dest, &bytes, &expected)
+    let dest = crate::platform::canonicalize(&current).map_err(|error| error.to_string())?;
+    replace_binary_verified(&dest, asset_resp, size, checksum).await.map_err(|error| error.to_string())
 }
 
 async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>, String> {
@@ -889,7 +898,7 @@ async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>
     }
     if let Ok(base) = crate::release_verify::releases_base() {
         if updater::github_repo_from_releases_base(&base).is_some() {
-            if target == VERSION {
+            if !newer(&target, VERSION) {
                 return Ok(None);
             }
             install_from_github_release(&base, &target).await?;
@@ -984,7 +993,7 @@ pub(crate) async fn homebrew_version(cask: &str, channel: &str) -> Option<String
         if !response.status().is_success() {
             return None;
         }
-        let body: Value = response.json().await.ok()?;
+        let body: Value = serde_json::from_slice(&crate::util::bounded_body(response, 1_048_576).await.ok()?).ok()?;
         let version = body.get("version")?.as_str()?.trim().to_string();
         Version::parse(&version).is_some().then_some(version)
     };
@@ -994,8 +1003,8 @@ pub(crate) async fn homebrew_version(cask: &str, channel: &str) -> Option<String
         for attempt in 1..=3u32 {
             if let Ok(response) = updater::get(&client, &url).send().await {
                 if response.status().is_success() {
-                    let body = response.text().await.ok()?;
-                    let version = body.trim().to_string();
+                    let body = crate::util::bounded_body(response, 4096).await.ok()?;
+                    let version = std::str::from_utf8(&body).ok()?.trim().to_string();
                     return Version::parse(&version).is_some().then_some(version);
                 }
             }
@@ -1215,8 +1224,16 @@ mod tests {
 
     use super::*;
 
-    #[test]
-    fn github_release_binary_replace_verifies_sha256_before_swapping() {
+    #[tokio::test]
+    async fn native_updates_never_install_an_equal_or_older_release() {
+        let policy = Policy { minimum: None, required_maximum: None };
+        for version in [VERSION, "1.0.0", &format!("{VERSION}-rc.1")] {
+            assert_eq!(install_latest(version, &policy).await.unwrap(), None);
+        }
+    }
+
+    #[tokio::test]
+    async fn github_release_binary_replace_verifies_sha256_before_swapping() {
         use sha2::Digest;
         let dir = std::env::temp_dir().join(format!("dario-update-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -1227,11 +1244,17 @@ mod tests {
         let good_hash: String = sha2::Sha256::digest(payload).iter().map(|b| format!("{b:02x}")).collect();
         let bad_hash = "0".repeat(64);
 
-        let err = replace_binary_verified(&dest, payload, &bad_hash).unwrap_err();
-        assert!(err.contains("SHA-256 verification failed"), "{err}");
+        let response = || reqwest::Response::from(http::Response::new(payload.to_vec()));
+        let size = payload.len() as u64;
+        let err = replace_binary_verified(&dest, response(), size, &bad_hash).await.unwrap_err();
+        assert!(err.to_string().contains("SHA-256 verification failed"), "{err}");
+        for wrong in [size - 1, size + 1] {
+            assert!(replace_binary_verified(&dest, response(), wrong, &good_hash).await.is_err());
+        }
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         assert_eq!(std::fs::read(&dest).unwrap(), b"old-binary");
 
-        replace_binary_verified(&dest, payload, &good_hash).unwrap();
+        replace_binary_verified(&dest, response(), size, &good_hash).await.unwrap();
         assert_eq!(std::fs::read(&dest).unwrap(), payload);
         assert!(current_release_platform().is_some());
         assert_eq!(
@@ -1243,15 +1266,18 @@ mod tests {
             "https://github.com/dario-codes/dario/releases/download/v2.1.347/claude-win32-x64.exe"
         );
         let manifest = serde_json::json!({
+            "version": "2.1.347",
             "platforms": {
-                "darwin-arm64": { "checksum": good_hash }
+                "darwin-arm64": { "checksum": good_hash, "size": size, "binary": "claude" }
             }
         });
-        assert_eq!(
-            crate::release_verify::manifest_platform_checksum(&manifest, "darwin-arm64"),
-            Some(good_hash)
-        );
-        assert_eq!(crate::release_verify::manifest_platform_checksum(&manifest, "linux-x64"), None);
+        let mut parsed = crate::release_verify::parse_manifest(&manifest.to_string().into_bytes()).unwrap();
+        assert_eq!(update_asset(&parsed, "darwin-arm64").unwrap(), (size, good_hash.as_str()));
+        assert!(update_asset(&parsed, "linux-x64").is_err());
+        for bad in [None, Some(0.0), Some(1.5), Some(536_870_913.0)] {
+            parsed.platforms.get_mut("darwin-arm64").unwrap().size = bad;
+            assert!(update_asset(&parsed, "darwin-arm64").is_err());
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

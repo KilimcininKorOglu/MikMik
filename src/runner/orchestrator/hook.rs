@@ -328,7 +328,7 @@ fn write_work_order(jti: &str, jwt: &str) -> std::io::Result<std::path::PathBuf>
     use std::io::Write;
     let random = uuid::Uuid::new_v4();
     let random = &random.as_bytes()[..6];
-    let path = std::env::temp_dir().join(format!("work-order-{jti}-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>()));
+    let path = crate::runtime_env::temp_dir().join(format!("work-order-{jti}-{}", random.iter().map(|b| format!("{b:02x}")).collect::<String>()));
     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path)?;
     if let Err(error) = file.write_all(jwt.as_bytes()) {
         let _ = std::fs::remove_file(&path);
@@ -454,7 +454,7 @@ pub(super) async fn run(mut spec: Run) -> Result<Outcome, String> {
     let started = Instant::now();
     let order = write_work_order(&claims.jti, &spec.jwt).map_err(|error| error.to_string())?;
     spec.log.debug(&format!("[runner:orchestrator] spawn-runner jti={} workOrderFile={}", claims.jti, order.display()));
-    let mut env: BTreeMap<String, String> = std::env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
+    let mut env: BTreeMap<String, String> = crate::runtime_env::vars_os().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
     for (name, value) in &spec.extra_env {
         env.insert(name.clone(), value.clone());
     }

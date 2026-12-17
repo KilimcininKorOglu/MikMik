@@ -118,7 +118,7 @@ static SAVED: LazyLock<Mutex<HashMap<String, Saved>>> = LazyLock::new(|| Mutex::
 
 fn client() -> &'static reqwest::Client {
     static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-        reqwest::Client::builder()
+        crate::runtime_env::http_builder()
             .pool_idle_timeout(Duration::from_secs(90))
             .connect_timeout(Duration::from_secs(10))
             .build()

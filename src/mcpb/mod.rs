@@ -50,9 +50,9 @@ pub(crate) fn listed_entry(spec: &str) -> Value {
 }
 
 fn plugins_dir() -> PathBuf {
-    match std::env::var("CLAUDE_CODE_PLUGIN_CACHE_DIR").ok().filter(|dir| !dir.is_empty()) {
+    match crate::runtime_env::var("CLAUDE_CODE_PLUGIN_CACHE_DIR").ok().filter(|dir| !dir.is_empty()) {
         Some(dir) => {
-            let home = dirs::home_dir().map(|home| home.to_string_lossy().into_owned()).unwrap_or_default();
+            let home = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()).unwrap_or_default();
             PathBuf::from(crate::node_path::resolve(&crate::bash_ast::perm::tilde(&dir, &home)))
         }
         None => crate::plugin_market::plugins_dir(),
@@ -60,7 +60,7 @@ fn plugins_dir() -> PathBuf {
 }
 
 fn env_dir() -> Option<PathBuf> {
-    let dir = std::env::var("CLAUDE_CODE_PLUGIN_MCPB_DIR").ok().filter(|dir| crate::platform::is_absolute(std::ffi::OsStr::new(dir)))?;
+    let dir = crate::runtime_env::var("CLAUDE_CODE_PLUGIN_MCPB_DIR").ok().filter(|dir| crate::platform::is_absolute(std::ffi::OsStr::new(dir)))?;
     let dir = PathBuf::from(crate::node_path::resolve(&dir));
     let cwd = std::env::current_dir().ok()?;
     (!cwd.starts_with(&dir) && !dir.starts_with(&cwd)).then_some(dir)
@@ -84,7 +84,7 @@ fn session_dir() -> Result<PathBuf, String> {
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_millis(120_000);
 
 fn download_client() -> reqwest::ClientBuilder {
-    crate::bridge::proxy::configure_for(crate::onboarding::provider::extra_roots(reqwest::Client::builder()), "tengu_smooth_avalanche")
+    crate::bridge::proxy::configure_for(crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()), "tengu_smooth_avalanche")
 }
 
 fn download(url: &str, client: reqwest::ClientBuilder, progress: Option<&dyn Fn(&str)>) -> Result<Vec<u8>, String> {
@@ -352,11 +352,11 @@ fn escapes(plugin_path: &Path, spec: &str) -> bool {
 }
 
 fn skipped_by_env(plugin_id: &str) -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     if !set("CLAUDE_CODE_SKIP_PLUGIN_LOCAL_MCP_SERVERS") && !set("CLAUDE_CODE_SKIP_PLUGIN_MCP_BUNDLES") {
         return false;
     }
-    let excepted = std::env::var("CLAUDE_CODE_SKIP_PLUGIN_MCP_SERVERS_EXCEPT")
+    let excepted = crate::runtime_env::var("CLAUDE_CODE_SKIP_PLUGIN_MCP_SERVERS_EXCEPT")
         .is_ok_and(|list| list.split(',').map(str::trim).any(|entry| entry.contains('@') && entry == plugin_id));
     !excepted
 }

@@ -1291,7 +1291,7 @@ pub fn event_info(limits: &Limits) -> Option<Value> {
     let account = crate::config::global_oauth_account();
     let now = now_ms();
     let zone = if limits.grace_active { grace_zone() } else { None };
-    let mut info = event_info_at(limits, now, zone.as_ref(), &raw_windows(), account.as_ref(), std::env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some())?;
+    let mut info = event_info_at(limits, now, zone.as_ref(), &raw_windows(), account.as_ref(), crate::runtime_env::var_os("CLAUDE_CODE_OAUTH_TOKEN").is_some())?;
     if limits.status == "rejected" {
         crate::offer_store::ask_for_banner(limits);
         if let (Some(offer), Some(object)) = (crate::offer_store::frame_offer(), info.as_object_mut()) {

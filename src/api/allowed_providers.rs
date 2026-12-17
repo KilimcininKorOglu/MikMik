@@ -75,7 +75,7 @@ struct Refused {
 }
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 fn truthy(name: &str) -> bool {
@@ -309,7 +309,7 @@ fn origin(key: Option<&str>) -> Origin {
         files.push(path.map_or_else(|| "--settings".to_string(), |path| sanitize(&path.display().to_string()).replace(['\t', '\n', '\r'], " ")));
     }
     let managed = sets("policySettings");
-    Origin { shell: std::env::var_os(key).is_some_and(|value| !value.is_empty()) && !managed && files.is_empty(), managed, files }
+    Origin { shell: crate::runtime_env::var_os(key).is_some_and(|value| !value.is_empty()) && !managed && files.is_empty(), managed, files }
 }
 
 fn located(origin: &Origin) -> String {

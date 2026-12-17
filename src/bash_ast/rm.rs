@@ -1,10 +1,10 @@
 use super::analyze::{display_placeholders, has_placeholder};
-use super::jsre::{lre, re};
+use super::jsre::{lre, uncached};
 use super::perm::{self, Env, Perm, Reason, B};
 use std::collections::{HashMap, HashSet};
 
 pub fn env_flag(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|v| !v.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|v| !v.is_empty())
 }
 
 pub fn sub(s: &str, a: usize, b: usize) -> &str {
@@ -287,7 +287,7 @@ lre!(re_wbr, &format!(r"^(?:__TRACKED_VAR__)+[\\/]+({DCN})(?:[\\/]+\*+)*[\\/]*$"
 lre!(re_ybr, r"^\/(?:system\/)?volumes(?:\/[^/]+){0,2}$|^\/mnt\/(?:[^/]+|[a-z]\/[^/]+)$|^\/(?:run\/)?media(?:\/[^/]+){0,3}$", "i");
 
 pub fn critical_path(e: &str, home: &str) -> bool {
-    critical_as_written(e, home) || git_bash_drive(e).is_some_and(|drive| critical_as_written(&drive, home))
+    super::jsre::checked(|| critical_as_written(e, home) || git_bash_drive(e).is_some_and(|drive| critical_as_written(&drive, home))).unwrap_or(true)
 }
 
 pub fn git_bash_drive(e: &str) -> Option<String> {
@@ -780,7 +780,7 @@ fn cbr(e: &str) -> String {
         };
         let a = y + rc.get(0).unwrap().end();
         let delim = rc.get(1).unwrap().as_str().to_string();
-        let end_re = re(&format!(r"^\t*{delim}[ \t]*$"), "m");
+        let end_re = uncached(&format!(r"^\t*{delim}[ \t]*$"), "m");
         let after = sub(&o, a, o.len()).to_string();
         let z = match end_re.find_from(&after, 0) {
             Some((_, ze)) => a + ze,
@@ -1695,7 +1695,7 @@ pub fn ij(e: &str, o: Option<&IjOpts>) -> Option<Hit> {
 }
 
 pub fn yyt(e: &str, skip_assigned: bool, whole: &str, home: &str, assignments: Option<Assignments>) -> Option<Hit> {
-    let unset = |n: &str| match std::env::var(n) {
+    let unset = |n: &str| match crate::runtime_env::var(n) {
         Ok(v) => v.is_empty(),
         Err(_) => true,
     };

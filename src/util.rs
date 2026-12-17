@@ -2,6 +2,33 @@ use serde_json::{Map, Value};
 
 pub(crate) mod js_sort;
 
+#[derive(Debug, thiserror::Error)]
+#[error("response exceeds {0} bytes")]
+pub(crate) struct BodyTooLarge(pub usize);
+
+/// Check the decoded stream as well as the size hint: compressed and chunked
+/// responses may have no known length, and the hint isn't an allocation budget.
+pub(crate) async fn copy_bounded_body(mut response: reqwest::Response, limit: usize, out: &mut impl std::io::Write) -> anyhow::Result<usize> {
+    if response.content_length().is_some_and(|size| size > limit as u64) {
+        return Err(BodyTooLarge(limit).into());
+    }
+    let mut written = 0;
+    while let Some(chunk) = response.chunk().await.map_err(reqwest::Error::without_url)? {
+        if chunk.len() > limit - written {
+            return Err(BodyTooLarge(limit).into());
+        }
+        out.write_all(&chunk)?;
+        written += chunk.len();
+    }
+    Ok(written)
+}
+
+pub(crate) async fn bounded_body(response: reqwest::Response, limit: usize) -> anyhow::Result<Vec<u8>> {
+    let mut body = Vec::new();
+    copy_bounded_body(response, limit, &mut body).await?;
+    Ok(body)
+}
+
 /// JavaScript `Number(text)` for a string: JS white space trimmed, empty is
 /// 0, `Infinity` with an optional sign, `0x`/`0o`/`0b` integers, decimal
 /// literals; anything else is `NaN`.
@@ -223,6 +250,23 @@ pub mod test_kit {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[tokio::test]
+    async fn bounded_body_checks_known_and_streamed_sizes_before_writing() {
+        let known = reqwest::Response::from(http::Response::new("abcd"));
+        let mut out = Vec::new();
+        assert!(copy_bounded_body(known, 3, &mut out).await.unwrap_err().is::<BodyTooLarge>());
+        assert!(out.is_empty());
+        let streamed = || {
+            let chunks = futures_util::stream::iter([Ok::<_, std::io::Error>("ab"), Ok("cd")]);
+            reqwest::Response::from(http::Response::new(reqwest::Body::wrap_stream(chunks)))
+        };
+        assert_eq!(bounded_body(streamed(), 4).await.unwrap(), b"abcd");
+        assert!(copy_bounded_body(streamed(), 3, &mut out).await.unwrap_err().is::<BodyTooLarge>());
+        assert_eq!(out, b"ab");
+        let empty = reqwest::Response::from(http::Response::new(""));
+        assert!(bounded_body(empty, 0).await.unwrap().is_empty());
+    }
 
     #[test]
     fn value_ext_reads_typed_fields_and_nothing_else() {

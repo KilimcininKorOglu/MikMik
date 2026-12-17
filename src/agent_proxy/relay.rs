@@ -1071,7 +1071,7 @@ impl WsConn {
             _ => (authority.to_string(), if tls { 443 } else { 80 }),
         };
         let bare = host.trim_start_matches('[').trim_end_matches(']').to_string();
-        let proxy = crate::ws::proxy_for(&host, port, &|name| std::env::var(name).ok());
+        let proxy = crate::ws::proxy_for(&host, port, &|name| crate::runtime_env::var(name).ok());
         let mut io: Box<dyn Io> = crate::ws::open(&bare, port, proxy.as_ref()).await.map_err(|e| e.to_string())?;
         if tls {
             let config = crate::onboarding::aws_http::tls_config().map_err(|_| "TLS setup failed".to_string())?;

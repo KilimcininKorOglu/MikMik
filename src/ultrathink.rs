@@ -105,7 +105,7 @@ fn typed_word(text: &str, word: &Regex) -> Vec<(usize, usize)> {
 fn model_can_reach_xhigh(model: &str) -> bool {
     crate::model::supports_effort(model)
         && crate::model::supports_xhigh(model)
-        && std::env::var("CLAUDE_CODE_EFFORT_LEVEL").map_or(true, |value| value.is_empty())
+        && crate::runtime_env::var("CLAUDE_CODE_EFFORT_LEVEL").map_or(true, |value| value.is_empty())
 }
 
 pub fn available(model: &str, interactive: bool) -> bool {

@@ -25,7 +25,7 @@ pub fn print_mode() -> bool {
 
 pub(crate) fn sdk_entrypoint() -> bool {
     let print = PRINT_MODE.load(Ordering::Relaxed);
-    match std::env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty()).as_deref() {
+    match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty()).as_deref() {
         None | Some("cli") => print,
         Some(entrypoint) => matches!(entrypoint, "sdk-ts" | "sdk-py" | "sdk-cli"),
     }
@@ -96,7 +96,7 @@ pub fn definitions() -> Vec<AgentDef> {
         crate::coordinator::BuiltinSet::Default => {}
     }
     let mut out = Vec::new();
-    let safe = std::env::var("CLAUDE_CODE_SAFE_MODE")
+    let safe = crate::runtime_env::var("CLAUDE_CODE_SAFE_MODE")
         .is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
         || crate::argv::args().any(|arg| arg == "--safe-mode");
     if !safe {

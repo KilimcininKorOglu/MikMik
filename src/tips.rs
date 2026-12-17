@@ -231,11 +231,11 @@ const FOCUS_ON: &str = "Focus view is on and the steps are hidden. Run /focus to
 const OFFICIAL_MARKETPLACE: &str = "claude-plugins-official";
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok()
+    crate::runtime_env::var(name).ok()
 }
 
 fn env_present(name: &str) -> bool {
-    std::env::var_os(name).is_some()
+    crate::runtime_env::var_os(name).is_some()
 }
 
 fn env_truthy(name: &str) -> bool {
@@ -1872,9 +1872,9 @@ fn tips_file_path(path: &str) -> Option<PathBuf> {
     }
     let trimmed = path.trim();
     let expanded = if trimmed == "~" {
-        dirs::home_dir()
+        crate::platform::home_dir()
     } else if let Some(rest) = trimmed.strip_prefix("~/") {
-        dirs::home_dir().map(|home| home.join(rest))
+        crate::platform::home_dir().map(|home| home.join(rest))
     } else {
         Some(PathBuf::from(trimmed))
     };
@@ -2359,7 +2359,7 @@ pub fn record_prompt_queue_use() {
 pub(crate) fn model_setting(choice: Option<&str>) -> Option<String> {
     choice
         .map(str::to_string)
-        .or_else(|| std::env::var("ANTHROPIC_MODEL").ok())
+        .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
         .filter(|value| !value.is_empty())
         .or_else(|| config::setting_by_source("model").last().and_then(|(_, value)| value.as_str().map(str::to_string)))
         .filter(|value| !value.is_empty())

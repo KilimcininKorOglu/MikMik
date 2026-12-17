@@ -257,7 +257,7 @@ fn the_launch_wrapper_reads_a_body_as_deep_as_the_check_does() {
 #[test]
 #[ignore]
 fn differential_against_reference() {
-    let path = std::env::var("WFPARSE_DIFF").expect("WFPARSE_DIFF");
+    let path = crate::runtime_env::var("WFPARSE_DIFF").expect("WFPARSE_DIFF");
     let cases: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let mut mismatches = Vec::new();
     for case in &cases {

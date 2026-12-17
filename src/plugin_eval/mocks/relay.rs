@@ -103,7 +103,7 @@ pub(crate) struct RelayAddr {
 
 impl AgentService {
     pub(crate) fn start(model: Arc<dyn MockModel>) -> std::io::Result<AgentService> {
-        let dir = if cfg!(windows) { None } else { Some(make_private_dir(&std::env::temp_dir(), "cc-eval-agent-")?) };
+        let dir = if cfg!(windows) { None } else { Some(make_private_dir(&crate::runtime_env::temp_dir(), "cc-eval-agent-")?) };
         let socket_path = match &dir {
             Some(dir) => dir.join("s"),
             None => PathBuf::from(format!(r"\\?\pipe\cc-eval-agent-{}", crate::plugin_eval::mocks::random_hex(8))),

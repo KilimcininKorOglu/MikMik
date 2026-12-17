@@ -201,6 +201,25 @@ fn pkcs8(seed: u8) -> Vec<u8> {
     der
 }
 
+pub(crate) fn loopback_tls() -> (CertificateDer<'static>, Vec<u8>, tokio_rustls::TlsAcceptor) {
+    let root = key_pair(X);
+    let ca = mint(Mint {
+        serial: 1, subject: name("Local CA", true), issuer: name("Local CA", true), key: &root, signer: &root,
+        ca: true, key_id: Some(X), authority: None, loopback: false, not_after: "491231235959Z",
+    });
+    let leaf = mint(Mint {
+        serial: 2, subject: name("Gateway", true), issuer: name("Local CA", true), key: &key_pair(LEAF), signer: &root,
+        ca: false, key_id: None, authority: Some((X, None)), loopback: true, not_after: "441231235959Z",
+    });
+    let server = rustls::ServerConfig::builder_with_provider(provider())
+        .with_protocol_versions(&[&rustls::version::TLS13])
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![CertificateDer::from(leaf.clone())], PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(pkcs8(LEAF))))
+        .unwrap();
+    (ca.into(), leaf, tokio_rustls::TlsAcceptor::from(Arc::new(server)))
+}
+
 #[tokio::test]
 async fn a_refused_server_gets_the_cross_certificate_its_chain_names_back() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

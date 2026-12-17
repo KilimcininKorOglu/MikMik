@@ -114,7 +114,7 @@ pub struct Env {
 }
 
 fn non_empty(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 impl Env {

@@ -159,7 +159,7 @@ fn org_held_model(model: &str) -> Option<String> {
 
 pub fn settings_level(model: &str) -> Option<String> {
     let global = crate::config::read_global_root();
-    let held = held(&global, std::env::var("ANTHROPIC_DEFAULT_FABLE_MODEL").ok().as_deref());
+    let held = held(&global, crate::runtime_env::var("ANTHROPIC_DEFAULT_FABLE_MODEL").ok().as_deref());
     let table = table(&crate::config::settings_sources(), &held, org_held_model(model).as_deref());
     level_for(&table, model)
 }

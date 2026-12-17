@@ -187,7 +187,7 @@ fn present(path: &Path, test: impl Fn(&std::fs::Metadata) -> bool) -> bool {
 
 fn looks_bare(start: &Path) -> bool {
     let start = std::fs::canonicalize(start).unwrap_or_else(|_| start.to_path_buf());
-    let across = std::env::var_os("GIT_DISCOVERY_ACROSS_FILESYSTEM").is_some_and(|v| !v.is_empty());
+    let across = crate::runtime_env::var_os("GIT_DISCOVERY_ACROSS_FILESYSTEM").is_some_and(|v| !v.is_empty());
     let device = match std::fs::metadata(&start) {
         Ok(meta) => meta.dev(),
         Err(error) => return !missing(&error),
@@ -238,7 +238,7 @@ impl Look {
 }
 
 fn git_dir_set() -> bool {
-    std::env::var_os("GIT_DIR").is_some_and(|v| !v.is_empty())
+    crate::runtime_env::var_os("GIT_DIR").is_some_and(|v| !v.is_empty())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -273,7 +273,7 @@ fn ceiling(command: &mut tokio::process::Command, path: &Path) {
     if above.contains(':') {
         return;
     }
-    let held = std::env::var("GIT_CEILING_DIRECTORIES").ok().filter(|v| !v.is_empty());
+    let held = crate::runtime_env::var("GIT_CEILING_DIRECTORIES").ok().filter(|v| !v.is_empty());
     command.env("GIT_CEILING_DIRECTORIES", held.map_or(above.clone(), |held| format!("{above}:{held}")));
 }
 
@@ -413,7 +413,7 @@ fn source_args(url: &str, token_helper: bool) -> Vec<String> {
 }
 
 fn source_env(command: &mut tokio::process::Command, url: &str, token: Option<&str>) {
-    let ssh = std::env::var("GIT_SSH_COMMAND").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "ssh".into());
+    let ssh = crate::runtime_env::var("GIT_SSH_COMMAND").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "ssh".into());
     let protocols = if url.starts_with("file://") { format!("file:{PROTOCOLS}") } else { PROTOCOLS.to_string() };
     command
         .env("GIT_TERMINAL_PROMPT", "0")

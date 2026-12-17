@@ -374,7 +374,7 @@ fn automount_points(path: &str, home_mounts: bool) -> (Vec<String>, Vec<String>)
 }
 
 fn own_automounted_home() -> Option<String> {
-    let home = dirs::home_dir()?;
+    let home = crate::platform::home_dir()?;
     let spelled = firmlinked(&home.to_string_lossy());
     let rest = spelled.strip_prefix("/home/")?;
     let user = rest.split('/').next().filter(|user| !user.is_empty())?;
@@ -598,10 +598,10 @@ pub(super) fn temp_roots() -> Vec<PathBuf> {
     const SHORT: usize = 44;
     let uid = unsafe { libc::getuid() };
     let leaf = format!("claude-{uid}");
-    let base = std::env::var("CLAUDE_CODE_TMPDIR").ok().filter(|dir| !dir.is_empty()).unwrap_or_else(|| "/tmp".into());
+    let base = crate::runtime_env::var("CLAUDE_CODE_TMPDIR").ok().filter(|dir| !dir.is_empty()).unwrap_or_else(|| "/tmp".into());
     let own = PathBuf::from(&base).join(&leaf);
     let child = if own.as_os_str().len() <= SHORT { own.clone() } else { PathBuf::from("/tmp").join(&leaf) };
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::platform::home_dir().unwrap_or_default();
     let mut roots = vec![own, child];
     roots.extend(
         ["/dev/stdout", "/dev/stderr", "/dev/null", "/dev/tty", "/dev/dtracehelper", "/dev/autofs_nowait", "/tmp/claude", "/private/tmp/claude"].iter().map(PathBuf::from),
@@ -620,7 +620,7 @@ pub(super) fn temp_roots() -> Vec<PathBuf> {
 }
 
 pub(super) fn enclosing_checkouts(dir: &Path) -> Vec<PathBuf> {
-    let home = dirs::home_dir().map(|home| crate::platform::canonicalize(&home).unwrap_or(home)).unwrap_or_default();
+    let home = crate::platform::home_dir().map(|home| crate::platform::canonicalize(&home).unwrap_or(home)).unwrap_or_default();
     let mut out = Vec::new();
     let mut at = dir.to_path_buf();
     loop {
@@ -1068,8 +1068,8 @@ fn origin_file(origin: &str, work_tree: &Path) -> Option<PathBuf> {
 }
 
 fn homes() -> Vec<PathBuf> {
-    let mut out: Vec<PathBuf> = std::env::var("HOME").ok().filter(|home| !home.is_empty()).map(PathBuf::from).into_iter().collect();
-    if let Some(home) = dirs::home_dir() {
+    let mut out: Vec<PathBuf> = crate::runtime_env::var("HOME").ok().filter(|home| !home.is_empty()).map(PathBuf::from).into_iter().collect();
+    if let Some(home) = crate::platform::home_dir() {
         if !out.contains(&home) {
             out.push(home);
         }
@@ -1140,10 +1140,10 @@ fn env_true(value: Option<&str>) -> bool {
 }
 
 fn system_files() -> Vec<String> {
-    if env_true(std::env::var("GIT_CONFIG_NOSYSTEM").ok().as_deref()) {
+    if env_true(crate::runtime_env::var("GIT_CONFIG_NOSYSTEM").ok().as_deref()) {
         return Vec::new();
     }
-    let mut out: Vec<String> = std::env::var("GIT_CONFIG_SYSTEM").ok().filter(|value| !value.is_empty()).into_iter().collect();
+    let mut out: Vec<String> = crate::runtime_env::var("GIT_CONFIG_SYSTEM").ok().filter(|value| !value.is_empty()).into_iter().collect();
     out.push("/etc/gitconfig".into());
     out
 }
@@ -1151,12 +1151,12 @@ fn system_files() -> Vec<String> {
 fn user_files(listed_by_git: &[String], work_tree: &Path) -> Vec<PathBuf> {
     let mut out: Vec<String> = listed_by_git.iter().filter(|line| !line.is_empty()).cloned().collect();
     out.extend(system_files());
-    if let Ok(global) = std::env::var("GIT_CONFIG_GLOBAL") {
+    if let Ok(global) = crate::runtime_env::var("GIT_CONFIG_GLOBAL") {
         if !global.is_empty() {
             out.push(global);
         }
     }
-    let xdg = std::env::var("XDG_CONFIG_HOME").ok().filter(|value| !value.is_empty());
+    let xdg = crate::runtime_env::var("XDG_CONFIG_HOME").ok().filter(|value| !value.is_empty());
     for home in homes() {
         out.push(match &xdg {
             Some(xdg) => format!("{xdg}/git/config"),
@@ -1440,7 +1440,7 @@ pub(super) fn read(root: &Path) -> Read {
     let Some(resolved) = (!has_backslash(root)).then(|| crate::platform::canonicalize(root).ok()).flatten() else {
         return Read::Failed(Failed { detail: "the launch directory could not be resolved".into(), cause: Some("launch_folder_unresolved"), why: None });
     };
-    if foreign_backend(std::env::var("GIT_REFERENCE_BACKEND").ok().as_deref()) {
+    if foreign_backend(crate::runtime_env::var("GIT_REFERENCE_BACKEND").ok().as_deref()) {
         let mut tampered = Tampered::new(Misplaced::RefStorage, "", "");
         tampered.kept_by = Some("variable");
         return Read::Tampered(tampered);
@@ -1590,7 +1590,7 @@ pub(super) fn root_refusal(root: &Path) -> Option<String> {
         return Some("Not uploading this working tree: this checkout\u{2019}s git root is the filesystem root. Start from a project folder that is its own repository.".into());
     }
     let resolve = |path: PathBuf| crate::platform::canonicalize(&path).unwrap_or(path);
-    let home = dirs::home_dir().map(resolve);
+    let home = crate::platform::home_dir().map(resolve);
     let config_home = resolve(crate::config::config_dir());
     for path in &spellings {
         if home.as_ref().is_some_and(|home| inside(path, home)) {
@@ -1821,19 +1821,19 @@ pub(super) fn env_config() -> Option<Vec<(String, Option<String>)>> {
 fn carried_config(count: bool, parameters: bool) -> Option<Vec<(String, Option<String>)>> {
     let mut out = Vec::new();
     if count {
-        if let Ok(count) = std::env::var("GIT_CONFIG_COUNT") {
+        if let Ok(count) = crate::runtime_env::var("GIT_CONFIG_COUNT") {
             if !count.is_empty() {
                 let count: usize = count.trim().parse().ok()?;
                 for index in 0..count {
-                    let key = std::env::var(format!("GIT_CONFIG_KEY_{index}")).ok()?;
-                    let value = std::env::var(format!("GIT_CONFIG_VALUE_{index}")).ok()?;
+                    let key = crate::runtime_env::var(format!("GIT_CONFIG_KEY_{index}")).ok()?;
+                    let value = crate::runtime_env::var(format!("GIT_CONFIG_VALUE_{index}")).ok()?;
                     out.push((key, Some(value)));
                 }
             }
         }
     }
     if parameters {
-        if let Ok(params) = std::env::var("GIT_CONFIG_PARAMETERS") {
+        if let Ok(params) = crate::runtime_env::var("GIT_CONFIG_PARAMETERS") {
             if !params.trim().is_empty() {
                 out.extend(parse_config_parameters(&params)?);
             }
@@ -1896,7 +1896,7 @@ fn parse_config_parameters(text: &str) -> Option<Vec<(String, Option<String>)>> 
 
 pub(super) fn attribute_source_env() -> Option<AttributeSetting> {
     let setting = |kind, setting: &str| Some(AttributeSetting { kind, setting: setting.into(), where_: String::new(), relative: false });
-    if std::env::var_os("GIT_ATTR_SOURCE").is_some() {
+    if crate::runtime_env::var_os("GIT_ATTR_SOURCE").is_some() {
         return setting("attr_source_env", "GIT_ATTR_SOURCE");
     }
     let carries = |key: &str| {
@@ -1909,7 +1909,7 @@ pub(super) fn attribute_source_env() -> Option<AttributeSetting> {
         }
     }
     for name in ["GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "XDG_CONFIG_HOME", "HOME"] {
-        if std::env::var(name).is_ok_and(|value| !value.is_empty() && !Path::new(&value).is_absolute()) {
+        if crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty() && !Path::new(&value).is_absolute()) {
             return setting("config_location", name);
         }
     }
@@ -2015,7 +2015,7 @@ fn owner_env(flag_from_file: bool) -> HashMap<String, String> {
             env.extend(object.iter().filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_string()))));
         }
     }
-    let unmoved = SETTINGS_HOME.iter().all(|name| std::env::var_os(name) == crate::config::launch_env_os(name));
+    let unmoved = SETTINGS_HOME.iter().all(|name| crate::runtime_env::var_os(name) == crate::config::launch_env_os(name));
     if unmoved {
         let mut tiers = vec!["userSettings"];
         if !flag_from_file {
@@ -2032,7 +2032,7 @@ fn owner_env(flag_from_file: bool) -> HashMap<String, String> {
 fn moved_by_settings(flag_from_file: bool) -> Option<&'static str> {
     let owner = owner_env(flag_from_file);
     STEERING.iter().copied().find(|name| {
-        let now = std::env::var_os(name);
+        let now = crate::runtime_env::var_os(name);
         now != crate::config::launch_env_os(name) && (SETTINGS_HOME.contains(name) || now.as_deref().and_then(|value| value.to_str()) != owner.get(*name).map(String::as_str))
     })
 }
@@ -2089,7 +2089,7 @@ fn steering_text(steered: Steered) -> String {
 }
 
 pub(super) fn home_checkout(dir: &Path) -> Option<PathBuf> {
-    let home = dirs::home_dir()?;
+    let home = crate::platform::home_dir()?;
     let home = crate::platform::canonicalize(&home).unwrap_or(home);
     let mut candidates: Vec<PathBuf> = home.ancestors().map(Path::to_path_buf).filter(|at| looks_like_checkout(at)).collect();
     candidates.sort_by_key(|path| path.components().count());

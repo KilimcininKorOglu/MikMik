@@ -173,15 +173,6 @@ mod platform {
     type Boolean = u8;
 
     #[repr(C)]
-    struct CFArrayCallBacks {
-        version: CFIndex,
-        retain: *const c_void,
-        release: *const c_void,
-        copy_description: *const c_void,
-        equal: *const c_void,
-    }
-
-    #[repr(C)]
     struct CFDictionaryKeyCallBacks {
         version: CFIndex,
         retain: *const c_void,
@@ -209,12 +200,10 @@ mod platform {
 
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
-        static kCFTypeArrayCallBacks: CFArrayCallBacks;
         static kCFTypeDictionaryKeyCallBacks: CFDictionaryKeyCallBacks;
         static kCFTypeDictionaryValueCallBacks: CFDictionaryValueCallBacks;
         static kCFBooleanTrue: CFTypeRef;
         fn CFRelease(cf: CFTypeRef);
-        fn CFArrayCreate(allocator: CFTypeRef, values: *const CFTypeRef, count: CFIndex, callbacks: *const CFArrayCallBacks) -> CFTypeRef;
         fn CFArrayGetCount(array: CFTypeRef) -> CFIndex;
         fn CFArrayGetValueAtIndex(array: CFTypeRef, index: CFIndex) -> CFTypeRef;
         fn CFDictionaryCreate(
@@ -341,8 +330,7 @@ mod platform {
     ///
     /// SAFETY: `certificate` is a live SecCertificate.
     unsafe fn verifies(certificate: CFTypeRef) -> bool {
-        let values = [certificate];
-        let Some(certificates) = Owned::new(CFArrayCreate(std::ptr::null(), values.as_ptr(), 1, &raw const kCFTypeArrayCallBacks)) else { return false };
+        let Some(certificates) = Owned::new(crate::platform::cf_singleton(certificate)) else { return false };
         let Some(policy) = Owned::new(SecPolicyCreateBasicX509()) else { return false };
         let mut trust: CFTypeRef = std::ptr::null();
         let status = SecTrustCreateWithCertificates(certificates.0, policy.0, &mut trust);

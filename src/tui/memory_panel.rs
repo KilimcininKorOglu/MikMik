@@ -423,11 +423,11 @@ fn open_folder(dir: &str) {
 
 pub(super) fn editor() -> Option<(String, Option<&'static str>)> {
     for name in ["VISUAL", "EDITOR"] {
-        if let Some(value) = std::env::var(name).ok().filter(|value| !value.is_empty()) {
+        if let Some(value) = crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()) {
             return Some((value, Some(if name == "VISUAL" { "$VISUAL" } else { "$EDITOR" })));
         }
     }
-    let path = std::env::var_os("PATH")?;
+    let path = crate::runtime_env::var_os("PATH")?;
     ["code", "vi", "nano"]
         .into_iter()
         .find(|name| std::env::split_paths(&path).any(|dir| is_executable(&dir.join(name))))

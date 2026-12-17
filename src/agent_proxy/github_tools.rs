@@ -101,8 +101,8 @@ pub(crate) fn denied() -> bool {
     if crate::managed_settings::root().join("managed-mcp.json").exists() {
         return true;
     }
-    let session = std::env::var("CLAUDE_CODE_REMOTE_SESSION_ID").unwrap_or_default();
-    let base = std::env::var("ANTHROPIC_BASE_URL").ok();
+    let session = crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").unwrap_or_default();
+    let base = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok();
     let sources: Vec<Value> = crate::config::settings_sources().into_iter().map(|(_, value)| value).collect();
     sources_guard(&sources, &session_urls(base.as_deref(), &session))
 }

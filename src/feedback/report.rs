@@ -91,7 +91,7 @@ pub fn build_with_messages(rt: &crate::tools::Runtime, input: &ReportInput, mess
         "platform": crate::platform::node_platform(),
         "gitRepo": is_git,
         "commitSha": commit,
-        "terminal": std::env::var("TERM_PROGRAM").ok(),
+        "terminal": crate::runtime_env::var("TERM_PROGRAM").ok(),
         "version": crate::config::VERSION,
         "errors": crate::error_ring::feedback_errors(),
         "lastApiRequest": last_api_request
@@ -304,7 +304,7 @@ fn third_party(text: &str) -> bool {
 fn current_identity() -> (Option<String>, Option<String>) {
     let stored = crate::oauth::load();
     let account = if stored.is_some() { crate::config::global_oauth_account() } else { None };
-    let env_id = |key| std::env::var(key).ok().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
+    let env_id = |key| crate::runtime_env::var(key).ok().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
     let account_id = account.as_ref().and_then(|a| a.get("accountUuid")).and_then(Value::as_str)
         .map(str::to_owned).or_else(|| env_id("CLAUDE_CODE_ACCOUNT_UUID"));
     let org_id = stored.and_then(|s| s.organization_uuid)

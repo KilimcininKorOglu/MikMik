@@ -11,7 +11,7 @@ use super::{Runtime, ToolOutput};
 
 pub(super) mod support;
 
-const MAX_PAGE_BYTES: usize = 16 * 1024 * 1024;
+pub(super) const MAX_PAGE_BYTES: usize = 16 * 1024 * 1024;
 const HEAD_SCAN: usize = 8192;
 const TITLE_MAX: usize = 280;
 const EDITS_MAX_CHARS: usize = 65_536;
@@ -289,7 +289,7 @@ fn gate_default_on(name: &str) -> bool {
 }
 
 fn env_flag(name: &str) -> Option<bool> {
-    let value = std::env::var(name).ok()?;
+    let value = crate::runtime_env::var(name).ok()?;
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),
         "0" | "false" | "no" | "off" => Some(false),
@@ -1940,8 +1940,8 @@ async fn fetch_page(slug: &str, ver: &str, token: &str, via_frame: bool, writer:
         };
         let status = response.status().as_u16();
         if status == 200 {
-            let bytes = response.bytes().await.map_err(|error| error.to_string())?;
-            return Ok((bytes.to_vec(), *is_source));
+            let bytes = crate::util::bounded_body(response, MAX_PAGE_BYTES).await.map_err(|error| error.to_string())?;
+            return Ok((bytes, *is_source));
         }
         if !*is_source {
             return Err(format!("artifact content fetch failed (HTTP {status})"));
@@ -2004,7 +2004,9 @@ pub(super) async fn read_published_file(slug: &str, file: Option<&str>) -> Value
             Ok(response) => {
                 let status = response.status().as_u16();
                 let headers = response.headers().clone();
-                response.bytes().await.map(|bytes| (status, headers, bytes.to_vec())).map_err(|_| "artifact content fetch failed (read failed)".to_string())
+                crate::util::bounded_body(response, MAX_PAGE_BYTES).await
+                    .map(|bytes| (status, headers, bytes))
+                    .map_err(|error| format!("artifact content fetch failed ({error})"))
             }
             Err(_) => Err(format!(
                 "artifact content fetch failed (network error: could not connect to {slug}.frame.claudeusercontent.com on port 443 \u{2014} the machine running Claude Code needs outbound HTTPS to *.frame.claudeusercontent.com to read artifacts)"

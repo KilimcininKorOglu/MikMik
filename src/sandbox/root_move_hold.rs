@@ -50,7 +50,7 @@ pub(crate) fn current() -> Option<Hold> {
 
 fn from_env() -> Option<Hold> {
     let value = crate::env_registry::process_env(ENV).filter(|value| !value.is_empty())?;
-    std::env::remove_var(ENV);
+    crate::runtime_env::remove_var(ENV);
     Some(parse(&value))
 }
 

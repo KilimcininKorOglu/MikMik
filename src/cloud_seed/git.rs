@@ -185,7 +185,7 @@ pub(crate) fn hardened_within(
 }
 
 fn run(cwd: &Path, layout: Option<&Layout>, args: &[&str], env: &[(&str, String)], input: Option<&[u8]>, limit: Option<std::time::Duration>) -> GitOut {
-    let base: HashMap<String, String> = std::env::vars().collect();
+    let base: HashMap<String, String> = crate::runtime_env::vars().collect();
     let Some(git) = git_on_path(base.get("PATH").map(String::as_str).unwrap_or("")) else {
         return GitOut::not_run(127, GIT_NOT_FOUND);
     };

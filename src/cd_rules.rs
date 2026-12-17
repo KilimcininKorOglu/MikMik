@@ -89,7 +89,7 @@ fn matches(rule: &Rule, pattern: &str, candidate: &Path) -> bool {
     let (root, relative): (PathBuf, &str) = if let Some(rest) = pattern.strip_prefix("//") {
         (PathBuf::from("/"), rest)
     } else if let Some(rest) = pattern.strip_prefix("~/") {
-        (dirs::home_dir().unwrap_or_default(), rest)
+        (crate::platform::home_dir().unwrap_or_default(), rest)
     } else if let Some(rest) = pattern.strip_prefix('/') {
         (rule.root.clone(), rest)
     } else {

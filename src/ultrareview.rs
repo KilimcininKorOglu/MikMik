@@ -98,7 +98,7 @@ fn write_private_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 fn for_launch_record(text: &str) -> String {
-    if std::env::var_os("CLAUDE_CODE_ULTRAREVIEW_LAUNCH_RECORD").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_ULTRAREVIEW_LAUNCH_RECORD").is_some_and(|value| !value.is_empty()) {
         text.replace("\r\n", "\n").replace('\r', "\n").replace('\n', "\n  ")
     } else {
         text.to_string()
@@ -106,7 +106,7 @@ fn for_launch_record(text: &str) -> String {
 }
 
 fn launch_note(text: &str) -> String {
-    if std::env::var_os("CLAUDE_CODE_ULTRAREVIEW_LAUNCH_RECORD").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_ULTRAREVIEW_LAUNCH_RECORD").is_some_and(|value| !value.is_empty()) {
         format!("  {}", for_launch_record(text))
     } else {
         text.to_string()
@@ -330,7 +330,7 @@ fn bughunter_env() -> Vec<(String, String)> {
     if let Some(model) = config.get("model").and_then(Value::as_str).filter(|model| !model.is_empty()) {
         env.push(("BUGHUNTER_MODEL".into(), model.to_string()));
     }
-    if let Ok(bundle) = std::env::var("BUGHUNTER_DEV_BUNDLE_B64") {
+    if let Ok(bundle) = crate::runtime_env::var("BUGHUNTER_DEV_BUNDLE_B64") {
         if !bundle.is_empty() {
             env.push(("BUGHUNTER_DEV_BUNDLE_B64".into(), bundle));
         }
@@ -492,7 +492,7 @@ fn fetch_base(cwd: &Path, branch: &str) -> &'static str {
     }
     let ssh = format!(
         "{} -o BatchMode=yes -o StrictHostKeyChecking=yes",
-        std::env::var("GIT_SSH_COMMAND").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "ssh".into())
+        crate::runtime_env::var("GIT_SSH_COMMAND").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "ssh".into())
     );
     let env = [("GIT_SSH_COMMAND", ssh.as_str()), ("GIT_ALLOW_PROTOCOL", "https:http:ssh"), ("GIT_TERMINAL_PROMPT", "0")];
     let prefix = ["-c", "core.sshCommand=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes", "-c", "credential.helper=", "-c", "core.askPass="];
@@ -1256,7 +1256,7 @@ async fn eligibility(cwd: &Path, token: &str, org: &str) -> Result<(), String> {
         if is_github(&remote.host) {
             let check = github_app_check(client_platform(), token, org, &remote.owner, &remote.name, true).await;
             if check.linked_access == "github_not_connected" {
-                let desktop = matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
+                let desktop = matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"));
                 let how = if !desktop && crate::commands::web_setup_enabled() {
                     format!("Run /web-setup to connect with your GitHub CLI login, or connect on the web at {CONNECT_GITHUB}")
                 } else {
@@ -1365,7 +1365,7 @@ pub(crate) fn build_bundle(cwd: &Path, base_ref: &str, force_squashed: bool) -> 
     } else {
         None
     };
-    let dir = std::env::temp_dir().join(format!("claude-seed-{id}"));
+    let dir = crate::runtime_env::temp_dir().join(format!("claude-seed-{id}"));
     std::fs::create_dir_all(&dir).map_err(|_| BundleError::Failed("Could not create a private directory for the bundle.".into()))?;
     let path = dir.join("out.bundle");
     let max = max_bundle_bytes();
@@ -1595,9 +1595,9 @@ fn env_object(pairs: Vec<(String, String)>) -> Value {
 }
 
 async fn launch(cwd: &Path, token: &str, org: &str, scope: &Scope, billing_note: &str, post: bool) -> Result<Launched, String> {
-    if std::env::var_os("CLAUDE_CODE_ULTRAREVIEW_REVIEW_MD_FILE").is_some_and(|value| !value.is_empty())
+    if crate::runtime_env::var_os("CLAUDE_CODE_ULTRAREVIEW_REVIEW_MD_FILE").is_some_and(|value| !value.is_empty())
         && (!matches!(scope, Scope::Pr { .. })
-            || std::env::var_os("CLAUDE_CODE_ULTRAREVIEW_PR_AS_MERGED").is_none_or(|value| value.is_empty())
+            || crate::runtime_env::var_os("CLAUDE_CODE_ULTRAREVIEW_PR_AS_MERGED").is_none_or(|value| value.is_empty())
             || post)
     {
         return Err("A draft REVIEW.md can be sent only with a pull request that is reviewed as it was merged, with no findings posted or applied, so nothing was launched. CLAUDE_CODE_ULTRAREVIEW_REVIEW_MD_FILE asked for a draft. Unset that variable to review without a REVIEW.md.".into());
@@ -2275,7 +2275,7 @@ pub fn gate_blocker() -> Option<(&'static str, Option<&'static str>)> {
         return Some(("non_first_party_base_url", None));
     }
     let entitlement = if cloud::claude_ai_token().is_none() {
-        if std::env::var("ANTHROPIC_API_KEY").is_ok_and(|value| !value.is_empty()) { "api_key_auth" } else { "not_signed_in" }
+        if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|value| !value.is_empty()) { "api_key_auth" } else { "not_signed_in" }
     } else {
         "not_in_rollout"
     };
@@ -2896,7 +2896,7 @@ pub async fn run(cwd: &Path, rest: &[String]) -> i32 {
         Ok(launched) => launched,
         Err(error) => return launch_failed(error.trim()),
     };
-    if let Some(path) = std::env::var_os("CLAUDE_CODE_ULTRAREVIEW_LAUNCH_RECORD").filter(|value| !value.is_empty()) {
+    if let Some(path) = crate::runtime_env::var_os("CLAUDE_CODE_ULTRAREVIEW_LAUNCH_RECORD").filter(|value| !value.is_empty()) {
         if let Err(error) = write_private_new(Path::new(&path), launched.session_id.as_bytes()) {
             crate::skills::debug_log_line(&format!("ultrareview: no launch record written: {error}"));
         }

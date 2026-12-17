@@ -484,7 +484,7 @@ pub enum Mode {
 }
 
 pub fn first_allow<'r, R: AsRef<str>>(rules: &'r [R], command: &str, mode: Mode) -> Option<&'r R> {
-    first_match(rules, command, mode, false)
+    super::jsre::checked(|| first_match(rules, command, mode, false)).unwrap_or(None)
 }
 
 /// The first deny or ask rule naming `command`. These also match the
@@ -492,7 +492,7 @@ pub fn first_allow<'r, R: AsRef<str>>(rules: &'r [R], command: &str, mode: Mode)
 /// wrappers those uncover (2.1.346 linux-x64 103492848, the assignment
 /// pattern they strip).
 pub fn first_restriction<'r, R: AsRef<str>>(rules: &'r [R], command: &str, mode: Mode) -> Option<&'r R> {
-    first_match(rules, command, mode, true)
+    super::jsre::checked(|| first_match(rules, command, mode, true)).unwrap_or_else(|_| rules.first())
 }
 
 fn first_match<'r, R: AsRef<str>>(rules: &'r [R], command: &str, mode: Mode, strip_all_env: bool) -> Option<&'r R> {
@@ -590,6 +590,16 @@ fn first_match<'r, R: AsRef<str>>(rules: &'r [R], command: &str, mode: Mode, str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn regex_failure_neither_grants_allow_nor_skips_restrictions() {
+        use crate::bash_ast::jsre::fail_next;
+        let rules = ["ls"];
+        assert!(fail_next(|| first_allow(&rules, "ls", Mode::Exact)).is_none());
+        assert!(fail_next(|| first_restriction(&rules, "command ls", Mode::Exact)).is_some());
+        assert!(first_allow(&rules, "ls", Mode::Exact).is_some());
+        assert!(first_restriction(&rules, "pwd", Mode::Exact).is_none());
+    }
 
     #[test]
     fn wildcard_rule_needs_a_word_break() {

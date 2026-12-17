@@ -204,7 +204,7 @@ pub(crate) fn retry_at_wall(limits: &Limits) -> bool {
 }
 
 pub(crate) fn ask_for_banner(limits: &Limits) {
-    let vscode = std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode");
+    let vscode = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode");
     let surface = crate::tools::remote_trigger::claude_ai_subscriber()
         && crate::config::global_oauth_account().and_then(|account| account.get("billingType").cloned())
             != Some(json!("usage_based"))

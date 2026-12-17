@@ -29,9 +29,9 @@ pub(super) fn expand(typed: &str, cwd: &Path) -> PathBuf {
     let path = super::image_paste::command_path(typed);
     let typed = path.as_ref();
     let path = if typed == "~" {
-        dirs::home_dir().unwrap_or_else(|| PathBuf::from(typed))
+        crate::platform::home_dir().unwrap_or_else(|| PathBuf::from(typed))
     } else if let Some(rest) = typed.strip_prefix("~/") {
-        dirs::home_dir().map_or_else(|| PathBuf::from(typed), |home| home.join(rest))
+        crate::platform::home_dir().map_or_else(|| PathBuf::from(typed), |home| home.join(rest))
     } else {
         PathBuf::from(typed)
     };
@@ -244,7 +244,7 @@ impl App {
     }
 
     pub(super) fn cd_accept(&mut self, typed: &str, dir: &Path) -> Next {
-        let home = dirs::home_dir().and_then(|home| crate::platform::canonicalize(home).ok());
+        let home = crate::platform::home_dir().and_then(|home| crate::platform::canonicalize(home).ok());
         if home.as_deref() == crate::platform::canonicalize(dir).ok().as_deref() {
             crate::config::trust_session();
         } else {

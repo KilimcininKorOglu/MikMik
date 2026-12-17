@@ -90,14 +90,14 @@ fn claude_floor(parts: &[&str], working: &[PathBuf]) -> usize {
 fn in_code_folder(cwd: &Path, path: &[String]) -> bool {
     let config = crate::config::config_dir();
     let mut folders = vec![config.join("dev-mods"), config.join("plugins"), config.join("cowork_plugins")];
-    let cache = std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from);
+    let cache = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from);
     let cache = cache.map(|dir| normalize(&cwd.join(dir))).unwrap_or_else(|| config.join("plugins"));
-    let seeds = std::env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR").unwrap_or_default();
+    let seeds = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_SEED_DIR").unwrap_or_default();
     if !folders.contains(&cache) {
         folders.push(cache.clone());
     }
     folders.extend(std::env::split_paths(&seeds).filter(|dir| !dir.as_os_str().is_empty()).map(|dir| normalize(&cwd.join(dir))));
-    let mcpb = std::env::var_os("CLAUDE_CODE_PLUGIN_MCPB_DIR").filter(|dir| crate::platform::is_absolute(dir)).map(|dir| normalize(&cwd.join(dir)));
+    let mcpb = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_MCPB_DIR").filter(|dir| crate::platform::is_absolute(dir)).map(|dir| normalize(&cwd.join(dir)));
     folders.push(match mcpb {
         Some(dir) if !cwd.starts_with(&dir) => dir,
         _ => cache.join("mcpb"),
@@ -155,7 +155,7 @@ pub(super) fn sensitive(path: &str, working: &[PathBuf]) -> bool {
     if crate::agents::flag_agents_files().iter().any(|file| folded_segments(file) == folded) {
         return true;
     }
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = crate::platform::home_dir() {
         let docker = home.join(".docker");
         if under(&folded, &docker) || under(&folded, &canonical_path(&docker)) {
             return true;
@@ -204,7 +204,7 @@ fn memory_file(cwd: &Path, raw: &str) -> bool {
     if !path.extension().is_some_and(|ext| ext == "md") {
         return false;
     }
-    let remote = std::env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from);
+    let remote = crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_MEMORY_DIR").filter(|dir| !dir.is_empty()).map(PathBuf::from);
     let mut bases: Vec<(PathBuf, bool)> = vec![
         (remote.clone().unwrap_or_else(crate::config::config_dir).join("agent-memory"), false),
         (cwd.join(".claude").join("agent-memory"), false),
@@ -291,7 +291,7 @@ impl PermissionPolicy {
 }
 
 fn skill_rule(cwd: &Path, path: &Path) -> Option<String> {
-    let home = dirs::home_dir();
+    let home = crate::platform::home_dir();
     let roots = [
         (normalize(&cwd.join(".claude").join("skills")), "/.claude/skills/", false),
         (home.map(|home| normalize(&home.join(".claude").join("skills")))?, "~/.claude/skills/", true),
@@ -322,7 +322,7 @@ impl PermissionPolicy {
             .iter()
             .find_map(|root| path.strip_prefix(root).ok().map(|rest| rest.display().to_string()))
             .or_else(|| {
-                let home = dirs::home_dir()?;
+                let home = crate::platform::home_dir()?;
                 [home.clone(), canonical_path(&home)]
                     .iter()
                     .find_map(|root| path.strip_prefix(root).ok().map(|rest| format!("~/{}", rest.display())))
@@ -401,7 +401,7 @@ mod tests {
     #[test]
     fn local_marketplace_plugin_edits_ask_even_with_an_allow_rule() {
         const CHILD: &str = "CLAUDE_TEST_LOCAL_PLUGIN_EDITS";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("local-plugin-edits-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

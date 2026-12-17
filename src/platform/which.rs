@@ -2,13 +2,13 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn which(name: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH");
-    let pathext = std::env::var_os("PATHEXT");
+    let path = crate::runtime_env::var_os("PATH");
+    let pathext = crate::runtime_env::var_os("PATHEXT");
     which_in(name, path.as_deref(), pathext.as_deref())
 }
 
 pub(crate) fn which_on(name: &str, path: &str) -> Option<PathBuf> {
-    let pathext = std::env::var_os("PATHEXT");
+    let pathext = crate::runtime_env::var_os("PATHEXT");
     which_in(name, Some(OsStr::new(path)), pathext.as_deref())
 }
 

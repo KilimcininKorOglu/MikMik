@@ -13,8 +13,8 @@ pub(crate) fn restore_runner_list(rt: &super::Runtime, session: &str, rows: Vec<
         return Ok(());
     }
     let self_hosted = crate::config::env_flag("CLAUDE_CODE_REMOTE") == Some(true)
-        && std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc")
-        && std::env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Ok("self_hosted");
+        && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Ok("byoc")
+        && crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Ok("self_hosted");
     let rollout = crate::config::growthbook_feature("tengu_velvety_robin") == Some(Value::Bool(true));
     if let Some(plan) = tasks::restore_plan(rows, state, self_hosted, rollout) {
         publish(&super::list_dir(session), &plan)?;

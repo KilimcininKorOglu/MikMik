@@ -59,7 +59,7 @@ impl Program {
 
     /// The copy found with no managed setting.
     pub(crate) fn unconfigured(self) -> Option<PathBuf> {
-        find_in(self.name, &SYSTEM_FOLDERS, std::env::var_os("PATH").as_deref())
+        find_in(self.name, &SYSTEM_FOLDERS, crate::runtime_env::var_os("PATH").as_deref())
     }
 
     /// What is started: the managed path as written, else the copy found,
@@ -106,7 +106,7 @@ fn proxy_agent_on(path: &OsStr) -> Option<PathBuf> {
 
 pub(super) fn proxy_agent() -> Option<&'static Path> {
     static JAR: std::sync::LazyLock<Option<PathBuf>> = std::sync::LazyLock::new(|| {
-        std::env::var_os("PATH").as_deref().and_then(proxy_agent_on)
+        crate::runtime_env::var_os("PATH").as_deref().and_then(proxy_agent_on)
     });
     JAR.as_deref()
 }

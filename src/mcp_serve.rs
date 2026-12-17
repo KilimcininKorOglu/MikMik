@@ -410,13 +410,13 @@ pub async fn run(rest: &[String]) -> i32 {
     let cwd: PathBuf = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(_) => {
-            let shown = std::env::var("PWD").unwrap_or_default();
+            let shown = crate::runtime_env::var("PWD").unwrap_or_default();
             crate::console::cli_error!("Error: Directory {shown} does not exist");
             return 1;
         }
     };
     let settings = crate::config::load_settings(&cwd, None, None, false).merged;
-    let model = match std::env::var("ANTHROPIC_MODEL").ok().filter(|model| !model.is_empty()).or_else(|| settings.model.clone()) {
+    let model = match crate::runtime_env::var("ANTHROPIC_MODEL").ok().filter(|model| !model.is_empty()).or_else(|| settings.model.clone()) {
         Some(requested) => crate::requested_model_id(&requested),
         None => crate::agent::default_model(),
     };

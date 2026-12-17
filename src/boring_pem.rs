@@ -1,12 +1,15 @@
-use crate::{ecdsa_small, rsa_small};
+use base64ct::{Base64, Encoding};
+use p256::ecdsa::signature::hazmat::PrehashSigner;
+use pkcs8::ObjectIdentifier;
+use ring::signature::RsaKeyPair;
+use subtle::ConstantTimeEq;
+use zeroize::Zeroizing;
 
 #[derive(Clone, Copy)]
-pub enum Lib {
-    Bn = 3,
+enum Lib {
     Rsa = 4,
     Evp = 6,
     Pem = 9,
-    Dsa = 10,
     Asn1 = 12,
     Ec = 15,
 }
@@ -14,18 +17,16 @@ pub enum Lib {
 impl Lib {
     fn name(self) -> &'static str {
         match self {
-            Lib::Bn => "bignum routines",
             Lib::Rsa => "RSA routines",
             Lib::Evp => "public key routines",
             Lib::Pem => "PEM routines",
-            Lib::Dsa => "DSA routines",
             Lib::Asn1 => "ASN.1 encoding routines",
             Lib::Ec => "elliptic curve routines",
         }
     }
 }
 
-pub fn openssl_error(lib: Lib, reason: u32, name: &str) -> String {
+fn openssl_error(lib: Lib, reason: u32, name: &str) -> String {
     format!("error:{:08x}:{}:OPENSSL_internal:{name}", ((lib as u32) << 24) | reason, lib.name())
 }
 
@@ -33,10 +34,11 @@ const PASSPHRASE: &str = "Passphrase required for encrypted key";
 
 const RSA_ENCRYPTION: [u8; 9] = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
 const EC_PUBLIC_KEY: [u8; 7] = [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01];
-const PRIME_FIELD: [u8; 7] = [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x01, 0x01];
+const P256: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.10045.3.1.7");
+const P384: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.34");
+const P521: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.132.0.35");
 const ED25519: [u8; 3] = [0x2b, 0x65, 0x70];
 const X25519: [u8; 3] = [0x2b, 0x65, 0x6e];
-const DSA: [u8; 7] = [0x2a, 0x86, 0x48, 0xce, 0x38, 0x04, 0x01];
 const ML_DSA: [[u8; 9]; 3] = [
     [0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x11],
     [0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x03, 0x12],
@@ -71,55 +73,43 @@ fn ec(reason: u32, name: &str) -> String {
     openssl_error(Lib::Ec, reason, name)
 }
 
-fn dsa(reason: u32, name: &str) -> String {
-    openssl_error(Lib::Dsa, reason, name)
+enum PrivateKey {
+    Rsa(Box<RsaKeyPair>),
+    P256(p256::ecdsa::SigningKey),
+    P384(p384::ecdsa::SigningKey),
+    P521(p521::ecdsa::SigningKey),
 }
 
-pub enum PrivateKey {
-    Rsa { key: rsa_small::Key, der: Vec<u8> },
-    Ec { key: ecdsa_small::Key, pkcs8: Option<Vec<u8>> },
-}
-
-enum Parsed {
-    Rsa { key: rsa_small::Key, der: Vec<u8> },
-    Ec { key: ecdsa_small::Key, pkcs8: Option<Vec<u8>> },
-    Dsa,
-    Ed25519,
-    X25519,
-    MlDsa,
-    MlKem,
-}
-
-#[derive(PartialEq)]
-enum Kind {
-    Rsa,
-    Ec,
-    Dsa,
-}
-
-impl Parsed {
-    fn kind(&self) -> Option<Kind> {
-        match self {
-            Parsed::Rsa { .. } => Some(Kind::Rsa),
-            Parsed::Ec { .. } => Some(Kind::Ec),
-            Parsed::Dsa => Some(Kind::Dsa),
-            _ => None,
+pub fn sign_sha256(text: &str, message: &[u8]) -> Result<Vec<u8>, String> {
+    // SHA-256 on every curve, not the curve's default digest.
+    let digest = || ring::digest::digest(&ring::digest::SHA256, message);
+    let failed = |_| "ECDSA signing failed".to_string();
+    match read_private_key(text)? {
+        PrivateKey::Rsa(pair) => {
+            let mut out = vec![0; pair.public().modulus_len()];
+            pair.sign(&ring::signature::RSA_PKCS1_SHA256, &ring::rand::SystemRandom::new(), message, &mut out)
+                .map_err(|_| "RSA signing failed".to_string())?;
+            Ok(out)
         }
-    }
-
-    fn signing_key(self) -> Result<PrivateKey, String> {
-        match self {
-            Parsed::Rsa { key, der } => Ok(PrivateKey::Rsa { key, der }),
-            Parsed::Ec { key, pkcs8 } => Ok(PrivateKey::Ec { key, pkcs8 }),
-            Parsed::Dsa => Err(evp(0x80, "UNSUPPORTED_ALGORITHM")),
-            Parsed::X25519 | Parsed::MlKem => Err(evp(0x7d, "OPERATION_NOT_SUPPORTED_FOR_THIS_KEYTYPE")),
-            // `sign_message` only, and no `ctrl` that takes a digest.
-            Parsed::Ed25519 | Parsed::MlDsa => Err(evp(0x65, "COMMAND_NOT_SUPPORTED")),
+        PrivateKey::P256(key) => {
+            let sig: p256::ecdsa::Signature = key.sign_prehash(digest().as_ref()).map_err(failed)?;
+            Ok(sig.to_der().as_bytes().to_vec())
+        }
+        PrivateKey::P384(key) => {
+            let sig: p384::ecdsa::Signature = key.sign_prehash(digest().as_ref()).map_err(failed)?;
+            Ok(sig.to_der().as_bytes().to_vec())
+        }
+        PrivateKey::P521(key) => {
+            // Left-pad the integer: the P-521 prehash API needs at least 33 bytes.
+            let mut padded = [0; 66];
+            padded[34..].copy_from_slice(digest().as_ref());
+            let sig: p521::ecdsa::Signature = key.sign_prehash(&padded).map_err(failed)?;
+            Ok(sig.to_der().as_bytes().to_vec())
         }
     }
 }
 
-pub fn read_private_key(text: &str) -> Result<PrivateKey, String> {
+fn read_private_key(text: &str) -> Result<PrivateKey, String> {
     let mut lines = Lines(text.as_bytes());
     let block = loop {
         let block = read_block(&mut lines)?;
@@ -135,45 +125,36 @@ pub fn read_private_key(text: &str) -> Result<PrivateKey, String> {
         return Err(PASSPHRASE.into());
     }
     let data = block.data.as_slice();
-    let parsed = match block.name.as_slice() {
-        b"PRIVATE KEY" => private_key_info(pkcs8_template(data)?)?,
+    match block.name.as_slice() {
+        b"PRIVATE KEY" => private_key_info(pkcs8_template(data)?),
         b"ENCRYPTED PRIVATE KEY" => {
             x509_sig_template(data)?;
-            return Err(PASSPHRASE.into());
+            Err(PASSPHRASE.into())
         }
-        b"RSA PRIVATE KEY" => legacy_key(data, Kind::Rsa)?,
-        b"EC PRIVATE KEY" => legacy_key(data, Kind::Ec)?,
-        _ => legacy_key(data, Kind::Dsa)?,
-    };
-    parsed.signing_key()
-}
-
-fn legacy_key(data: &[u8], kind: Kind) -> Result<Parsed, String> {
-    let own = match kind {
-        Kind::Rsa => rsa_private_key(data).map(|(key, _)| Parsed::Rsa { key, der: first_element(data) }),
-        Kind::Ec => ec_private_key(data, None).map(|(key, _)| Parsed::Ec { key, pkcs8: None }),
-        Kind::Dsa => dsa_private_key(data).map(|()| Parsed::Dsa),
-    };
-    if let Ok(parsed) = own {
-        return Ok(parsed);
+        b"RSA PRIVATE KEY" | b"EC PRIVATE KEY" => {
+            let rsa = block.name.starts_with(b"RSA ");
+            let legacy = if rsa { rsa_private_key(data) } else { ec_private_key(data, None) };
+            // Some exporters put a PKCS#8 container under a legacy label.
+            let key = legacy.or_else(|_| private_key_info(data))?;
+            if matches!(key, PrivateKey::Rsa(_)) != rsa {
+                return Err(evp(0x67, "DIFFERENT_KEY_TYPES"));
+            }
+            Ok(key)
+        }
+        _ => Err(evp(0x80, "UNSUPPORTED_ALGORITHM")),
     }
-    let parsed = private_key_info(data)?;
-    if parsed.kind() != Some(kind) {
-        return Err(evp(0x67, "DIFFERENT_KEY_TYPES"));
-    }
-    Ok(parsed)
 }
 
 struct Block {
     name: Vec<u8>,
-    header: Vec<u8>,
-    data: Vec<u8>,
+    header: Zeroizing<Vec<u8>>,
+    data: Zeroizing<Vec<u8>>,
 }
 
 struct Lines<'a>(&'a [u8]);
 
-impl Lines<'_> {
-    fn next_line(&mut self) -> Option<Vec<u8>> {
+impl<'a> Lines<'a> {
+    fn next_line(&mut self) -> Option<&'a [u8]> {
         if self.0.is_empty() {
             return None;
         }
@@ -182,9 +163,7 @@ impl Lines<'_> {
         let (raw, rest) = self.0.split_at(take);
         self.0 = rest;
         let end = raw.iter().rposition(|byte| *byte > b' ' && *byte < 0x80).map_or(0, |at| at + 1);
-        let mut line = raw[..end].to_vec();
-        line.push(b'\n');
-        Some(line)
+        Some(&raw[..end])
     }
 }
 
@@ -192,43 +171,48 @@ fn read_block(lines: &mut Lines) -> Result<Block, String> {
     let name = loop {
         let line = lines.next_line().ok_or_else(|| pem(0x6e, "NO_START_LINE"))?;
         if let Some(rest) = line.strip_prefix(b"-----BEGIN ") {
-            if let Some(name) = rest.strip_suffix(b"-----\n") {
+            if let Some(name) = rest.strip_suffix(b"-----") {
                 break name.to_vec();
             }
         }
     };
-    let mut last = Vec::new();
+    let mut last: &[u8] = &[];
+    let capacity = memchr::memmem::find(lines.0, b"-----END ").unwrap_or(lines.0.len());
     let mut read_until_end = |out: &mut Vec<u8>, stop_at_blank: bool| -> bool {
         while let Some(line) = lines.next_line() {
             last = line;
-            if stop_at_blank && last == b"\n" {
+            if stop_at_blank && last.is_empty() {
                 return true;
             }
             if last.starts_with(b"-----END ") {
                 return false;
             }
-            out.extend_from_slice(&last);
+            out.extend_from_slice(last);
+            out.push(b'\n');
         }
         false
     };
-    let mut header = Vec::new();
-    let mut body = Vec::new();
+    let mut header = Zeroizing::new(Vec::with_capacity(capacity + capacity / 253 + 1));
+    let mut body = Zeroizing::new(Vec::new());
     if read_until_end(&mut header, true) {
+        body.reserve(header.capacity());
         read_until_end(&mut body, false);
     } else {
         std::mem::swap(&mut header, &mut body);
     }
     let mut end = b"-----END ".to_vec();
     end.extend_from_slice(&name);
-    end.extend_from_slice(b"-----\n");
+    end.extend_from_slice(b"-----");
     if last != end {
         return Err(pem(0x66, "BAD_END_LINE"));
     }
-    let data = decode_base64(&body).ok_or_else(|| pem(0x64, "BAD_BASE64_DECODE"))?;
-    if data.is_empty() {
+    body.retain(|byte| !byte.is_ascii_whitespace());
+    if body.is_empty() {
         return Err(pem(0x74, "NO_DATA"));
     }
-    Ok(Block { name, header, data })
+    let len = Base64::decode_in_place(&mut body).map_err(|_| pem(0x64, "BAD_BASE64_DECODE"))?.len();
+    body.truncate(len);
+    Ok(Block { name, header, data: body })
 }
 
 fn cipher_info(header: &[u8]) -> Result<bool, String> {
@@ -256,48 +240,6 @@ fn cipher_info(header: &[u8]) -> Result<bool, String> {
     Ok(true)
 }
 
-fn decode_base64(text: &[u8]) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(text.len() / 4 * 3);
-    let mut quad = [0u8; 4];
-    let mut used = 0;
-    let mut finished = false;
-    for &byte in text {
-        if matches!(byte, b' ' | b'\t' | b'\r' | b'\n') {
-            continue;
-        }
-        if finished {
-            return None;
-        }
-        quad[used] = byte;
-        used += 1;
-        if used == 4 {
-            used = 0;
-            let mut value = 0u32;
-            for &symbol in &quad {
-                let digit = match symbol {
-                    b'A'..=b'Z' => symbol - b'A',
-                    b'a'..=b'z' => symbol - b'a' + 26,
-                    b'0'..=b'9' => symbol - b'0' + 52,
-                    b'+' => 62,
-                    b'/' => 63,
-                    b'=' => 0,
-                    _ => return None,
-                };
-                value = (value << 6) | u32::from(digit);
-            }
-            let padding = quad.map(|symbol| symbol == b'=');
-            let bytes = match padding {
-                [false, false, false, false] => 3,
-                [false, false, false, true] => 2,
-                [false, false, true, true] => 1,
-                _ => return None,
-            };
-            out.extend_from_slice(&value.to_be_bytes()[1..1 + bytes]);
-            finished = bytes < 3;
-        }
-    }
-    (used == 0).then_some(out)
-}
 
 #[derive(Clone, Copy, PartialEq)]
 struct Tag {
@@ -372,9 +314,6 @@ fn peek(input: &[u8], tag: u8) -> bool {
     input.first() == Some(&tag)
 }
 
-fn first_element(input: &[u8]) -> Vec<u8> {
-    any_element(input).map_or_else(Vec::new, |(_, _, element, _)| element.to_vec())
-}
 
 fn valid_integer(contents: &[u8]) -> bool {
     match contents {
@@ -608,7 +547,10 @@ fn pkcs8_template(data: &[u8]) -> Result<&[u8], String> {
     if !seq.is_empty() {
         return Err(asn1(0xa8, "SEQUENCE_LENGTH_MISMATCH"));
     }
-    Ok(&data[..data.len() - input.len()])
+    if !input.is_empty() {
+        return Err(asn1_decode_error());
+    }
+    Ok(data)
 }
 
 fn x509_sig_template(data: &[u8]) -> Result<(), String> {
@@ -622,48 +564,32 @@ fn x509_sig_template(data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn private_key_info(data: &[u8]) -> Result<Parsed, String> {
+fn private_key_info(data: &[u8]) -> Result<PrivateKey, String> {
     let mut input = data;
     let mut info = take(&mut input, 0x30).ok_or_else(evp_decode_error)?;
-    let pkcs8 = &data[..data.len() - input.len()];
-    if take_u64(&mut info) != Some(0) {
+    if !input.is_empty() || take_u64(&mut info) != Some(0) {
         return Err(evp_decode_error());
     }
     let mut params = take(&mut info, 0x30).ok_or_else(evp_decode_error)?;
     let oid = take(&mut params, 0x06).ok_or_else(evp_decode_error)?;
     let mut key = take(&mut info, 0x04).ok_or_else(evp_decode_error)?;
     if oid == EC_PUBLIC_KEY {
-        for curve in 0..ecdsa_small::CURVE_COUNT {
-            let mut copy = params;
-            match ec_parameters(&mut copy, &[curve]) {
-                Err(ParamError::UnknownGroup) => continue,
-                Err(ParamError::Other(error)) => return Err(error),
-                Ok(_) => {}
-            }
-            if !copy.is_empty() {
-                return Err(evp_decode_error());
-            }
-            let (ec_key, rest) = ec_private_key(key, Some(curve))?;
-            if !rest.is_empty() {
-                return Err(evp_decode_error());
-            }
-            return Ok(Parsed::Ec { key: ec_key, pkcs8: Some(pkcs8.to_vec()) });
+        let curve = take(&mut params, 0x06).ok_or_else(evp_decode_error)?;
+        if !params.is_empty() {
+            return Err(evp_decode_error());
         }
+        return ec_private_key(key, Some(ObjectIdentifier::from_bytes(curve).map_err(|_| evp_decode_error())?));
     } else if oid == ED25519 || oid == X25519 {
         let inner = take(&mut key, 0x04);
         if !params.is_empty() || !key.is_empty() || inner.map(<[u8]>::len) != Some(32) {
             return Err(evp_decode_error());
         }
-        return Ok(if oid == ED25519 { Parsed::Ed25519 } else { Parsed::X25519 });
+        return Err(if oid == ED25519 { evp(0x65, "COMMAND_NOT_SUPPORTED") } else { evp(0x7d, "OPERATION_NOT_SUPPORTED_FOR_THIS_KEYTYPE") });
     } else if oid == RSA_ENCRYPTION {
         if params != [0x05, 0x00] {
             return Err(evp_decode_error());
         }
-        let (rsa, rest) = rsa_private_key(key)?;
-        if !rest.is_empty() {
-            return Err(openssl_error(Lib::Rsa, 0x64, "BAD_ENCODING"));
-        }
-        return Ok(Parsed::Rsa { key: rsa, der: key.to_vec() });
+        return rsa_private_key(key);
     } else if let Some(seed) = ML_DSA.iter().any(|known| oid == known).then_some(32).or(ML_KEM.iter().any(|known| oid == known).then_some(64)) {
         if !params.is_empty() {
             return Err(evp_decode_error());
@@ -672,216 +598,71 @@ fn private_key_info(data: &[u8]) -> Result<Parsed, String> {
         if !key.is_empty() || found.len() != seed {
             return Err(evp_decode_error());
         }
-        return Ok(if seed == 32 { Parsed::MlDsa } else { Parsed::MlKem });
-    } else if oid == DSA {
-        let mut copy = params;
-        let (p, q, g) = dsa_parameters(&mut copy)?;
-        if !copy.is_empty() {
-            return Err(evp_decode_error());
-        }
-        let private = bn_unsigned(&mut key)?;
-        if !key.is_empty() {
-            return Err(evp_decode_error());
-        }
-        dsa_check(&p, &q, &g, None, Some(private))?;
-        return Ok(Parsed::Dsa);
+        return Err(if seed == 32 { evp(0x65, "COMMAND_NOT_SUPPORTED") } else { evp(0x7d, "OPERATION_NOT_SUPPORTED_FOR_THIS_KEYTYPE") });
     }
     Err(evp(0x80, "UNSUPPORTED_ALGORITHM"))
 }
 
-pub fn rsa_private_key(der: &[u8]) -> Result<(rsa_small::Key, &[u8]), String> {
-    let rsa_bad_encoding = || openssl_error(Lib::Rsa, 0x64, "BAD_ENCODING");
+fn rsa_private_key(der: &[u8]) -> Result<PrivateKey, String> {
+    let bad = || openssl_error(Lib::Rsa, 0x64, "BAD_ENCODING");
     let mut input = der;
-    let mut seq = take(&mut input, 0x30).ok_or_else(rsa_bad_encoding)?;
-    match take_u64(&mut seq) {
-        None => return Err(rsa_bad_encoding()),
-        Some(0) => {}
-        Some(_) => return Err(openssl_error(Lib::Rsa, 0x6a, "BAD_VERSION")),
+    let mut seq = take(&mut input, 0x30).ok_or_else(bad)?;
+    if !input.is_empty() || take_u64(&mut seq) != Some(0) {
+        return Err(bad());
     }
-    let mut integers: [&[u8]; 8] = [&[]; 8];
-    for slot in integers.iter_mut() {
-        *slot = bn_unsigned(&mut seq)?;
+    let n = take(&mut seq, 0x02).filter(|n| unsigned_integer(n)).ok_or_else(bad)?;
+    // DER needs a leading sign octet for a full 2048-bit modulus.
+    if n.len() < 257 {
+        return Err(openssl_error(Lib::Rsa, 0x7e, "KEY_SIZE_TOO_SMALL"));
     }
-    if !seq.is_empty() {
-        return Err(rsa_bad_encoding());
-    }
-    let key = rsa_small::Key::from_integers(integers);
-    key.check()?;
-    Ok((key, input))
+    RsaKeyPair::from_der(der).map(Box::new).map(PrivateKey::Rsa).map_err(|_| bad())
 }
 
-fn bn_unsigned<'a>(input: &mut &'a [u8]) -> Result<&'a [u8], String> {
-    let contents = take(input, 0x02)
-        .filter(|contents| valid_integer(contents))
-        .ok_or_else(|| openssl_error(Lib::Bn, 0x75, "BAD_ENCODING"))?;
-    if contents[0] & 0x80 != 0 {
-        return Err(openssl_error(Lib::Bn, 0x6d, "NEGATIVE_NUMBER"));
+fn ec_private_key(der: &[u8], outer: Option<ObjectIdentifier>) -> Result<PrivateKey, String> {
+    let sec1 = sec1::EcPrivateKey::try_from(der).map_err(|_| ec(0x80, "DECODE_ERROR"))?;
+    let inner = sec1.parameters.and_then(|p| p.named_curve());
+    if inner.is_some() && outer.is_some() && inner != outer {
+        return Err(ec(0x82, "GROUP_MISMATCH"));
     }
-    Ok(contents)
-}
-
-enum ParamError {
-    UnknownGroup,
-    Other(String),
-}
-
-fn ec_parameters(input: &mut &[u8], allowed: &[usize]) -> Result<usize, ParamError> {
-    let decode = || ParamError::Other(ec(0x80, "DECODE_ERROR"));
-    if !peek(input, 0x30) {
-        let oid = take(input, 0x06).ok_or_else(decode)?;
-        return ecdsa_small::curve_by_oid(oid).filter(|curve| allowed.contains(curve)).ok_or(ParamError::UnknownGroup);
+    let curve = outer.or(inner).ok_or_else(|| ec(0x72, "MISSING_PARAMETERS"))?;
+    let invalid = || ec(0x71, "INVALID_PRIVATE_KEY");
+    macro_rules! import {
+        ($curve:ident, $variant:ident) => {{
+            use $curve::ecdsa::{SigningKey, VerifyingKey};
+            let key = SigningKey::from_slice(sec1.private_key).map_err(|_| invalid())?;
+            if let Some(point) = sec1.public_key {
+                let compressed = matches!(point.first(), Some(2 | 3));
+                let expected = VerifyingKey::from(&key).to_encoded_point(compressed);
+                if !bool::from(point.ct_eq(expected.as_bytes())) {
+                    return Err(invalid());
+                }
+            }
+            Ok(PrivateKey::$variant(key))
+        }};
     }
-    let mut params = take(input, 0x30).ok_or_else(decode)?;
-    if take_u64(&mut params) != Some(1) {
-        return Err(decode());
+    match curve {
+        P256 => import!(p256, P256),
+        P384 => import!(p384, P384),
+        P521 => import!(p521, P521),
+        _ => Err(evp(0x80, "UNSUPPORTED_ALGORITHM")),
     }
-    let mut field = take(&mut params, 0x30).ok_or_else(decode)?;
-    if take(&mut field, 0x06) != Some(&PRIME_FIELD[..]) {
-        return Err(decode());
-    }
-    let prime = take(&mut field, 0x02).filter(|prime| unsigned_integer(prime)).ok_or_else(decode)?;
-    if !field.is_empty() {
-        return Err(decode());
-    }
-    let mut curve = take(&mut params, 0x30).ok_or_else(decode)?;
-    let a = take(&mut curve, 0x04).ok_or_else(decode)?;
-    let b = take(&mut curve, 0x04).ok_or_else(decode)?;
-    if peek(curve, 0x03) {
-        take(&mut curve, 0x03).ok_or_else(decode)?;
-    }
-    if !curve.is_empty() {
-        return Err(decode());
-    }
-    let base = take(&mut params, 0x04).ok_or_else(decode)?;
-    let order = take(&mut params, 0x02).filter(|order| unsigned_integer(order)).ok_or_else(decode)?;
-    let cofactor = if peek(params, 0x02) { Some(take(&mut params, 0x02).ok_or_else(decode)?) } else { None };
-    if !params.is_empty() {
-        return Err(decode());
-    }
-    if cofactor.is_some_and(|cofactor| cofactor != [1]) {
-        return Err(ParamError::UnknownGroup);
-    }
-    let Some((&0x04, point)) = base.split_first() else { return Err(ParamError::Other(ec(0x6f, "INVALID_FORM"))) };
-    if point.len() % 2 != 0 {
-        return Err(decode());
-    }
-    let (x, y) = point.split_at(point.len() / 2);
-    let explicit = ecdsa_small::Explicit { prime, a, b, x, y, order };
-    ecdsa_small::curve_by_explicit(&explicit, allowed).ok_or(ParamError::UnknownGroup)
-}
-
-fn ec_private_key(data: &[u8], group: Option<usize>) -> Result<(ecdsa_small::Key, &[u8]), String> {
-    let decode = || ec(0x80, "DECODE_ERROR");
-    let mut input = data;
-    let mut seq = take(&mut input, 0x30).ok_or_else(decode)?;
-    if take_u64(&mut seq) != Some(1) {
-        return Err(decode());
-    }
-    let scalar = take(&mut seq, 0x04).ok_or_else(decode)?;
-    let all: Vec<usize> = (0..ecdsa_small::CURVE_COUNT).collect();
-    let allowed = group.map_or(all, |curve| vec![curve]);
-    let mut curve = group;
-    if peek(seq, 0xa0) {
-        let mut child = take(&mut seq, 0xa0).ok_or_else(decode)?;
-        match ec_parameters(&mut child, &allowed) {
-            Ok(found) => curve = Some(found),
-            Err(ParamError::UnknownGroup) if group.is_some() => return Err(ec(0x82, "GROUP_MISMATCH")),
-            Err(ParamError::UnknownGroup) => return Err(ec(0x7b, "UNKNOWN_GROUP")),
-            Err(ParamError::Other(error)) => return Err(error),
-        }
-        if !child.is_empty() {
-            return Err(decode());
-        }
-    }
-    let curve = curve.ok_or_else(|| ec(0x72, "MISSING_PARAMETERS"))?;
-    let key = ecdsa_small::Key::from_scalar(curve, scalar)?;
-    let mut public = None;
-    if peek(seq, 0xa1) {
-        let mut child = take(&mut seq, 0xa1).ok_or_else(decode)?;
-        let bits = take(&mut child, 0x03).ok_or_else(decode)?;
-        let Some((&0, point)) = bits.split_first() else { return Err(decode()) };
-        if point.is_empty() {
-            return Err(decode());
-        }
-        public = Some(key.decode_public(point)?);
-        if !child.is_empty() {
-            return Err(decode());
-        }
-    }
-    if !seq.is_empty() {
-        return Err(decode());
-    }
-    if public.is_some_and(|point| !key.public_matches(&point)) {
-        return Err(ec(0x71, "INVALID_PRIVATE_KEY"));
-    }
-    Ok((key, input))
-}
-
-fn dsa_parameters<'a>(input: &mut &'a [u8]) -> Result<(&'a [u8], &'a [u8], &'a [u8]), String> {
-    let decode = || dsa(0x69, "DECODE_ERROR");
-    let mut seq = take(input, 0x30).ok_or_else(decode)?;
-    let p = bn_unsigned(&mut seq)?;
-    let q = bn_unsigned(&mut seq)?;
-    let g = bn_unsigned(&mut seq)?;
-    if !seq.is_empty() {
-        return Err(decode());
-    }
-    dsa_check(p, q, g, None, None)?;
-    Ok((p, q, g))
-}
-
-fn dsa_private_key(data: &[u8]) -> Result<(), String> {
-    let decode = || dsa(0x69, "DECODE_ERROR");
-    let mut input = data;
-    let mut seq = take(&mut input, 0x30).ok_or_else(decode)?;
-    match take_u64(&mut seq) {
-        None => return Err(decode()),
-        Some(0) => {}
-        Some(_) => return Err(dsa(0x68, "BAD_VERSION")),
-    }
-    let mut values: [&[u8]; 5] = [&[]; 5];
-    for slot in values.iter_mut() {
-        *slot = bn_unsigned(&mut seq)?;
-    }
-    if !seq.is_empty() {
-        return Err(decode());
-    }
-    let [p, q, g, public, private] = values;
-    dsa_check(p, q, g, Some(public), Some(private))
-}
-
-fn dsa_check(p: &[u8], q: &[u8], g: &[u8], public: Option<&[u8]>, private: Option<&[u8]>) -> Result<(), String> {
-    use crate::limbs::{bits, compare, from_be, is_odd, is_zero};
-    use std::cmp::Ordering::Less;
-    let invalid = || dsa(0x6b, "INVALID_PARAMETERS");
-    let (p, q, g) = (from_be(p), from_be(q), from_be(g));
-    if is_zero(&p) || is_zero(&q) || !is_odd(&p) || !is_odd(&q) || compare(&q, &p) != Less || is_zero(&g) || compare(&g, &p) != Less {
-        return Err(invalid());
-    }
-    if !matches!(bits(&q), 160 | 224 | 256) {
-        return Err(dsa(0x64, "BAD_Q_VALUE"));
-    }
-    if bits(&p) > 10_000 {
-        return Err(dsa(0x66, "MODULUS_TOO_LARGE"));
-    }
-    if let Some(public) = public.map(from_be) {
-        if is_zero(&public) || compare(&public, &p) != Less {
-            return Err(invalid());
-        }
-    }
-    if let Some(private) = private.map(from_be) {
-        if is_zero(&private) || compare(&private, &q) != Less {
-            return Err(invalid());
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rsa_small::fixtures::*;
     use base64::Engine;
+
+    const MESSAGE: &[u8] = b"header.claims";
+    const RSA_PKCS8: &str = include_str!("model_catalog/fixtures/test-key.pk8.b64");
+    const KEY_P256_PKCS8: &str = concat!(
+        "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg6HLMsYEImvC2r8yP4ZcG6ssO3riJbhTzPitI1kzC0pGhRANC",
+        "AARhVPKJPVI5Tjowm4xglf/1GUKz/33F9mBI0cp9ZHV622tB/Dz0wOiyHKLsB+shDcX2IjRCgjMc2Z88S5tJfVGr",
+    );
+
+    fn der(text: &str) -> Vec<u8> {
+        base64::engine::general_purpose::STANDARD.decode(text.trim()).unwrap()
+    }
 
     fn wrap(label: &str, der: &[u8]) -> String {
         let body = base64::engine::general_purpose::STANDARD.encode(der);
@@ -913,17 +694,38 @@ mod tests {
     }
 
     #[test]
-    fn keys_the_reference_signs_with_are_read() {
-        let pkcs8 = der(KEY_1024_PKCS8);
-        let pkcs1 = der(KEY_1024_PKCS1);
-        for text in [wrap("PRIVATE KEY", &pkcs8), wrap("RSA PRIVATE KEY", &pkcs1), wrap("RSA PRIVATE KEY", &pkcs8)] {
-            let Ok(PrivateKey::Rsa { key, der }) = read_private_key(&text) else { panic!("not read as RSA") };
-            assert_eq!(der, pkcs1);
-            assert_eq!(key.sign_sha256(MESSAGE).unwrap(), hex(SIGNATURE_1024));
+    fn rsa_signatures_verify_for_pkcs1_and_pkcs8() {
+        use ring::signature::{KeyPair, UnparsedPublicKey, RSA_PKCS1_2048_8192_SHA256};
+        let pkcs8 = der(RSA_PKCS8);
+        let pkcs1 = pkcs8::PrivateKeyInfo::try_from(pkcs8.as_slice()).unwrap().private_key;
+        let pair = RsaKeyPair::from_pkcs8(&pkcs8).unwrap();
+        let verifier = UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, pair.public_key().as_ref());
+        for text in [wrap("PRIVATE KEY", &pkcs8), wrap("RSA PRIVATE KEY", pkcs1), wrap("RSA PRIVATE KEY", &pkcs8)] {
+            let signature = sign_sha256(&text, MESSAGE).unwrap();
+            verifier.verify(MESSAGE, &signature).unwrap();
+            assert!(verifier.verify(b"changed", &signature).is_err());
         }
-        let ec = der(KEY_P256_PKCS8);
-        let Ok(PrivateKey::Ec { key, pkcs8: Some(pkcs8) }) = read_private_key(&wrap("PRIVATE KEY", &ec)) else { panic!("not read as EC") };
-        assert_eq!((key.curve(), pkcs8.as_slice()), (ecdsa_small::P256, ec.as_slice()));
+        let mut corrupt = pkcs1.to_vec();
+        *corrupt.last_mut().unwrap() ^= 1;
+        assert!(sign_sha256(&wrap("RSA PRIVATE KEY", &corrupt), MESSAGE).is_err());
+    }
+
+    #[test]
+    fn weak_rsa_has_no_fallback_under_either_label() {
+        let small: String = include_str!("gateway/fixtures/key_small.yaml").lines()
+            .map(str::trim).skip_while(|line| !line.starts_with("-----BEGIN RSA"))
+            .skip(1).take_while(|line| !line.starts_with("-----END")).collect();
+        let pkcs1 = der(&small);
+        assert!(failure(&wrap("PRIVATE KEY", &pkcs8(&rsa_algorithm(), &pkcs1, &[]))).ends_with("KEY_SIZE_TOO_SMALL"));
+        let pkcs8 = pkcs8(&rsa_algorithm(), &pkcs1, &[]);
+        for text in [wrap("PRIVATE KEY", &pkcs8), wrap("RSA PRIVATE KEY", &pkcs1), wrap("RSA PRIVATE KEY", &pkcs8)] {
+            assert!(sign_sha256(&text, MESSAGE).is_err());
+        }
+    }
+
+    #[test]
+    fn p256_pkcs8_and_sec1_verify_and_reject_mismatched_points() {
+        let pkcs8 = der(KEY_P256_PKCS8);
         let mut inner = &pkcs8[..];
         let mut info = take(&mut inner, 0x30).unwrap();
         take(&mut info, 0x02).unwrap();
@@ -934,20 +736,49 @@ mod tests {
         let scalar = tlv(0x04, take(&mut body, 0x04).unwrap());
         let named = tlv(0xa0, &tlv(0x06, &[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07]));
         let with_curve = tlv(0x30, &[version.clone(), scalar.clone(), named, body.to_vec()].concat());
-        assert!(matches!(read_private_key(&wrap("EC PRIVATE KEY", &with_curve)), Ok(PrivateKey::Ec { pkcs8: None, .. })));
+        let point = sec1::EcPrivateKey::try_from(sec1).unwrap().public_key.unwrap();
+        let verifier = ring::signature::UnparsedPublicKey::new(&ring::signature::ECDSA_P256_SHA256_ASN1, point);
+        for text in [wrap("PRIVATE KEY", &pkcs8), wrap("EC PRIVATE KEY", &with_curve)] {
+            verifier.verify(MESSAGE, &sign_sha256(&text, MESSAGE).unwrap()).unwrap();
+        }
+        let mut wrong = with_curve;
+        *wrong.last_mut().unwrap() ^= 1;
+        assert!(sign_sha256(&wrap("EC PRIVATE KEY", &wrong), MESSAGE).is_err());
         let without_curve = tlv(0x30, &[version, scalar, body.to_vec()].concat());
         assert_eq!(failure(&wrap("EC PRIVATE KEY", &without_curve)), "error:06000066:public key routines:OPENSSL_internal:DECODE_ERROR");
     }
 
     #[test]
+    fn larger_curves_sign_sha256_not_the_default_digest() {
+        use p256::ecdsa::signature::hazmat::PrehashVerifier;
+        let digest = ring::digest::digest(&ring::digest::SHA256, MESSAGE);
+        let mut padded = [0; 64];
+        padded[32..].copy_from_slice(digest.as_ref());
+        let sign = |curve: ObjectIdentifier, scalar: &[u8]| {
+            let algorithm = [tlv(0x06, &EC_PUBLIC_KEY), tlv(0x06, curve.as_bytes())].concat();
+            let sec1 = tlv(0x30, &[tlv(0x02, &[1]), tlv(0x04, scalar)].concat());
+            sign_sha256(&wrap("PRIVATE KEY", &pkcs8(&algorithm, &sec1, &[])), MESSAGE)
+        };
+        let key = p384::ecdsa::SigningKey::from_slice(&[1; 48]).unwrap();
+        let sig = p384::ecdsa::Signature::from_der(&sign(P384, &[1; 48]).unwrap()).unwrap();
+        key.verifying_key().verify_prehash(digest.as_ref(), &sig).unwrap();
+        let key = p521::ecdsa::SigningKey::from_slice(&[1; 66]).unwrap();
+        let sig = p521::ecdsa::Signature::from_der(&sign(P521, &[1; 66]).unwrap()).unwrap();
+        p521::ecdsa::VerifyingKey::from(&key).verify_prehash(&padded, &sig).unwrap();
+        assert!(sign(P256, &[0; 32]).is_err());
+        assert!(sign(P256, &[0xff; 32]).is_err());
+        assert!(sign(ObjectIdentifier::new_unwrap("1.3.132.0.33"), &[1; 28]).is_err());
+    }
+
+    #[test]
     fn unreadable_keys_report_boringssl_first_error() {
-        let pkcs8 = der(KEY_1024_PKCS8);
+        let pkcs8 = der(RSA_PKCS8);
         assert_eq!(
             failure("-----BEGIN PRIVATE KEY-----\nthis is not base64!\n-----END PRIVATE KEY-----\n"),
             "error:09000064:PEM routines:OPENSSL_internal:BAD_BASE64_DECODE"
         );
         assert_eq!(failure(&wrap("PUBLIC KEY", &pkcs8)), "error:0900006e:PEM routines:OPENSSL_internal:NO_START_LINE");
-        assert_eq!(failure(KEY_1024_PKCS8), "error:0900006e:PEM routines:OPENSSL_internal:NO_START_LINE");
+        assert_eq!(failure(RSA_PKCS8), "error:0900006e:PEM routines:OPENSSL_internal:NO_START_LINE");
         assert_eq!(
             failure(&wrap("PRIVATE KEY", &pkcs8[..pkcs8.len() / 2])),
             "error:0c00006d:ASN.1 encoding routines:OPENSSL_internal:DECODE_ERROR"
@@ -969,8 +800,8 @@ mod tests {
 
     #[test]
     fn proc_type_headers_follow_pem_get_evp_cipher_info() {
-        let pkcs1 = der(KEY_1024_PKCS1);
-        let with_header = |header: &str| wrap("RSA PRIVATE KEY", &pkcs1).replacen("-----\n", &format!("-----\n{header}\n\n"), 1);
+        let key = der(RSA_PKCS8);
+        let with_header = |header: &str| wrap("PRIVATE KEY", &key).replacen("-----\n", &format!("-----\n{header}\n\n"), 1);
         let cases = [
             ("Proc-Type: 4,ENCRYPTED\nDEK-Info: AES-256-CBC,00112233445566778899AABBCCDDEEFF", "Passphrase required for encrypted key"),
             ("Comment: hello", "error:0900006d:PEM routines:OPENSSL_internal:NOT_PROC_TYPE"),
@@ -987,7 +818,8 @@ mod tests {
 
     #[test]
     fn template_failures_name_their_reason() {
-        let rsa = &der(KEY_1024_PKCS1);
+        let key = der(RSA_PKCS8);
+        let rsa = pkcs8::PrivateKeyInfo::try_from(key.as_slice()).unwrap().private_key;
         let cases: [(Vec<u8>, &str); 6] = [
             (
                 tlv(0x30, &[tlv(0x02, &[0, 0]), tlv(0x30, &rsa_algorithm()), tlv(0x04, rsa)].concat()),

@@ -89,7 +89,7 @@ fn browser_info(browser: &str) -> BrowserInfo {
 }
 
 fn home() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
+    crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn debug(message: &str) {
@@ -124,7 +124,7 @@ fn tri_bool(value: Option<&str>) -> Option<bool> {
 }
 
 fn env_truthy(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| truthy(&value))
+    crate::runtime_env::var(name).is_ok_and(|value| truthy(&value))
 }
 
 fn project_scoped(source: &str) -> bool {
@@ -181,7 +181,7 @@ fn claude_ai_auth() -> bool {
     if crate::tips::provider() != "firstParty" {
         return false;
     }
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     !(set("ANTHROPIC_API_KEY") || set("ANTHROPIC_AUTH_TOKEN"))
 }
 
@@ -189,7 +189,7 @@ fn token_scopes() -> Option<Vec<String>> {
     if !claude_ai_auth() {
         return None;
     }
-    if std::env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|value| !value.trim().is_empty()) {
+    if crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|value| !value.trim().is_empty()) {
         return Some(vec!["user:inference".to_string()]);
     }
     crate::oauth::load().map(|stored| stored.scopes)
@@ -355,8 +355,8 @@ pub(crate) fn last_turn_from_phone() -> bool {
 }
 
 pub(crate) fn cowork_chat() -> bool {
-    std::env::var("CLAUDE_CODE_SESSION_ORIGIN").as_deref() == Ok("claude_ai_chat")
-        && std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_ORIGIN").as_deref() == Ok("claude_ai_chat")
+        && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
 }
 
 pub(crate) fn attended() -> bool {
@@ -365,14 +365,14 @@ pub(crate) fn attended() -> bool {
         "remote_desktop", "remote_mobile", "remote_projects", "remote_cowork", "ssh-remote", "claude-in-slack",
         "claude_in_slack", "claude-in-teams", "claude-coworker", "claude-coworker-terminal",
     ];
-    if std::env::var("CLAUDE_CODE_SESSION_KIND").is_ok_and(|kind| matches!(kind.as_str(), "bg" | "daemon" | "daemon-worker")) {
+    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").is_ok_and(|kind| matches!(kind.as_str(), "bg" | "daemon" | "daemon-worker")) {
         return false;
     }
     if INTERACTIVE.load(std::sync::atomic::Ordering::Relaxed) {
         return true;
     }
     !env_truthy("CLAUDE_CODE_CHILD_SESSION")
-        && std::env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| HOSTS.contains(&entry.as_str()))
+        && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| HOSTS.contains(&entry.as_str()))
 }
 
 const DEFERRED_TOOLS_NOTE: &str = "**IMPORTANT: If the Chrome browser tools are deferred (must be loaded via ToolSearch before use), load them with ToolSearch before calling them, and batch every tool you expect to need into ONE ToolSearch call (the select query accepts a comma-separated list). Do NOT load tools one at a time; each separate ToolSearch call wastes a full round-trip.**\n\nStart a browser task whose tools are not yet loaded with a single call loading the core set:\n\nToolSearch with query \"select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__tabs_close_mcp\"\n\nAdd task-specific tools to the same call when the task obviously needs them: read_console_messages / read_network_requests for debugging, form_input for forms, gif_creator for recordings, javascript_tool for page scripting. Only issue a second ToolSearch if the task later needs a tool you did not anticipate.";
@@ -534,7 +534,7 @@ fn tool_search_on() -> bool {
     if crate::tools::tool_search_standard() {
         return false;
     }
-    let value = std::env::var("ENABLE_TOOL_SEARCH").ok();
+    let value = crate::runtime_env::var("ENABLE_TOOL_SEARCH").ok();
     let Some(value) = value.filter(|value| !value.is_empty()) else { return true };
     if value == "force" && crate::tips::provider() == "firstParty" {
         return true;
@@ -783,7 +783,7 @@ fn manifest_dirs() -> Vec<PathBuf> {
     let home = home();
     match crate::platform::platform() {
         crate::platform::Platform::Windows => {
-            let base = std::env::var_os("APPDATA").filter(|value| !value.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Local"));
+            let base = crate::runtime_env::var_os("APPDATA").filter(|value| !value.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Local"));
             vec![base.join("Claude Code").join("ChromeNativeHost")]
         }
         crate::platform::Platform::Linux | crate::platform::Platform::Wsl => BROWSERS

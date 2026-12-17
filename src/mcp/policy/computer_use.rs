@@ -24,7 +24,7 @@ pub(crate) use session::{permission_states, turn_ended};
 /// TCC prompt.
 pub(crate) fn open_privacy_pane(pane: &str) {
     let url = format!("x-apple.systempreferences:com.apple.preference.security?Privacy_{pane}");
-    let mut open = std::process::Command::new("open");
+    let mut open = crate::runtime_env::command("open");
     open.arg(url).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     if let Some(home) = crate::platform::home_dir() {
         open.current_dir(home);
@@ -256,7 +256,7 @@ fn check_targets(arguments: &Value, denied: &[String]) -> Result<()> {
 }
 
 fn read_denials() -> Result<Vec<String>> {
-    let home = dirs::home_dir().context("Computer use call refused for the desktop app’s settings file")?;
+    let home = crate::platform::home_dir().context("Computer use call refused for the desktop app’s settings file")?;
     let path = crate::mcp::desktop_import::mac_config_path(&home);
     desktop_denials(&path).with_context(|| format!(
         "Computer use is off because Claude Code couldn’t read the Claude desktop app’s settings file, which can hold apps that the user denied. Ask the user to fix or remove {}, then try again.",

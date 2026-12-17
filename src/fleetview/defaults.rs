@@ -374,8 +374,8 @@ fn restored(raw: &str) -> Window {
 }
 
 pub(super) fn take_window() -> Window {
-    let Ok(raw) = std::env::var(RELAUNCH) else { return Window::default() };
-    std::env::remove_var(RELAUNCH);
+    let Ok(raw) = crate::runtime_env::var(RELAUNCH) else { return Window::default() };
+    crate::runtime_env::remove_var(RELAUNCH);
     restored(&raw)
 }
 

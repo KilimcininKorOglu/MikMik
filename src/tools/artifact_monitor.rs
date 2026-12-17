@@ -577,7 +577,7 @@ fn with_store<T>(rt: &Runtime, f: impl FnOnce(&mut Store, &mut Hooks<'_>) -> T) 
 }
 
 fn background() -> bool {
-    std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
+    crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
 }
 
 fn holder_fields() -> Option<Map<String, Value>> {
@@ -996,7 +996,7 @@ pub(super) fn format_char(ch: char) -> bool {
 }
 
 fn tilde(path: &str) -> String {
-    let Some(home) = dirs::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
+    let Some(home) = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
     if path == home {
         return "~".to_string();
     }

@@ -803,7 +803,7 @@ pub(super) fn cancelled_text(repo: &str, done: &[String]) -> String {
 }
 
 pub(super) fn subscription_token_available() -> bool {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     if crate::tips::provider() != "firstParty" {
         return false;
     }
@@ -835,13 +835,13 @@ pub(super) fn browser_unlikely() -> bool {
     if !std::io::stdout().is_terminal() {
         return true;
     }
-    if std::env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
+    if crate::runtime_env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
         return false;
     }
-    if std::env::var_os("SSH_CONNECTION").is_some_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var_os("SSH_CONNECTION").is_some_and(|value| !value.is_empty()) {
         return true;
     }
-    cfg!(target_os = "linux") && std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none()
+    cfg!(target_os = "linux") && crate::runtime_env::var_os("DISPLAY").is_none() && crate::runtime_env::var_os("WAYLAND_DISPLAY").is_none()
 }
 
 pub(super) fn current_repo(cwd: &Path) -> Option<String> {

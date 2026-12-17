@@ -1123,7 +1123,7 @@ fn claude_folder(path: &Path, project: &Path) -> Option<bool> {
         let folder = lower(folder);
         target.starts_with(&format!("{folder}{}", std::path::MAIN_SEPARATOR)) || target.starts_with(&format!("{folder}/"))
     };
-    let home = dirs::home_dir().unwrap_or_default();
+    let home = crate::platform::home_dir().unwrap_or_default();
     if inside(&home.join(".claude")) {
         return Some(true);
     }
@@ -1405,7 +1405,7 @@ fn always_label(name: &str, cwd: &Path, columns: usize) -> Option<String> {
     if printable != spelled {
         return None;
     }
-    let home = dirs::home_dir().map(|home| home.to_string_lossy().into_owned());
+    let home = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned());
     let short = match home {
         Some(home) if spelled == home => "~".to_string(),
         Some(home) => spelled.strip_prefix(&format!("{home}/")).map_or(spelled.clone(), |rest| format!("~/{rest}")),

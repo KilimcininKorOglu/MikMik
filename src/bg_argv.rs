@@ -836,7 +836,7 @@ fn wider_than_auto(flag: Option<&str>, value: &str) -> bool {
 }
 
 fn held_to_auto(args: Vec<String>) -> Vec<String> {
-    let held = std::env::var_os("CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO").is_some_and(|value| !value.is_empty());
+    let held = crate::runtime_env::var_os("CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO").is_some_and(|value| !value.is_empty());
     if !held || !crate::flags::on("bot_protected_tengu_recursive_coral") {
         return args;
     }

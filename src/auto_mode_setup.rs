@@ -682,7 +682,7 @@ fn gh(args: &[&str]) -> Output {
     use std::process::Stdio;
     let mut command = crate::platform::command("gh");
     command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
-    if std::env::var("GH_HOST").is_ok_and(|host| !host.eq_ignore_ascii_case("github.com")) {
+    if crate::runtime_env::var("GH_HOST").is_ok_and(|host| !host.eq_ignore_ascii_case("github.com")) {
         command.env_remove("GH_TOKEN").env_remove("GITHUB_TOKEN");
     }
     command.env("GH_HOST", "github.com").env_remove("GH_ENTERPRISE_TOKEN").env_remove("GITHUB_ENTERPRISE_TOKEN");
@@ -1346,7 +1346,7 @@ struct HistoryFile {
 
 fn history_files(home: &Path) -> Vec<HistoryFile> {
     let mut files = Vec::new();
-    if let Some(path) = std::env::var("HISTFILE").ok().map(|path| path.trim().to_string()).filter(|path| !path.is_empty() && crate::platform::is_absolute(path)) {
+    if let Some(path) = crate::runtime_env::var("HISTFILE").ok().map(|path| path.trim().to_string()).filter(|path| !path.is_empty() && crate::platform::is_absolute(path)) {
         let name = Path::new(&path).file_name().map(|name| name.to_string_lossy().to_lowercase()).unwrap_or_default();
         let format = match name.as_str() {
             "fish_history" => HistoryFormat::Fish,
@@ -1360,7 +1360,7 @@ fn history_files(home: &Path) -> Vec<HistoryFile> {
     files.push(HistoryFile { label: "~/.bash_history", path: home.join(".bash_history"), format: HistoryFormat::Posix });
     #[cfg(windows)]
     {
-        let app_data = std::env::var("APPDATA").ok().map(|dir| dir.trim().to_string()).filter(|dir| crate::platform::is_absolute(dir)).map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Roaming"));
+        let app_data = crate::runtime_env::var("APPDATA").ok().map(|dir| dir.trim().to_string()).filter(|dir| crate::platform::is_absolute(dir)).map(PathBuf::from).unwrap_or_else(|| home.join("AppData").join("Roaming"));
         files.push(HistoryFile {
             label: "%APPDATA%\\...\\PSReadLine\\ConsoleHost_history.txt",
             path: app_data.join("Microsoft").join("Windows").join("PowerShell").join("PSReadLine").join("ConsoleHost_history.txt"),
@@ -1369,7 +1369,7 @@ fn history_files(home: &Path) -> Vec<HistoryFile> {
     }
     #[cfg(not(windows))]
     {
-        let data = std::env::var("XDG_DATA_HOME").ok().map(|dir| dir.trim().to_string()).filter(|dir| crate::platform::is_absolute(dir)).map(PathBuf::from).unwrap_or_else(|| home.join(".local").join("share"));
+        let data = crate::runtime_env::var("XDG_DATA_HOME").ok().map(|dir| dir.trim().to_string()).filter(|dir| crate::platform::is_absolute(dir)).map(PathBuf::from).unwrap_or_else(|| home.join(".local").join("share"));
         files.push(HistoryFile {
             label: "~/.local/share/powershell/PSReadLine/ConsoleHost_history.txt",
             path: data.join("powershell").join("PSReadLine").join("ConsoleHost_history.txt"),
@@ -1572,7 +1572,7 @@ fn shell_history_section(opted_in: bool) -> String {
     if !opted_in {
         return section(SHELL_SECTION, "_NOT GATHERED \u{2014} the user did not opt in at setup, or was not asked before this ran. Treat shell history as \"not queryable here\". Do not read history files yourself._");
     }
-    let Some(home) = dirs::home_dir().filter(|home| !home.as_os_str().is_empty()) else {
+    let Some(home) = crate::platform::home_dir().filter(|home| !home.as_os_str().is_empty()) else {
         return section(SHELL_SECTION, "_NOT GATHERED \u{2014} no home directory could be determined. Treat shell history as \"not queryable here\". Do not read history files yourself._");
     };
     let budget_ms = if cfg!(windows) { 8000 } else { 4000 };
@@ -1809,7 +1809,7 @@ fn home_repos_section(opted_in: bool, this_host: Option<&str>) -> String {
     if !opted_in {
         return section(HOME_REPOS_SECTION, "_NOT GATHERED \u{2014} the user did not opt in to looking beyond this repo at setup, or was not asked before this ran. No home-directory contents were read. Do not run your own filesystem search to fill this in._");
     }
-    let Some(home) = dirs::home_dir() else {
+    let Some(home) = crate::platform::home_dir() else {
         return section(HOME_REPOS_SECTION, "_NOT WALKED \u{2014} the home directory could not be read. Treat other repos as \"not queryable here\"._");
     };
     let (repos, limit) = walk_home(&home, this_host);

@@ -47,7 +47,7 @@ pub(crate) fn verify(dir: &Path) -> Result<(), String> {
     };
     let meta = file.metadata().map_err(|error| error.to_string())?;
     if meta.uid() != uid() {
-        let contained_root = uid() == 0 && std::env::var_os("CLAUDE_CODE_CONTAINER_ID").is_some_and(|id| !id.is_empty());
+        let contained_root = uid() == 0 && crate::runtime_env::var_os("CLAUDE_CODE_CONTAINER_ID").is_some_and(|id| !id.is_empty());
         if contained_root {
             return Ok(());
         }

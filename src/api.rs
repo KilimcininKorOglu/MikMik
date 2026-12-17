@@ -187,10 +187,10 @@ mod attribution {
     }
 
     static SETTINGS: LazyLock<Settings> = LazyLock::new(|| Settings {
-        entrypoint: std::env::var("CLAUDE_CODE_ENTRYPOINT_ON_REQUESTS")
+        entrypoint: crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT_ON_REQUESTS")
             .ok()
-            .and_then(|requested| entrypoint_name(&requested, std::env::var("CLAUDE_CODE_ENTRYPOINT").ok().as_deref())),
-        extra: std::env::var("CLAUDE_CODE_EXTRA_METADATA").ok().filter(|raw| !raw.is_empty()).and_then(|raw| extra_fields(&raw)),
+            .and_then(|requested| entrypoint_name(&requested, crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().as_deref())),
+        extra: crate::runtime_env::var("CLAUDE_CODE_EXTRA_METADATA").ok().filter(|raw| !raw.is_empty()).and_then(|raw| extra_fields(&raw)),
     });
 
     pub(super) fn requested_entrypoint() -> Option<&'static str> {
@@ -535,13 +535,13 @@ fn delegated_server_allowed(provider: &str) -> bool {
     if matches!(provider, "firstParty" | "gateway")
         || !crate::bg_env::delegated_direct_api()
         || !crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
-        || std::env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() != Ok("byoc")
-        || std::env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() != Ok("self_hosted")
+        || crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() != Ok("byoc")
+        || crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() != Ok("self_hosted")
     {
         return false;
     }
-    let primary = std::env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_SERVER_CHECK_PROVIDERS").unwrap_or_default();
-    let routine = std::env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_ROUTINE_SERVER_CHECK_PROVIDERS").unwrap_or_default();
+    let primary = crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_SERVER_CHECK_PROVIDERS").unwrap_or_default();
+    let routine = crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_ROUTINE_SERVER_CHECK_PROVIDERS").unwrap_or_default();
     let spec = if !primary.is_empty() { &primary } else { &routine };
     if spec.is_empty() {
         return false;
@@ -551,9 +551,9 @@ fn delegated_server_allowed(provider: &str) -> bool {
     }
     let mut regions = Vec::new();
     if provider == "vertex" {
-        regions.push(std::env::var("CLOUD_ML_REGION").ok().filter(|s| !s.trim().is_empty())
+        regions.push(crate::runtime_env::var("CLOUD_ML_REGION").ok().filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "us-east5".into()).trim().to_string());
-        regions.extend(std::env::vars().filter(|(name, value)| name.starts_with("VERTEX_REGION_CLAUDE_") && !value.trim().is_empty())
+        regions.extend(crate::runtime_env::vars().filter(|(name, value)| name.starts_with("VERTEX_REGION_CLAUDE_") && !value.trim().is_empty())
             .map(|(_, value)| value.trim().to_string()));
     }
     delegated_provider_allowed(spec, provider, &regions)
@@ -712,7 +712,7 @@ fn route_check_hint(failure: &RouteFailure<'_>, due: bool, managed_by_host: bool
 const RUNNER_CHECK_HINT: &str = "Something on the network between this self-hosted runner and Anthropic may be blocking auto mode's safety check. Ask whoever runs your runners to check it.";
 
 fn self_hosted_runner() -> bool {
-    let var = |name: &str| std::env::var(name).ok();
+    let var = |name: &str| crate::runtime_env::var(name).ok();
     crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
         && var("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Some("byoc")
         && var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").as_deref() == Some("self_hosted")
@@ -803,10 +803,10 @@ fn classifier_notice_due() -> bool {
 }
 
 fn classifier_gateway_host() -> Option<String> {
-    if crate::tips::provider() != "firstParty" || std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
+    if crate::tips::provider() != "firstParty" || crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
         return None;
     }
-    let base = std::env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty())?;
+    let base = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty())?;
     classifier_host(&base)
 }
 
@@ -1009,11 +1009,11 @@ fn custom_header_object(custom: &[(String, String)], hipaa: bool, desktop_app_ve
 }
 
 fn desktop_app_version() -> Option<String> {
-    let entrypoint = std::env::var("CLAUDE_CODE_ENTRYPOINT").ok()?;
+    let entrypoint = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok()?;
     if entrypoint != "claude-desktop" && entrypoint != "local-agent" {
         return None;
     }
-    let version = std::env::var("CLAUDE_CODE_DESKTOP_APP_VERSION").ok()?;
+    let version = crate::runtime_env::var("CLAUDE_CODE_DESKTOP_APP_VERSION").ok()?;
     let version = version.trim();
     (!version.is_empty()).then(|| version.to_string())
 }
@@ -1833,12 +1833,12 @@ impl Credential {
         if crate::gateway_signin::idp::active().is_some() {
             return Ok(credential);
         }
-        let mut auth_token = std::env::var("ANTHROPIC_AUTH_TOKEN").ok();
+        let mut auth_token = crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").ok();
         // A background session cannot answer the approval prompt, so an
         // environment key the profile has not approved is not used there, and
         // no terminal session uses one the profile rejected.
-        let background = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
-        let env_key = std::env::var("ANTHROPIC_API_KEY")
+        let background = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+        let env_key = crate::runtime_env::var("ANTHROPIC_API_KEY")
             .ok()
             .filter(|key| match crate::config::key_response(key) {
                 Some(true) => true,
@@ -1859,7 +1859,7 @@ impl Credential {
             }
             credential.helper_bearer = true;
             Some(Auth::ApiKey(key))
-        } else if let Ok(token) = std::env::var("CLAUDE_CODE_OAUTH_TOKEN") {
+        } else if let Ok(token) = crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN") {
             credential.oauth_bearer = true;
             credential.env_oauth = true;
             Some(Auth::Bearer(token))
@@ -2273,7 +2273,7 @@ fn refused_login_answer(status: u16, message: &str) -> bool {
 }
 
 fn anthropic_base_url() -> bool {
-    match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()) {
+    match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|url| !url.is_empty()) {
         None => true,
         Some(url) => url == "https://api.anthropic.com"
             || reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none()),
@@ -2360,7 +2360,7 @@ pub(crate) fn malformed_tool_use_error() -> anyhow::Error {
 }
 
 fn env_api_key() -> bool {
-    std::env::var("ANTHROPIC_API_KEY")
+    crate::runtime_env::var("ANTHROPIC_API_KEY")
         .map(|value| !value.trim().is_empty())
         .unwrap_or(false)
 }
@@ -2465,7 +2465,7 @@ fn network_failure_text(error: &SendError) -> String {
 }
 
 fn api_http_client(keep_alive: bool, no_redirect: bool) -> Result<reqwest::Client> {
-    let mut http = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+    let mut http = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(Duration::from_secs(600))
         .connect_timeout(Duration::from_secs(20));
     if no_redirect {
@@ -2474,7 +2474,7 @@ fn api_http_client(keep_alive: bool, no_redirect: bool) -> Result<reqwest::Clien
     if !keep_alive {
         http = http.pool_max_idle_per_host(0);
     }
-    if let Some(socket) = std::env::var_os("ANTHROPIC_UNIX_SOCKET").filter(|socket| !socket.is_empty()) {
+    if let Some(socket) = crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").filter(|socket| !socket.is_empty()) {
         #[cfg(unix)]
         {
             http = http.unix_socket(std::path::PathBuf::from(socket));
@@ -2666,7 +2666,7 @@ pub(crate) fn tls_certificate_code(error: &(dyn std::error::Error + 'static)) ->
 }
 
 pub(crate) fn desktop_entrypoint() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
+    matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
 }
 
 fn signature_failure_advice(desktop: bool) -> String {
@@ -3277,11 +3277,11 @@ impl ApiClient {
         if config::essential_traffic_only() {
             return;
         }
-        let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+        let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
         if ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ANTHROPIC_UNIX_SOCKET", "CLAUDE_CODE_CLIENT_CERT", "CLAUDE_CODE_CLIENT_KEY"].into_iter().any(set) {
             return;
         }
-        let base = match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty()) {
+        let base = match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|base| !base.is_empty()) {
             Some(base) => base,
             None => match crate::oauth::endpoints() {
                 Ok(endpoints) => endpoints.base_api_url.clone(),
@@ -3301,16 +3301,25 @@ impl ApiClient {
         let credential = Credential::resolve(settings.api_key_helper.as_deref(), interactive)?;
         let model = model_override
             .map(|s| s.to_string())
-            .or_else(|| std::env::var("ANTHROPIC_MODEL").ok())
+            .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
             .or_else(|| settings.model.clone())
             .unwrap_or_else(|| "claude-sonnet-5-5".to_string());
-        let configured = std::env::var("ANTHROPIC_BASE_URL")
+        let configured = crate::runtime_env::var("ANTHROPIC_BASE_URL")
             .ok()
             .or_else(|| credential.profile_base_url.clone());
         let lane = Lane::resolve(&model);
         let base_url = lane.base_url(configured.as_deref()).trim_end_matches('/').to_string();
         transport::report_invalid_proxy();
-        let http = api_http_client(true, false)?;
+        let http = match crate::gateway_signin::held().filter(|auth| auth.pinned()) {
+            Some(auth) => {
+                if !matches!(lane, Lane::Gateway) || !crate::gateway_signin::address::same_gateway(Some(&auth.url), &base_url) {
+                    bail!("Gateway credentials cannot be used with a different provider");
+                }
+                let pin = crate::gateway_signin::storage::request_pin(&auth.url, true).map_err(anyhow::Error::msg)?;
+                crate::gateway_signin::tls::client(pin.as_deref(), &auth.url, 600_000)?
+            }
+            None => api_http_client(true, matches!(lane, Lane::Gateway))?,
+        };
         repair::select_provider(lane.name());
         Ok(ApiClient {
             http,
@@ -3385,7 +3394,10 @@ impl ApiClient {
         signing: Option<(&[u8], Option<&str>)>,
     ) -> Result<reqwest::Response, SendError> {
         let helper = custom_headers_helper::model().await;
-        let client = if helper.is_some() {
+        let client = if matches!(self.lane, Lane::Gateway) {
+            // Shared retry and helper clients have no gateway certificate pin.
+            &self.http
+        } else if helper.is_some() {
             helper_http_client()?
         } else {
             if let Some((payload, region)) = signing {
@@ -3432,7 +3444,7 @@ impl ApiClient {
 
     fn sign_in_token(&self) -> Option<String> {
         match &self.credential().auth {
-            Some(Auth::Bearer(token)) if std::env::var_os("ANTHROPIC_AUTH_TOKEN").is_none() => Some(token.clone()),
+            Some(Auth::Bearer(token)) if crate::runtime_env::var_os("ANTHROPIC_AUTH_TOKEN").is_none() => Some(token.clone()),
             _ => None,
         }
     }
@@ -3494,15 +3506,15 @@ impl ApiClient {
     fn first_byte_window_armed(&self, non_streaming: bool, body: &[u8]) -> (Duration, bool) {
         let ceiling = transport::header_timeout();
         let gateway = matches!(self.lane, Lane::Gateway)
-            && transport::first_byte_ms_in(&|name| std::env::var(name).ok()).is_some()
-            && transport::byte_watchdog_on(&|name| std::env::var(name).ok(), !matches!(crate::config::growthbook_feature("tengu_stream_watchdog_default_on"), Some(serde_json::Value::Bool(false))));
+            && transport::first_byte_ms_in(&|name| crate::runtime_env::var(name).ok()).is_some()
+            && transport::byte_watchdog_on(&|name| crate::runtime_env::var(name).ok(), !matches!(crate::config::growthbook_feature("tengu_stream_watchdog_default_on"), Some(serde_json::Value::Bool(false))));
         if non_streaming {
             return (transport::nonstreaming_timeout(), false);
         }
         if !(gateway || matches!(self.lane, Lane::Bedrock(..)) && transport::byte_idle(false, true).is_some()) {
             return (ceiling, false);
         }
-        let first_byte = transport::first_byte_ms_in(&|name| std::env::var(name).ok())
+        let first_byte = transport::first_byte_ms_in(&|name| crate::runtime_env::var(name).ok())
             .or_else(|| transport::byte_idle(false, true).map(|idle| idle.as_millis() as u64));
         let timeout_ms = i64::try_from(ceiling.as_millis()).unwrap_or(i64::MAX);
         match first_byte.and_then(|ms| transport::first_byte_window(ms, body.len(), timeout_ms)) {
@@ -3722,7 +3734,7 @@ impl ApiClient {
     }
 
     pub fn forget_rejected_env_key(&self) {
-        let Ok(key) = std::env::var("ANTHROPIC_API_KEY") else { return };
+        let Ok(key) = crate::runtime_env::var("ANTHROPIC_API_KEY") else { return };
         if crate::config::key_response(&key) != Some(false) {
             return;
         }
@@ -3789,12 +3801,12 @@ impl ApiClient {
         let managed_key = self.credential().managed_key;
         match self.auth().as_ref()? {
             Auth::ApiKey(_) if managed_key => Some("/login managed key"),
-            Auth::ApiKey(_) => Some(if std::env::var("ANTHROPIC_API_KEY").is_ok() {
+            Auth::ApiKey(_) => Some(if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok() {
                 "ANTHROPIC_API_KEY"
             } else {
                 "apiKeyHelper"
             }),
-            Auth::Bearer(_) => Some(if std::env::var("ANTHROPIC_AUTH_TOKEN").is_ok() {
+            Auth::Bearer(_) => Some(if crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok() {
                 "ANTHROPIC_AUTH_TOKEN"
             } else {
                 "OAuth token"
@@ -3804,7 +3816,7 @@ impl ApiClient {
     }
     pub fn request_route(&self) -> (&'static str, &'static str) {
         let env_nonempty = |key: &str| {
-            std::env::var(key).ok().is_some_and(|v| !v.trim().is_empty())
+            crate::runtime_env::var(key).ok().is_some_and(|v| !v.trim().is_empty())
         };
         let flag = |key: &str| crate::config::env_flag(key).unwrap_or(false);
         if flag("CLAUDE_CODE_USE_GATEWAY") {
@@ -3834,7 +3846,7 @@ impl ApiClient {
             let prov = if env_nonempty("ANTHROPIC_VERTEX_BASE_URL") { "customEndpoint" } else { "vertex" };
             return (prov, "cloud");
         }
-        let custom_first_party = std::env::var("ANTHROPIC_BASE_URL")
+        let custom_first_party = crate::runtime_env::var("ANTHROPIC_BASE_URL")
             .ok()
             .map(|v| v.trim().trim_end_matches('/').to_string())
             .is_some_and(|v| !v.is_empty() && v != "https://api.anthropic.com");
@@ -3952,12 +3964,12 @@ impl ApiClient {
         }
         headers.push(("anthropic-version".into(), "2023-06-01".into()));
         headers.push(("User-Agent".into(), format!("claude-code/{}", config::VERSION)));
-        for (name, value) in custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default()).into_iter().filter(|(_, value)| !value.is_empty()) {
+        for (name, value) in custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default()).into_iter().filter(|(_, value)| !value.is_empty()) {
             headers.retain(|(own, _)| !own.eq_ignore_ascii_case(&name));
             headers.push((name, value));
         }
         let failed = |error: reqwest::Error| if error.is_timeout() { format!("failed: timed out after {}ms", timeout.as_millis()) } else { format!("failed: {error}") };
-        let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+        let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
             .redirect(reqwest::redirect::Policy::custom(|attempt| attempt.error("redirect mode is set to error")))
             .build()
             .map_err(failed)?;
@@ -4016,7 +4028,7 @@ impl ApiClient {
             let at = usize::from(betas.first().is_some_and(|beta| beta == "claude-code-20250219"));
             betas.insert(at, LONG_CONTEXT.to_string());
         }
-        let own_host = std::env::var_os("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_some_and(|value| !value.is_empty())
+        let own_host = crate::runtime_env::var_os("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_some_and(|value| !value.is_empty())
             || crate::cloud::first_party_base_url();
         let url = self.lane.prepare_model_probe(&self.base_url, &wire_model, &self.model, &mut body);
         let region = self.lane.request_region(&wire_model, &self.model);
@@ -4054,7 +4066,7 @@ impl ApiClient {
             }
             let refused_token = status == 401 || status == 403 && message.contains("OAuth token has been revoked");
             let bearer = match self.auth() {
-                Some(Auth::Bearer(token)) if self.refreshable() && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none() => Some(token),
+                Some(Auth::Bearer(token)) if self.refreshable() && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none() => Some(token),
                 _ => None,
             };
             if refused_token && !refreshed {
@@ -4089,7 +4101,7 @@ impl ApiClient {
         include_agent_id: bool,
         session_id: Option<&str>,
     ) -> reqwest::RequestBuilder {
-        let custom = custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
+        let custom = custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
         let mut req = req;
         for (name, value) in self.header_list(timeout, retry, connection, include_agent_id, session_id, &custom) {
             req = req.header(name, value);
@@ -4197,7 +4209,7 @@ impl ApiClient {
         let key = self.lane.api_key().or_else(|| {
             self.lane
                 .passes_env_api_key()
-                .then(|| std::env::var("ANTHROPIC_API_KEY").ok())
+                .then(|| crate::runtime_env::var("ANTHROPIC_API_KEY").ok())
                 .flatten()
                 .filter(|key| !key.trim().is_empty())
         });
@@ -4212,7 +4224,7 @@ impl ApiClient {
         if let Some(workspace) = self.lane.workspace_id() {
             put_header(headers, "anthropic-workspace-id", workspace);
         }
-        if let Some(tier) = bedrock_service_tier(&self.lane, std::env::var("ANTHROPIC_BEDROCK_SERVICE_TIER").ok()) {
+        if let Some(tier) = bedrock_service_tier(&self.lane, crate::runtime_env::var("ANTHROPIC_BEDROCK_SERVICE_TIER").ok()) {
             put_header(headers, "x-amzn-bedrock-service-tier", tier);
         }
     }
@@ -4259,7 +4271,7 @@ impl ApiClient {
             return;
         }
         let provider_id = crate::model::served::bedrock_profile_prefix(&self.model).is_some() || self.model.starts_with("arn:");
-        if provider_id && std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) {
+        if provider_id && crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) {
             let (http, lane) = (self.http.clone(), self.lane.clone());
             tokio::spawn(async move { bedrock_profiles::settle(&http, &lane).await });
             return;
@@ -4270,7 +4282,7 @@ impl ApiClient {
     pub async fn check_bedrock_defaults(&self, session_id: &str) -> Vec<String> {
         let Lane::Bedrock(bedrock, refusal) = &self.lane else { return Vec::new() };
         if (self.print_mode && refusal.is_none() && matches!(bedrock.auth, lane::BedrockAuth::Skip))
-            || std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty())
+            || crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty())
         {
             return Vec::new();
         }
@@ -4297,13 +4309,13 @@ impl ApiClient {
         let fallbacks = tokio::time::timeout(Duration::from_secs(20), check).await.unwrap_or_default();
         let mut lines = Vec::new();
         for fallback in fallbacks.into_iter().flatten() {
-            if std::env::var_os(fallback.env).is_some_and(|value| !value.is_empty()) {
+            if crate::runtime_env::var_os(fallback.env).is_some_and(|value| !value.is_empty()) {
                 continue;
             }
             crate::model::ladder::set_probed_default(fallback.env, &fallback.model);
             if fallback.cross_tier {
-                std::env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_NAME", fallback.fallback_name);
-                std::env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_DESCRIPTION", format!("Opus unavailable \u{2014} using {}", fallback.fallback_name));
+                crate::runtime_env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_NAME", fallback.fallback_name);
+                crate::runtime_env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_DESCRIPTION", format!("Opus unavailable \u{2014} using {}", fallback.fallback_name));
             }
             lines.push(fallback.notice("the Bedrock console"));
         }
@@ -4316,7 +4328,7 @@ impl ApiClient {
             || failures::access_verdict("bedrock", 403, message, None) != failures::Verdict::Unknown
             || crate::model::ladder::disabled()
             || !crate::model::ladder::never_answered(&request.model)
-            || std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty())
+            || crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty())
         {
             return;
         }
@@ -4342,7 +4354,7 @@ impl ApiClient {
             "haiku" => &["ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL"],
             _ => return None,
         };
-        if settings.iter().any(|setting| std::env::var_os(setting).is_some_and(|value| !value.is_empty())) {
+        if settings.iter().any(|setting| crate::runtime_env::var_os(setting).is_some_and(|value| !value.is_empty())) {
             return None;
         }
         let env = *settings.last()?;
@@ -4390,7 +4402,7 @@ impl ApiClient {
         let Lane::Vertex(vertex, refusal) = &self.lane else { return Vec::new() };
         if refusal.is_some()
             || config::env_flag("CLAUDE_CODE_SKIP_VERTEX_AUTH") == Some(true)
-            || std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty())
+            || crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty())
         {
             return Vec::new();
         }
@@ -4406,13 +4418,13 @@ impl ApiClient {
         let fallbacks = tokio::time::timeout(Duration::from_secs(20), check).await.unwrap_or_default();
         let mut lines = Vec::new();
         for fallback in fallbacks.into_iter().flatten() {
-            if std::env::var_os(fallback.env).is_some_and(|value| !value.is_empty()) {
+            if crate::runtime_env::var_os(fallback.env).is_some_and(|value| !value.is_empty()) {
                 continue;
             }
             crate::model::ladder::set_probed_default(fallback.env, &fallback.model);
             if fallback.cross_tier {
-                std::env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_NAME", fallback.fallback_name);
-                std::env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_DESCRIPTION", format!("Opus unavailable \u{2014} using {}", fallback.fallback_name));
+                crate::runtime_env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_NAME", fallback.fallback_name);
+                crate::runtime_env::set_var("ANTHROPIC_DEFAULT_OPUS_MODEL_DESCRIPTION", format!("Opus unavailable \u{2014} using {}", fallback.fallback_name));
             }
             lines.push(fallback.notice("Model Garden"));
         }
@@ -4421,7 +4433,7 @@ impl ApiClient {
     }
 
     async fn check_vertex_tier(&self, project: &str, tier: &'static str, settings: &[&'static str]) -> Option<TierFallback> {
-        if settings.iter().any(|setting| std::env::var_os(setting).is_some_and(|value| !value.is_empty())) {
+        if settings.iter().any(|setting| crate::runtime_env::var_os(setting).is_some_and(|value| !value.is_empty())) {
             return None;
         }
         let env = *settings.last()?;
@@ -4479,7 +4491,7 @@ impl ApiClient {
     }
 
     async fn probe_vertex_default(&self, project: &str, model: &str) -> Option<failures::Verdict> {
-        let env = |name: &str| std::env::var(name).ok();
+        let env = |name: &str| crate::runtime_env::var(name).ok();
         let parts = vec![
             Some(project.to_string()),
             Some(lane::vertex_region_for(model)),
@@ -4495,7 +4507,7 @@ impl ApiClient {
         let region = lane::vertex_region_for(model);
         // The Vertex SDK's base (`AnthropicVertex`): the variable as it is,
         // else the region's host with `/v1`.
-        let base = std::env::var("ANTHROPIC_VERTEX_BASE_URL").ok().filter(|url| !url.is_empty()).unwrap_or_else(|| {
+        let base = crate::runtime_env::var("ANTHROPIC_VERTEX_BASE_URL").ok().filter(|url| !url.is_empty()).unwrap_or_else(|| {
             let host = match region.as_str() {
                 "global" => "https://aiplatform.googleapis.com".to_string(),
                 "us" | "eu" => format!("https://aiplatform.{region}.rep.googleapis.com"),
@@ -4532,7 +4544,7 @@ impl ApiClient {
             Lane::Vertex(vertex, None) if vertex.project.is_some() => "vertex",
             _ => return,
         };
-        if std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty()) {
+        if crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|v| !v.is_empty()) {
             return;
         }
         let policy_env = crate::config::setting_by_source("env")
@@ -4540,7 +4552,7 @@ impl ApiClient {
             .find(|(source, _)| source == "policySettings")
             .map(|(_, env)| env)
             .unwrap_or(Value::Null);
-        let pins = crate::model::upgrade::stale_pins(provider, |name| std::env::var(name).ok(), &policy_env);
+        let pins = crate::model::upgrade::stale_pins(provider, |name| crate::runtime_env::var(name).ok(), &policy_env);
         if pins.is_empty() {
             return;
         }
@@ -4587,7 +4599,7 @@ impl ApiClient {
     }
 
     async fn probe_bedrock_default(&self, model: &str, metadata: Option<&Value>) -> Option<failures::Verdict> {
-        let env = |name: &str| std::env::var(name).ok();
+        let env = |name: &str| crate::runtime_env::var(name).ok();
         let setting = |key: &str| crate::config::merged_setting(key).map(|value| value.to_string());
         let region = match &self.lane {
             Lane::Bedrock(bedrock, _) => Some(bedrock.region.clone()),
@@ -4661,7 +4673,7 @@ impl ApiClient {
         if !seen.lock().unwrap_or_else(|e| e.into_inner()).insert(self.base_url.clone()) {
             return;
         }
-        let model = std::env::var("ANTHROPIC_DEFAULT_OPUS_MODEL")
+        let model = crate::runtime_env::var("ANTHROPIC_DEFAULT_OPUS_MODEL")
             .ok().filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "anthropic.claude-opus-5-5".to_string());
         let body = json!({"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "."}]});
@@ -4715,7 +4727,7 @@ impl ApiClient {
                 bail!(message);
             }
         }
-        self.require_auth_with(&custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default()))
+        self.require_auth_with(&custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default()))
     }
 
     fn require_auth_with(&self, custom: &[(String, String)]) -> Result<()> {
@@ -4770,11 +4782,11 @@ impl ApiClient {
     }
 
     fn stored_login_bearer(&self) -> Option<String> {
-        let custom = custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
+        let custom = custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
         match self.auth() {
             Some(Auth::Bearer(token))
                 if self.refreshable()
-                    && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none()
+                    && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none()
                     && !custom_header_defined(&custom, "authorization") =>
             {
                 Some(token)
@@ -4792,7 +4804,7 @@ impl ApiClient {
             return Err(self.login_ended_error());
         }
         let stored = crate::oauth::load();
-        let custom = custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
+        let custom = custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
         let store_hint = refused_login_answer(status, message)
             && stored.as_ref().is_some_and(|stored| crate::oauth::inference_scope(&stored.scopes))
             && anthropic_base_url()
@@ -4811,7 +4823,7 @@ impl ApiClient {
     }
 
     fn check_headers(&self) -> Result<()> {
-        let custom = custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
+        let custom = custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
         let desktop = desktop_app_version();
         let entrypoint = attribution::requested_entrypoint().unwrap_or(&self.entrypoint);
         let suspect = custom.iter().any(|(name, value)| header_name_refused(name) || header_text_suspect(value))
@@ -4902,7 +4914,7 @@ impl ApiClient {
                 failures::Provider::Vertex | failures::Provider::GoogleCloud => Some("gcpAuthRefresh"),
                 _ => None,
             };
-            let host_managed = std::env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty());
+            let host_managed = crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty());
             let refresh = setting.filter(|_| !host_managed).and_then(crate::helper_trust::shown_command);
             let context = failures::ProviderContext {
                 auth_skipped: skipped,
@@ -5003,7 +5015,7 @@ impl ApiClient {
 
     pub fn account_uuid(&self) -> String {
         if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
-            if let Some(id) = std::env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().filter(|id| !id.is_empty()) {
+            if let Some(id) = crate::runtime_env::var("CLAUDE_CODE_ACCOUNT_UUID").ok().filter(|id| !id.is_empty()) {
                 return id;
             }
         }
@@ -5018,15 +5030,15 @@ impl ApiClient {
     fn first_party_key(&self) -> bool {
         let own_host = reqwest::Url::parse(&self.base_url)
             .is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none());
-        own_host && std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_none() && matches!(self.auth(), Some(Auth::ApiKey(_)))
+        own_host && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none() && matches!(self.auth(), Some(Auth::ApiKey(_)))
     }
 
     pub(crate) fn third_party_classifier(&self) -> bool {
         if crate::tips::provider() != "firstParty" {
             return true;
         }
-        if std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
-            return std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() != Ok("ssh-remote");
+        if crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
+            return crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() != Ok("ssh-remote");
         }
         !config::env_flag("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").unwrap_or(false)
             && !reqwest::Url::parse(&self.base_url)
@@ -5069,7 +5081,7 @@ impl ApiClient {
         if crate::bg_env::user_delegated_session() && !base_url_first_party {
             return false;
         }
-        let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
+        let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
         let flags_off = crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_FEATURE_FLAGS") || crate::env_registry::env_bool("DISABLE_GROWTHBOOK");
         let reduced_privacy = set("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") || set("DISABLE_TELEMETRY") || config::env_flag("DO_NOT_TRACK") == Some(true);
         let rollout = config::growthbook_safe_one_of("tengu_bright_dragonfly", "off", &["direct", "all", "direct_and_handoffs", "all_and_handoffs"]);
@@ -5532,13 +5544,13 @@ impl ApiClient {
             // `CLAUDE_CODE_RETRY_WATCHDOG`: every capacity failure (and, unless
             // the scope says `capacity`, every retryable one) waits on the
             // watchdog's budget instead of the retry count.
-            Some(transport::watchdog_budget_in(&|name| std::env::var(name).ok()))
+            Some(transport::watchdog_budget_in(&|name| crate::runtime_env::var(name).ok()))
         } else {
             (request.cache_breakpoints && request.compaction.is_none() && !request.prompt_suggestion && self.agent_id.is_none())
                 .then(transport::overload_wait_budget)
                 .flatten()
         };
-        let watchdog_scope_all = transport::watchdog_all_errors_in(&|name| std::env::var(name).ok());
+        let watchdog_scope_all = transport::watchdog_all_errors_in(&|name| crate::runtime_env::var(name).ok());
         let mut overload_waits = 0u32;
         let mut overload_spent = Duration::ZERO;
         let mut credential_renewals = 0u32;
@@ -5663,7 +5675,7 @@ impl ApiClient {
                 Err(e) => {
                     route_refusals.observe(None, false);
                     if non_streaming && e.is_timeout() {
-                        let cap = transport::nonstreaming_timeout_retries_in(&|name| std::env::var(name).ok(), stream_outlasted_timeout);
+                        let cap = transport::nonstreaming_timeout_retries_in(&|name| crate::runtime_env::var(name).ok(), stream_outlasted_timeout);
                         let limit = transport::nonstreaming_timeout();
                         if let Some(cap) = cap.filter(|_| crate::platform::awake_now().duration_since(attempt_started).as_secs_f64() >= limit.as_secs_f64() * 0.9) {
                             if nonstreaming_timeouts >= cap {
@@ -8387,7 +8399,7 @@ mod stream_drain_tests {
     #[tokio::test]
     async fn telemetry_off_announces_a_long_retry_before_sleeping() {
         const CHILD: &str = "CLAUDE_TEST_QUIET_RETRY";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("retry-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir(&dir).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -8435,7 +8447,7 @@ mod stream_drain_tests {
     #[tokio::test]
     async fn skip_auth_defers_tier_checks_until_bedrock_refuses_twice() {
         const CHILD: &str = "CLAUDE_TEST_PROVIDER_TIER_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("provider-tier-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -8461,8 +8473,8 @@ mod stream_drain_tests {
 
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
-        std::env::set_var("ANTHROPIC_VERTEX_BASE_URL", &base);
-        std::env::set_var("ANTHROPIC_BEDROCK_BASE_URL", &base);
+        crate::runtime_env::set_var("ANTHROPIC_VERTEX_BASE_URL", &base);
+        crate::runtime_env::set_var("ANTHROPIC_BEDROCK_BASE_URL", &base);
         let mut client = ApiClient::feedback_test_client(base.clone());
         client.model = "claude-haiku-4-5".into();
         client.replace_session_id("provider-tier").unwrap();
@@ -8796,7 +8808,7 @@ mod stream_drain_tests {
     #[tokio::test]
     async fn unclaimed_400_drops_display_then_safeguards_before_tool_search_fallback() {
         const CHILD: &str = "CLAUDE_TEST_SAFEGUARDS_PROBE_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let config = std::env::temp_dir().join(format!("safeguards-probe-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&config).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -9389,7 +9401,7 @@ mod stream_drain_tests {
     /// child process. True in the child, where the test goes on.
     fn latch_child(test: &str) -> bool {
         const CHILD: &str = "CLAUDE_TEST_CLASSIFIER_LATCH_CHILD";
-        if std::env::var_os(CHILD).is_some() {
+        if crate::runtime_env::var_os(CHILD).is_some() {
             return true;
         }
         let config = std::env::temp_dir().join(format!("classifier-latch-{}", uuid::Uuid::new_v4()));
@@ -10443,7 +10455,7 @@ mod custom_headers_tests {
     #[test]
     fn a_plaintext_login_signs_when_the_keychain_cannot_be_read() {
         const CHILD: &str = "CLAUDE_TEST_PLAINTEXT_LOGIN_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("plaintext-login-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -11255,7 +11267,7 @@ fn notification_prefs_oauth_token() -> Option<String> {
 }
 
 fn notification_prefs_base_url() -> String {
-    std::env::var("ANTHROPIC_BASE_URL")
+    crate::runtime_env::var("ANTHROPIC_BASE_URL")
         .ok()
         .map(|url| url.trim().trim_end_matches('/').to_string())
         .filter(|url| !url.is_empty())

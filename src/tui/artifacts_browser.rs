@@ -165,7 +165,7 @@ fn row_item(frame: &Frame, session: Option<&SessionArtifact>, now_ms: i64, theme
 }
 
 fn star() -> &'static str {
-    if std::env::var("TERM").as_deref() == Ok("linux") { "\u{2736}" } else { "\u{2605}" }
+    if crate::runtime_env::var("TERM").as_deref() == Ok("linux") { "\u{2736}" } else { "\u{2605}" }
 }
 
 pub(super) enum Listed {

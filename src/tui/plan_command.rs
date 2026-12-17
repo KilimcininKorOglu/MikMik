@@ -142,8 +142,8 @@ fn record_query(app: &mut App, args: &str, text: &str, meta: &str) {
 }
 
 fn editor_name() -> Option<String> {
-    let visual = std::env::var("VISUAL").ok();
-    let editor = std::env::var("EDITOR").ok();
+    let visual = crate::runtime_env::var("VISUAL").ok();
+    let editor = crate::runtime_env::var("EDITOR").ok();
     editor_name_from(visual.as_deref().or(editor.as_deref()))
 }
 

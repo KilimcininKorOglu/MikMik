@@ -28,7 +28,7 @@ fn value_of(args: &[String], index: usize, flag: &str) -> Result<String, Usage> 
 }
 
 fn env_value(name: &str) -> Option<String> {
-    std::env::var(name).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+    crate::runtime_env::var(name).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
 }
 
 fn parse(args: &[String]) -> Result<Parsed, Usage> {
@@ -213,7 +213,7 @@ fn autoupdater_disabled() -> bool {
 
 fn first_on_path(name: &str) -> Option<PathBuf> {
     use std::os::unix::fs::PermissionsExt;
-    std::env::var("PATH").ok()?.split(':').filter(|dir| !dir.is_empty()).map(|dir| PathBuf::from(dir).join(name)).find(|path| {
+    crate::runtime_env::var("PATH").ok()?.split(':').filter(|dir| !dir.is_empty()).map(|dir| PathBuf::from(dir).join(name)).find(|path| {
         std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
     })
 }

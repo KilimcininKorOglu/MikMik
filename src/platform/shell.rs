@@ -74,7 +74,7 @@ pub(crate) fn startup_check() -> Result<(), &'static str> {
     }
     match git_bash() {
         Some(bash) => {
-            std::env::set_var("SHELL", bash);
+            crate::runtime_env::set_var("SHELL", bash);
             crate::skills::debug_log_line(&format!("Using bash path: \"{}\"", bash.display()));
             Ok(())
         }
@@ -96,7 +96,7 @@ pub(crate) fn git_bash() -> Option<&'static Path> {
         if platform() != Platform::Windows {
             return None;
         }
-        let configured = std::env::var("CLAUDE_CODE_GIT_BASH_PATH").ok().filter(|path| !path.is_empty());
+        let configured = crate::runtime_env::var("CLAUDE_CODE_GIT_BASH_PATH").ok().filter(|path| !path.is_empty());
         git_bash_path(configured.as_deref(), &|path| Path::new(path).exists(), || which("git"), &|warning| {
             crate::skills::debug_log_at("WARN", warning)
         })
@@ -144,12 +144,12 @@ pub(crate) fn drive_rooted(path: &str) -> bool {
 }
 
 pub(crate) fn system_root() -> String {
-    std::env::var("SYSTEMROOT").ok().filter(|root| drive_rooted(root)).unwrap_or_else(|| "C:\\Windows".to_string())
+    crate::runtime_env::var("SYSTEMROOT").ok().filter(|root| drive_rooted(root)).unwrap_or_else(|| "C:\\Windows".to_string())
 }
 
 pub(crate) fn powershell_args() -> Vec<&'static str> {
     let mut args = vec!["-NoProfile", "-NonInteractive"];
-    if std::env::var_os("CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY").is_none_or(|value| value.is_empty()) {
+    if crate::runtime_env::var_os("CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY").is_none_or(|value| value.is_empty()) {
         args.extend(["-ExecutionPolicy", "Bypass"]);
     }
     args
@@ -194,7 +194,7 @@ fn find_powershell() -> Option<PathBuf> {
         return Some(found);
     }
     if windows {
-        let var = |name: &str| std::env::var(name).ok().filter(|value| drive_rooted(value));
+        let var = |name: &str| crate::runtime_env::var(name).ok().filter(|value| drive_rooted(value));
         let file = |path: PathBuf| path.is_file().then_some(path);
         let program_files = var("ProgramFiles").and_then(|dir| file(Path::new(&dir).join("PowerShell").join("7").join("pwsh.exe")));
         let store = var("LOCALAPPDATA").and_then(|dir| alias_target(&Path::new(&dir).join("Microsoft").join("WindowsApps").join("pwsh.exe")));
@@ -235,8 +235,8 @@ pub(crate) fn node_shell(command: &str) -> std::process::Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let comspec = std::env::var("ComSpec").ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "cmd.exe".to_string());
-        let mut child = std::process::Command::new(&comspec);
+        let comspec = crate::runtime_env::var("ComSpec").ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "cmd.exe".to_string());
+        let mut child = crate::runtime_env::command(&comspec);
         if is_cmd(&comspec) {
             child.raw_arg(format!("/d /s /c \"{command}\""));
         } else {
@@ -264,7 +264,7 @@ fn is_cmd(shell: &str) -> bool {
 
 pub(crate) fn node_shell_program() -> String {
     if cfg!(windows) {
-        std::env::var("ComSpec").ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "cmd.exe".to_string())
+        crate::runtime_env::var("ComSpec").ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "cmd.exe".to_string())
     } else {
         "/bin/sh".to_string()
     }
@@ -278,7 +278,7 @@ pub(crate) fn bash_hook_shell(command: &str) -> Result<std::process::Command, Ba
     let mut child = crate::platform::command(bash);
     child.arg("-c").arg(run_sh_scripts_with_bash(command));
     if let Some(dir) = bash.parent() {
-        let path = std::env::var_os("PATH").unwrap_or_default();
+        let path = crate::runtime_env::var_os("PATH").unwrap_or_default();
         let mut joined = dir.as_os_str().to_os_string();
         if !path.is_empty() {
             joined.push(";");

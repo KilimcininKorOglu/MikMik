@@ -43,7 +43,7 @@ fn digest(secret: &str) -> String {
 }
 
 fn env_value(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.trim().is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.trim().is_empty())
 }
 
 fn served(flag: &str) -> bool {
@@ -290,7 +290,7 @@ struct Auth {
 }
 
 fn read_auth(interactive: bool) -> Auth {
-    let background = std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
+    let background = crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg");
     let api_key = env_value("ANTHROPIC_API_KEY").filter(|key| match config::key_response(key) {
         Some(true) => true,
         Some(false) => !interactive && !background,
@@ -1207,7 +1207,7 @@ pub(crate) fn verified() -> bool {
 // The observer may only fork once the restrictions for this identity are known.
 // A stored consumer login has no policy-limits endpoint.
 pub(crate) fn observer_allowed() -> bool {
-    if !first_party() || !actual_anthropic_base_url() || std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some()
+    if !first_party() || !actual_anthropic_base_url() || crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some()
         || crate::oauth::custom_headers_name("x-api-key") || crate::oauth::custom_headers_name("authorization")
     {
         return false;
@@ -1531,7 +1531,7 @@ enum Answer {
 }
 
 fn client() -> Option<reqwest::Client> {
-    crate::managed_settings::settings_request_client(crate::onboarding::provider::extra_roots(reqwest::Client::builder()))
+    crate::managed_settings::settings_request_client(crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .ok()
@@ -2163,7 +2163,7 @@ pub async fn refresh_after_login() {
 #[cfg(test)]
 pub(crate) fn rerun_without_auth(name: &str) -> bool {
     const CHILD: &str = "CLAUDE_TEST_POLICY_LIMITS_NO_AUTH";
-    if std::env::var_os(CHILD).is_some() {
+    if crate::runtime_env::var_os(CHILD).is_some() {
         return true;
     }
     let output = std::process::Command::new(std::env::current_exe().unwrap())

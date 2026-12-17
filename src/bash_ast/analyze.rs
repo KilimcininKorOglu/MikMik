@@ -4589,6 +4589,11 @@ fn flag_set_for(u: &str) -> Option<&'static [&'static str]> {
 }
 
 pub fn check_argv(e: &[Cmd], source_glob_record: bool, has_loop: Option<bool>) -> Check {
+    super::jsre::checked(|| check_argv_inner(e, source_glob_record, has_loop))
+        .unwrap_or_else(|_| bad(crate::permissions::UNFINISHED_CHECK_MSG))
+}
+
+fn check_argv_inner(e: &[Cmd], source_glob_record: bool, has_loop: Option<bool>) -> Check {
     let n = source_glob_record;
     let mut r: Option<Check> = None;
     let count = e.len();
@@ -5105,8 +5110,9 @@ pub fn check_argv(e: &[Cmd], source_glob_record: bool, has_loop: Option<bool>) -
 }
 
 pub fn analyze_with(e: &str, opts: &Opts) -> Outcome {
+    let incomplete = || Outcome::Complex(Tc::new(crate::permissions::UNFINISHED_CHECK_MSG));
     if e.len() > ANALYSES_KEPT_MAX_BYTES {
-        return analyze_uncached(e, opts);
+        return super::jsre::checked(|| analyze_uncached(e, opts)).unwrap_or_else(|_| incomplete());
     }
     let reading = READING.with(|r| r.get());
     let ctx = parser::CTX.with(|c| *c.borrow());
@@ -5126,8 +5132,9 @@ pub fn analyze_with(e: &str, opts: &Opts) -> Outcome {
         return outcome;
     }
     let previous = EXPANSION_LIMIT.with(|hit| hit.replace(false));
-    let outcome = analyze_uncached(e, opts);
+    let outcome = super::jsre::checked(|| analyze_uncached(e, opts));
     let expansion_limit = EXPANSION_LIMIT.with(|hit| hit.replace(previous || hit.get()));
+    let Ok(outcome) = outcome else { return incomplete() };
     ANALYSED.with(|cache| {
         let mut cache = cache.borrow_mut();
         if cache.len() >= ANALYSES_KEPT {

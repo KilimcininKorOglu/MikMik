@@ -23,17 +23,8 @@ fn js_string(value: &Value) -> String {
     }
 }
 
-fn parse_document(text: &str) -> Option<Value> {
-    use serde::Deserialize;
-    let mut reader = serde_json::Deserializer::from_str(text);
-    reader.disable_recursion_limit();
-    let value = Value::deserialize(&mut reader).ok()?;
-    reader.end().ok()?;
-    Some(value)
-}
-
 pub(super) fn privacy_opt_outs(text: &str) -> Vec<(String, String)> {
-    let Some(Value::Object(document)) = parse_document(text) else {
+    let Ok(Value::Object(document)) = crate::managed_settings::parse_settings_document(text) else {
         return Vec::new();
     };
     let Some(Value::Object(env)) = document.get("env") else {
@@ -412,6 +403,13 @@ pub(super) fn withhold_folder_keys(source: &str, keys: FolderKeys, value: &mut V
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn deep_settings_do_not_hide_a_privacy_opt_out() {
+        let text = format!(r#"{{"env":{{"DO_NOT_TRACK":"yes","OTHER":{}0{}}}}}"#, "[".repeat(20_000), "]".repeat(20_000));
+        assert_eq!(privacy_opt_outs(&text), vec![("DO_NOT_TRACK".to_string(), "yes".to_string())]);
+        assert!(privacy_opt_outs(&text[..text.len() - 1]).is_empty());
+    }
 
     #[test]
     fn a_broken_file_keeps_only_its_privacy_switches() {

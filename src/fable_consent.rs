@@ -445,7 +445,7 @@ pub(crate) fn adopt_session_model(model: &str) {
 }
 
 fn persist_default(original: &str, fallback: &str) -> bool {
-    if std::env::var("ANTHROPIC_MODEL").is_ok_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var("ANTHROPIC_MODEL").is_ok_and(|value| !value.is_empty()) {
         return false;
     }
     let Some(family) = credits_family(original) else { return false };

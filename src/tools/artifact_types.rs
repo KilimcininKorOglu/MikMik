@@ -352,8 +352,10 @@ impl SessionHost {
             .unwrap_or_default();
         let extra: Vec<(&str, String)> = headers.iter().map(|(name, value)| (name.as_str(), value.clone())).collect();
         let body = args.get("body").filter(|body| !body.is_null());
-        let sent = self.block_on(super::artifact::frame_send(method, path, body, &extra, timeout));
-        Ok(answer_of(sent, args["maxContentLength"].as_u64()))
+        let sent = super::artifact::Link::current().and_then(|link| {
+            self.block_on(super::artifact::frame_send_bounded(&link, method, path, body, &extra, timeout, args["maxContentLength"].as_u64()))
+        });
+        Ok(answer_of(sent))
     }
 
     fn design_system_gate(&self, args: &Value) -> Value {
@@ -402,11 +404,8 @@ impl SessionHost {
     }
 }
 
-fn answer_of(sent: Result<super::artifact::Answer, String>, max_content_length: Option<u64>) -> Value {
+fn answer_of(sent: Result<super::artifact::Answer, String>) -> Value {
     match sent {
-        Ok(answer) if max_content_length.is_some_and(|max| answer.raw.len() as u64 > max) => {
-            json!({"threw": format!("maxContentLength size of {} exceeded", max_content_length.unwrap_or_default())})
-        }
         Ok(answer) => {
             let headers: Map<String, Value> = answer
                 .headers
@@ -481,8 +480,8 @@ fn local_call(files: &mut fs_host::Files, name: &str, args: &Value) -> Option<Va
         }
         "homedir" => json!(crate::platform::home_string()),
         "platform" => json!(crate::platform::node_platform()),
-        "tmpdir" => json!(std::env::temp_dir().to_string_lossy().trim_end_matches('/')),
-        "rawEnv" => std::env::var(text("name")).map_or(Value::Null, Value::String),
+        "tmpdir" => json!(crate::runtime_env::temp_dir().to_string_lossy().trim_end_matches('/')),
+        "rawEnv" => crate::runtime_env::var(text("name")).map_or(Value::Null, Value::String),
         "pid" => json!(std::process::id()),
         "uptime" => json!(PROCESS_START.elapsed().as_secs_f64()),
         "scratchpadDir" => crate::scratchpad::current().map_or(Value::Null, |dir| json!(dir.to_string_lossy())),
@@ -637,7 +636,7 @@ impl Host for SessionHost {
 
 async fn content_get(args: &Value) -> Value {
     static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-        crate::onboarding::provider::extra_roots(reqwest::Client::builder())
+        crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(15))
             .build()
@@ -656,12 +655,9 @@ async fn content_get(args: &Value) -> Value {
     };
     let status = response.status().as_u16();
     let headers: Map<String, Value> = response.headers().iter().filter_map(|(name, value)| Some((name.as_str().to_string(), json!(value.to_str().ok()?)))).collect();
-    match response.bytes().await {
-        Ok(body) if args["maxContentLength"].as_u64().is_some_and(|max| body.len() as u64 > max) => {
-            json!({"threw": format!("maxContentLength size of {} exceeded", args["maxContentLength"])})
-        }
+    match super::artifact::response_body(response, args["maxContentLength"].as_u64()).await {
         Ok(body) => json!({"status": status, "headers": headers, "body64": base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &body)}),
-        Err(error) => json!({"threw": error.to_string()}),
+        Err(error) => json!({"threw": error}),
     }
 }
 
@@ -690,7 +686,7 @@ mod tests {
                     let key = format!("{} {}", args["method"].as_str().unwrap_or_default(), args["path"].as_str().unwrap_or_default());
                     self.sent.lock().unwrap().push((key.clone(), args.get("body").cloned().unwrap_or(Value::Null)));
                     match self.answers.get(&key) {
-                        Some(Value::String(error)) if error == super::super::artifact::NO_LOGIN => answer_of(Err(error.clone()), None),
+                        Some(Value::String(error)) if error == super::super::artifact::NO_LOGIN => answer_of(Err(error.clone())),
                         Some(Value::String(error)) => json!({"threw": error}),
                         Some(answer) => answer.clone(),
                         None => ok(404, json!("not found")),
@@ -931,15 +927,17 @@ mod tests {
         assert!(output.content.contains(&format!("- [core] \"Slides\" \u{2014} A deck builder. \u{2014} type_url: https://claude.ai/code/artifact/{SLIDES}")), "{}", output.content);
     }
 
-    #[test]
-    fn requests_answer_in_the_frame_clients_shape() {
-        assert_eq!(answer_of(Err("connection refused".into()), None), json!({"threw": "connection refused"}));
+    #[tokio::test]
+    async fn requests_answer_in_the_frame_clients_shape() {
+        assert_eq!(answer_of(Err("connection refused".into())), json!({"threw": "connection refused"}));
         assert_eq!(
-            answer_of(Err(super::super::artifact::NO_LOGIN.into()), None),
+            answer_of(Err(super::super::artifact::NO_LOGIN.into())),
             json!({"ok": false, "reason": "no-auth", "detail": "no claude.ai login", "route": "direct", "fromFrame": true})
         );
-        let big = super::super::artifact::Answer { status: 200, data: json!("x"), headers: reqwest::header::HeaderMap::new(), raw: vec![b'x'; 10] };
-        assert_eq!(answer_of(Ok(big), Some(4)), json!({"threw": "maxContentLength size of 4 exceeded"}));
+        let response = || reqwest::Response::from(http::Response::new("12345"));
+        let error = super::super::artifact::response_body(response(), Some(4)).await.unwrap_err();
+        assert_eq!(answer_of(Err(error)), json!({"threw": "maxContentLength size of 4 exceeded"}));
+        assert_eq!(super::super::artifact::response_body(response(), Some(5)).await.unwrap(), b"12345");
     }
 
     #[test]

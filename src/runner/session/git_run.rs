@@ -44,7 +44,7 @@ pub(super) fn server_progress_cap(value: Option<&str>) -> Cap {
 }
 
 pub(super) fn current_cap() -> Cap {
-    server_progress_cap(std::env::var("CLAUDE_RUNNER_FETCH_SERVER_PROGRESS_CAP_MS").ok().as_deref())
+    server_progress_cap(crate::runtime_env::var("CLAUDE_RUNNER_FETCH_SERVER_PROGRESS_CAP_MS").ok().as_deref())
 }
 
 pub(super) fn cap_notice(cap: &Cap) -> Option<String> {
@@ -353,7 +353,7 @@ async fn run_capped(command: &mut tokio::process::Command, cwd: Option<&Path>, a
     command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     command.envs([("GIT_TERMINAL_PROMPT", "0"), ("LC_ALL", "C"), ("GIT_PROGRESS_DELAY", "0")]);
     if !protocols_off {
-        let ssh = std::env::var("GIT_SSH_COMMAND").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "ssh".into());
+        let ssh = crate::runtime_env::var("GIT_SSH_COMMAND").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| "ssh".into());
         command.env("GIT_SSH_COMMAND", format!("{ssh} -o BatchMode=yes -o ConnectTimeout=30"));
     }
     if let Some(cwd) = cwd {
@@ -471,7 +471,7 @@ fn stuck_line(log: Option<&Log>, watch: &Watch, reason: Kill, now: u64, args: &[
 fn in_git_folder(dir: &Path) -> bool {
     use std::os::unix::fs::MetadataExt;
     let start = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
-    let across = std::env::var_os("GIT_DISCOVERY_ACROSS_FILESYSTEM").is_some_and(|v| !v.is_empty());
+    let across = crate::runtime_env::var_os("GIT_DISCOVERY_ACROSS_FILESYSTEM").is_some_and(|v| !v.is_empty());
     let device = match std::fs::metadata(&start) {
         Ok(meta) => meta.dev(),
         Err(error) => return !missing(&error),
@@ -514,7 +514,7 @@ async fn looks_in_git_folder(dir: &Path, ms: u64) -> bool {
 pub(super) fn ceiling(dir: &Path) -> Option<String> {
     let parent = std::fs::canonicalize(dir.join("..")).ok()?;
     let mut parts = vec![parent.to_string_lossy().into_owned()];
-    if let Some(existing) = std::env::var("GIT_CEILING_DIRECTORIES").ok().filter(|v| !v.is_empty()) {
+    if let Some(existing) = crate::runtime_env::var("GIT_CEILING_DIRECTORIES").ok().filter(|v| !v.is_empty()) {
         parts.push(existing);
     }
     Some(parts.join(":"))
@@ -528,7 +528,7 @@ pub(super) fn unreadable_dot_git(dir: &Path) -> String {
 }
 
 pub(super) async fn pin_git_dir(dir: &Path, prefix: &[&str], ceiling: Option<&str>, stop: &CancellationToken) -> Result<Vec<&'static str>, String> {
-    if std::env::var_os("GIT_DIR").is_some() || !looks_in_git_folder(dir, LOOK_MS).await {
+    if crate::runtime_env::var_os("GIT_DIR").is_some() || !looks_in_git_folder(dir, LOOK_MS).await {
         return Ok(Vec::new());
     }
     let check = |pin: bool| {

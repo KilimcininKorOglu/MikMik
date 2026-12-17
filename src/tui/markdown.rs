@@ -373,7 +373,7 @@ impl Theme {
             if truecolor { Color::Rgb(r, g, b) } else { self::color(r, g, b) }
         };
         let diff = |r, g, b| if truecolor { Color::Rgb(r, g, b) } else { Color::Indexed(diff_256(r, g, b)) };
-        let strikethrough = color_level > 0 && strikethrough_terminal(&|key: &str| std::env::var(key).ok());
+        let strikethrough = color_level > 0 && strikethrough_terminal(&|key: &str| crate::runtime_env::var(key).ok());
         let base = crate::system_theme::resolve(name);
         let tokens = Tokens::of(base, truecolor);
         match base {
@@ -2112,7 +2112,7 @@ impl DiffHighlighter {
     pub(super) fn new(path: &str, first_line: Option<&str>, theme: &Theme) -> Option<DiffHighlighter> {
         if !SYNTAX.get()
             || crate::terminal_setup::screen_reader_on()
-            || crate::env_registry::defined_falsy(std::env::var("CLAUDE_CODE_SYNTAX_HIGHLIGHT").ok().as_deref())
+            || crate::env_registry::defined_falsy(crate::runtime_env::var("CLAUDE_CODE_SYNTAX_HIGHLIGHT").ok().as_deref())
         {
             return None;
         }

@@ -1151,8 +1151,8 @@ mod footer_pill_tests {
 pub(crate) fn auto_mode_setup_blocked(bare: bool) -> Option<&'static str> {
     const NOT_SIGNED_IN: &str = "Auto-mode setup needs a signed-in account to scan your environment, and this session isn\u{2019}t signed in. Run /login, then re-run /auto-mode-setup.";
     const LOGIN_EXPIRED: &str = "Auto-mode setup needs a signed-in account to scan your environment, and this session\u{2019}s login has expired and couldn\u{2019}t be renewed. Run /login to sign in again, then re-run /auto-mode-setup.";
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.is_empty());
-    if bare || std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() || crate::tips::provider() != "firstParty" {
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
+    if bare || crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() || crate::tips::provider() != "firstParty" {
         return None;
     }
     if set("ANTHROPIC_AUTH_TOKEN")
@@ -1163,7 +1163,7 @@ pub(crate) fn auto_mode_setup_blocked(bare: bool) -> Option<&'static str> {
     {
         return None;
     }
-    let headers = std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default();
+    let headers = crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default();
     if headers
         .lines()
         .any(|line| line.split_once(':').is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case("authorization")))
@@ -1725,7 +1725,7 @@ mod tests {
     #[test]
     #[ignore = "run by routines_runs_the_schedule_skill in its own process"]
     fn routines_child() {
-        if std::env::var_os("ROUTINES_SKILL_CHILD").is_none() {
+        if crate::runtime_env::var_os("ROUTINES_SKILL_CHILD").is_none() {
             return;
         }
         let cwd = std::env::temp_dir();

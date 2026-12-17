@@ -177,7 +177,7 @@ pub(crate) fn teammate_refusal(agent_id: bool, agent_name: bool, team_name: bool
 }
 
 pub(crate) async fn client_data_url_refusal(flag: Option<&str>) -> Option<String> {
-    let from_env = std::env::var("CLAUDE_CODE_CLIENT_DATA_URL").ok().filter(|value| !value.is_empty());
+    let from_env = crate::runtime_env::var("CLAUDE_CODE_CLIENT_DATA_URL").ok().filter(|value| !value.is_empty());
     let url = flag.map(str::to_string).or(from_env)?;
     let wrap = |reason: String| {
         format!("Error: --client-data-url: {reason}. Claude Code does not start without the configuration it was given; to start without it, remove the flag, or remove CLAUDE_CODE_CLIENT_DATA_URL from your environment or settings.")

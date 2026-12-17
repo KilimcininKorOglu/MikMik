@@ -376,8 +376,8 @@ fn apply_first(ctx: &Ctx, request: &Request, cwd: &Path, hooks: Option<Map<Strin
         state.rapid_followup_preempt = true;
     }
     if let Some(version) = request.str_at("agentSdkVersion") {
-        if std::env::var_os("CLAUDE_AGENT_SDK_VERSION").is_none() {
-            std::env::set_var("CLAUDE_AGENT_SDK_VERSION", version);
+        if crate::runtime_env::var_os("CLAUDE_AGENT_SDK_VERSION").is_none() {
+            crate::runtime_env::set_var("CLAUDE_AGENT_SDK_VERSION", version);
         }
     }
     if let Some(text) = request.str_at("appendSystemPrompt") {
@@ -498,7 +498,7 @@ fn apply_workspace_trust(trust: &Value, cwd: &Path) -> Option<bool> {
         return refuse("other_key");
     }
     // The home directory is trusted for the session only and never persisted.
-    if dirs::home_dir().is_some_and(|home| Path::new(&session_key) == home) {
+    if crate::platform::home_dir().is_some_and(|home| Path::new(&session_key) == home) {
         return refuse("home_directory");
     }
     crate::config::trust_project(cwd);
@@ -843,7 +843,7 @@ pub fn available_output_styles(cwd: &Path) -> Vec<String> {
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.trim().is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty())
 }
 
 pub fn account_snapshot(cwd: &Path) -> Value {

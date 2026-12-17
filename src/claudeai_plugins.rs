@@ -68,7 +68,7 @@ fn parse_ms(text: &str) -> Option<i64> {
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn utf16_len(text: &str) -> usize {
@@ -221,7 +221,7 @@ fn get(path: &str, headers: Vec<(&'static str, String)>, timeout: Duration, limi
     std::thread::spawn(move || {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| Failure::Network)?;
         runtime.block_on(async move {
-            let client = crate::bridge::proxy::configure_for(crate::onboarding::provider::extra_roots(reqwest::Client::builder()), "tengu_smooth_avalanche")
+            let client = crate::bridge::proxy::configure_for(crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()), "tengu_smooth_avalanche")
                 .timeout(timeout)
                 .build()
                 .map_err(|_| Failure::Network)?;
@@ -260,7 +260,7 @@ fn uuid(text: &str) -> Option<String> {
 fn identity() -> Option<Identity> {
     let account = config::global_oauth_account();
     let field = |key: &str| account.as_ref().and_then(|account| account.get(key)).and_then(Value::as_str).map(str::to_string);
-    let org = std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().filter(|org| !org.is_empty()).or_else(|| field("organizationUuid"))?;
+    let org = crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().filter(|org| !org.is_empty()).or_else(|| field("organizationUuid"))?;
     let org = uuid(&org)?;
     let account = uuid(&field("accountUuid")?)?;
     let token = crate::cloud::claude_ai_token()?;
@@ -2548,7 +2548,7 @@ mod tests {
     #[test]
     fn telemetry_opt_out_keeps_account_plugins_and_skills_available() {
         const CHILD: &str = "CLAUDE_TEST_ACCOUNT_SYNC_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("sync-gates-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let root = json!({"cachedGrowthBookFeatures": {
@@ -2574,7 +2574,7 @@ mod tests {
             exit: Some(0), timed_out: false, signalled: false, stderr: String::new(),
             stdout: json!({"claudeAiOauth":{"accessToken":"test","subscriptionType":"pro","scopes":["user:inference","user:plugins"]}}).to_string(),
         });
-        let enabled = std::env::var(CHILD).unwrap() != "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC";
+        let enabled = crate::runtime_env::var(CHILD).unwrap() != "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC";
         assert!(config::analytics_disabled());
         assert_eq!(sync_enabled(), enabled);
         assert_eq!(crate::skills_sync::account_sync(), enabled);

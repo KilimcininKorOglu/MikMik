@@ -253,7 +253,7 @@ pub fn main(args: &[String]) -> i32 {
             warn_extra(rest, &[]);
             let home = crate::platform::home_dir().unwrap_or_default();
             let uid = crate::platform::getuid().unwrap_or(0);
-            let config_home = std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()).map(PathBuf::from);
+            let config_home = crate::runtime_env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()).map(PathBuf::from);
             let mut run = |argv: &[String]| {
                 let mut command = crate::platform::command(&argv[0]);
                 crate::sandbox::helper_env::launch_desktop(&mut command);

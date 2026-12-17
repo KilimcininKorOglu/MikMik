@@ -20,7 +20,7 @@ fn unavailable(message: impl Into<String>) -> Failure {
 type Token = (String, Option<Instant>);
 
 fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
 pub struct Azure {
@@ -42,11 +42,11 @@ enum Kind {
 fn chain() -> Result<Vec<Kind>, String> {
     let production = [Kind::Environment, Kind::Workload, Kind::Managed];
     let developer = [Kind::Cli, Kind::PowerShell, Kind::DeveloperCli];
-    match std::env::var("AZURE_TOKEN_CREDENTIALS").ok().map(|value| value.trim().to_lowercase()) {
+    match crate::runtime_env::var("AZURE_TOKEN_CREDENTIALS").ok().map(|value| value.trim().to_lowercase()) {
         None => Ok(production.into_iter().chain(developer).collect()),
         Some(value) if value == "prod" => Ok(production.to_vec()),
         Some(value) if value == "dev" => Ok(developer.to_vec()),
-        Some(_) => Err(format!("Invalid value for AZURE_TOKEN_CREDENTIALS = {}. Valid values are 'prod' or 'dev'.", std::env::var("AZURE_TOKEN_CREDENTIALS").unwrap_or_default())),
+        Some(_) => Err(format!("Invalid value for AZURE_TOKEN_CREDENTIALS = {}. Valid values are 'prod' or 'dev'.", crate::runtime_env::var("AZURE_TOKEN_CREDENTIALS").unwrap_or_default())),
     }
 }
 
@@ -237,7 +237,7 @@ async fn run(program: &str, args: &[&str], shell: bool) -> Result<(String, Strin
         command
     };
     let cwd = if cfg!(windows) {
-        std::env::var("SystemRoot").ok().filter(|root| !root.is_empty()).or_else(|| std::env::var("SYSTEMROOT").ok().filter(|root| !root.is_empty())).unwrap_or_else(|| {
+        crate::runtime_env::var("SystemRoot").ok().filter(|root| !root.is_empty()).or_else(|| crate::runtime_env::var("SYSTEMROOT").ok().filter(|root| !root.is_empty())).unwrap_or_else(|| {
             crate::skills::debug_log_at("WARN", "AzureCliCredential => getToken() => WARNING: The SystemRoot environment variable is not set. This may cause issues when using the Azure CLI credential.");
             "C:\\Windows".to_string()
         })

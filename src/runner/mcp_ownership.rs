@@ -101,7 +101,7 @@ pub(crate) fn sort(specs: &[String], cwd: &Path, env: &dyn Fn(&str) -> Option<St
 }
 
 pub(crate) fn record(specs: &[String], cwd: &Path) {
-    let (ownership, notes) = sort(specs, cwd, &|name| std::env::var(name).ok());
+    let (ownership, notes) = sort(specs, cwd, &|name| crate::runtime_env::var(name).ok());
     for note in notes {
         crate::skills::debug_log_at(&note.level.to_uppercase(), &note.text);
     }

@@ -2573,7 +2573,7 @@ mod tests {
     #[test]
     fn enabling_from_installed_shows_the_grant_notice_unless_undone() {
         const CHILD: &str = "CLAUDE_TEST_PLUGIN_GRANT_NOTICE";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("plugin-grant-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&dir).unwrap();
             let status = std::process::Command::new(std::env::current_exe().unwrap())

@@ -388,7 +388,7 @@ impl super::App {
         let models: Vec<(String, String)> = crate::tools::task::listed_subagents(&self.rt).into_iter().map(|agent| (agent.id, agent.model)).collect();
         let rows = self.teams.agents.asked_rows(&models, std::time::SystemTime::now(), Instant::now());
         let mut env: std::collections::HashMap<String, String> =
-            std::env::vars_os().filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?))).collect();
+            crate::runtime_env::vars_os().filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?))).collect();
         env.insert("CLAUDECODE".into(), "1".into());
         env.insert("CLAUDE_CODE_SESSION_ID".into(), session_id);
         env.insert("CLAUDE_CODE_CHILD_SESSION".into(), "1".into());

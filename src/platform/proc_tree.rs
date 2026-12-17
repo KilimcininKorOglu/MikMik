@@ -176,7 +176,7 @@ pub(crate) fn kill_tree(pid: u32, _signal: i32) -> io::Result<()> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let taskkill = std::path::Path::new(&super::shell::system_root()).join("System32").join("taskkill.exe");
-    let status = std::process::Command::new(&taskkill)
+    let status = crate::runtime_env::command(&taskkill)
         .current_dir(taskkill.parent().unwrap())
         .args(["/PID", &pid.to_string(), "/T", "/F"])
         .stdin(std::process::Stdio::null())

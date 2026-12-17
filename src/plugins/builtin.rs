@@ -69,13 +69,13 @@ impl BuiltIn {
 
     pub(crate) fn is_available(&self, interactive: bool) -> bool {
         // Serve children can list plugin authoring but cannot run it.
-        (self.gate != Gate::Mods || std::env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_none())
+        (self.gate != Gate::Mods || crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_none())
             && self.listed(interactive)
     }
 
     pub(crate) fn listed(&self, interactive: bool) -> bool {
         let remote = crate::env_registry::js_truthy("CLAUDE_CODE_REMOTE");
-        let serve_child = std::env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some();
+        let serve_child = crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some();
         let dm = interactive && !remote && !serve_child && crate::flags::on("tengu_dreamy_sunbeam");
         let pinned_on = |key: &str| !matches!(crate::config::growthbook_pinned(key), Some(serde_json::Value::Bool(false)));
         match self.gate {
@@ -84,13 +84,13 @@ impl BuiltIn {
             Gate::Verbs => {
                 dm || (!interactive
                     && !serve_child
-                    && std::env::var_os("CLAUDE_JOB_DIR").is_none()
+                    && crate::runtime_env::var_os("CLAUDE_JOB_DIR").is_none()
                     && !crate::env_registry::js_truthy("CLAUDE_CODE_EVAL_CONFINED")
                     && !remote)
             }
             Gate::YouShouldKnow => {
                 !serve_child
-                    && std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() != Ok("local-agent")
+                    && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() != Ok("local-agent")
                     && crate::config::growthbook_feature("tengu_jolly_dewdrop") == Some(serde_json::Value::Bool(true))
                     && crate::policy_limits::observer_allowed()
             }

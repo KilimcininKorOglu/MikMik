@@ -96,7 +96,7 @@ struct Ran {
 }
 
 fn on_path(program: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| {
+    crate::runtime_env::var_os("PATH").is_some_and(|path| {
         std::env::split_paths(&path).any(|dir| std::fs::metadata(dir.join(program)).is_ok_and(|meta| meta.is_file()))
     })
 }
@@ -288,7 +288,7 @@ fn import_failure(error: &ImportError, code_url: &str) -> String {
         ImportError::Network(None) => {
             let proxy = ["https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY"]
                 .into_iter()
-                .find(|name| std::env::var(name).is_ok_and(|value| !value.is_empty()));
+                .find(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty()));
             match proxy {
                 Some(name) => format!("Couldn't reach the server. Check your connection and the proxy set in {name}."),
                 None => "Couldn't reach the server. Check your connection.".into(),
@@ -328,14 +328,14 @@ fn connection_cache() -> std::sync::MutexGuard<'static, ConnectionCache> {
 }
 
 fn cache_owner() -> Option<(String, String)> {
-    let set = |name: &str| std::env::var(name).is_ok_and(|value| !value.trim().is_empty());
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     if set("CLAUDE_CODE_OAUTH_TOKEN") || set("CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR") || crate::oauth::load().is_none() {
         return None;
     }
     let account = config::global_oauth_account()?;
     let field = |key: &str| account.get(key).and_then(Value::as_str).filter(|value| !value.is_empty()).map(str::to_string);
     let org_uuid = field("organizationUuid")?;
-    if std::env::var("CLAUDE_CODE_ORGANIZATION_UUID").is_ok_and(|pinned| !pinned.is_empty() && pinned != org_uuid) {
+    if crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").is_ok_and(|pinned| !pinned.is_empty() && pinned != org_uuid) {
         return None;
     }
     Some((field("accountUuid").unwrap_or_default(), org_uuid))

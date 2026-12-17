@@ -97,7 +97,7 @@ fn options() -> agent::RunOptions {
 
 #[test]
 fn a_single_shot_turn_with_no_saved_client_data_waits_for_it_before_its_first_request() {
-    if std::env::var_os("PRINT_CLIENT_DATA_CHILD").is_none() {
+    if crate::runtime_env::var_os("PRINT_CLIENT_DATA_CHILD").is_none() {
         let dir = std::env::temp_dir().join(format!("print-client-data-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(dir.join("config")).unwrap();
         let status = std::process::Command::new(std::env::current_exe().unwrap())

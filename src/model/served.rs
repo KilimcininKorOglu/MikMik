@@ -350,10 +350,10 @@ fn provider_id(row: &Value) -> Option<String> {
 }
 
 pub(super) fn bedrock_prefixed(id: &str) -> String {
-    let region = std::env::var("AWS_REGION").or_else(|_| std::env::var("AWS_DEFAULT_REGION")).unwrap_or_else(|_| "us-east-1".into());
+    let region = crate::runtime_env::var("AWS_REGION").or_else(|_| crate::runtime_env::var("AWS_DEFAULT_REGION")).unwrap_or_else(|_| "us-east-1".into());
     let prefix = if region.starts_with("us-gov-") {
         "us-gov".to_string()
-    } else if let Ok(prefix) = std::env::var("ANTHROPIC_BEDROCK_REGION_PREFIX") {
+    } else if let Ok(prefix) = crate::runtime_env::var("ANTHROPIC_BEDROCK_REGION_PREFIX") {
         prefix
     } else if region.starts_with("us-") {
         "us".into()

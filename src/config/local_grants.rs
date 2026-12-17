@@ -14,7 +14,7 @@ pub(crate) fn local_file_state(folder: &Path) -> LocalFileState {
     let same_file = |a: &Path, b: &Path| matches!((crate::platform::canonicalize(a), crate::platform::canonicalize(b)), (Ok(a), Ok(b)) if a == b);
     // The home folder's and the config folder's own `.claude` are the
     // person's, whatever a repository there says.
-    if dirs::home_dir().is_some_and(|home| same_file(folder, &home)) {
+    if crate::platform::home_dir().is_some_and(|home| same_file(folder, &home)) {
         return Untracked;
     }
     if super::normalize_lexically(&super::config_dir()) == super::normalize_lexically(&folder.join(".claude")) {
@@ -210,7 +210,7 @@ pub(crate) fn local_settings_state(cwd: &Path) -> LocalFileState {
 
 fn home_case(cwd: &Path) -> bool {
     let canonical = |path: &Path| crate::platform::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let home_or_config = dirs::home_dir().is_some_and(|home| canonical(cwd) == canonical(&home))
+    let home_or_config = crate::platform::home_dir().is_some_and(|home| canonical(cwd) == canonical(&home))
         || super::normalize_lexically(&super::config_dir()) == super::normalize_lexically(&cwd.join(".claude"));
     home_or_config
         && project_root(cwd).is_none()
@@ -510,7 +510,7 @@ mod tests {
     fn a_print_session_in_a_folder_trusted_from_above_holds_project_allow_rules_back() {
         const CHILD: &str = "CLAUDE_TEST_LOCAL_GRANTS_CHILD";
         const NAME: &str = "config::local_grants::tests::a_print_session_in_a_folder_trusted_from_above_holds_project_allow_rules_back";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = scratch();
             let config = dir.path().join("config");
             std::fs::create_dir_all(&config).unwrap();
@@ -528,7 +528,7 @@ mod tests {
             assert!(stderr.contains("Ignoring 1 permissions.additionalDirectories entry from .claude/settings.json: "), "{stderr}");
             return;
         }
-        let root = crate::platform::canonicalize(PathBuf::from(std::env::var_os(CHILD).unwrap())).unwrap();
+        let root = crate::platform::canonicalize(PathBuf::from(crate::runtime_env::var_os(CHILD).unwrap())).unwrap();
         let project = root.join("parent").join("project");
         std::fs::create_dir_all(project.join(".claude")).unwrap();
         std::fs::write(
@@ -587,7 +587,7 @@ mod tests {
     fn a_moved_print_session_reads_the_launch_folders_project_settings_until_both_are_trusted() {
         const CHILD: &str = "CLAUDE_TEST_LOCAL_GRANTS_MOVED_CHILD";
         const NAME: &str = "config::local_grants::tests::a_moved_print_session_reads_the_launch_folders_project_settings_until_both_are_trusted";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let dir = scratch();
             let config = dir.path().join("config");
             std::fs::create_dir_all(&config).unwrap();
@@ -611,7 +611,7 @@ mod tests {
             assert!(stderr.lines().any(|line| line == expected), "{expected}\n---\n{stderr}");
             return;
         }
-        let root = crate::platform::canonicalize(PathBuf::from(std::env::var_os(CHILD).unwrap())).unwrap();
+        let root = crate::platform::canonicalize(PathBuf::from(crate::runtime_env::var_os(CHILD).unwrap())).unwrap();
         let (launch, moved) = (root.join("launch"), root.join("moved"));
         for (folder, settings) in [(&launch, r#"{"permissions": {"allow": ["Bash(npm test)"], "deny": ["Bash(rm *)"]}}"#), (&moved, r#"{"permissions": {"deny": ["Bash(make)"]}}"#)] {
             std::fs::create_dir_all(folder.join(".claude")).unwrap();

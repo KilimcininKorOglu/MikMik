@@ -67,7 +67,7 @@ fn rooted<'c>(rule: &Rule, content: &'c str) -> Option<(Option<PathBuf>, Cow<'c,
     Some(if let Some(rest) = content.strip_prefix("//") {
         (Some(PathBuf::from("/")), Cow::Owned(format!("/{rest}")))
     } else if let Some(rest) = content.strip_prefix('~').filter(|rest| rest.starts_with('/')) {
-        (Some(dirs::home_dir()?), Cow::Borrowed(rest))
+        (Some(crate::platform::home_dir()?), Cow::Borrowed(rest))
     } else if content.starts_with('/') {
         // Settled to the listing settings file's directory; unsettled, the
         // spelling names the absolute path.
@@ -448,7 +448,7 @@ type PreparedMemo = HashMap<u64, Vec<(PreparedKey, Arc<Prepared>)>>;
 
 fn prepared(listed: &[&Rule], allow: bool) -> Arc<Prepared> {
     static MEMO: LazyLock<Mutex<PreparedMemo>> = LazyLock::new(|| Mutex::new(HashMap::new()));
-    let home = dirs::home_dir();
+    let home = crate::platform::home_dir();
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     (allow, &home, listed.len()).hash(&mut hasher);
     for rule in listed {
@@ -558,7 +558,7 @@ impl CachedToolSet {
                 listed.push(rule);
             }
         }
-        let home = uses_home.then(dirs::home_dir).flatten();
+        let home = uses_home.then(crate::platform::home_dir).flatten();
         let prepared = prepared(&listed, allow);
         Self { source: rules.to_vec(), uses_home, home, direct_indices, listed_indices, prepared }
     }
@@ -566,7 +566,7 @@ impl CachedToolSet {
     fn matches_source(&self, rules: &[Rule]) -> bool {
         self.source.len() == rules.len()
             && self.source.iter().zip(rules).all(|(held, rule)| same_rule(held, rule))
-            && (!self.uses_home || self.home == dirs::home_dir())
+            && (!self.uses_home || self.home == crate::platform::home_dir())
     }
 
     fn find<'a>(&self, rules: &'a [Rule], allow: bool, roots: &[&Path], candidate: &Path) -> Option<&'a Rule> {
@@ -629,7 +629,7 @@ fn relative_text(relative: &Path) -> Option<String> {
 
 fn literal_path(spec: &str) -> PathBuf {
     if let Some(relative) = spec.strip_prefix("~/") {
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = crate::platform::home_dir() {
             return home.join(relative);
         }
     }
@@ -638,7 +638,7 @@ fn literal_path(spec: &str) -> PathBuf {
 
 pub(super) fn rule_matches(rule: &Rule, candidate: &str, allow: bool) -> bool {
     let candidate = match candidate.strip_prefix('~').filter(|rest| rest.is_empty() || rest.starts_with('/')) {
-        Some(rest) => match dirs::home_dir() {
+        Some(rest) => match crate::platform::home_dir() {
             Some(home) => home.join(rest.trim_start_matches('/')),
             None => return false,
         },

@@ -144,7 +144,7 @@ fn model_allowed(model: &str) -> bool {
 }
 
 fn entrypoint() -> String {
-    std::env::var("CLAUDE_CODE_ENTRYPOINT")
+    crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT")
         .ok()
         .filter(|value| !value.is_empty())
         .unwrap_or_else(|| crate::transcript::entrypoint().to_string())

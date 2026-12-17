@@ -388,7 +388,7 @@ pub fn session_facts(cwd: &std::path::Path, roots: &[std::path::PathBuf], bash: 
             matches!(source.as_str(), "policySettings" | "flagSettings") && settings.get("sandbox").and_then(|sandbox| sandbox.get(key)).is_some()
         })
     };
-    let temp_dirs = shown(vec![super::resolve(&std::env::temp_dir()), super::resolve(std::path::Path::new("/tmp"))]);
+    let temp_dirs = shown(vec![super::resolve(&crate::runtime_env::temp_dir()), super::resolve(std::path::Path::new("/tmp"))]);
     Some(Facts {
         os,
         bash,

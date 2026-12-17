@@ -261,15 +261,15 @@ fn engine_check() -> bool {
 }
 
 fn env_str(name: &str) -> Option<String> {
-    std::env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
+    crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
 fn env_on(name: &str) -> bool {
-    classify(std::env::var(name).ok().as_deref()) == Kind::On
+    classify(crate::runtime_env::var(name).ok().as_deref()) == Kind::On
 }
 
 fn process_env(name: &str) -> Option<String> {
-    std::env::var(name).ok().or_else(|| std::env::vars().find(|(key, _)| key.to_uppercase() == name).map(|(_, value)| value))
+    crate::runtime_env::var(name).ok().or_else(|| crate::runtime_env::vars().find(|(key, _)| key.to_uppercase() == name).map(|(_, value)| value))
 }
 
 fn own_api(url: &str) -> bool {
@@ -287,7 +287,7 @@ fn own_api_host(url: &str) -> bool {
 }
 
 fn base_url_is_own() -> bool {
-    match std::env::var("ANTHROPIC_BASE_URL") {
+    match crate::runtime_env::var("ANTHROPIC_BASE_URL") {
         Ok(url) if !url.is_empty() => own_api(&url),
         _ => true,
     }
@@ -295,7 +295,7 @@ fn base_url_is_own() -> bool {
 
 fn first_party() -> bool {
     crate::tips::provider() == "firstParty"
-        && (config_flag("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL") || base_url_is_own() || own_api_host(&std::env::var("ANTHROPIC_BASE_URL").unwrap_or_default()))
+        && (config_flag("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL") || base_url_is_own() || own_api_host(&crate::runtime_env::var("ANTHROPIC_BASE_URL").unwrap_or_default()))
 }
 
 fn config_flag(name: &str) -> bool {
@@ -315,7 +315,7 @@ fn credential_overrides() -> bool {
     let helper = crate::config::settings_sources().iter().any(|(name, doc)| {
         matches!(name.as_str(), "userSettings" | "flagSettings" | "policySettings") && doc.get("apiKeyHelper").and_then(Value::as_str).is_some_and(|helper| !helper.trim().is_empty())
     });
-    let headers = custom_headers(&std::env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
+    let headers = custom_headers(&crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS").unwrap_or_default());
     helper || headers.iter().any(|(name, _)| matches!(name.to_lowercase().as_str(), "x-api-key" | "authorization"))
 }
 
@@ -409,7 +409,7 @@ fn mantle_beside(provider: &str) -> Option<&'static str> {
 }
 
 fn provider_gated(provider: &str, env: Option<&Map<String, Value>>) -> bool {
-    let get = |name: &str| env.and_then(|env| env_entry(env, name).map(js_string)).or_else(|| std::env::var(name).ok());
+    let get = |name: &str| env.and_then(|env| env_entry(env, name).map(js_string)).or_else(|| crate::runtime_env::var(name).ok());
     if !CLOUD_PROVIDERS.contains(&provider) {
         return true;
     }
@@ -658,7 +658,7 @@ impl Inputs {
             asked_by_code_tab: flag.and_then(|doc| doc.get("env")).and_then(Value::as_object).is_some_and(|env| env_entry(env, "CLAUDE_CODE_ASKED_BY_CODE_TAB").is_some()),
             flag_override: false,
             unix_socket: env_str("ANTHROPIC_UNIX_SOCKET").is_some(),
-            background_job: std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"),
+            background_job: crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"),
             demo: crate::demo_mode::rke(),
             sdk_no_prefix: env_on("CLAUDE_AGENT_SDK_MCP_NO_PREFIX"),
             provider_refused: identity_refused(&tiers) || provider_blocked(&tiers),
@@ -726,10 +726,10 @@ fn refuse(why: &str) {
 }
 
 fn take_restart() -> (Option<String>, Option<String>) {
-    let reason = std::env::var(RESTART).ok();
-    let from = reason.as_ref().and_then(|_| std::env::var(RESTARTED_FROM).ok());
-    std::env::remove_var(RESTART);
-    std::env::remove_var(RESTARTED_FROM);
+    let reason = crate::runtime_env::var(RESTART).ok();
+    let from = reason.as_ref().and_then(|_| crate::runtime_env::var(RESTARTED_FROM).ok());
+    crate::runtime_env::remove_var(RESTART);
+    crate::runtime_env::remove_var(RESTARTED_FROM);
     (reason, from)
 }
 
@@ -773,11 +773,11 @@ impl EarlyProbe {
                 _ => {}
             }
         }
-        if !print || std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
+        if !print || crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
             || options.iter().any(|(name, _)| matches!(name.as_str(),
                 "sdk-url" | "cloud" | "agent-id" | "await-claim" | "restricted" | "tools" | "disallowedTools"
                 | "disallowed-tools" | "agents-view-if-allowed" | "await-initialize" | "managed-settings"))
-            || classify(std::env::var(KEY).ok().as_deref()) == Kind::Off
+            || classify(crate::runtime_env::var(KEY).ok().as_deref()) == Kind::Off
             || env_on("CLAUDE_CODE_REMOTE") || env_on("CLAUDE_AGENT_SDK_MCP_NO_PREFIX")
             || env_str("ANTHROPIC_UNIX_SOCKET").is_some() || env_on("CLAUDE_CODE_ACTION")
             || env_str("CLAUDE_CODE_ENTRYPOINT").is_some_and(|v| !matches!(v.as_str(), "cli" | "sdk-cli" | "sdk-ts" | "sdk-py"))
@@ -843,7 +843,7 @@ async fn decide(launch: Launch<'_>, probe: &mut Option<tokio::process::Child>) -
             worker_or_spare: launch.worker_or_spare,
         });
     });
-    if std::env::var_os(KEY).is_none() && restart.is_none() {
+    if crate::runtime_env::var_os(KEY).is_none() && restart.is_none() {
         state::settle(Settled::NotAsked { turned_off_in: None });
         return finish(restarted_from);
     }
@@ -856,7 +856,7 @@ async fn decide(launch: Launch<'_>, probe: &mut Option<tokio::process::Child>) -
             core.kept.asked_in = asked_in;
         }
     });
-    let explicit = std::env::var_os(KEY).is_some();
+    let explicit = crate::runtime_env::var_os(KEY).is_some();
     let retried = restart.as_deref() == Some(RETRIED);
     if let Some(reason) = restart.as_deref().filter(|reason| *reason != RETRIED && explicit) {
         refuse(reason);
@@ -1031,8 +1031,8 @@ impl Step {
 }
 
 async fn restart(reason: &str, session_id: &str, step: Step) -> Step {
-    std::env::set_var(RESTART, reason);
-    std::env::set_var(RESTARTED_FROM, session_id);
+    crate::runtime_env::set_var(RESTART, reason);
+    crate::runtime_env::set_var(RESTARTED_FROM, session_id);
     let _ = tokio::time::timeout(DRAIN_BUDGET, tokio::task::yield_now()).await;
     step
 }
@@ -1141,7 +1141,7 @@ fn account() -> Account {
 }
 
 pub fn restart_blocker() -> Option<String> {
-    (std::env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
+    (crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
         .then(|| "a background session cannot restart itself (sign in from a session started directly with `claude`)".to_string())
 }
 
@@ -1267,7 +1267,7 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn explicit_exit_reaps_early_probe() {
-        if std::env::var_os("__TEST_PROBE_EXIT").is_none() {
+        if crate::runtime_env::var_os("__TEST_PROBE_EXIT").is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "code_mode::startup::tests::explicit_exit_reaps_early_probe"])
                 .env_clear().env("__TEST_PROBE_EXIT", "1").status().unwrap();
@@ -1299,7 +1299,7 @@ mod tests {
     #[tokio::test]
     async fn off_after_early_probe_discards_and_reaps_it() {
         // Isolate the launch environment and global decision from other tests.
-        if std::env::var_os("__TEST_PROBE_OFF").is_none() {
+        if crate::runtime_env::var_os("__TEST_PROBE_OFF").is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "code_mode::startup::tests::off_after_early_probe_discards_and_reaps_it"])
                 .env_clear()

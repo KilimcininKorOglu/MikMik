@@ -122,9 +122,9 @@ fn edition_text(edition: Edition) -> &'static str {
 }
 
 fn detected_build_tools() -> Vec<&'static str> {
-    let Some(path) = std::env::var_os("PATH") else { return Vec::new() };
+    let Some(path) = crate::runtime_env::var_os("PATH") else { return Vec::new() };
     let extensions: Vec<String> = if cfg!(windows) {
-        std::env::var("PATHEXT")
+        crate::runtime_env::var("PATHEXT")
             .unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into())
             .to_ascii_lowercase()
             .split(';')
@@ -482,7 +482,7 @@ fn env_defaults(set: impl Fn(&str) -> bool) -> Vec<(&'static str, &'static str)>
 pub(crate) fn apply_env(command: &mut tokio::process::Command) {
     #[cfg(windows)]
     command.env_remove("SHELL");
-    for (name, value) in env_defaults(|name| std::env::var_os(name).is_some()) {
+    for (name, value) in env_defaults(|name| crate::runtime_env::var_os(name).is_some()) {
         command.env(name, value);
     }
 }

@@ -7,11 +7,8 @@ const INSTRUCTIONS: &str = include_str!("../assets/bundled-skills/update-config/
 const LISTED_WIDTH: usize = 80;
 
 fn parse(text: &str) -> Result<Value, String> {
-    use serde::Deserialize;
-    let mut reader = serde_json::Deserializer::from_str(text);
-    reader.disable_recursion_limit();
-    let parsed = Value::deserialize(&mut reader).and_then(|value| reader.end().map(|()| value));
-    parsed.map_err(|_| crate::chrome::jsc_json::parse_error(text).unwrap_or_else(|| "JSON Parse error: Unable to parse JSON string".to_string()))
+    crate::managed_settings::parse_settings_document(text)
+        .map_err(|_| crate::chrome::jsc_json::parse_error(text).unwrap_or_else(|| "JSON Parse error: Unable to parse JSON string".to_string()))
 }
 
 pub(crate) fn is_settings_file(path: &Path) -> bool {
@@ -157,6 +154,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn deep_settings_edits_refuse_both_excess_nesting_and_malformed_json() {
+        let text = format!(r#"{{"hooks":{}0{}}}"#, "[".repeat(20_000), "]".repeat(20_000));
+        assert!(validate(&text).unwrap_err().contains("nested more than 64 levels"));
+        assert!(validate(&text[..text.len() - 1]).unwrap_err().starts_with("Invalid JSON:"));
+    }
+
+    #[test]
     fn a_settings_edit_that_breaks_the_file_quotes_only_the_changed_keys() {
         let path = Path::new("/work/project/.claude/settings.json");
         let old = r#"{"model": "sonnet", "includeCoAuthoredBy": true}"#;
@@ -216,7 +220,7 @@ mod tests {
     #[test]
     fn the_terminal_preload_of_update_config_lists_the_keys() {
         const CHILD: &str = "UPDATE_CONFIG_PRELOAD_CHILD";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "settings_edit_validation::tests::the_terminal_preload_of_update_config_lists_the_keys"])
                 .env(CHILD, "1")

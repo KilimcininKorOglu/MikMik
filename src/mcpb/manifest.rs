@@ -298,9 +298,9 @@ pub(super) fn validate(value: &Value) -> Result<Value, String> {
 }
 
 fn system_dirs() -> Vec<(&'static str, String)> {
-    let home = dirs::home_dir().map(|home| home.to_string_lossy().into_owned()).unwrap_or_default();
+    let home = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()).unwrap_or_default();
     let join = |base: &str, name: &str| crate::node_path::join(base, name);
-    let env = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let env = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
     let (desktop, documents, downloads) = match crate::platform::platform().as_str() {
         "windows" => {
             let profile = env("USERPROFILE").unwrap_or_else(|| home.clone());

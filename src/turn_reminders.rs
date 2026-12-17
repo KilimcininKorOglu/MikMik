@@ -506,9 +506,9 @@ fn render_date(day: &str, changed: bool, utc: bool) -> String {
 
 fn assumed_utc() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
-        && std::env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
+        && crate::runtime_env::var_os("CLAUDE_CODE_ENVIRONMENT_KIND").is_none()
         && chrono::Local::now().offset().local_minus_utc() == 0
-        && std::env::var("TZ").map_or(true, |zone| matches!(zone.as_str(), "UTC" | "Etc/UTC"))
+        && crate::runtime_env::var("TZ").map_or(true, |zone| matches!(zone.as_str(), "UTC" | "Etc/UTC"))
 }
 
 pub(crate) fn today(previous: Option<&str>) -> Option<String> {
@@ -1199,7 +1199,7 @@ fn session_deferred(turn: &Turn) -> Vec<String> {
 }
 
 fn todo_reminders_off() -> bool {
-    std::env::var("CLAUDE_CODE_TODO_REMINDER_MODE").is_ok_and(|mode| mode == "off")
+    crate::runtime_env::var("CLAUDE_CODE_TODO_REMINDER_MODE").is_ok_and(|mode| mode == "off")
 }
 
 fn brief_replaces_reminders(turn: &Turn) -> bool {

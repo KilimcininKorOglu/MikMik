@@ -164,7 +164,7 @@ pub(crate) struct Readers<'a> {
 
 pub(crate) fn needed(interactive: bool, readers: &Readers<'_>) -> bool {
     let result_only = new_result_only_print() && served_true("tengu_valiant_scone");
-    let env = |name: &str| std::env::var(name).ok();
+    let env = |name: &str| crate::runtime_env::var(name).ok();
     let terminals = || {
         use std::io::IsTerminal;
         std::io::stdin().is_terminal() || std::io::stdout().is_terminal()
@@ -198,7 +198,7 @@ enum BashFirst {
 
 fn agent_host_session() -> bool {
     !crate::skills::child_session()
-        && std::env::var("CLAUDE_CODE_ENTRYPOINT")
+        && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT")
             .is_ok_and(|entry| matches!(entry.as_str(), "local-agent" | "local_agent" | "remote_cowork" | "remote_cowork_trigger"))
 }
 
@@ -597,7 +597,7 @@ async fn repo_root(cwd: &Path) -> Option<PathBuf> {
 
 fn git_could_find_repository(cwd: &Path) -> bool {
     !cwd.is_absolute()
-        || ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"].iter().any(|name| std::env::var_os(name).is_some())
+        || ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"].iter().any(|name| crate::runtime_env::var_os(name).is_some())
         || cwd.ancestors().any(|dir| {
             dir.join(".git").symlink_metadata().is_ok()
                 || (dir.join("HEAD").is_file()
@@ -641,7 +641,7 @@ fn uses_sha256(objects: &Path, private_config: &Path) -> bool {
 }
 
 fn temp_base() -> PathBuf {
-    std::env::temp_dir().join("claude-bash-edit-diff")
+    crate::runtime_env::temp_dir().join("claude-bash-edit-diff")
 }
 
 static DIRS: OnceLock<Mutex<HashMap<PathBuf, GitDir>>> = OnceLock::new();

@@ -33,7 +33,7 @@ pub(crate) fn from_environment() -> Result<bool, String> {
     if crate::config::env_flag("CLAUDE_CODE_USE_GATEWAY") != Some(true) {
         return Ok(false);
     }
-    let env = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
+    let env = |name: &str| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty());
     let (base, token) = (env("ANTHROPIC_BASE_URL"), env("ANTHROPIC_AUTH_TOKEN"));
     let (Some(base), Some(token)) = (base, token) else {
         let missing = if env("ANTHROPIC_BASE_URL").is_none() { "ANTHROPIC_BASE_URL is missing" } else { "no ANTHROPIC_AUTH_TOKEN and no token on a gateway descriptor / snapshot" };
@@ -105,8 +105,7 @@ pub(crate) async fn checked(record: &serde_json::Value, tell: bool, strict: bool
         }
         Ok(_) => {}
         Err(error) => {
-            let pins_requests = auth.url.starts_with("https:") && tls::proxy_for(&auth.url).is_none();
-            if !strict && pins_requests {
+            if !strict && auth.url.starts_with("https:") {
                 super::log("WARN", &format!("[gateway] TLS fingerprint probe failed for {host} ({error}); the stored sign-in is not used"));
                 return None;
             }

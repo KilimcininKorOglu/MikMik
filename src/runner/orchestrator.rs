@@ -46,7 +46,7 @@ fn proxy_authorization_refusal(args: &[String]) -> Result<(), String> {
     let named = flag.or_else(|| {
         ["SELF_HOSTED_RUNNER_PROXY_AUTHORIZATION_COMMAND", "SELF_HOSTED_RUNNER_PROXY_AUTHORIZATION_FILE"]
             .into_iter()
-            .find(|name| std::env::var(name).is_ok_and(|v| !v.trim().is_empty()))
+            .find(|name| crate::runtime_env::var(name).is_ok_and(|v| !v.trim().is_empty()))
             .map(str::to_string)
     });
     match named {
@@ -60,7 +60,7 @@ fn proxy_authorization_refusal(args: &[String]) -> Result<(), String> {
 fn parse(args: &[String]) -> Result<Options, String> {
     let mut options = Options {
         api_url: DEFAULT_API_URL.into(),
-        hooks_dir: std::env::var("SELF_HOSTED_RUNNER_HOOKS_DIR").ok().filter(|v| !v.is_empty()).map(|v| resolve_path(&v)),
+        hooks_dir: crate::runtime_env::var("SELF_HOSTED_RUNNER_HOOKS_DIR").ok().filter(|v| !v.is_empty()).map(|v| resolve_path(&v)),
         pool_secret_file: None,
         health_port: DEFAULT_HEALTH_PORT,
         health_host: None,
@@ -75,12 +75,12 @@ fn parse(args: &[String]) -> Result<Options, String> {
         scm_ca_file: None,
         scm_rewrite: None,
         scm: None,
-        debug_dir: std::env::var("SELF_HOSTED_RUNNER_DEBUG_DIR").ok(),
+        debug_dir: crate::runtime_env::var("SELF_HOSTED_RUNNER_DEBUG_DIR").ok(),
         shutdown_drain_ms: 0.0,
         log_level: "info".into(),
         hook_env: Vec::new(),
     };
-    if let Ok(text) = std::env::var("SELF_HOSTED_RUNNER_HEALTH_PORT") {
+    if let Ok(text) = crate::runtime_env::var("SELF_HOSTED_RUNNER_HEALTH_PORT") {
         if !text.is_empty() {
             match parse_int(&text) {
                 Some(port) if (0..=65535).contains(&port) => options.health_port = port,
@@ -271,7 +271,7 @@ fn parse(args: &[String]) -> Result<Options, String> {
             options.expected_spawn_seconds
         ));
     }
-    let proxy = options.hook_env.iter().find(|(name, _)| name == "SELF_HOSTED_RUNNER_AGENT_PROXY_URL").map(|(_, url)| url.clone()).or_else(|| std::env::var("SELF_HOSTED_RUNNER_AGENT_PROXY_URL").ok());
+    let proxy = options.hook_env.iter().find(|(name, _)| name == "SELF_HOSTED_RUNNER_AGENT_PROXY_URL").map(|(_, url)| url.clone()).or_else(|| crate::runtime_env::var("SELF_HOSTED_RUNNER_AGENT_PROXY_URL").ok());
     super::start::agent_proxy_url(proxy, "SELF_HOSTED_RUNNER_AGENT_PROXY_URL")?;
     Ok(options)
 }
@@ -308,10 +308,10 @@ fn read_secret(options: &Options) -> Result<String, String> {
             _ => error.to_string(),
         });
     }
-    if let Some(value) = std::env::var("SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET").ok().filter(|v| !v.is_empty()) {
+    if let Some(value) = crate::runtime_env::var("SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET").ok().filter(|v| !v.is_empty()) {
         return Ok(value.trim().to_string());
     }
-    if let Some(value) = std::env::var("SELF_HOSTED_RUNNER_POOL_SECRET").ok().filter(|v| !v.is_empty()) {
+    if let Some(value) = crate::runtime_env::var("SELF_HOSTED_RUNNER_POOL_SECRET").ok().filter(|v| !v.is_empty()) {
         eprintln!("[runner:warn] SELF_HOSTED_RUNNER_POOL_SECRET is deprecated; use SELF_HOSTED_RUNNER_ENVIRONMENT_SECRET");
         return Ok(value.trim().to_string());
     }
@@ -482,7 +482,7 @@ async fn serve(s: Serve) -> i32 {
 }
 
 pub async fn run(args: &[String]) -> i32 {
-    std::env::remove_var("CLAUDE_CODE_REMOTE_SDK_URL");
+    crate::runtime_env::remove_var("CLAUDE_CODE_REMOTE_SDK_URL");
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         print!("{HELP}");
         return 0;

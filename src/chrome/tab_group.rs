@@ -32,7 +32,7 @@ fn log(message: &str) {
 }
 
 fn enabled() -> bool {
-    std::env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_none()
+    crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_SESSION_ID").is_none()
         && crate::config::growthbook_feature("tengu_chrome_tab_group_close").is_none_or(|value| match value {
             Value::Bool(flag) => flag,
             Value::Null => true,

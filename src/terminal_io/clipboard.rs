@@ -190,7 +190,7 @@ fn native_copy(text: &str) -> bool {
 
 fn tmux_copy(text: &str) -> bool {
     let Some(server) = super::tmux_server_args() else { return false };
-    let lc_terminal = std::env::var("LC_TERMINAL").unwrap_or_else(|_| "unset".to_string());
+    let lc_terminal = crate::runtime_env::var("LC_TERMINAL").unwrap_or_else(|_| "unset".to_string());
     let label = if server.is_empty() { "$TMUX" } else { "attacher socket" };
     let mut args: Vec<&str> = server.iter().map(String::as_str).collect();
     args.extend(["load-buffer", "-w", "-"]);
@@ -326,7 +326,7 @@ pub fn native_selection_modifier() -> &'static str {
     if terminal.as_deref().is_some_and(|name| SHIFT_SELECT.contains(&name)) {
         return "Shift";
     }
-    if std::env::var("LC_TERMINAL").as_deref() == Ok("iTerm2") {
+    if crate::runtime_env::var("LC_TERMINAL").as_deref() == Ok("iTerm2") {
         return "Option";
     }
     if is_ssh() || mux().is_some() || mac {

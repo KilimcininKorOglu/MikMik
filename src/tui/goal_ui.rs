@@ -390,7 +390,7 @@ fn pulse(color: Color) -> Color {
     let Color::Rgb(r, g, b) = color else { return color };
     let frame = (super::process_elapsed().as_millis() / PULSE_FRAME_MS) % PULSE_FRAMES;
     let mut shade = 0.5 - 0.5 * (2.0 * PI * frame as f64 / PULSE_FRAMES as f64).cos();
-    if std::env::var("TERM_PROGRAM").as_deref() == Ok("vscode") {
+    if crate::runtime_env::var("TERM_PROGRAM").as_deref() == Ok("vscode") {
         shade = (shade * 8.0).round() / 8.0;
     }
     let depth = PULSE_DEPTH * shade;

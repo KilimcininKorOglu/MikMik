@@ -188,7 +188,7 @@ fn compile(root: &Path, name: &str, entry: PathBuf, source: String, limit: u64) 
 }
 
 fn find_node(root: &Path) -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?).filter(|dir| dir.is_absolute()).find_map(|dir| {
+    std::env::split_paths(&crate::runtime_env::var_os("PATH")?).filter(|dir| dir.is_absolute()).find_map(|dir| {
         let node = crate::platform::canonicalize(&dir.join(if cfg!(windows) { "node.exe" } else { "node" })).ok()?;
         (node.is_file() && !node.starts_with(root)).then_some(node)
     })

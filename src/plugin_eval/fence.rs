@@ -576,14 +576,14 @@ pub(crate) fn shared_tmp_dirs() -> Vec<PathBuf> {
 }
 
 pub(crate) fn xdg_config_home() -> PathBuf {
-    match std::env::var("XDG_CONFIG_HOME").ok().map(|value| value.trim().to_string()) {
+    match crate::runtime_env::var("XDG_CONFIG_HOME").ok().map(|value| value.trim().to_string()) {
         Some(value) if !value.is_empty() && crate::platform::is_absolute(&value) => PathBuf::from(value),
         _ => home_dir().join(".config"),
     }
 }
 
 fn home_dir() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
+    crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("/"))
 }
 
 const WINDOWS_FS: [&str; 13] = ["drvfs", "9p", "virtiofs", "cifs", "smb3", "smbfs", "nfs", "nfs4", "ntfs", "ntfs3", "fuseblk", "vfat", "exfat"];
@@ -2033,7 +2033,7 @@ fn anthropic_config_dir() -> Option<String> {
 }
 
 fn git_env_config_text() -> Result<String, Refusal> {
-    let var = |name: &str| std::env::var(name).ok();
+    let var = |name: &str| crate::runtime_env::var(name).ok();
     let count_text = var("GIT_CONFIG_COUNT").unwrap_or_else(|| "0".into());
     let count: i64 = count_text.trim().parse().map_err(|_| super::credentials::pointer_refusal("GIT_CONFIG_COUNT is not a count this can follow"))?;
     if !(0..=256).contains(&count) {
@@ -2103,7 +2103,7 @@ pub(crate) fn write_shell_sandbox_settings(
     let child = |name: &str| -> Option<String> {
         env.get(name).cloned().or_else(|| env.iter().find(|(key, _)| key.to_uppercase() == name).map(|(_, value)| value.clone()))
     };
-    let host = |name: &str| std::env::var(name).ok();
+    let host = |name: &str| crate::runtime_env::var(name).ok();
     let either = |name: &str| env.get(name).cloned().or_else(|| host(name));
     let home = home_dir();
     if is_fs_root(&home) {
@@ -2121,7 +2121,7 @@ pub(crate) fn write_shell_sandbox_settings(
     roots.extend(fenced_dirs.iter().map(|dir| parent_unless_root(dir)));
     roots.push(dirname(&sandbox.root));
     roots.extend(shared_tmp_dirs());
-    roots.push(std::env::temp_dir());
+    roots.push(crate::runtime_env::temp_dir());
     roots.push(pb(&child("XDG_RUNTIME_DIR").or_else(|| host("XDG_RUNTIME_DIR")).unwrap_or_default()));
     roots.push(pb(&child("CLAUDE_CODE_FEDERATION_CACHE_DIR").unwrap_or_default()));
     roots.push(tmpdir_env.as_ref().map(|dir| Path::new(dir).join(format!("claude-{}", uid()))).unwrap_or_default());
@@ -2155,7 +2155,7 @@ pub(crate) fn write_shell_sandbox_settings(
     }
     let owner_dirs = with_real_paths(&[home.clone(), sandbox.operator_config_dir.clone()]);
     let under_owner = |path: &Path| owner_dirs.iter().any(|dir| strictly_inside(dir, path));
-    let tmp_bases: Vec<PathBuf> = shared_tmp_dirs().into_iter().chain([std::env::temp_dir()]).collect();
+    let tmp_bases: Vec<PathBuf> = shared_tmp_dirs().into_iter().chain([crate::runtime_env::temp_dir()]).collect();
     let under_tmp = |path: &Path| tmp_bases.iter().any(|dir| strictly_inside(dir, path));
     let reachable = |path: &Path| {
         !has_glob_char(path)
@@ -2239,7 +2239,7 @@ pub(crate) fn write_shell_sandbox_settings(
         if value == "~" || value.starts_with("~/") || value.starts_with("~\\") { format!("{home_text}{}", &value[1..]) } else { value.to_string() }
     };
     let mut all_env: Vec<(String, String)> = env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-    all_env.extend(std::env::vars());
+    all_env.extend(crate::runtime_env::vars());
     let values_of = |name: &str| -> Vec<String> {
         dedup(
             all_env

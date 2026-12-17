@@ -187,8 +187,8 @@ del _claude_gate
         std::fs::File::open(&path).ok()?.take(8192).read_to_string(&mut source).ok()?;
         let before = cmd.get_envs().find(|(key, _)| *key == "PYTHONPATH")
             .map(|(_, value)| value.map(ToOwned::to_owned))
-            .unwrap_or_else(|| std::env::var_os("PYTHONPATH"));
-        let dir = std::env::temp_dir().join(format!("hook-gate-{}", uuid::Uuid::new_v4()));
+            .unwrap_or_else(|| crate::runtime_env::var_os("PYTHONPATH"));
+        let dir = crate::runtime_env::temp_dir().join(format!("hook-gate-{}", uuid::Uuid::new_v4()));
         let pythonpath = std::env::join_paths([&dir]).ok()?;
         std::fs::DirBuilder::new().mode(0o700).create(&dir).ok()?;
         let gate = Gate(dir);
@@ -218,7 +218,7 @@ del _claude_gate
 
     #[tokio::test]
     async fn python_hook_restores_path_and_keeps_the_release_byte_out_of_json() {
-        let dir = std::env::temp_dir().join(format!("hook-test-{}", uuid::Uuid::new_v4()));
+        let dir = crate::runtime_env::temp_dir().join(format!("hook-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir(&dir).unwrap();
         std::fs::write(dir.join("hook.py"), "import os, sys\nprint(os.environ['PYTHONPATH'], sys.stdin.read(), 'CLAUDE_HOOK_GATE_SCRIPT' in os.environ)\n").unwrap();
         let mut cmd = tokio::process::Command::new("python3");
@@ -780,7 +780,7 @@ fn hook_child(
             #[cfg(windows)]
             let program = crate::platform::shell::powershell();
             #[cfg(not(windows))]
-            let program = first_on_path(&["pwsh", "powershell"], &std::env::var("PATH").unwrap_or_default());
+            let program = first_on_path(&["pwsh", "powershell"], &crate::runtime_env::var("PATH").unwrap_or_default());
             let program = program.ok_or_else(|| {
                 format!(
                     "Hook \"{}\" has shell: 'powershell' but no PowerShell executable (pwsh or powershell) was found on PATH. Install PowerShell, or remove \"shell\": \"powershell\" to use bash.",
@@ -1304,7 +1304,7 @@ fn hook_heartbeat(
     if turn.rt.interactive
         || turn.agent_id.is_some()
         || !crate::stream_events::wire_wanted()
-        || std::env::var_os("CLAUDE_CODE_REMOTE_SEND_KEEPALIVES").is_some_and(|value| !value.is_empty())
+        || crate::runtime_env::var_os("CLAUDE_CODE_REMOTE_SEND_KEEPALIVES").is_some_and(|value| !value.is_empty())
         || !matches!(
             event,
             HookEvent::UserPromptSubmit
@@ -2383,7 +2383,7 @@ impl HookRunner {
                 let misuse = plugin_var_misuse(&hook);
                 // A SessionStart or Setup hook appends exports to its own env
                 // file, which the session sources ahead of every Bash command.
-                let env_file = env_file_for(event, &std::env::var("CLAUDE_SESSION_ID").unwrap_or_default(), hook_index);
+                let env_file = env_file_for(event, &crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default(), hook_index);
                 hook_index += 1;
                 let timeout = hook_timeout(&hook, event);
                 if let Some(reason) = misuse {
@@ -3767,7 +3767,7 @@ fn distrusted_capture(event: HookEvent, code: i32, exit: &HookExit, parsed: Opti
 }
 
 fn cowork_cloud_session() -> bool {
-    matches!(std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("remote_cowork" | "remote_cowork_trigger"))
+    matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("remote_cowork" | "remote_cowork_trigger"))
 }
 
 fn malformed_rules_update(update: &Value) -> bool {
@@ -4766,7 +4766,7 @@ pub(crate) mod windows_child;
 /// exporter settings, this session's own plumbing, withheld credentials,
 /// and the text encoding macOS changed before `main`.
 pub(crate) fn scrub_child_env(child: &mut std::process::Command) {
-    for (key, _) in std::env::vars_os() {
+    for (key, _) in crate::runtime_env::vars_os() {
         if key.to_str().is_some_and(|key| key.starts_with("OTEL_")) {
             child.env_remove(&key);
         }
@@ -4871,7 +4871,7 @@ fn launch_env_value(field: &[u8], name: &str) -> Option<std::ffi::OsString> {
 }
 
 fn session_id() -> String {
-    std::env::var("CLAUDE_SESSION_ID").unwrap_or_default()
+    crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default()
 }
 
 fn effort_of(payload: &Value) -> Option<String> {
@@ -5446,7 +5446,7 @@ mod presentation_tests {
         assert_eq!(hook_timeout(&hook("agent", 0.5), HookEvent::Stop), Duration::from_secs(1));
         assert_eq!(hook_timeout(&hook("prompt", 2.5), HookEvent::Stop), Duration::from_millis(2500));
         assert_eq!(hook_timeout(&hook("command", 0.5), HookEvent::Stop), Duration::from_millis(500));
-        if std::env::var_os("MODEL_HOOK_SEATS_CHILD").is_none() {
+        if crate::runtime_env::var_os("MODEL_HOOK_SEATS_CHILD").is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "hooks::presentation_tests::model_hooks_share_the_sessions_seats_and_a_short_timeout_counts_as_a_second"])
                 .env("MODEL_HOOK_SEATS_CHILD", "1")
@@ -6448,7 +6448,7 @@ mod guard_script_tests {
     fn auto_mode_guard_scripts_are_reviewed_even_with_file_grants() {
         use crate::permissions::{Mode, PermissionPolicy, Verdict};
         const CHILD: &str = "CLAUDE_TEST_AUTO_GUARD_SCRIPTS";
-        if std::env::var_os(CHILD).is_none() {
+        if crate::runtime_env::var_os(CHILD).is_none() {
             // Hook registrations are session-wide.
             let root = std::env::temp_dir().join(format!("guard-scripts-{}", uuid::Uuid::new_v4()));
             std::fs::create_dir_all(&root).unwrap();

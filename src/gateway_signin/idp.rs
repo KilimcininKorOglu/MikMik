@@ -314,7 +314,7 @@ fn scopes(doc: &Value, default: &str) -> String {
 }
 
 fn client() -> Result<Client> {
-    crate::onboarding::provider::extra_roots(Client::builder()).redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(30)).build().map_err(|_| UNAVAILABLE)
+    crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(30)).build().map_err(|_| UNAVAILABLE)
 }
 
 async fn response(request: reqwest::RequestBuilder) -> Result<Value> {

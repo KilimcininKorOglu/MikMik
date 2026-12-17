@@ -36,7 +36,7 @@ pub(crate) const EXPANSION_DENIAL: &str = "This command's variables and substitu
 pub const STOPS_AFTER_REPLY_NOTE: &str = "In this session, once your reply ends and until the user writes again, you may not be told when a background command ends, and a few minutes later the command is likely stopped along with every other process left running here; run in the foreground, with a long enough `timeout`, any command that must finish and can finish within the foreground maximum, and otherwise tell the user it will likely be stopped a few minutes after your reply.";
 
 pub fn stops_after_reply() -> bool {
-    let truthy = |key: &str| std::env::var(key).is_ok_and(|value| !value.is_empty() && crate::config::env_flag(key) != Some(false));
+    let truthy = |key: &str| crate::runtime_env::var(key).is_ok_and(|value| !value.is_empty() && crate::config::env_flag(key) != Some(false));
     stops_after_reply_with(
         truthy("CLAUDE_CODE_REMOTE_SEND_KEEPALIVES"),
         truthy("CLAUDE_CODE_REMOTE"),
@@ -447,7 +447,7 @@ fn withhold_exported_functions(child: &mut tokio::process::Command) {
         return;
     }
     for name in EXPORTED_FUNCTIONS {
-        if std::env::var_os(name).is_some() {
+        if crate::runtime_env::var_os(name).is_some() {
             child.env_remove(name);
         }
     }
@@ -661,7 +661,7 @@ fn command_from(argv: &[std::ffi::OsString]) -> tokio::process::Command {
     c.args(&argv[1..]);
     if crate::env_registry::js_truthy("CLAUDE_CODE_DONT_INHERIT_ENV") {
         c.env_clear();
-        if let Ok(sh) = std::env::var("SHELL") {
+        if let Ok(sh) = crate::runtime_env::var("SHELL") {
             c.env("SHELL", sh);
         }
         c.env("GIT_EDITOR", "true");
@@ -721,7 +721,7 @@ fn kept_by_check(tool_use_id: &str, command: &str, disable_sandbox: bool, typed:
 }
 
 fn session_env_files() -> Vec<PathBuf> {
-    let session = std::env::var("CLAUDE_SESSION_ID").unwrap_or_default();
+    let session = crate::runtime_env::var("CLAUDE_SESSION_ID").unwrap_or_default();
     if session.is_empty() {
         return Vec::new();
     }
@@ -1091,7 +1091,7 @@ fn snapshot_body(shell: &Path, flavor: &str, rc: Option<&Path>, bins: &[PathBuf]
         body.push_str("# Shadow pgrep and pidwait to leave their own ancestors out of the results\n");
         body.push_str(&pgrep_shadows());
     }
-    if let Some(path) = snapshot_path(std::env::var_os("PATH").as_deref(), bins) {
+    if let Some(path) = snapshot_path(crate::runtime_env::var_os("PATH").as_deref(), bins) {
         body.push_str(&format!("export PATH={}\n", quote_word(&path)));
     }
     Some(body)
@@ -1256,8 +1256,8 @@ pub fn executor_shell() -> &'static Path {
         if let Some(bash) = crate::platform::shell::git_bash() {
             return bash.to_path_buf();
         }
-        let override_shell = std::env::var_os("CLAUDE_CODE_SHELL").map(PathBuf::from);
-        let user_shell = std::env::var_os("SHELL").map(PathBuf::from);
+        let override_shell = crate::runtime_env::var_os("CLAUDE_CODE_SHELL").map(PathBuf::from);
+        let user_shell = crate::runtime_env::var_os("SHELL").map(PathBuf::from);
         pick_shell(override_shell.as_deref(), user_shell.as_deref(), crate::platform::which, crate::platform::is_executable)
             .unwrap_or_else(|| PathBuf::from(if Path::new("/bin/bash").exists() { "/bin/bash" } else { "/bin/sh" }))
     })
@@ -4682,7 +4682,7 @@ fn sleep_watch_plan(command: &str, capture: bool, disable_sandbox: bool) -> Opti
 }
 
 pub(crate) fn shell_prefix() -> Option<String> {
-    std::env::var("CLAUDE_CODE_SHELL_PREFIX").ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
+    crate::runtime_env::var("CLAUDE_CODE_SHELL_PREFIX").ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
 fn quote_word(word: &str) -> String {
@@ -5005,7 +5005,7 @@ mod capture_tests {
     fn a_snapshot_without_a_config_file_holds_only_the_shadows_and_path() {
         let body = super::snapshot_body(std::path::Path::new("/bin/bash"), "bash", None, &[]).expect("a body");
         assert!(body.starts_with("# Snapshot file\n# Unset all aliases to avoid conflicts with functions\nunalias -a 2>/dev/null || true\nshopt -s expand_aliases\n"), "{body}");
-        let path = std::env::var("PATH").expect("tests run with a PATH");
+        let path = crate::runtime_env::var("PATH").expect("tests run with a PATH");
         assert!(body.ends_with(&format!("}}\nexport PATH={}\n", super::quote_word(&path))), "{body}");
         for absent in ["declare -x", "shopt -u", "set -o", "claude-code-shell-exports", "ANTHROPIC_API_KEY"] {
             assert!(!body.contains(absent), "{absent}: {body}");
@@ -5514,7 +5514,7 @@ mod snapshot_probe_tests {
         if !Path::new("/usr/bin/perl").exists() {
             return;
         }
-        if std::env::var_os(CHILD).is_some() {
+        if crate::runtime_env::var_os(CHILD).is_some() {
             return probe_in_own_terminal();
         }
         let dir = std::env::temp_dir().join(format!("snapshot-probe-{}", uuid::Uuid::new_v4().simple()));
@@ -5577,7 +5577,7 @@ mod snapshot_probe_tests {
     }
 
     fn probe_in_own_terminal() {
-        let dir = PathBuf::from(std::env::var_os("SNAPSHOT_PROBE_DIR").unwrap());
+        let dir = PathBuf::from(crate::runtime_env::var_os("SNAPSHOT_PROBE_DIR").unwrap());
         let shell = dir.join("grabbing-shell");
         std::fs::write(
             &shell,

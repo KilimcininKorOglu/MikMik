@@ -14,7 +14,7 @@ impl ApiClient {
         let scope = self.request_scope().ok()?;
         let model_id = match &self.lane {
             Lane::Bedrock(bedrock, _) => {
-                if std::env::var_os("ANTHROPIC_MODEL").is_none() {
+                if crate::runtime_env::var_os("ANTHROPIC_MODEL").is_none() {
                     self.settle_bedrock_profiles().await;
                 }
                 let wire = self.lane.wire_model(model);

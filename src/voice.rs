@@ -520,7 +520,7 @@ pub fn session_keyterms(cwd: &Path) -> Vec<String> {
             terms.push(term);
         }
     };
-    if std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode") {
+    if crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode") {
         VSCODE_KEYTERMS.iter().for_each(|term| add(term.to_string()));
     }
     BASE_KEYTERMS.iter().for_each(|term| add(term.to_string()));
@@ -533,7 +533,7 @@ pub fn session_keyterms(cwd: &Path) -> Vec<String> {
 }
 
 fn client_platform() -> &'static str {
-    match std::env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() {
+    match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() {
         Ok("claude-vscode") => "claude_code_vscode",
         Ok("remote" | "remote_aibo" | "remote_baku" | "remote_cowork" | "remote_desktop" | "remote_mobile" | "remote_projects" | "claude-in-teams") => "claude_code_remote",
         Ok("sdk-cli" | "sdk-ts" | "sdk-py") => "claude_code_sdk",
@@ -659,7 +659,7 @@ async fn run_stream(options: StreamOptions, mut commands: mpsc::UnboundedReceive
     let token = match options.token {
         Some(token) => Some(token),
         None => {
-            if std::env::var("CLAUDE_CODE_OAUTH_TOKEN").map_or(true, |token| token.trim().is_empty()) {
+            if crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").map_or(true, |token| token.trim().is_empty()) {
                 crate::oauth::refresh_stored(false).await;
             }
             crate::cloud::claude_ai_token()

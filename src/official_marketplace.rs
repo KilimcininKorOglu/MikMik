@@ -131,7 +131,7 @@ fn register(location: &Path) -> std::io::Result<()> {
 }
 
 async fn fetch_from_bucket(dest: &Path) -> anyhow::Result<()> {
-    let client = crate::onboarding::provider::extra_roots(reqwest::Client::builder()).build()?;
+    let client = crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder()).build()?;
     let latest = client
         .get(format!("{GCS_BASE}/latest"))
         .timeout(Duration::from_millis(10_000))

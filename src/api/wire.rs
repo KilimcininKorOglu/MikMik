@@ -20,11 +20,11 @@ pub fn hint_headers() -> bool {
 }
 
 pub fn managed_settings_checksum(profile_base_url: Option<&str>) -> Option<String> {
-    if !hint_headers() || std::env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
+    if !hint_headers() || crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some() {
         return None;
     }
     let provider = crate::tips::provider();
-    let base_url = std::env::var("ANTHROPIC_BASE_URL").ok();
+    let base_url = crate::runtime_env::var("ANTHROPIC_BASE_URL").ok();
     if !matches!(provider, "gateway" | "firstParty") || anthropic_endpoint(provider, base_url.as_deref(), profile_base_url) {
         return None;
     }
@@ -64,7 +64,7 @@ pub fn thinking_token_count() -> bool {
 }
 
 pub fn kept_reminders() -> bool {
-    let own_url = match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|value| !value.is_empty()) {
+    let own_url = match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|value| !value.is_empty()) {
         None => true,
         Some(url) => reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none()),
     };
@@ -80,10 +80,10 @@ pub fn first_party_extras() -> bool {
 }
 
 pub(crate) fn first_party_base_url() -> bool {
-    if std::env::var("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_ok_and(|value| !value.is_empty()) {
+    if crate::runtime_env::var("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_ok_and(|value| !value.is_empty()) {
         return true;
     }
-    match std::env::var("ANTHROPIC_BASE_URL").ok().filter(|value| !value.is_empty()) {
+    match crate::runtime_env::var("ANTHROPIC_BASE_URL").ok().filter(|value| !value.is_empty()) {
         None => true,
         Some(url) => reqwest::Url::parse(&url).is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none()),
     }
@@ -136,7 +136,7 @@ fn ttl_1h(source: &str, subscriber: bool, overage: bool, agent_ttl: Option<&str>
     }
     let main = source_listed(source, TTL_SOURCES);
     let explicit = if main { "CLAUDE_CODE_PROMPT_CACHE_TTL" } else { "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL" };
-    if let Ok(ttl) = std::env::var(explicit) {
+    if let Ok(ttl) = crate::runtime_env::var(explicit) {
         return ttl == "1h";
     }
     let key = if main { "promptCacheTtl" } else { "subagentPromptCacheTtl" };
@@ -164,7 +164,7 @@ fn ttl_1h(source: &str, subscriber: bool, overage: bool, agent_ttl: Option<&str>
 }
 
 pub fn messages_ttl_1h(system_1h: bool) -> bool {
-    system_1h && std::env::var("CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL").as_deref() != Ok("5m")
+    system_1h && crate::runtime_env::var("CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL").as_deref() != Ok("5m")
 }
 
 pub fn cache_control(ttl_1h: bool, global: bool) -> Value {

@@ -3,6 +3,7 @@ use std::time::Duration;
 use base64::Engine;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use zeroize::Zeroizing;
 
 pub const TIER_LABELS: [&str; 4] = ["Sonnet", "Opus", "Haiku", "Fable"];
 const TIER_KEYS: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
@@ -166,11 +167,11 @@ pub fn vertex_candidates(tier: usize) -> Vec<String> {
 
 pub fn existing_pins() -> [Option<String>; 4] {
     ["ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_FABLE_MODEL"]
-        .map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+        .map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()))
 }
 
 fn env_set(name: &str) -> bool {
-    std::env::var(name).is_ok_and(|value| !value.is_empty())
+    crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
 fn canonical(model: &str) -> String {
@@ -297,7 +298,7 @@ pub(crate) fn extra_roots(builder: reqwest::ClientBuilder) -> reqwest::ClientBui
 
 fn client() -> reqwest::Client {
     static CLIENT: std::sync::LazyLock<reqwest::Client> =
-        std::sync::LazyLock::new(|| extra_roots(reqwest::Client::builder()).build().unwrap_or_default());
+        std::sync::LazyLock::new(|| extra_roots(crate::runtime_env::http_builder()).build().unwrap_or_default());
     CLIENT.clone()
 }
 
@@ -463,7 +464,7 @@ fn aws_error(name: &str, message: impl Into<String>) -> AwsError {
 }
 
 fn home() -> std::path::PathBuf {
-    dirs::home_dir().unwrap_or_default()
+    crate::platform::home_dir().unwrap_or_default()
 }
 
 fn read_ini(path: &std::path::Path) -> Vec<(String, Vec<(String, String)>)> {
@@ -486,14 +487,14 @@ fn read_ini(path: &std::path::Path) -> Vec<(String, Vec<(String, String)>)> {
 }
 
 fn aws_files() -> (std::path::PathBuf, std::path::PathBuf) {
-    let config = std::env::var("AWS_CONFIG_FILE").map(Into::into).unwrap_or_else(|_| home().join(".aws").join("config"));
+    let config = crate::runtime_env::var("AWS_CONFIG_FILE").map(Into::into).unwrap_or_else(|_| home().join(".aws").join("config"));
     let credentials =
-        std::env::var("AWS_SHARED_CREDENTIALS_FILE").map(Into::into).unwrap_or_else(|_| home().join(".aws").join("credentials"));
+        crate::runtime_env::var("AWS_SHARED_CREDENTIALS_FILE").map(Into::into).unwrap_or_else(|_| home().join(".aws").join("credentials"));
     (config, credentials)
 }
 
 pub fn shared_config_region() -> Option<String> {
-    let profile = std::env::var("AWS_PROFILE").ok().filter(|name| !name.trim().is_empty()).unwrap_or_else(|| "default".into());
+    let profile = crate::runtime_env::var("AWS_PROFILE").ok().filter(|name| !name.trim().is_empty()).unwrap_or_else(|| "default".into());
     let (config, _) = aws_files();
     read_ini(&config)
         .into_iter()
@@ -566,12 +567,12 @@ fn profile_creds(profile: &str) -> Result<AwsCreds, AwsError> {
 }
 
 fn default_chain_creds() -> Result<AwsCreds, AwsError> {
-    if let (Ok(id), Ok(secret)) = (std::env::var("AWS_ACCESS_KEY_ID"), std::env::var("AWS_SECRET_ACCESS_KEY")) {
+    if let (Ok(id), Ok(secret)) = (crate::runtime_env::var("AWS_ACCESS_KEY_ID"), crate::runtime_env::var("AWS_SECRET_ACCESS_KEY")) {
         if !id.is_empty() && !secret.is_empty() {
-            return Ok(AwsCreds { id, secret, token: std::env::var("AWS_SESSION_TOKEN").ok().filter(|token| !token.is_empty()) });
+            return Ok(AwsCreds { id, secret, token: crate::runtime_env::var("AWS_SESSION_TOKEN").ok().filter(|token| !token.is_empty()) });
         }
     }
-    let profile = std::env::var("AWS_PROFILE").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| "default".into());
+    let profile = crate::runtime_env::var("AWS_PROFILE").ok().filter(|name| !name.is_empty()).unwrap_or_else(|| "default".into());
     profile_creds(&profile).map_err(|_| aws_error("CredentialsProviderError", "Could not load credentials from any providers"))
 }
 
@@ -608,10 +609,10 @@ impl Bedrock {
 
     fn endpoint(&self, service: &str, default_host: &str) -> String {
         let specific = format!("AWS_ENDPOINT_URL_{}", service.to_uppercase());
-        std::env::var(&specific)
+        crate::runtime_env::var(&specific)
             .ok()
             .filter(|url| !url.is_empty())
-            .or_else(|| std::env::var("AWS_ENDPOINT_URL").ok().filter(|url| !url.is_empty()))
+            .or_else(|| crate::runtime_env::var("AWS_ENDPOINT_URL").ok().filter(|url| !url.is_empty()))
             .unwrap_or_else(|| format!("https://{default_host}.{}.amazonaws.com", self.region))
     }
 
@@ -858,7 +859,7 @@ impl Bedrock {
             _ => match self.wizard_creds() {
                 Some(Ok(creds)) => Signer::Keys(creds),
                 Some(Err(_)) => return Err(Reason::Auth),
-                None => match std::env::var("AWS_BEARER_TOKEN_BEDROCK").ok().filter(|token| !token.is_empty()) {
+                None => match crate::runtime_env::var("AWS_BEARER_TOKEN_BEDROCK").ok().filter(|token| !token.is_empty()) {
                     Some(token) => Signer::Bearer(token),
                     // The SDK resolves its default chain inside the request,
                     // so a missing credential surfaces without a status.
@@ -869,7 +870,7 @@ impl Bedrock {
                 },
             },
         };
-        let base = std::env::var("ANTHROPIC_BEDROCK_BASE_URL")
+        let base = crate::runtime_env::var("ANTHROPIC_BEDROCK_BASE_URL")
             .ok()
             .filter(|url| !url.is_empty())
             .unwrap_or_else(|| format!("https://bedrock-runtime.{}.amazonaws.com", self.region));
@@ -960,21 +961,26 @@ const NO_DEFAULT_CREDENTIALS: &str =
     "Could not load the default credentials. Browse to https://cloud.google.com/docs/authentication/getting-started for more information.";
 
 enum GoogleSource {
-    ServiceAccount { email: String, key: String },
+    ServiceAccount { email: String, key: Zeroizing<String> },
     User { client_id: String, client_secret: String, refresh_token: String },
     Metadata,
 }
 
 fn gcloud_dir() -> std::path::PathBuf {
-    std::env::var("CLOUDSDK_CONFIG").ok().filter(|dir| !dir.is_empty()).map(Into::into).unwrap_or_else(|| home().join(".config").join("gcloud"))
+    crate::runtime_env::var("CLOUDSDK_CONFIG").ok().filter(|dir| !dir.is_empty()).map(Into::into).unwrap_or_else(|| home().join(".config").join("gcloud"))
 }
 
-fn parse_google_file(text: &str) -> Result<GoogleSource, String> {
-    let value: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
-    crate::api::lane::google_credentials::validate(&value)?;
+fn parse_google_file(text: String) -> Result<GoogleSource, String> {
+    let mut value: Value = serde_json::from_str(&Zeroizing::new(text)).map_err(|error| error.to_string())?;
+    let validation = crate::api::lane::google_credentials::validate(&value);
+    let key = match value.get_mut("private_key").map(Value::take) {
+        Some(Value::String(key)) => Some(Zeroizing::new(key)),
+        _ => None,
+    };
+    validation?;
     let field = |name: &str| value.get(name).and_then(Value::as_str).map(str::to_string);
     match field("type").as_deref() {
-        Some("service_account") => match (field("client_email"), field("private_key")) {
+        Some("service_account") => match (field("client_email"), key) {
             (Some(email), Some(key)) => Ok(GoogleSource::ServiceAccount { email, key }),
             _ => Err("The incoming JSON object does not contain a client_email field".into()),
         },
@@ -990,10 +996,10 @@ fn parse_google_file(text: &str) -> Result<GoogleSource, String> {
 }
 
 fn metadata_base() -> String {
-    let host = std::env::var("GCE_METADATA_IP")
+    let host = crate::runtime_env::var("GCE_METADATA_IP")
         .ok()
         .filter(|host| !host.is_empty())
-        .or_else(|| std::env::var("GCE_METADATA_HOST").ok().filter(|host| !host.is_empty()))
+        .or_else(|| crate::runtime_env::var("GCE_METADATA_HOST").ok().filter(|host| !host.is_empty()))
         .unwrap_or_else(|| "169.254.169.254".into());
     let host = if host.starts_with("http://") || host.starts_with("https://") { host } else { format!("http://{host}") };
     format!("{}/computeMetadata/v1", host.trim_end_matches('/'))
@@ -1028,7 +1034,7 @@ async fn metadata_fetch(path: &str, query: &str, limit: Duration) -> Result<Stri
 }
 
 async fn metadata_available() -> bool {
-    match std::env::var("METADATA_SERVER_DETECTION").map(|value| value.trim().to_lowercase()).as_deref() {
+    match crate::runtime_env::var("METADATA_SERVER_DETECTION").map(|value| value.trim().to_lowercase()).as_deref() {
         Ok("assume-present") => return true,
         Ok("none") => return false,
         Ok("bios-only") => return gce_bios(),
@@ -1046,18 +1052,18 @@ fn gce_bios() -> bool {
 async fn google_source(auth: &VertexAuth) -> Result<GoogleSource, String> {
     if let VertexAuth::ServiceAccount(path) = auth {
         let text = std::fs::read_to_string(path).map_err(|_| format!("ENOENT: no such file or directory, open '{path}'"))?;
-        return parse_google_file(&text);
+        return parse_google_file(text);
     }
     for name in ["GOOGLE_APPLICATION_CREDENTIALS", "google_application_credentials"] {
-        if let Some(path) = std::env::var(name).ok().filter(|path| !path.is_empty()) {
+        if let Some(path) = crate::runtime_env::var(name).ok().filter(|path| !path.is_empty()) {
             let text = std::fs::read_to_string(&path).map_err(|_| {
                 format!("The file at {path} does not exist, or it is not a file. ENOENT: no such file or directory, lstat '{path}'")
             })?;
-            return parse_google_file(&text);
+            return parse_google_file(text);
         }
     }
     if let Ok(text) = std::fs::read_to_string(gcloud_dir().join("application_default_credentials.json")) {
-        return parse_google_file(&text);
+        return parse_google_file(text);
     }
     if metadata_available().await {
         return Ok(GoogleSource::Metadata);
@@ -1107,7 +1113,7 @@ async fn google_token(source: &GoogleSource) -> Result<String, String> {
             let claims = json!({"iss": email, "scope": CLOUD_SCOPE, "aud": GOOGLE_TOKEN_URL, "exp": iat + 3600, "iat": iat});
             let claims = b64url(claims.to_string().as_bytes());
             let input = format!("{header}.{claims}");
-            let signature = rsa::sign_sha256(key, input.as_bytes())?;
+            let signature = crate::boring_pem::sign_sha256(key, input.as_bytes())?;
             let assertion = format!("{input}.{}", b64url(&signature));
             google_token_post(format!(
                 "grant_type={}&assertion={}",
@@ -1130,7 +1136,7 @@ async fn google_token(source: &GoogleSource) -> Result<String, String> {
 
 impl Vertex {
     fn base_url(&self) -> String {
-        if let Some(base) = std::env::var("ANTHROPIC_VERTEX_BASE_URL").ok().filter(|url| !url.is_empty()) {
+        if let Some(base) = crate::runtime_env::var("ANTHROPIC_VERTEX_BASE_URL").ok().filter(|url| !url.is_empty()) {
             return base;
         }
         let host = match self.region.as_str() {
@@ -1200,7 +1206,7 @@ impl Vertex {
             }
             let named = ["GOOGLE_APPLICATION_CREDENTIALS", "google_application_credentials"]
                 .iter()
-                .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()).map(|value| (*name, value)));
+                .find_map(|name| crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()).map(|value| (*name, value)));
             if let Some((name, path)) = named {
                 if !matches!(self.auth, VertexAuth::ServiceAccount(_)) && message.contains(&format!("The file at {path} does not exist")) {
                     return failed(format!("Key file named by {name} not found: {path}"));
@@ -1258,34 +1264,6 @@ impl Vertex {
         match request.header("connection", "keep-alive").header("accept-encoding", "gzip, deflate, br, zstd").body(body).send().await {
             Ok(response) => probe_reason(response.status().as_u16()),
             Err(_) => Err(Reason::Network),
-        }
-    }
-}
-
-mod rsa {
-    use crate::boring_pem::PrivateKey;
-
-    pub fn sign_sha256(pem: &str, message: &[u8]) -> Result<Vec<u8>, String> {
-        let random = ring::rand::SystemRandom::new();
-        match crate::boring_pem::read_private_key(pem)? {
-            PrivateKey::Rsa { key, der } => match ring::signature::RsaKeyPair::from_der(&der) {
-                Ok(pair) => {
-                    let mut out = vec![0u8; pair.public().modulus_len()];
-                    pair.sign(&ring::signature::RSA_PKCS1_SHA256, &random, message, &mut out)
-                        .map_err(|_| "RSA signing failed".to_string())?;
-                    Ok(out)
-                }
-                Err(_) => key.sign_sha256(message),
-            },
-            PrivateKey::Ec { key, pkcs8 } => {
-                let ring_pair = pkcs8.filter(|_| key.curve() == crate::ecdsa_small::P256).and_then(|pkcs8| {
-                    ring::signature::EcdsaKeyPair::from_pkcs8(&ring::signature::ECDSA_P256_SHA256_ASN1_SIGNING, &pkcs8, &random).ok()
-                });
-                match ring_pair {
-                    Some(pair) => pair.sign(&random, message).map(|signature| signature.as_ref().to_vec()).map_err(|_| "ECDSA signing failed".to_string()),
-                    None => key.sign_sha256(message),
-                }
-            }
         }
     }
 }

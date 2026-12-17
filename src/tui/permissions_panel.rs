@@ -19,7 +19,7 @@ pub(super) async fn run_pending_edit(
     };
     match edit {
         PendingEdit::Builtins { section, text } => {
-            let path = std::env::temp_dir().join(format!("auto-mode-builtins-{}-{}.md", SECTIONS[section], random_hex()));
+            let path = crate::runtime_env::temp_dir().join(format!("auto-mode-builtins-{}-{}.md", SECTIONS[section], random_hex()));
             let shown = path.display().to_string();
             let status = match write_private(&path, &text) {
                 Err(error) => format!("could not write the file: {error}"),

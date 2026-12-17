@@ -31,7 +31,7 @@ pub(crate) mod marks {
         pub(crate) fn now() -> Marks {
             Marks {
                 terminal: std::io::stdout().is_terminal() && std::io::stderr().is_terminal(),
-                linux: std::env::var("TERM").is_ok_and(|term| term == "linux"),
+                linux: crate::runtime_env::var("TERM").is_ok_and(|term| term == "linux"),
             }
         }
 
@@ -751,7 +751,7 @@ fn directory_size(directory: &File) -> io::Result<u64> {
 }
 
 fn data_size(id: &str) -> std::io::Result<Option<Value>> {
-    let root = std::env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
+    let root = crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(crate::plugin_market::plugins_dir);
     let bytes = match open_beneath(&root, &crate::plugin_hooks::data_dir(id)).and_then(|directory| directory_size(&directory)) {

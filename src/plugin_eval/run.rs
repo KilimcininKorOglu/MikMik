@@ -113,7 +113,7 @@ pub(crate) fn production_deps(api: Result<Arc<crate::api::ApiClient>, String>) -
     };
     RunDeps {
         runner: Arc::new(ProcessRunner),
-        auth_preflight: Box::new(|| Box::pin(async { super::credentials::auth_preflight(&reqwest::Client::new()).await })),
+        auth_preflight: Box::new(|| Box::pin(async { super::credentials::auth_preflight(&crate::runtime_env::http_builder().build().unwrap_or_default()).await })),
         judge,
         mock_model,
         git_preflight: Arc::new(super::credentials::require_git_env_config),
@@ -244,7 +244,7 @@ impl Sandbox {
         let (base, prefix) = if crate::terminal_io::platform() == "macos" {
             (PathBuf::from("/tmp"), "e-")
         } else {
-            (std::env::temp_dir(), "claude-eval-")
+            (crate::runtime_env::temp_dir(), "claude-eval-")
         };
         let made = make_temp_dir(&base, prefix)?;
         let root = crate::platform::canonicalize(&made)?;
@@ -1777,7 +1777,7 @@ fn run_child(
 pub(crate) fn run_scaffold(script: &Path, sandbox: &Sandbox, interrupt: &AtomicBool) -> (i32, String) {
     use std::process::Stdio;
     let mut env: BTreeMap<String, String> = BTreeMap::new();
-    env.insert("PATH".into(), std::env::var("PATH").unwrap_or_default());
+    env.insert("PATH".into(), crate::runtime_env::var("PATH").unwrap_or_default());
     let home = sandbox.home.to_string_lossy().into_owned();
     let tmp = sandbox.tmp_dir.to_string_lossy().into_owned();
     for (key, value) in [
@@ -1909,7 +1909,7 @@ fn flag_overrides(case: &Case, opts: &SuiteOptions) -> (Vec<(String, Value)>, Ma
         .collect();
     let allowed: HashSet<String> = match &opts.allow_flag_overrides {
         Some(list) => list.iter().cloned().collect(),
-        None => std::env::var("CLAUDE_CODE_EVAL_ALLOW_FLAG_OVERRIDES")
+        None => crate::runtime_env::var("CLAUDE_CODE_EVAL_ALLOW_FLAG_OVERRIDES")
             .unwrap_or_default()
             .split(',')
             .map(|name| name.trim().to_string())
@@ -2161,7 +2161,7 @@ pub(crate) async fn run_suite(discovered: super::discover::Discovered, opts: Sui
             on_notice(&format!("Note: {warning}"));
         }
     }
-    let host_env: BTreeMap<String, String> = std::env::vars().collect();
+    let host_env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     if let Err(error) = (deps.git_preflight)(&host_env) {
         let message = message_of(&error);
         load_errors.push(LoadError { file: root.clone(), error: message.clone() });

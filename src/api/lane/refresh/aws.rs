@@ -14,7 +14,7 @@ const ROLE_PATH: &str = "/latest/meta-data/iam/security-credentials/";
 pub(crate) static AWS_SOURCE_WARNING: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 pub(super) fn warn_conflicting_sources() {
-    if ["AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"].iter().all(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty())) {
+    if ["AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"].iter().all(|name| crate::runtime_env::var_os(name).is_some_and(|v| !v.is_empty())) {
         AWS_SOURCE_WARNING.get_or_init(|| {
             let warning = concat!(
                 "@aws-sdk/credential-provider-node - defaultProvider::fromEnv WARNING:\n",
@@ -122,7 +122,7 @@ async fn sso<'a>(get: impl Fn(&str) -> Option<&'a str>) -> Option<Exported> {
     let key = get("sso_session").or_else(|| get("sso_start_url"))?;
     let hash = ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, key.as_bytes());
     let name: String = hash.as_ref().iter().map(|b| format!("{b:02x}")).collect();
-    let file = dirs::home_dir()?.join(".aws/sso/cache").join(format!("{name}.json"));
+    let file = crate::platform::home_dir()?.join(".aws/sso/cache").join(format!("{name}.json"));
     let cached: Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
     if expiration(&cached, "expiresAt")? <= chrono::Utc::now().timestamp_millis() { return None; }
     let host = service_host("portal.sso", region)?;
@@ -163,7 +163,7 @@ async fn process(command: &str) -> Option<Exported> {
     if !super::folder_trusted() || super::config_probe("credential_process") { return None; }
     let args = shlex::split(command)?;
     let (program, args) = args.split_first()?;
-    let output = tokio::time::timeout(super::EXPORT_TIMEOUT, tokio::process::Command::new(program)
+    let output = tokio::time::timeout(super::EXPORT_TIMEOUT, crate::platform::command_async(program)
         .args(args).stdin(std::process::Stdio::null()).kill_on_drop(true).output()).await.ok()?.ok()?;
     if !output.status.success() { return None; }
     let data: Value = serde_json::from_slice(&output.stdout).ok()?;
