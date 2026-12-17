@@ -577,15 +577,30 @@ jobs:
         run: |
           set -euo pipefail
           cd release
+          uploads=(assets/*)
+          # Dario 2.1.346 reads the checksum from the manifest but hardcodes the download URL.
+          if [ "$PRERELEASE" = false ]; then
+            while read -r digest name; do
+              case "$name" in
+                *.zst) continue ;;
+                dario-*) platform=${name#dario-} ;;
+                *) continue ;;
+              esac
+              ln "assets/$name" "claude-$platform"
+              uploads+=("claude-$platform#Dario ${platform%.exe} (2.1.346 updater)")
+              printf '%s  claude-%s\n' "$digest" "$platform"
+            done < assets/SHA256SUMS > updater-checksums
+            cat updater-checksums >> assets/SHA256SUMS
+          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" assets/* --clobber
+            gh release upload "$TAG" "${uploads[@]}" --clobber
             edit_flags=(--draft=false --title "Dario Code $VERSION" --notes-file notes.md)
             if [ "$PRERELEASE" = true ]; then edit_flags+=(--prerelease); else edit_flags+=(--prerelease=false); fi
             gh release edit "$TAG" "${edit_flags[@]}"
           else
             flags=(--verify-tag --title "Dario Code $VERSION" --notes-file notes.md --generate-notes)
             if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
-            gh release create "$TAG" "${flags[@]}" assets/*
+            gh release create "$TAG" "${flags[@]}" "${uploads[@]}"
           fi
           echo "Release: $GITHUB_SERVER_URL/$GH_REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 

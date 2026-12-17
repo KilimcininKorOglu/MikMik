@@ -16,7 +16,7 @@ use super::upstream::{self, Upstream};
 use super::{oidc, pages};
 use crate::env_registry::Getter;
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = crate::config::VERSION;
 
 pub fn audit(event: &str, fields: Value) {
     let mut line = Map::new();

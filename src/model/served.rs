@@ -20,7 +20,7 @@ const WINDOW: (f64, f64) = (1e5, 1e7);
 const OUTPUT: (f64, f64) = (1024.0, 128_000.0);
 const CAPPED_WINDOW: u64 = 200_000;
 const OPT_IN_WINDOW: [&str; 4] = ["claude-sonnet-4-0", "claude-sonnet-4-5", "claude-sonnet-4-6", "claude-opus-4-6"];
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = crate::config::VERSION;
 
 fn provider() -> &'static str {
     crate::tips::provider()
