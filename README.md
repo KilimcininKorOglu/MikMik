@@ -1,43 +1,43 @@
-# Dario Code
+# MikMik
 
-Dario Code (`dario`) is a native Rust implementation of the Claude Code CLI, compatible with Claude Code 2.1.346.
+MikMik (`mikmik`) is a native Rust implementation of the Claude Code CLI, compatible with Claude Code 2.1.346.
 
-Run `dario --continue` in any existing Claude Code project to pick up where you left off. Your `CLAUDE.md` files, permission rules, hooks, plugins, skills, and MCP servers work as they are. No Node.js or Bun runtime is needed, and Anthropic telemetry is removed.
+Run `mikmik --continue` in any existing Claude Code project to pick up where you left off. Your `CLAUDE.md` files, permission rules, hooks, plugins, skills, and MCP servers work as they are. No Node.js or Bun runtime is needed, and Anthropic telemetry is removed.
 
 https://github.com/user-attachments/assets/818942ca-6210-4767-93f7-7edb557da3d4
 
 ## Benchmarks
 
-Paired offline runs (`--model haiku`, excluding model inference time) against Claude Code 2.1.346 across 42 workloads on three hosts: macOS arm64 (Mac Studio), Linux arm64, and Linux x86_64. Dario was faster with lower peak memory across all 126 host-workload pairs.
+Paired offline runs (`--model haiku`, excluding model inference time) against Claude Code 2.1.346 across 42 workloads on three hosts: macOS arm64 (Mac Studio), Linux arm64, and Linux x86_64. MikMik was faster with lower peak memory across all 126 host-workload pairs.
 
 ### Core workloads (macOS arm64 medians)
 
-| Workload | Dario Code | Claude Code 2.1.346 | Speedup / savings |
-| --- | ---: | ---: | ---: |
-| First prompt (`tui-startup`) | 70.8 ms | 111.0 ms | 1.6x faster (3.4x less RSS) |
-| Resume 2,002 messages (`resume-large`) | 139.3 ms | 159.5 ms | 1.15x faster (1.6x less RSS) |
-| Open `agents` view with 5 sessions | 49.2 ms | 93.7 ms | 1.9x faster |
-| 5-agent message relay (`a2a-dm-5`) | 415.7 ms | 6,083.0 ms | 14.6x faster |
-| Glob 1,500 files (`tool-glob-1500`) | 110.6 ms | 221.8 ms | 2.0x faster |
-| Grep 1,500 files (`tool-grep-1500`) | 212.3 ms | 358.2 ms | 1.7x faster |
-| Read 20 files (`tool-read-20`) | 181.6 ms | 307.1 ms | 1.7x faster |
-| Edit 20 files (`tool-edit-20`) | 227.9 ms | 319.7 ms | 1.4x faster |
-| 3 background sessions idle for 30 s (CPU) | 80 ms | 350 ms | 4.4x less CPU |
-| 3 background sessions idle for 30 s (RSS) | 284.9 MiB | 1,031.6 MiB | 3.6x less memory |
-| CLI version exit (`version`, RSS) | 17.7 MiB | 90.6 MiB | 5.1x less memory |
+| Workload                                  |    MikMik | Claude Code 2.1.346 |            Speedup / savings |
+|-------------------------------------------|----------:|--------------------:|-----------------------------:|
+| First prompt (`tui-startup`)              |   70.8 ms |            111.0 ms |  1.6x faster (3.4x less RSS) |
+| Resume 2,002 messages (`resume-large`)    |  139.3 ms |            159.5 ms | 1.15x faster (1.6x less RSS) |
+| Open `agents` view with 5 sessions        |   49.2 ms |             93.7 ms |                  1.9x faster |
+| 5-agent message relay (`a2a-dm-5`)        |  415.7 ms |          6,083.0 ms |                 14.6x faster |
+| Glob 1,500 files (`tool-glob-1500`)       |  110.6 ms |            221.8 ms |                  2.0x faster |
+| Grep 1,500 files (`tool-grep-1500`)       |  212.3 ms |            358.2 ms |                  1.7x faster |
+| Read 20 files (`tool-read-20`)            |  181.6 ms |            307.1 ms |                  1.7x faster |
+| Edit 20 files (`tool-edit-20`)            |  227.9 ms |            319.7 ms |                  1.4x faster |
+| 3 background sessions idle for 30 s (CPU) |     80 ms |              350 ms |                4.4x less CPU |
+| 3 background sessions idle for 30 s (RSS) | 284.9 MiB |         1,031.6 MiB |             3.6x less memory |
+| CLI version exit (`version`, RSS)         |  17.7 MiB |            90.6 MiB |             5.1x less memory |
 
 On Linux arm64 and x86_64, `tui-startup` drops to 32.8 ms (vs 102.7 ms on arm64) and common file tools (`glob`, `grep`, `read`) run 2.5x to 2.9x faster.
 
 ### macOS Computer Use (paired against 2.1.346)
 
-| Operation | Dario Code | Claude Code 2.1.346 | Speedup |
-| --- | ---: | ---: | ---: |
-| Helper spawn (`cu-helper-spawn`) | 15.3 ms | 160.1 ms | 10.5x faster |
-| Standalone MCP to 41 tools | 153.0 ms | 334.9 ms | 2.2x faster |
-| List windows (`app_list_windows`) | 19.0 ms | 37.5 ms | 2.0x faster |
-| Screenshot scale 1 (`app_screenshot`) | 161.7 ms | 235.1 ms | 1.45x faster |
-| Background click (`app_click`) | 138.7 ms | 196.3 ms | 1.4x faster |
-| Background scroll (`app_scroll`) | 34.0 ms | 74.5 ms | 2.2x faster |
+| Operation                             |   MikMik | Claude Code 2.1.346 |      Speedup |
+|---------------------------------------|---------:|--------------------:|-------------:|
+| Helper spawn (`cu-helper-spawn`)      |  15.3 ms |            160.1 ms | 10.5x faster |
+| Standalone MCP to 41 tools            | 153.0 ms |            334.9 ms |  2.2x faster |
+| List windows (`app_list_windows`)     |  19.0 ms |             37.5 ms |  2.0x faster |
+| Screenshot scale 1 (`app_screenshot`) | 161.7 ms |            235.1 ms | 1.45x faster |
+| Background click (`app_click`)        | 138.7 ms |            196.3 ms |  1.4x faster |
+| Background scroll (`app_scroll`)      |  34.0 ms |             74.5 ms |  2.2x faster |
 
 Peak RSS during live Computer Use sessions sits around 98 to 113 MiB, compared to 264 to 335 MiB in Claude Code 2.1.346.
 
@@ -48,42 +48,42 @@ Prebuilt binaries are published on GitHub Releases for macOS (`arm64`, `x64`), L
 ### macOS and Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.sh | sh
 ```
 
-Installs `dario` to `~/.local/bin/dario` and asks whether you also want `claude` to launch Dario. To control that without prompting:
+Installs `mikmik` to `~/.local/bin/mikmik` and asks whether you also want `claude` to launch MikMik. To control that without prompting:
 
 ```sh
-# Install only `dario` (leave existing `claude` untouched)
-curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh -s -- --no-alias-claude
+# Install only `mikmik` (leave existing `claude` untouched)
+curl -fsSL https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.sh | sh -s -- --no-alias-claude
 
-# Also alias `claude` -> `dario` (backs up any existing `claude` binary)
-curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh -s -- --alias-claude
+# Also alias `claude` -> `mikmik` (backs up any existing `claude` binary)
+curl -fsSL https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.sh | sh -s -- --alias-claude
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/dario-codes/dario/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.ps1 | iex
 ```
 
 ### Updating and uninstalling
 
-`dario update` installs only newer releases. It checks the manifest against the public key built into Dario, then verifies the download's size and SHA-256 before replacing the binary. Source builds without `DARIO_MANIFEST_PUBLIC_KEY` cannot self-update.
+`mikmik update` installs only newer releases. It checks the manifest against the public key built into MikMik, then verifies the download's size and SHA-256 before replacing the binary. Source builds without `MIKMIK_MANIFEST_PUBLIC_KEY` cannot self-update.
 
 ```sh
-dario update
+mikmik update
 ```
 
-Remove Dario and restore any backed-up `claude` binary:
+Remove MikMik and restore any backed-up `claude` binary:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.sh | sh -s -- --uninstall
 ```
 
 ### Running side by side with Claude Code
 
-Start a new session with `dario`, or resume one with `dario --resume` or `dario --continue`. Sign in with `dario auth login` if you are not already authenticated.
+Start a new session with `mikmik`, or resume one with `mikmik --resume` or `mikmik --continue`. Sign in with `mikmik auth login` if you are not already authenticated.
 
 Both binaries read and write `~/.claude/` and `~/.claude.json`, so sessions, hooks, skills, and MCP servers move back and forth. Set `CLAUDE_CONFIG_DIR` if you want an isolated profile.
 
@@ -116,6 +116,7 @@ cargo build --release --locked --bin claude
 
 ## Deliberate differences
 
+- **Its own name.** The screen says MikMik, commands use `mikmik`, and the logo is a yellow cat. Files, settings, and environment variables keep their Claude Code names, and the text sent to the model is unchanged, so existing setups keep working.
 - **No telemetry.** All Anthropic telemetry, analytics, and remote GrowthBook feature-flag fetches are stripped.
-- **Safer crash recovery.** Before any tool with side effects runs, Dario writes a durable safety marker and audit entry so a crash leaves the call marked pending rather than letting `--resume` silently drop or rerun it. `~/.claude.json` uses `F_FULLFSYNC` on macOS.
+- **Safer crash recovery.** Before any tool with side effects runs, MikMik writes a durable safety marker and audit entry so a crash leaves the call marked pending rather than letting `--resume` silently drop or rerun it. `~/.claude.json` uses `F_FULLFSYNC` on macOS.
 - **Stricter file deny rules.** `Write(...)` deny rules are enforced rather than advisory, `Edit(...)` deny rules follow symlinks to their real target, and bare `Edit` / `Edit(*)` denies also block Bash file redirections.
