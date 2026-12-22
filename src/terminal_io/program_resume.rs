@@ -115,6 +115,7 @@ pub fn program_for(arg0: Option<&str>, windows: bool, exe: impl FnOnce() -> Opti
             .and_then(|exe| exe.to_str().map(str::to_string))
             .filter(|exe| valid_program(exe, windows) && is_absolute(exe, windows))
             .unwrap_or_else(|| "claude".to_string()),
+        Some("mikmik") => "mikmik".to_string(),
         _ => "claude".to_string(),
     }
 }
@@ -537,6 +538,13 @@ mod tests {
         assert_eq!(build_resume_argv("claude", &launch_flags(&["--model", "haiku", "--append-system-prompt", "be brief"]), Some("id")), ["claude", "--resume", "id"]);
         let root = if cfg!(windows) { r"C:\work" } else { "/work" };
         assert!(format_report(TOKEN, 1, TIME, &build_resume_argv("claude", &flags, Some("new-id")), Some(root)).is_some());
+    }
+
+    #[test]
+    fn a_session_started_as_mikmik_resumes_as_mikmik() {
+        assert_eq!(program_for(Some("mikmik"), false, || None), "mikmik");
+        assert_eq!(program_for(Some("mikmik"), true, || None), "mikmik");
+        assert_eq!(program_for(Some("mikmik; rm -rf x"), false, || None), "claude");
     }
 
     #[test]
