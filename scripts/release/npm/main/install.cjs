@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Postinstall for the claude-rust npm wrapper.
+// Postinstall for the MikMik npm wrapper.
 //
 // Puts this machine's native binary (from the matching optional dependency)
-// at bin/claude.exe, the path package.json's `bin` names, so `claude` runs the
+// at bin/claude.exe, the path package.json's `bin` names, so `mikmik` runs the
 // native program directly with no Node process in between. The `.exe` name
 // with a stub that has no shebang makes npm's Windows shim exec the file
 // directly; Unix ignores the extension.
@@ -30,7 +30,7 @@ const dest = path.join(__dirname, 'bin', 'claude.exe')
 const fallback = `node ${path.join(__dirname, 'cli-wrapper.cjs')}`
 
 // Hard link when possible (no second copy of a large binary), copy otherwise.
-// The stub is restored if neither works, so `claude` keeps explaining itself.
+// The stub is restored if neither works, so `mikmik` keeps explaining itself.
 function place(src) {
   const stub = statSync(dest).size < 4096 ? readFileSync(dest) : null
   unlinkSync(dest)

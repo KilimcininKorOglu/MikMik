@@ -961,7 +961,7 @@ fn reset_child_signals() -> io::Result<()> {
 fn child_signal_state() {
     use std::os::unix::process::CommandExt;
 
-    const STAGE: &str = "DARIO_TEST_CHILD_SIGNALS";
+    const STAGE: &str = "MIKMIK_TEST_CHILD_SIGNALS";
     const TEST: [&str; 2] = ["--exact", "platform::child_signal_state"];
     let exe = std::env::current_exe().unwrap();
     match crate::runtime_env::var(STAGE).as_deref() {

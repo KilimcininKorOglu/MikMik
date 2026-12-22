@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stamp the npm packages for a claude-rust release.
+"""Stamp the npm packages for a mikmik release.
 
 Mirrors how `@anthropic-ai/claude-code` ships on npm (2.1.337): one wrapper
 package whose `bin` is `bin/claude.exe` and whose postinstall links the native
@@ -7,10 +7,10 @@ binary there, plus one package per platform key carrying only the binary,
 restricted by `os`/`cpu`/`libc` and listed in the wrapper's
 `optionalDependencies` (reference order below).
 
-  build.py --package @scope/claude-rust --version 2.1.337 \
+  build.py --package @scope/mikmik --version 2.1.337 \
            --dist DIR --out OUT
 
-DIR holds `<platform>/dario[.exe]` (the release bucket's version directory
+DIR holds `<platform>/mikmik[.exe]` (the release bucket's version directory
 works). OUT receives one directory per package; publish the platform
 packages first, then OUT/main.
 """
@@ -56,20 +56,20 @@ def write_json(path: Path, document: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--package", required=True, help="wrapper package name, e.g. @scope/claude-rust")
+    parser.add_argument("--package", required=True, help="wrapper package name, e.g. @scope/mikmik")
     parser.add_argument("--version", required=True)
     parser.add_argument("--dist", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
 
     if not PACKAGE_NAME.match(args.package):
-        raise SystemExit(f"--package must be a scoped npm name like @scope/claude-rust, got {args.package!r}")
+        raise SystemExit(f"--package must be a scoped npm name like @scope/mikmik, got {args.package!r}")
     if args.package.startswith("@anthropic-ai/"):
         raise SystemExit("refusing to stamp packages under the @anthropic-ai scope")
 
     missing = [
         key for key in PLATFORMS
-        if not (args.dist / key / ("dario.exe" if key.startswith("win32") else "dario")).is_file()
+        if not (args.dist / key / ("mikmik.exe" if key.startswith("win32") else "mikmik")).is_file()
     ]
     if missing:
         raise SystemExit(f"missing platform binaries under {args.dist}: {', '.join(missing)}")
@@ -95,7 +95,7 @@ def main() -> int:
         (target / "README.md").write_text(
             stamp((HERE / "platform" / "README.md").read_text(encoding="utf-8"), values), encoding="utf-8"
         )
-        source = "dario.exe" if os_name == "win32" else "dario"
+        source = "mikmik.exe" if os_name == "win32" else "mikmik"
         shutil.copy2(args.dist / key / source, target / binary)
         (target / binary).chmod(0o755)
 

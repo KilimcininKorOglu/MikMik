@@ -11228,7 +11228,7 @@ mod context_replay_tests {
     fn rows_of_one_response_resume_as_one_assistant_message() {
         let thinking = |text: &str| json!({"type":"thinking","thinking":text,"signature":"sig"});
         let call = |id: &str| json!({"type":"tool_use","id":id,"name":"Read","input":{}});
-        // One row per content block, as 2.1.346 and Dario write a response;
+        // One row per content block, as 2.1.346 and MikMik write a response;
         // parallel calls interleave with their results.
         let rows = vec![
             json!({"type":"user","uuid":"u0","message":{"role":"user","content":"go"}}),

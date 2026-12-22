@@ -161,13 +161,13 @@ mod tests {
     #[test]
     fn runtime_changes_are_visible_across_threads_but_only_inherited_by_selected_children() {
         const TEST: &str = "runtime_env::tests::runtime_changes_are_visible_across_threads_but_only_inherited_by_selected_children";
-        const ORIGINAL: &str = "DARIO_TEST_ORIGINAL";
-        const ADDED: &str = "DARIO_TEST_ADDED";
+        const ORIGINAL: &str = "MIKMIK_TEST_ORIGINAL";
+        const ADDED: &str = "MIKMIK_TEST_ADDED";
         let exe = std::env::current_exe().unwrap();
         let run = |mut child: Command, stage: &str| {
-            assert!(child.args(["--exact", TEST]).env("DARIO_ENV_STAGE", stage).status().unwrap().success());
+            assert!(child.args(["--exact", TEST]).env("MIKMIK_ENV_STAGE", stage).status().unwrap().success());
         };
-        match std::env::var("DARIO_ENV_STAGE").as_deref() {
+        match std::env::var("MIKMIK_ENV_STAGE").as_deref() {
             Ok("parent") => {
                 let mut before = vars_os();
                 std::thread::spawn(|| {

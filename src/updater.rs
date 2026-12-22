@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::config::{self, DARIO_VERSION as VERSION};
+use crate::config::{self, MIKMIK_VERSION as VERSION};
 
-pub(crate) const DEFAULT_GITHUB_RELEASES: &str = "https://github.com/dario-codes/dario/releases";
+pub(crate) const DEFAULT_GITHUB_RELEASES: &str = "https://github.com/KilimcininKorOglu/MikMik/releases";
 pub(crate) const CONFIGURED_RELEASES: Option<&str> = option_env!("CLAUDE_RUST_RELEASES_URL");
 
 pub(crate) fn configured_releases_base() -> Option<String> {
@@ -175,16 +175,16 @@ pub(crate) fn well_formed(version: &str) -> bool {
     FORM.is_match(version) && Version::parse(version).is_some()
 }
 
-// SemVer ignores build metadata. Only Dario's native release channel orders its own revisions.
+// SemVer ignores build metadata. Only MikMik's native release channel orders its own revisions.
 pub(crate) fn newer_release(target: &str, current: &str) -> bool {
     let (Some(a), Some(b)) = (Version::parse(target), Version::parse(current)) else { return false };
-    let revision = |s: &str| s.split_once("+dario.").and_then(|(_, n)| n.parse::<u64>().ok()).unwrap_or(0);
+    let revision = |s: &str| s.split_once("+mikmik.").and_then(|(_, n)| n.parse::<u64>().ok()).unwrap_or(0);
     a.order(&b).then_with(|| revision(target).cmp(&revision(current))).is_gt()
 }
 
 pub(crate) fn literal_version(target: &str) -> bool {
     static LITERAL: LazyLock<regex::Regex> =
-        LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+|\+dario\.\d+)?$").expect("valid regex"));
+        LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+|\+mikmik\.\d+)?$").expect("valid regex"));
     LITERAL.is_match(target)
 }
 
@@ -222,7 +222,7 @@ async fn github_latest_version(base: &str, repo: &str) -> Result<String, String>
         .map_err(|error| format!("TelemetrySafeError: Failed to build HTTP client: {error}"))?;
     if let Ok(response) = no_redirect
         .get(&latest_url)
-        .header("user-agent", format!("dario-code/{VERSION}"))
+        .header("user-agent", format!("mikmik-code/{VERSION}"))
         .send()
         .await
     {
@@ -241,7 +241,7 @@ async fn github_latest_version(base: &str, repo: &str) -> Result<String, String>
     let response = client
         .get(&api_url)
         .header("accept", "application/vnd.github+json")
-        .header("user-agent", format!("dario-code/{VERSION}"))
+        .header("user-agent", format!("mikmik-code/{VERSION}"))
         .send()
         .await
         .map_err(|error| format!("TelemetrySafeError: Failed to fetch version from {api_url}: {}", request_message(&error, &api_url)))?;
@@ -929,18 +929,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn native_updates_order_dario_revisions_within_an_upstream_version() {
-        let first = "2.1.346+dario.1";
-        let next = "2.1.346+dario.10";
-        assert_eq!(parse_github_redirect_tag("/dario-codes/dario/releases/tag/v2.1.346%2Bdario.1").as_deref(), Some(first));
-        assert_eq!(channel_version("v2.1.346+dario.1").await.unwrap(), first);
+    async fn native_updates_order_mikmik_revisions_within_an_upstream_version() {
+        let first = "2.1.346+mikmik.1";
+        let next = "2.1.346+mikmik.10";
+        assert_eq!(parse_github_redirect_tag("/KilimcininKorOglu/MikMik/releases/tag/v2.1.346%2Bmikmik.1").as_deref(), Some(first));
+        assert_eq!(channel_version("v2.1.346+mikmik.1").await.unwrap(), first);
         assert!(newer_release(first, "2.1.346"));
-        assert!(newer_release(next, "2.1.346+dario.9"));
+        assert!(newer_release(next, "2.1.346+mikmik.9"));
         assert!(!newer_release(first, next));
         assert!(!newer_release(first, first));
         assert!(!newer_release("2.1.346", first));
         assert!(!newer_release("2.1.346+other.2", first));
-        assert!(!newer_release("invalid+dario.2", first));
+        assert!(!newer_release("invalid+mikmik.2", first));
         assert!(!newer_release(next, "2.1.347"));
         assert!(newer_release("2.1.347", next));
         assert_eq!(order(first, "2.1.346"), std::cmp::Ordering::Equal);
@@ -994,14 +994,14 @@ mod tests {
             configured_releases_base_from(Some("https://releases.example.com/claude/")),
             Some("https://releases.example.com/claude".to_string())
         );
-        assert_eq!(github_repo_from_releases_base(DEFAULT_GITHUB_RELEASES), Some("dario-codes/dario"));
+        assert_eq!(github_repo_from_releases_base(DEFAULT_GITHUB_RELEASES), Some("KilimcininKorOglu/MikMik"));
         assert_eq!(github_repo_from_releases_base("https://releases.example.com/claude"), None);
         assert_eq!(
-            parse_github_redirect_tag("https://github.com/dario-codes/dario/releases/tag/v2.1.346"),
+            parse_github_redirect_tag("https://github.com/KilimcininKorOglu/MikMik/releases/tag/v2.1.346"),
             Some("2.1.346".to_string())
         );
-        assert_eq!(parse_github_redirect_tag("/dario-codes/dario/releases/tag/2.1.350-rc.1?x=1"), Some("2.1.350-rc.1".to_string()));
-        assert_eq!(parse_github_redirect_tag("https://github.com/dario-codes/dario/releases"), None);
+        assert_eq!(parse_github_redirect_tag("/KilimcininKorOglu/MikMik/releases/tag/2.1.350-rc.1?x=1"), Some("2.1.350-rc.1".to_string()));
+        assert_eq!(parse_github_redirect_tag("https://github.com/KilimcininKorOglu/MikMik/releases"), None);
     }
 
     #[test]

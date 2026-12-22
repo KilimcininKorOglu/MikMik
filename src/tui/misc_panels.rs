@@ -1065,7 +1065,7 @@ impl App {
             self.items.push(echo);
         }
         let rows = render_rows(lines, WIDTH);
-        let Some(start) = rows.iter().position(|row| row.contains("Dario Code v") || row.contains("Claude Code v")) else {
+        let Some(start) = rows.iter().position(|row| row.contains("MikMik v")) else {
             return String::new();
         };
         let mut header: Vec<String> = rows[start..].iter().take(3).cloned().collect();

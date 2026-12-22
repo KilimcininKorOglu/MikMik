@@ -2457,7 +2457,7 @@ fn callback_page(ok: bool, heading: &str, message: &str, detail: Option<&str>) -
     let detail = detail.map(|detail| format!("<div class=\"detail\">{}</div>", escape(detail))).unwrap_or_default();
     let close = if ok { "<script>setTimeout(function(){try{window.close()}catch(e){}},1500)</script>" } else { "" };
     format!(
-        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Dario Code</title><style>\n{STYLE}</style></head><body><main><h1>{}</h1><p class=\"sub\">{}</p>{detail}</main>{close}</body></html>",
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>MikMik</title><style>\n{STYLE}</style></head><body><main><h1>{}</h1><p class=\"sub\">{}</p>{detail}</main>{close}</body></html>",
         escape(heading),
         escape(message)
     )

@@ -1,7 +1,7 @@
 name: Release
 
-# Builds dario for eight platforms (darwin/linux/win32 x arm64/x64 + musl),
-# lays them out for the native installer (<version>/<platform>/dario[.exe],
+# Builds mikmik for eight platforms (darwin/linux/win32 x arm64/x64 + musl),
+# lays them out for the native installer (<version>/<platform>/mikmik[.exe],
 # manifest.json, manifest.zst.json, signed sidecars for published builds), and
 # publishes a GitHub Release with SHA256SUMS. npm publishing is optional.
 
@@ -43,7 +43,7 @@ env:
   RUST_TOOLCHAIN: '1.100.1'
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: '0'
-  DARIO_MANIFEST_PUBLIC_KEY: ${{ vars.DARIO_MANIFEST_PUBLIC_KEY }}
+  MIKMIK_MANIFEST_PUBLIC_KEY: ${{ vars.MIKMIK_MANIFEST_PUBLIC_KEY }}
   # The reference macOS binaries declare macOS 13.0 as their minimum.
   MACOSX_DEPLOYMENT_TARGET: '13.0'
   # The reference Windows binaries import no VC++ runtime DLL; link it statically.
@@ -151,7 +151,7 @@ jobs:
           elif [ "$HAS_TOKEN" != true ] && [ "$TRUSTED" != true ]; then
             note="npm: skipped, neither an NPM_TOKEN secret nor NPM_TRUSTED_PUBLISHING=true."
           else
-            npm=true package="$SCOPE/claude-rust"
+            npm=true package="$SCOPE/mikmik"
             note="npm: publishing $package."
           fi
           if [ "$REQUESTED" = true ] && [ "$npm" != true ]; then echo "::warning::$note"; fi
@@ -163,8 +163,8 @@ jobs:
         env:
           HAS_MANIFEST_KEY: ${{ secrets.MANIFEST_SIGNING_KEY != '' }}
         run: |
-          if [ "$HAS_MANIFEST_KEY" != true ] || [ -z "$DARIO_MANIFEST_PUBLIC_KEY" ]; then
-            echo "::error::Set MANIFEST_SIGNING_KEY and DARIO_MANIFEST_PUBLIC_KEY before publishing."
+          if [ "$HAS_MANIFEST_KEY" != true ] || [ -z "$MIKMIK_MANIFEST_PUBLIC_KEY" ]; then
+            echo "::error::Set MANIFEST_SIGNING_KEY and MIKMIK_MANIFEST_PUBLIC_KEY before publishing."
             exit 1
           fi
 
@@ -179,7 +179,7 @@ jobs:
         run: |
           set -euo pipefail
           if ! gh release view "$TAG" > /dev/null 2>&1; then
-            flags=(--draft --verify-tag --title "Dario Code $VERSION" --notes "Building release artifacts for Dario Code $VERSION…")
+            flags=(--draft --verify-tag --title "MikMik $VERSION" --notes "Building release artifacts for MikMik $VERSION…")
             if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
             gh release create "$TAG" "${flags[@]}"
           fi
@@ -215,11 +215,11 @@ jobs:
               [ -d "$dir" ] || continue
               plat=$(basename "$dir")
               suffix=$([ "${plat#win32}" != "$plat" ] && echo .exe || true)
-              bin_name="dario$suffix"
+              bin_name="mikmik$suffix"
               if [ -f "$dir/$bin_name" ]; then
                 reused_list+=("$plat")
                 [ -z "$suffix" ] && chmod +x "$dir/$bin_name"
-                cp "$dir/$bin_name" "reused-upload/dario-${plat}${suffix}"
+                cp "$dir/$bin_name" "reused-upload/mikmik-${plat}${suffix}"
               fi
             done
             if [ "$PUBLISH" = true ] && [ "${#reused_list[@]}" -gt 0 ] && [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
@@ -275,7 +275,7 @@ jobs:
       TARGET: ${{ matrix.target }}
       GLIBC: ${{ matrix.glibc }}
       ZIG: ${{ matrix.zig && 'true' || 'false' }}
-      BIN_NAME: ${{ startsWith(matrix.platform, 'win32') && 'dario.exe' || 'dario' }}
+      BIN_NAME: ${{ startsWith(matrix.platform, 'win32') && 'mikmik.exe' || 'mikmik' }}
       HAS_MACOS_CERT: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
       HAS_NOTARY_KEY: ${{ secrets.APPLE_API_KEY_P8 != '' }}
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE_PFX != '' }}
@@ -308,7 +308,7 @@ jobs:
             cargo build --locked --profile dist --bin claude --target "$TARGET"
           fi
           mkdir -p "stage/bin/$PLATFORM" stage/status
-          cp "target/$TARGET/dist/claude${BIN_NAME#dario}" "stage/bin/$PLATFORM/$BIN_NAME"
+          cp "target/$TARGET/dist/claude${BIN_NAME#mikmik}" "stage/bin/$PLATFORM/$BIN_NAME"
 
       - name: Check the Linux runtime floor
         if: runner.os == 'Linux'
@@ -373,7 +373,7 @@ jobs:
         if: runner.os == 'macOS' && env.HAS_MACOS_CERT == 'true'
         env:
           IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY || 'Developer ID Application' }}
-          IDENTIFIER: ${{ vars.MACOS_CODESIGN_IDENTIFIER || 'io.github.dario-codes.dario' }}
+          IDENTIFIER: ${{ vars.MACOS_CODESIGN_IDENTIFIER || 'io.github.kilimcininkoroglu.mikmik' }}
         run: |
           set -euo pipefail
           bin="stage/bin/$PLATFORM/$BIN_NAME"
@@ -394,7 +394,7 @@ jobs:
           set -euo pipefail
           key="$RUNNER_TEMP/notary.p8"
           printf '%s\n' "$APPLE_API_KEY_P8" > "$key"
-          zip="$RUNNER_TEMP/dario-$PLATFORM.zip"
+          zip="$RUNNER_TEMP/mikmik-$PLATFORM.zip"
           ditto -c -k --keepParent "stage/bin/$PLATFORM/$BIN_NAME" "$zip"
           xcrun notarytool submit "$zip" --key "$key" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" \
             --wait --timeout 45m --output-format json | tee "$RUNNER_TEMP/notary.json"
@@ -474,7 +474,7 @@ jobs:
             exit 0
           fi
           suffix=$([ "${BIN_NAME##*.}" = exe ] && echo .exe || true)
-          asset="$RUNNER_TEMP/dario-${PLATFORM}${suffix}"
+          asset="$RUNNER_TEMP/mikmik-${PLATFORM}${suffix}"
           cp "stage/bin/$PLATFORM/$BIN_NAME" "$asset"
           gh release upload "$TAG" "$asset" --clobber
           rm -f "$asset"
@@ -578,27 +578,13 @@ jobs:
           set -euo pipefail
           cd release
           uploads=(assets/*)
-          # Dario 2.1.346 reads the checksum from the manifest but hardcodes the download URL.
-          if [ "$PRERELEASE" = false ]; then
-            while read -r digest name; do
-              case "$name" in
-                *.zst) continue ;;
-                dario-*) platform=${name#dario-} ;;
-                *) continue ;;
-              esac
-              ln "assets/$name" "claude-$platform"
-              uploads+=("claude-$platform#Dario ${platform%.exe} (2.1.346 updater)")
-              printf '%s  claude-%s\n' "$digest" "$platform"
-            done < assets/SHA256SUMS > updater-checksums
-            cat updater-checksums >> assets/SHA256SUMS
-          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" "${uploads[@]}" --clobber
-            edit_flags=(--draft=false --title "Dario Code $VERSION" --notes-file notes.md)
+            edit_flags=(--draft=false --title "MikMik $VERSION" --notes-file notes.md)
             if [ "$PRERELEASE" = true ]; then edit_flags+=(--prerelease); else edit_flags+=(--prerelease=false); fi
             gh release edit "$TAG" "${edit_flags[@]}"
           else
-            flags=(--verify-tag --title "Dario Code $VERSION" --notes-file notes.md --generate-notes)
+            flags=(--verify-tag --title "MikMik $VERSION" --notes-file notes.md --generate-notes)
             if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
             gh release create "$TAG" "${flags[@]}" "${uploads[@]}"
           fi

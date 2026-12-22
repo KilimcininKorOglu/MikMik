@@ -59,7 +59,7 @@ pub(crate) use crate::managed_settings::settings_for_write;
 pub(crate) use settings_write::update_settings_file;
 
 pub const VERSION: &str = env!("CLAUDE_CODE_VERSION");
-pub(crate) const DARIO_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const MIKMIK_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const GIT_SHA: &str = "196f1b6ab6d552e5b8ada44585a9356eef47b312";
 pub const BUILD_TIME: &str = "2026-12-11T11:58:12Z";
 
@@ -1686,7 +1686,7 @@ pub(crate) fn telemetry_opt_out() -> Option<&'static str> {
     }
 }
 
-// Dario does not send first-party analytics. Features that have a local
+// MikMik does not send first-party analytics. Features that have a local
 // alternative to flag evaluation use this default, without setting a process
 // variable or changing what is inherited by tools.
 pub(crate) const DEFAULT_TELEMETRY_OPT_OUT: &str = "DISABLE_TELEMETRY";

@@ -1,20 +1,20 @@
-# Installer for dario (claude-rust native Rust build) on Windows.
+# Installer for MikMik (native Rust build) on Windows.
 #
 # Usage:
-#   irm https://raw.githubusercontent.com/dario-codes/dario/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.ps1 | iex
 #
 # Parameters (or env vars):
-#   -Version <tag>      Release tag to install (default: latest; env: DARIO_VERSION)
-#   -Dir <path>         Install directory (default: $env:LOCALAPPDATA\dario\bin; env: DARIO_INSTALL_DIR)
-#   -AliasClaude        Also launch dario when running 'claude' without prompting (env: DARIO_ALIAS_CLAUDE=1)
-#   -NoAliasClaude      Install 'dario' only; skip the 'claude' prompt (env: DARIO_ALIAS_CLAUDE=0)
+#   -Version <tag>      Release tag to install (default: latest; env: MIKMIK_VERSION)
+#   -Dir <path>         Install directory (default: $env:LOCALAPPDATA\mikmik\bin; env: MIKMIK_INSTALL_DIR)
+#   -AliasClaude        Also launch mikmik when running 'claude' without prompting (env: MIKMIK_ALIAS_CLAUDE=1)
+#   -NoAliasClaude      Install 'mikmik' only; skip the 'claude' prompt (env: MIKMIK_ALIAS_CLAUDE=0)
 #   -Local <path>       Install from a local .exe instead of downloading
-#   -Uninstall          Remove dario and restore any backed-up claude.exe
+#   -Uninstall          Remove mikmik and restore any backed-up claude.exe
 
 [CmdletBinding()]
 param(
-  [string]$Version = $(if ($env:DARIO_VERSION) { $env:DARIO_VERSION } else { "latest" }),
-  [string]$Dir = $(if ($env:DARIO_INSTALL_DIR) { $env:DARIO_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "dario\bin" }),
+  [string]$Version = $(if ($env:MIKMIK_VERSION) { $env:MIKMIK_VERSION } else { "latest" }),
+  [string]$Dir = $(if ($env:MIKMIK_INSTALL_DIR) { $env:MIKMIK_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "mikmik\bin" }),
   [switch]$AliasClaude,
   [switch]$NoAliasClaude,
   [string]$Local = "",
@@ -23,14 +23,14 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:DARIO_REPO) { $env:DARIO_REPO } else { "dario-codes/dario" }
-$BinName = "dario.exe"
+$Repo = if ($env:MIKMIK_REPO) { $env:MIKMIK_REPO } else { "KilimcininKorOglu/MikMik" }
+$BinName = "mikmik.exe"
 $AliasName = "claude.exe"
 $BackupName = "claude.claude-code.bak.exe"
 $Dest = Join-Path $Dir $BinName
 $AliasDest = Join-Path $Dir $AliasName
 $BackupDest = Join-Path $Dir $BackupName
-$MarkerPath = Join-Path $Dir ".claude-managed-by-dario"
+$MarkerPath = Join-Path $Dir ".claude-managed-by-mikmik"
 
 if ($Uninstall) {
   if (Test-Path $Dest) {
@@ -52,13 +52,13 @@ if ($Uninstall) {
 }
 
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-$Stage = Join-Path $Dir (".dario.tmp." + $PID + ".exe")
+$Stage = Join-Path $Dir (".mikmik.tmp." + $PID + ".exe")
 
 if ($Local) {
   if (-not (Test-Path $Local)) { throw "Local binary not found: $Local" }
   Copy-Item -Force $Local $Stage
   Move-Item -Force $Stage $Dest
-  Write-Host "Installed dario from $Local -> $Dest"
+  Write-Host "Installed mikmik from $Local -> $Dest"
 } else {
   $Arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
   $Platform = switch ($Arch) {
@@ -66,7 +66,7 @@ if ($Local) {
     "x64"   { "win32-x64" }
     default { throw "Unsupported Windows architecture: $Arch" }
   }
-  $Asset = "dario-$Platform.exe"
+  $Asset = "mikmik-$Platform.exe"
   $BaseUrl = if ($Version -eq "latest") {
     "https://github.com/$Repo/releases/latest/download"
   } else {
@@ -74,8 +74,8 @@ if ($Local) {
     "https://github.com/$Repo/releases/download/$Tag"
   }
 
-  Write-Host "Installing dario ($Platform, $Version) -> $Dest"
-  $TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("dario-install-" + [Guid]::NewGuid().ToString("N"))
+  Write-Host "Installing mikmik ($Platform, $Version) -> $Dest"
+  $TmpDir = Join-Path ([System.IO.Path]::GetTempPath()) ("mikmik-install-" + [Guid]::NewGuid().ToString("N"))
   New-Item -ItemType Directory -Force -Path $TmpDir | Out-Null
   try {
     $SumsPath = Join-Path $TmpDir "SHA256SUMS"
@@ -97,7 +97,7 @@ if ($Local) {
     }
     Move-Item -Force $DlPath $Stage
     Move-Item -Force $Stage $Dest
-    Write-Host "Installed dario -> $Dest (sha256 verified)"
+    Write-Host "Installed mikmik -> $Dest (sha256 verified)"
   } finally {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $TmpDir
   }
@@ -113,9 +113,9 @@ if ($Parts -notcontains $Dir) {
   Write-Host "Added $Dir to your user PATH."
 }
 
-# Optional: also launch dario when running 'claude' (replaces Claude Code).
+# Optional: also launch mikmik when running 'claude' (replaces Claude Code).
 $WantAlias = $false
-$EnvAlias = $env:DARIO_ALIAS_CLAUDE
+$EnvAlias = $env:MIKMIK_ALIAS_CLAUDE
 if ($AliasClaude -or $EnvAlias -in @("1", "true", "yes", "y")) {
   $WantAlias = $true
 } elseif ($NoAliasClaude -or $EnvAlias -in @("0", "false", "no", "n")) {
@@ -126,12 +126,12 @@ if ($AliasClaude -or $EnvAlias -in @("1", "true", "yes", "y")) {
     Write-Host ""
     Write-Host "Existing 'claude' found at: $($Existing.Source)"
   }
-  $Answer = Read-Host "Also launch dario when you run 'claude'? (replaces Claude Code) [y/N]"
+  $Answer = Read-Host "Also launch mikmik when you run 'claude'? (replaces Claude Code) [y/N]"
   if ($Answer -match '^(y|yes)$') {
     $WantAlias = $true
   }
 } else {
-  Write-Host "Tip: pass -AliasClaude if you also want 'claude' to launch dario."
+  Write-Host "Tip: pass -AliasClaude if you also want 'claude' to launch mikmik."
 }
 
 if ($WantAlias) {
@@ -144,17 +144,17 @@ if ($WantAlias) {
   } catch {
     Copy-Item -Force $Dest $AliasDest
   }
-  Set-Content -Path $MarkerPath -Value "dario" -NoNewline
-  Write-Host "Installed $AliasDest -> dario (running 'claude' now launches dario)"
+  Set-Content -Path $MarkerPath -Value "mikmik" -NoNewline
+  Write-Host "Installed $AliasDest -> mikmik (running 'claude' now launches mikmik)"
 
   $Resolved = Get-Command claude -ErrorAction SilentlyContinue
   if ($Resolved -and $Resolved.Source -ne $AliasDest) {
-    Write-Host "Note: '$($Resolved.Source)' appears before '$Dir' in PATH; place '$Dir' first so 'claude' resolves to dario."
+    Write-Host "Note: '$($Resolved.Source)' appears before '$Dir' in PATH; place '$Dir' first so 'claude' resolves to mikmik."
   }
   Write-Host "Undo anytime: .\install.ps1 -Uninstall"
 }
 
-if ($env:DARIO_NO_STAR -ne "1" -and [Environment]::UserInteractive -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+if ($env:MIKMIK_NO_STAR -ne "1" -and [Environment]::UserInteractive -and (Get-Command gh -ErrorAction SilentlyContinue)) {
   $null = & gh auth status 2>$null
   if ($LASTEXITCODE -eq 0) {
     $null = & gh api "user/starred/$Repo" 2>$null
@@ -172,4 +172,4 @@ if ($env:DARIO_NO_STAR -ne "1" -and [Environment]::UserInteractive -and (Get-Com
 }
 
 Write-Host ""
-Write-Host "Done. Run 'dario' to start."
+Write-Host "Done. Run 'mikmik' to start."

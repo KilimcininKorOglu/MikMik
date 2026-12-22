@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Assemble a Dario release from the per-platform build outputs.
+"""Assemble a MikMik release from the per-platform build outputs.
 
-Input: a directory holding `<platform>/dario` (`dario.exe` on Windows) for
+Input: a directory holding `<platform>/mikmik` (`mikmik.exe` on Windows) for
 each platform built. Output, under `--out`:
 
   bucket/latest                                   version pointer
   bucket/<version>/manifest.json                  (+ .raw-sig.json when signed)
   bucket/<version>/manifest.zst.json              (+ .raw-sig.json when signed)
-  bucket/<version>/<platform>/dario[.exe]
-  bucket/<version>/<platform>/dario[.exe].zst
+  bucket/<version>/<platform>/mikmik[.exe]
+  bucket/<version>/<platform>/mikmik[.exe].zst
   assets/                                         the same files, flat-named for
                                                   a GitHub Release, plus SHA256SUMS
   summary.md                                      table for the run summary
@@ -53,7 +53,7 @@ ENFORCEMENT_VALUES = ("flag", "always")
 
 
 def binary_name(platform: str) -> str:
-    return "dario.exe" if platform.startswith("win32") else "dario"
+    return "mikmik.exe" if platform.startswith("win32") else "mikmik"
 
 
 def sha256_file(path: Path) -> str:
@@ -138,7 +138,7 @@ class Signer:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dist", type=Path, required=True, help="directory with <platform>/dario[.exe]")
+    parser.add_argument("--dist", type=Path, required=True, help="directory with <platform>/mikmik[.exe]")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--commit", required=True)
@@ -175,9 +175,9 @@ def main() -> int:
     if args.require_signature:
         if signer is None or args.enforcement != "always" or args.allow_partial:
             raise SystemExit("Publishing requires signed, enforcing manifests for all platforms")
-        public = os.environ.get("DARIO_MANIFEST_PUBLIC_KEY", "").strip()
+        public = os.environ.get("MIKMIK_MANIFEST_PUBLIC_KEY", "").strip()
         if public != signer.public_pem.decode("ascii").strip():
-            raise SystemExit("Signing key does not match DARIO_MANIFEST_PUBLIC_KEY")
+            raise SystemExit("Signing key does not match MIKMIK_MANIFEST_PUBLIC_KEY")
 
     if args.out.exists():
         shutil.rmtree(args.out)
@@ -208,7 +208,7 @@ def main() -> int:
         packed[platform] = {"binary": zst.name, "checksum": sha256_file(zst), "size": zst.stat().st_size}
         rows.append((platform, size, checksum))
 
-        asset = f"dario-{platform}{binary.suffix}"
+        asset = f"mikmik-{platform}{binary.suffix}"
         flat.append((binary, asset))
         flat.append((zst, f"{asset}.zst"))
 
@@ -242,7 +242,7 @@ def main() -> int:
     (assets / "SHA256SUMS").write_text(sums, encoding="ascii")
 
     lines = [
-        f"### Dario Code {args.version}",
+        f"### MikMik {args.version}",
         "",
         "| Platform | Size (bytes) | SHA-256 |",
         "| --- | ---: | --- |",

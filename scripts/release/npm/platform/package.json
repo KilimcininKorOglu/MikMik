@@ -1,13 +1,13 @@
 {
   "name": "__PACKAGE__-__PLATFORM__",
   "version": "__VERSION__",
-  "description": "Native binary for claude-rust on __PLATFORM__",
+  "description": "Native binary for MikMik on __PLATFORM__",
   "os": [],
   "cpu": [],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dario-codes/dario.git"
+    "url": "git+https://github.com/KilimcininKorOglu/MikMik.git"
   },
   "files": ["__BINARY__", "README.md"]
 }

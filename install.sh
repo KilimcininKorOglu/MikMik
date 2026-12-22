@@ -1,26 +1,26 @@
 #!/bin/sh
-# Installer for dario (claude-rust native Rust build) on macOS and Linux.
+# Installer for MikMik (native Rust build) on macOS and Linux.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/dario-codes/dario/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.sh | sh
 #
 # Options (or env vars):
-#   --version <tag>       Release tag to install (default: latest; env: DARIO_VERSION)
-#   --dir <path>          Install directory (default: ~/.local/bin; env: DARIO_INSTALL_DIR)
-#   --alias-claude        Also link 'claude' -> 'dario' without prompting (env: DARIO_ALIAS_CLAUDE=1)
-#   --no-alias-claude     Do not prompt to link 'claude' (env: DARIO_ALIAS_CLAUDE=0)
+#   --version <tag>       Release tag to install (default: latest; env: MIKMIK_VERSION)
+#   --dir <path>          Install directory (default: ~/.local/bin; env: MIKMIK_INSTALL_DIR)
+#   --alias-claude        Also link 'claude' -> 'mikmik' without prompting (env: MIKMIK_ALIAS_CLAUDE=1)
+#   --no-alias-claude     Do not prompt to link 'claude' (env: MIKMIK_ALIAS_CLAUDE=0)
 #   --local <binary>      Install from a local binary file instead of downloading
-#   --uninstall           Remove dario (and restore backed-up claude if linked by us)
+#   --uninstall           Remove mikmik (and restore backed-up claude if linked by us)
 #   -h, --help            Show this help
 
 set -eu
 
-REPO="${DARIO_REPO:-dario-codes/dario}"
-BIN_NAME="dario"
+REPO="${MIKMIK_REPO:-KilimcininKorOglu/MikMik}"
+BIN_NAME="mikmik"
 ALIAS_NAME="claude"
-INSTALL_DIR="${DARIO_INSTALL_DIR:-$HOME/.local/bin}"
-VERSION="${DARIO_VERSION:-latest}"
-ALIAS_CLAUDE="${DARIO_ALIAS_CLAUDE:-ask}"
+INSTALL_DIR="${MIKMIK_INSTALL_DIR:-$HOME/.local/bin}"
+VERSION="${MIKMIK_VERSION:-latest}"
+ALIAS_CLAUDE="${MIKMIK_ALIAS_CLAUDE:-ask}"
 LOCAL_BIN=""
 UNINSTALL=0
 
@@ -79,7 +79,7 @@ case "$ALIAS_CLAUDE" in
   1|true|yes|y|Y) ALIAS_CLAUDE="1" ;;
   0|false|no|n|N) ALIAS_CLAUDE="0" ;;
   ask|"") ALIAS_CLAUDE="ask" ;;
-  *) err "invalid DARIO_ALIAS_CLAUDE value: $ALIAS_CLAUDE (use 1, 0, or ask)" ;;
+  *) err "invalid MIKMIK_ALIAS_CLAUDE value: $ALIAS_CLAUDE (use 1, 0, or ask)" ;;
 esac
 
 detect_platform() {
@@ -143,27 +143,27 @@ fetch() {
   fi
 }
 
-points_to_dario() {
+points_to_mikmik() {
   link_path="$1"
-  dario_path="$2"
+  mikmik_path="$2"
   [ -L "$link_path" ] || return 1
   target=$(readlink "$link_path" 2>/dev/null || true)
-  [ "$target" = "$dario_path" ] || [ "$target" = "$BIN_NAME" ] || [ "$target" = "./$BIN_NAME" ]
+  [ "$target" = "$mikmik_path" ] || [ "$target" = "$BIN_NAME" ] || [ "$target" = "./$BIN_NAME" ]
 }
 
 do_uninstall() {
-  dario_path="$INSTALL_DIR/$BIN_NAME"
+  mikmik_path="$INSTALL_DIR/$BIN_NAME"
   alias_path="$INSTALL_DIR/$ALIAS_NAME"
   backup_path="$INSTALL_DIR/$ALIAS_NAME.claude-code.bak"
 
-  if [ -e "$dario_path" ] || [ -L "$dario_path" ]; then
-    rm -f "$dario_path"
-    say "Removed $dario_path"
+  if [ -e "$mikmik_path" ] || [ -L "$mikmik_path" ]; then
+    rm -f "$mikmik_path"
+    say "Removed $mikmik_path"
   else
-    say "$dario_path is not installed."
+    say "$mikmik_path is not installed."
   fi
 
-  if points_to_dario "$alias_path" "$dario_path"; then
+  if points_to_mikmik "$alias_path" "$mikmik_path"; then
     rm -f "$alias_path"
     say "Removed $alias_path symlink."
     if [ -e "$backup_path" ] || [ -L "$backup_path" ]; then
@@ -178,7 +178,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
   exit 0
 fi
 
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/dario-install.XXXXXX")
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/mikmik-install.XXXXXX")
 cleanup() { rm -rf "$TMP_DIR"; }
 trap cleanup EXIT INT TERM
 
@@ -240,7 +240,7 @@ else
   say "Installed $BIN_NAME -> $DEST (sha256 verified)"
 fi
 
-# Optional: also install 'claude' symlink pointing to 'dario' (replaces Claude Code).
+# Optional: also install 'claude' symlink pointing to 'mikmik' (replaces Claude Code).
 find_existing_claude() {
   IFS=:
   for dir in $PATH; do
@@ -274,7 +274,7 @@ else
 
   if [ -n "$TTY_IN" ]; then
     say ""
-    if [ -n "$EXISTING_CLAUDE" ] && ! points_to_dario "$EXISTING_CLAUDE" "$DEST"; then
+    if [ -n "$EXISTING_CLAUDE" ] && ! points_to_mikmik "$EXISTING_CLAUDE" "$DEST"; then
       say "Existing '$ALIAS_NAME' found at: $EXISTING_CLAUDE"
     fi
     printf "Also launch %s when you run '%s'? (replaces Claude Code) [y/N]: " "$BIN_NAME" "$ALIAS_NAME" > /dev/tty 2>/dev/null || \
@@ -293,7 +293,7 @@ fi
 
 if [ "$WANT_ALIAS" -eq 1 ]; then
   if [ -e "$ALIAS_DEST" ] || [ -L "$ALIAS_DEST" ]; then
-    if ! points_to_dario "$ALIAS_DEST" "$DEST"; then
+    if ! points_to_mikmik "$ALIAS_DEST" "$DEST"; then
       mv -f "$ALIAS_DEST" "$BACKUP_DEST"
       say "Backed up existing $ALIAS_DEST -> $BACKUP_DEST"
     fi
@@ -322,7 +322,7 @@ case ":$PATH:" in
 esac
 
 # Optional GitHub star prompt when `gh` is installed, signed in, and a TTY is reachable.
-if [ "${DARIO_NO_STAR:-0}" != "1" ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+if [ "${MIKMIK_NO_STAR:-0}" != "1" ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
   STAR_TTY=""
   if [ -t 0 ]; then
     STAR_TTY="/dev/stdin"

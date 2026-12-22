@@ -49,7 +49,7 @@ const PACKED_GZ: &[(&str, &str)] = &[
 ];
 
 fn main() {
-    // Dario revisions identify downloads, not changes to the Claude Code protocol.
+    // MikMik revisions identify downloads, not changes to the Claude Code protocol.
     let version = env!("CARGO_PKG_VERSION");
     let upstream = version.split_once('+').map_or(version, |(base, _)| base);
     println!("cargo:rustc-env=CLAUDE_CODE_VERSION={upstream}");

@@ -1,8 +1,8 @@
 [package]
 name = "claude-code-rust"
-version = "2.1.346+dario.1"
+version = "2.1.346+mikmik.1"
 edition = "2021"
-description = "Dario Code: a native Rust coding agent CLI compatible with Claude Code"
+description = "MikMik: a native Rust coding agent CLI compatible with Claude Code"
 license = "MIT"
 
 [[bin]]

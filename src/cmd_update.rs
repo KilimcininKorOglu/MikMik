@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-use crate::config::{self, DARIO_VERSION as VERSION};
+use crate::config::{self, MIKMIK_VERSION as VERSION};
 use crate::platform::{platform, Platform};
 use crate::updater::{self, Version};
 
@@ -780,7 +780,7 @@ async fn replace_binary_verified(
         anyhow::bail!("Update size differs from the signed manifest");
     }
     let parent = dest.parent().ok_or_else(|| anyhow::anyhow!("Cannot locate update directory"))?;
-    let (file, path) = tempfile::Builder::new().prefix(".dario-update-").tempfile_in(parent)?.into_parts();
+    let (file, path) = tempfile::Builder::new().prefix(".mikmik-update-").tempfile_in(parent)?.into_parts();
     let mut file = tokio::fs::File::from_std(file);
     let mut hash = Sha256::new();
     let mut remaining = expected_size;
@@ -806,7 +806,7 @@ async fn replace_binary_verified(
     #[cfg(windows)]
     {
         // A mapped executable cannot be overwritten. Keep the old image if rollback fails.
-        let backup = parent.join(format!(".dario-old-{}.exe", uuid::Uuid::new_v4()));
+        let backup = parent.join(format!(".mikmik-old-{}.exe", uuid::Uuid::new_v4()));
         std::fs::rename(dest, &backup)?;
         if let Err(error) = path.persist(dest) {
             std::fs::rename(&backup, dest).map_err(|rollback| {
@@ -825,7 +825,7 @@ fn update_asset<'a>(manifest: &'a crate::release_verify::Manifest, platform: &st
     const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
     let entry = manifest.platforms.get(platform).ok_or_else(|| format!("No update for {platform}"))?;
     let size = entry.size.filter(|size| size.fract() == 0.0 && *size >= 1.0 && *size <= MAX_BINARY_BYTES as f64);
-    let binary = if platform.starts_with("win32") { "dario.exe" } else { "dario" };
+    let binary = if platform.starts_with("win32") { "mikmik.exe" } else { "mikmik" };
     if entry.binary.as_deref() != Some(binary)
         || entry.checksum.len() != 64
         || !entry.checksum.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
@@ -849,7 +849,7 @@ async fn install_from_github_release(base: &str, target: &str) -> Result<(), Str
     let asset_url = crate::release_verify::github_asset_url(base, target, platform);
     let asset_resp = dl_client
         .get(&asset_url)
-        .header("user-agent", format!("dario-code/{VERSION}"))
+        .header("user-agent", format!("mikmik-code/{VERSION}"))
         .send()
         .await
         .map_err(|e| format!("Failed to download {asset_url}: {e}"))?;
@@ -949,7 +949,7 @@ async fn update_native(channel: String, shown: &str, policy: &Policy, style: &St
             }
             out(&format!(
                 "{}\n",
-                style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("Dario Code updated to {installed} (was {VERSION})")))
+                style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("MikMik updated to {installed} (was {VERSION})")))
             ));
             0
         }
@@ -957,7 +957,7 @@ async fn update_native(channel: String, shown: &str, policy: &Policy, style: &St
             if recorded_method().as_deref() != Some("native") {
                 record_method("native", &[("autoUpdates", Value::Bool(false)), ("autoUpdatesProtectedForNative", Value::Bool(true))]);
             }
-            out(&format!("{}\n", style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("Dario Code is up to date ({VERSION})")))));
+            out(&format!("{}\n", style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("MikMik is up to date ({VERSION})")))));
             0
         }
         Err(message) => {
@@ -1234,12 +1234,12 @@ mod tests {
     #[tokio::test]
     async fn github_release_binary_replace_verifies_sha256_before_swapping() {
         use sha2::Digest;
-        let dir = std::env::temp_dir().join(format!("dario-update-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("mikmik-update-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
-        let dest = dir.join("dario");
+        let dest = dir.join("mikmik");
         std::fs::write(&dest, b"old-binary").unwrap();
 
-        let payload = b"new-dario-binary-bytes";
+        let payload = b"new-mikmik-binary-bytes";
         let good_hash: String = sha2::Sha256::digest(payload).iter().map(|b| format!("{b:02x}")).collect();
         let bad_hash = "0".repeat(64);
 
@@ -1257,24 +1257,24 @@ mod tests {
         assert_eq!(std::fs::read(&dest).unwrap(), payload);
         assert!(current_release_platform().is_some());
         assert_eq!(
-            crate::release_verify::github_asset_url("https://github.com/dario-codes/dario/releases", "2.1.347", "darwin-arm64"),
-            "https://github.com/dario-codes/dario/releases/download/v2.1.347/dario-darwin-arm64"
+            crate::release_verify::github_asset_url("https://github.com/KilimcininKorOglu/MikMik/releases", "2.1.347", "darwin-arm64"),
+            "https://github.com/KilimcininKorOglu/MikMik/releases/download/v2.1.347/mikmik-darwin-arm64"
         );
         assert_eq!(
-            crate::release_verify::github_asset_url("https://github.com/dario-codes/dario/releases", "2.1.347", "win32-x64"),
-            "https://github.com/dario-codes/dario/releases/download/v2.1.347/dario-win32-x64.exe"
+            crate::release_verify::github_asset_url("https://github.com/KilimcininKorOglu/MikMik/releases", "2.1.347", "win32-x64"),
+            "https://github.com/KilimcininKorOglu/MikMik/releases/download/v2.1.347/mikmik-win32-x64.exe"
         );
         let manifest = serde_json::json!({
             "version": "2.1.347",
             "platforms": {
-                "darwin-arm64": { "checksum": good_hash, "size": size, "binary": "dario" },
-                "win32-x64": { "checksum": good_hash, "size": size, "binary": "dario.exe" }
+                "darwin-arm64": { "checksum": good_hash, "size": size, "binary": "mikmik" },
+                "win32-x64": { "checksum": good_hash, "size": size, "binary": "mikmik.exe" }
             }
         });
         let mut parsed = crate::release_verify::parse_manifest(&manifest.to_string().into_bytes()).unwrap();
         assert_eq!(update_asset(&parsed, "darwin-arm64").unwrap(), (size, good_hash.as_str()));
         assert_eq!(update_asset(&parsed, "win32-x64").unwrap(), (size, good_hash.as_str()));
-        parsed.platforms.get_mut("win32-x64").unwrap().binary = Some("dario".into());
+        parsed.platforms.get_mut("win32-x64").unwrap().binary = Some("mikmik".into());
         assert!(update_asset(&parsed, "win32-x64").is_err());
         assert!(update_asset(&parsed, "linux-x64").is_err());
         for bad in [None, Some(0.0), Some(1.5), Some(536_870_913.0)] {

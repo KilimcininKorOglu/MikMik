@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fallback launcher for the claude-rust npm wrapper, for installs where the
+// Fallback launcher for the MikMik npm wrapper, for installs where the
 // postinstall did not run (--ignore-scripts): finds the native binary the same
 // way install.cjs does and runs it, at the cost of a resident Node process.
 

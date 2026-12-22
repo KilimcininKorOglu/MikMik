@@ -327,7 +327,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 use crate::api::{ApiClient, Message, Usage};
-use crate::config::{DARIO_VERSION, VERSION};
+use crate::config::{MIKMIK_VERSION, VERSION};
 use crate::hooks::{HookEvent, HookRunner};
 use crate::output::{InputFormat, OutputFormat, PrintConfig};
 use crate::permissions::{Mode, PermissionPolicy};
@@ -2505,7 +2505,7 @@ async fn main_async(worktree_nonce: Option<String>) {
                 early_input::stop();
                 let prefix = &tail_owned[..index];
                 if version {
-                    println!("{DARIO_VERSION} (Dario Code)");
+                    println!("{MIKMIK_VERSION} (MikMik)");
                     std::process::exit(0);
                 }
                 if help {
@@ -2572,7 +2572,7 @@ async fn main_async(worktree_nonce: Option<String>) {
     if let Some(index) = command_index {
         let prefix = &tail_owned[..index];
         if root_version {
-            println!("{DARIO_VERSION} (Dario Code)");
+            println!("{MIKMIK_VERSION} (MikMik)");
             std::process::exit(0);
         }
         if root_help {
@@ -2786,7 +2786,7 @@ async fn main_async(worktree_nonce: Option<String>) {
             }
         }
         if version {
-            println!("{DARIO_VERSION} (Dario Code)");
+            println!("{MIKMIK_VERSION} (MikMik)");
             std::process::exit(0);
         }
         if help {
@@ -3740,7 +3740,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         return Ok(0);
     }
     if cli.version {
-        println!("{DARIO_VERSION} (Dario Code)");
+        println!("{MIKMIK_VERSION} (MikMik)");
         return Ok(0);
     }
     if let Some(Command::Ultrareview { rest }) = &cli.command {
@@ -10495,7 +10495,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             let settings = config::load_settings(&cwd, settings, sources, bare);
             let facts = cmd_update::doctor_facts();
             println!("Claude Code doctor\n");
-            println!("Running: {} ({DARIO_VERSION})", facts.installation_type);
+            println!("Running: {} ({MIKMIK_VERSION})", facts.installation_type);
             println!("Commit: {}", doctor::commit());
             println!("Platform: {}-{}", crate::platform::node_platform(), crate::platform::node_arch());
             if let Some(manager) = facts.package_manager {

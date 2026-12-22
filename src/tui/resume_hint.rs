@@ -179,8 +179,8 @@ pub(super) fn invoked_program_from(arg0: Option<&str>) -> String {
         .and_then(|s| s.to_str())
         .unwrap_or(raw);
     let stem = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name);
-    if stem.eq_ignore_ascii_case("dario") {
-        return "dario".to_string();
+    if stem.eq_ignore_ascii_case("mikmik") {
+        return "mikmik".to_string();
     }
     if stem.eq_ignore_ascii_case("claude") {
         return "claude".to_string();
@@ -276,12 +276,12 @@ mod tests {
 
     #[test]
     fn invoked_program_follows_launch_alias() {
-        assert_eq!(invoked_program_from(Some("dario")), "dario");
-        assert_eq!(invoked_program_from(Some("/Users/alice/.local/bin/dario")), "dario");
+        assert_eq!(invoked_program_from(Some("mikmik")), "mikmik");
+        assert_eq!(invoked_program_from(Some("/Users/alice/.local/bin/mikmik")), "mikmik");
         assert_eq!(invoked_program_from(Some("claude")), "claude");
         assert_eq!(invoked_program_from(Some("/usr/local/bin/claude")), "claude");
         assert_eq!(invoked_program_from(Some("target/release/deps/claude-a1b2c3d4")), "claude");
-        let (_, dario_cmd) = command_with_program("dario", "abc", None, Some(80), None, "--chrome", None);
-        assert_eq!(dario_cmd, "dario --chrome --resume abc");
+        let (_, mikmik_cmd) = command_with_program("mikmik", "abc", None, Some(80), None, "--chrome", None);
+        assert_eq!(mikmik_cmd, "mikmik --chrome --resume abc");
     }
 }

@@ -475,7 +475,7 @@ fn verify_github_manifest(
     key: Option<&str>,
 ) -> Result<VerifiedRelease, ManifestSignatureError> {
     let fail = |reason| ManifestSignatureError::update(version, reason);
-    let key = key.filter(|key| !key.trim().is_empty()).ok_or_else(|| fail("missing_dario_signing_key"))?;
+    let key = key.filter(|key| !key.trim().is_empty()).ok_or_else(|| fail("missing_mikmik_signing_key"))?;
     let signature = sidecar.map_err(|failure| fail(failure.reason()))?;
     let manifest = verify_manifest(bytes, &signature, version, key)?;
     enforcement_check(SignaturePolicy::RequireAlwaysEnforcingRelease, manifest.enforcement.as_deref(), version)?;
@@ -509,13 +509,13 @@ pub(crate) async fn verify_from(base: &str, version: &str, policy: SignaturePoli
     } else {
         fetch_sidecar(&client, &format!("{url}.raw-sig.json")).await
     };
-    // The legacy mirror's enforcement flag and signing key do not apply to Dario.
+    // The legacy mirror's enforcement flag and signing key do not apply to MikMik.
     if is_github {
-        return verify_github_manifest(&bytes, sidecar, version, option_env!("DARIO_MANIFEST_PUBLIC_KEY"))
+        return verify_github_manifest(&bytes, sidecar, version, option_env!("MIKMIK_MANIFEST_PUBLIC_KEY"))
             .map_err(|error| Refusal {
                 skipped_unverified: false,
                 force_may_help: false,
-                message: format!("Dario release {version} could not be verified ({}). Nothing was installed.", error.reason),
+                message: format!("MikMik release {version} could not be verified ({}). Nothing was installed.", error.reason),
             });
     }
     let Some(manifest) = parse_manifest(&bytes) else {
@@ -531,7 +531,7 @@ pub(crate) async fn verify_from(base: &str, version: &str, policy: SignaturePoli
 
 pub(crate) fn github_asset_url(base: &str, version: &str, platform: &str) -> String {
     let suffix = if platform.starts_with("win32") { ".exe" } else { "" };
-    format!("{}/download/v{version}/dario-{platform}{suffix}", base.trim_end_matches('/'))
+    format!("{}/download/v{version}/mikmik-{platform}{suffix}", base.trim_end_matches('/'))
 }
 
 pub(crate) fn github_manifest_url(base: &str, version: &str) -> String {
@@ -833,7 +833,7 @@ wL3t7A+msoV6d/Za9Hj77BnKawRQN4dBYb/8FNZVmvkDDKC+0cztmXQewR7/GF60
         let key = Some(TEST_KEY_PEM);
         assert!(check(&bytes, Ok(signature.clone()), "2.1.400", key).unwrap().signature_verified);
         assert_eq!(check(&bytes, Err(SidecarFailure::Missing), "2.1.400", key).unwrap_err(), "sidecar_missing");
-        assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.400", None).unwrap_err(), "missing_dario_signing_key");
+        assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.400", None).unwrap_err(), "missing_mikmik_signing_key");
         assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.401", key).unwrap_err(), "version_mismatch");
         assert_eq!(check(&bytes, Ok(signature.clone()), "2.1.400", Some(OTHER_KEY_PEM)).unwrap_err(), "key_mismatch");
         assert_eq!(check(b"{}", Ok(signature), "2.1.400", key).unwrap_err(), "signature_invalid");
