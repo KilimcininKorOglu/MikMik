@@ -1,6 +1,6 @@
-Usage: claude plugin|plugins [options] [command]
+Usage: mikmik plugin|plugins [options] [command]
 
-Manage Claude Code plugins
+Manage MikMik plugins
 
 Options:
   -h, --help                            Display help for command
@@ -41,7 +41,7 @@ Commands:
                                         marketplaces (use plugin@marketplace for
                                         specific marketplace)
   list [options]                        List installed plugins
-  marketplace                           Manage Claude Code marketplaces
+  marketplace                           Manage MikMik marketplaces
   prune|autoremove [options]            Remove auto-installed dependencies that
                                         are no longer needed
   restore-set-aside [options] <plugin>  Give a plugin id back the options and

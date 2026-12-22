@@ -14,7 +14,7 @@ use crate::tui::{App, UiItem};
 
 const CANCELLED: &str = "Teleport cancelled";
 const RESUMED: &str = "Session resumed";
-const STILL_WORKING: &str = "Claude is still working in this terminal. Wait for it to finish, then pick the session again.";
+const STILL_WORKING: &str = "MikMik is still working in this terminal. Wait for it to finish, then pick the session again.";
 const EMBEDDED_ROWS: usize = 5;
 
 type Listed = Result<Vec<SessionSummary>, ListFailure>;

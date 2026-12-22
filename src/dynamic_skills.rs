@@ -41,7 +41,7 @@ fn withheld() -> bool {
     }
     if !guard.withheld {
         guard.withheld = true;
-        crate::skills::debug_log_line("[skills] Skills in .claude/skills folders below the folder Claude Code started in or was moved to with /cd will not load until Claude Code restarts, even if the Bash sandbox is turned off, because sandboxed commands can write to those folders. To use such a skill, start Claude Code in its folder or /cd there.");
+        crate::skills::debug_log_line("[skills] Skills in .claude/skills folders below the folder MikMik started in or was moved to with /cd will not load until MikMik restarts, even if the Bash sandbox is turned off, because sandboxed commands can write to those folders. To use such a skill, start MikMik in its folder or /cd there.");
     }
     true
 }

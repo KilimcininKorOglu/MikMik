@@ -26,7 +26,7 @@ const REPLACEMENT: &str = "\u{fffd}";
 const HEADER: &str = "Not accepted for cloud sessions yet: ";
 const ACCEPT_LABEL: &str = "Accept this version for cloud sessions";
 const LATER_LABEL: &str = "Decide later";
-const ENLARGE: &str = "Enlarge the terminal (or reduce the font size) and run claude apply-project-settings again to see the whole change before accepting.";
+const ENLARGE: &str = "Enlarge the terminal (or reduce the font size) and run mikmik apply-project-settings again to see the whole change before accepting.";
 const DIFF_UNAVAILABLE: &str = "The difference could not be computed, so this cannot be accepted here. Compare the file with what you expect yourself.";
 
 pub(crate) struct Entry {
@@ -48,7 +48,7 @@ pub(crate) enum Outcome {
 fn outcome_text(outcome: &Outcome) -> &'static str {
     match outcome {
         Outcome::Applied => "Accepted. Cloud sessions use this version from the next time this computer starts serving one. A session that is using this computer now keeps the version it started with.",
-        Outcome::Conflict => "The file, or what you last accepted, changed while you were looking, so nothing was accepted. Run claude apply-project-settings again to see it as it is now.",
+        Outcome::Conflict => "The file, or what you last accepted, changed while you were looking, so nothing was accepted. Run mikmik apply-project-settings again to see it as it is now.",
         Outcome::Redirected => "The path no longer leads to the file it did when this was shown, so nothing was accepted.",
         Outcome::NotWritable => "This computer's record of what you accept could not be written, so nothing was accepted.",
         Outcome::Tampered => "The copy shown to your ConfigChange hooks changed while they ran, so nothing was accepted.",

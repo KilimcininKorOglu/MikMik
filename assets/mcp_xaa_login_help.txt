@@ -1,4 +1,4 @@
-Usage: claude mcp xaa login [options]
+Usage: mikmik mcp xaa login [options]
 
 Cache an IdP id_token so XAA-enabled MCP servers authenticate silently. Default:
 run the OIDC browser login. With --id-token: write a pre-obtained JWT directly

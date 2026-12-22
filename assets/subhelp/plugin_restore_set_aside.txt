@@ -1,4 +1,4 @@
-Usage: claude plugin restore-set-aside [options] <plugin>
+Usage: mikmik plugin restore-set-aside [options] <plugin>
 
 Give a plugin id back the options and secrets set aside when a marketplace your
 organization declares replaced another source

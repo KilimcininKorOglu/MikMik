@@ -273,7 +273,7 @@ fn update_summary(updated: usize, failed: &[String], plugins: &crate::plugin_mar
     }
     if plugins.out_of_range > 0 {
         line.push_str(&format!(
-            " \u{b7} {} {} held back: the marketplace's version needs another Claude Code version",
+            " \u{b7} {} {} held back: the marketplace's version needs another MikMik version",
             plugins.out_of_range,
             plural(plugins.out_of_range, "plugin")
         ));
@@ -290,7 +290,7 @@ fn command_skipped_line(ids: &[String]) -> Option<String> {
     let plain = |id: &str| id.chars().next().is_some_and(|first| first.is_ascii_alphanumeric() || first == '_')
         && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@' | '-'));
     let advice = match ids.iter().find(|id| plain(id)) {
-        Some(id) => format!("run `claude plugin update {id}` {}to review (add --scope for a project/local install)", if several { "(and the others) " } else { "" }),
+        Some(id) => format!("run `mikmik plugin update {id}` {}to review (add --scope for a project/local install)", if several { "(and the others) " } else { "" }),
         None => format!("review and update {} individually from the command line", if several { "each" } else { "it" }),
     };
     Some(format!("{count} command-sourced {} not updated here \u{b7} {advice}", plural(count, "plugin")))
@@ -413,16 +413,16 @@ mod tests {
         use crate::plugin_market::autoupdate::PanelPass;
         assert_eq!(
             super::update_summary(2, &[], &PanelPass { updated: 1, failed: 0, out_of_range: 2, ..PanelPass::default() }),
-            "Updated 2 marketplaces (1 plugin bumped) \u{b7} 2 plugins held back: the marketplace's version needs another Claude Code version"
+            "Updated 2 marketplaces (1 plugin bumped) \u{b7} 2 plugins held back: the marketplace's version needs another MikMik version"
         );
         assert_eq!(
             super::update_summary(0, &["beta".into()], &PanelPass { updated: 0, failed: 1, out_of_range: 1, ..PanelPass::default() }),
-            "No marketplaces updated \u{b7} 1 marketplace could not be refreshed: beta \u{b7} 1 plugin failed to update \u{b7} 1 plugin held back: the marketplace's version needs another Claude Code version"
+            "No marketplaces updated \u{b7} 1 marketplace could not be refreshed: beta \u{b7} 1 plugin failed to update \u{b7} 1 plugin held back: the marketplace's version needs another MikMik version"
         );
         assert_eq!(super::update_summary(1, &[], &PanelPass::default()), "Updated 1 marketplace");
         assert_eq!(
             super::update_summary(1, &[], &PanelPass { pinned: 1, out_of_range: 1, ..PanelPass::default() }),
-            "Updated 1 marketplace \u{b7} 1 plugin held at the current version by another plugin's dependency pin \u{b7} 1 plugin held back: the marketplace's version needs another Claude Code version"
+            "Updated 1 marketplace \u{b7} 1 plugin held at the current version by another plugin's dependency pin \u{b7} 1 plugin held back: the marketplace's version needs another MikMik version"
         );
     }
 
@@ -431,11 +431,11 @@ mod tests {
         assert_eq!(super::command_skipped_line(&[]), None);
         assert_eq!(
             super::command_skipped_line(&["ide@local".into()]).as_deref(),
-            Some("1 command-sourced plugin not updated here \u{b7} run `claude plugin update ide@local` to review (add --scope for a project/local install)")
+            Some("1 command-sourced plugin not updated here \u{b7} run `mikmik plugin update ide@local` to review (add --scope for a project/local install)")
         );
         assert_eq!(
             super::command_skipped_line(&["we ird@m".into(), "b@m".into()]).as_deref(),
-            Some("2 command-sourced plugins not updated here \u{b7} run `claude plugin update b@m` (and the others) to review (add --scope for a project/local install)")
+            Some("2 command-sourced plugins not updated here \u{b7} run `mikmik plugin update b@m` (and the others) to review (add --scope for a project/local install)")
         );
         assert_eq!(
             super::command_skipped_line(&["we ird@m".into()]).as_deref(),

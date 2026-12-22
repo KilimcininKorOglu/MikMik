@@ -407,7 +407,7 @@ impl Panel {
         let ordered = self.ordered();
         if ordered.is_empty() {
             out.push(Line::from("  No feedback drafts yet"));
-            out.push(Line::from(vec![Span::raw("  "), Span::styled("When Claude drafts feedback, it appears here for your review", dim)]));
+            out.push(Line::from(vec![Span::raw("  "), Span::styled("When MikMik drafts feedback, it appears here for your review", dim)]));
             out.push(Line::default());
             out.push(Line::from(vec![Span::raw("  "), Span::styled("❯ + Write new feedback", Style::default().fg(accent))]));
             out.push(Line::default());

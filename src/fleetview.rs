@@ -34,7 +34,7 @@ const NEEDS_HINT: &str = "  Sessions that have a question or need your decision 
 const WORKING_HINT: &str =
     "  Sessions at work, even after you exit. New ones default to a git worktree";
 const COMPLETED_HINT: &str = "  Finished sessions wait here for you to review";
-const BLURB: &str = "  A different way to work with Claude: hand off a bigger task than you would chat through, and Claude organizes it in the sections above so you know when it needs you.";
+const BLURB: &str = "  A different way to work with MikMik: hand off a bigger task than you would chat through, and MikMik organizes it in the sections above so you know when it needs you.";
 const PLACEHOLDER: &str = "describe a task for a new session";
 const EXIT_WINDOW: Duration = Duration::from_millis(800);
 

@@ -627,7 +627,7 @@ impl WriterHealth {
             return None;
         }
         Some(format!(
-            "Warning: Claude Code couldn't save this session's transcript under {} (permission denied, {code}). \
+            "Warning: MikMik couldn't save this session's transcript under {} (permission denied, {code}). \
              If you resume this session, some or all of this conversation may be missing. \
              Check that this system user can write to that folder and the folders and files in it. \
              If another user owns them, set CLAUDE_CONFIG_DIR to a folder that only this user can open. \
@@ -9080,7 +9080,7 @@ pub fn move_queued_peers(old: &mut Session, new: &mut Session, peers: &mut [&mut
                         PeerOwner::Absent => old.id.clone(),
                     };
                     notes.push(format!(
-                        "A queued message from another session could not be moved to this conversation ({error}); it stays with conversation {holder}, and resuming it delivers the message: claude --resume {holder}"
+                        "A queued message from another session could not be moved to this conversation ({error}); it stays with conversation {holder}, and resuming it delivers the message: mikmik --resume {holder}"
                     ));
                     message.accepted_in = Some(holder);
                     continue;
@@ -9459,9 +9459,9 @@ fn replay_rows(rows: &[Value]) -> Result<(Vec<Message>, Option<Vec<String>>)> {
 
 fn only_archived_message(newest: &str, past_sessions_listed: bool) -> String {
     let how = if past_sessions_listed {
-        format!("Run `claude --resume {newest}` to open the most recent one.")
+        format!("Run `mikmik --resume {newest}` to open the most recent one.")
     } else {
-        "Run `claude --resume` and press Ctrl+S to show them.".to_string()
+        "Run `mikmik --resume` and press Ctrl+S to show them.".to_string()
     };
     format!("Every session you can continue here is archived. {how}")
 }
@@ -10989,11 +10989,11 @@ mod continue_archived_tests {
         assert_eq!(newest_unarchived(Vec::new(), |_| true).map(|meta| meta.id), Err(None));
         assert_eq!(
             only_archived_message("new", false),
-            "Every session you can continue here is archived. Run `claude --resume` and press Ctrl+S to show them."
+            "Every session you can continue here is archived. Run `mikmik --resume` and press Ctrl+S to show them."
         );
         assert_eq!(
             only_archived_message("new", true),
-            "Every session you can continue here is archived. Run `claude --resume new` to open the most recent one."
+            "Every session you can continue here is archived. Run `mikmik --resume new` to open the most recent one."
         );
     }
 }
@@ -15349,7 +15349,7 @@ mod writer_health_tests {
         health.failed(file, Some(libc::EACCES), Instant::now());
         assert!(health.print_warning("other").is_none());
         let warning = health.print_warning("session").unwrap();
-        assert!(warning.starts_with("Warning: Claude Code couldn't save this session's transcript under "));
+        assert!(warning.starts_with("Warning: MikMik couldn't save this session's transcript under "));
         assert!(warning.contains("(permission denied, EACCES)"));
         assert!(warning.ends_with("--no-session-persistence."));
         health.wrote(file);

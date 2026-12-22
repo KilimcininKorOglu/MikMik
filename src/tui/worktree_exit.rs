@@ -55,7 +55,7 @@ impl WorktreeExit {
         let files = format!("{} uncommitted {}", self.stake.files, if self.stake.files == 1 { "file" } else { "files" });
         match self.stake.commits {
             None if self.state.hook_based => format!(
-                "{}A WorktreeCreate hook made this worktree, so Claude Code can't tell whether it has unpushed commits.{}",
+                "{}A WorktreeCreate hook made this worktree, so MikMik can't tell whether it has unpushed commits.{}",
                 if self.files_at_stake() { format!("You have {files}. These will be lost if you remove the worktree. ") } else { String::new() },
                 match &self.title {
                     Some(title) => format!(" This session was named \"{title}\". Keep the worktree to resume it later."),

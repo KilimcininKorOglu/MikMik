@@ -252,7 +252,7 @@ fn tmux_hint() -> Option<String> {
     }
     let bold = |text: &str| format!("\x1b[1m{text}\x1b[22m");
     Some(format!(
-        "Inside tmux, Shift+Enter also needs these lines in ~/.tmux.conf:\n  {}\n  {}\nThen run {}, detach and reattach, and restart Claude Code.",
+        "Inside tmux, Shift+Enter also needs these lines in ~/.tmux.conf:\n  {}\n  {}\nThen run {}, detach and reattach, and restart MikMik.",
         bold("set -s extended-keys on"),
         bold("set -as terminal-features 'xterm*:extkeys'"),
         bold("tmux source-file ~/.tmux.conf"),

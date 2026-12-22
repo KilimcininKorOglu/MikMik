@@ -1059,24 +1059,24 @@ fn settings_file(source: &str, cwd: &Path) -> Option<String> {
 }
 
 pub fn grant_notice(cause: &OffCause, subject: &str) -> String {
-    let lead = format!("{subject} is allowed, but Claude asks before actions like this because they can only be approved automatically when auto mode is available, and");
+    let lead = format!("{subject} is allowed, but MikMik asks before actions like this because they can only be approved automatically when auto mode is available, and");
     match cause {
         OffCause::Organization => format!("{lead} your organization has turned auto mode off."),
         OffCause::ManagedSettings => format!("{lead} auto mode is turned off in this computer's managed settings."),
         OffCause::Settings { files, startup } if files.is_empty() && *startup => {
-            format!("{lead} auto mode is turned off by the disableAutoMode setting Claude Code was started with. Start Claude Code without it to change this.")
+            format!("{lead} auto mode is turned off by the disableAutoMode setting MikMik was started with. Start MikMik without it to change this.")
         }
         OffCause::Settings { files, startup } => {
             let mut named = files.clone();
             if *startup {
-                named.push("the settings Claude Code was started with".to_string());
+                named.push("the settings MikMik was started with".to_string());
             }
             let place = if named.is_empty() { "your settings files".to_string() } else { named.join(" and ") };
-            format!("{lead} auto mode is turned off by the disableAutoMode setting in {place}. Remove it and restart Claude Code to change this.")
+            format!("{lead} auto mode is turned off by the disableAutoMode setting in {place}. Remove it and restart MikMik to change this.")
         }
         OffCause::Model(model) => format!("{lead} {model} doesn't support auto mode. Switch models with /model to change this."),
         OffCause::FastMode => format!("{lead} auto mode is off while fast mode is on. Run /fast off to change this."),
-        OffCause::Unavailable => format!("{lead} auto mode isn't available in this session. Restart Claude Code to check again."),
+        OffCause::Unavailable => format!("{lead} auto mode isn't available in this session. Restart MikMik to check again."),
     }
 }
 
@@ -1140,7 +1140,7 @@ pub fn env_setup_answer(global: &mut Map<String, Value>, answer: &str) {
 }
 
 pub const AUTO_DEFAULT_TITLE: &str = "Make auto mode your default permission mode?";
-pub const AUTO_DEFAULT_BODY: &str = "Auto mode lets Claude handle permission prompts automatically. Claude checks each tool call for risky actions and prompt injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.";
+pub const AUTO_DEFAULT_BODY: &str = "Auto mode lets MikMik handle permission prompts automatically. MikMik checks each tool call for risky actions and prompt injection before executing, runs the ones it assesses as lower-risk, and blocks the rest.";
 pub const AUTO_DEFAULT_ACCEPT: &str = "Yes, set auto mode as my default permission mode";
 
 pub fn auto_default_options(current_indicator: &str) -> [(String, &'static str); 2] {
@@ -1150,7 +1150,7 @@ pub fn auto_default_options(current_indicator: &str) -> [(String, &'static str);
 pub const BYPASS_SWITCH_TITLE: &str = "Switch to bypass permissions?";
 pub const BYPASS_SWITCH_SETUP_TITLE: &str = "Auto mode can learn your environment: set it up?";
 pub const BYPASS_SWITCH_SETUP_BODY: &str = "Setup teaches auto mode about your repos, tools, and services. It takes about a minute.";
-pub const BYPASS_SWITCH_BODY: &str = "In bypass permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.";
+pub const BYPASS_SWITCH_BODY: &str = "In bypass permissions mode, MikMik will not ask for your approval before running potentially dangerous commands.";
 
 pub fn bypass_switch_detail(outcome: &str, pause_days: u64, remote_control: bool) -> String {
     match outcome {

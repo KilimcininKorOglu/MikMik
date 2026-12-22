@@ -1,4 +1,4 @@
-Usage: claude edit-sandbox-settings [options]
+Usage: mikmik edit-sandbox-settings [options]
 
 Apply one sandbox settings edit read as JSON from stdin (used by the VS Code
 extension)

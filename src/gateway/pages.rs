@@ -96,7 +96,7 @@ pub fn device(prefill: Option<&str>, error: Option<&str>, notice: Option<&Notice
     match prefill.filter(|code| !code.is_empty()) {
         Some(code) => page(
             &format!(
-                "<h1>Approve sign-in?</h1>\n<p class=\"sub\">A device is requesting access to Claude Code. <strong>Only continue if this code matches the one shown on your device.</strong> If you didn't start this, select Deny.</p>\n<form method=\"post\" action=\"/device\">\n  <div class=\"code-display\">{0}</div>\n  <input type=\"hidden\" name=\"user_code\" value=\"{0}\">\n  <button class=\"go\" type=\"submit\">This matches my device \u{2014} continue</button>\n  <button class=\"deny\" type=\"submit\" formaction=\"/device/deny\">Deny</button>\n{under}</form>",
+                "<h1>Approve sign-in?</h1>\n<p class=\"sub\">A device is requesting access to MikMik. <strong>Only continue if this code matches the one shown on your device.</strong> If you didn't start this, select Deny.</p>\n<form method=\"post\" action=\"/device\">\n  <div class=\"code-display\">{0}</div>\n  <input type=\"hidden\" name=\"user_code\" value=\"{0}\">\n  <button class=\"go\" type=\"submit\">This matches my device \u{2014} continue</button>\n  <button class=\"deny\" type=\"submit\" formaction=\"/device/deny\">Deny</button>\n{under}</form>",
                 escape(code)
             ),
             false,
@@ -104,7 +104,7 @@ pub fn device(prefill: Option<&str>, error: Option<&str>, notice: Option<&Notice
         ),
         None => page(
             &format!(
-                "<h1 id=\"h\">Enter the code from your device.</h1>\n<p class=\"sub\">Claude Code shows a short code when you sign in. Enter it here to connect \u{2014} then you'll sign in with your company identity provider.</p>\n<form method=\"post\" action=\"/device\">\n  <input class=\"code-input\" name=\"user_code\" aria-labelledby=\"h\"{} inputmode=\"latin\" autocomplete=\"off\" autocapitalize=\"characters\" autocorrect=\"off\" spellcheck=\"false\" placeholder=\"XXXX-XXXX\" maxlength=\"9\" autofocus required>\n  <button class=\"go\" type=\"submit\">Continue</button>\n{under}</form>",
+                "<h1 id=\"h\">Enter the code from your device.</h1>\n<p class=\"sub\">MikMik shows a short code when you sign in. Enter it here to connect \u{2014} then you'll sign in with your company identity provider.</p>\n<form method=\"post\" action=\"/device\">\n  <input class=\"code-input\" name=\"user_code\" aria-labelledby=\"h\"{} inputmode=\"latin\" autocomplete=\"off\" autocapitalize=\"characters\" autocorrect=\"off\" spellcheck=\"false\" placeholder=\"XXXX-XXXX\" maxlength=\"9\" autofocus required>\n  <button class=\"go\" type=\"submit\">Continue</button>\n{under}</form>",
                 if error.is_some() { " aria-describedby=\"e\"" } else { "" }
             ),
             false,

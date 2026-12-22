@@ -61,7 +61,7 @@ impl Error {
 
     pub(crate) fn display(&self) -> String {
         match &self.on_hold {
-            Some(url) => format!("Your account is on hold and can't use Claude Code. View details or appeal: {url}"),
+            Some(url) => format!("Your account is on hold and can't use MikMik. View details or appeal: {url}"),
             None => format!("API Error: {}", self.message),
         }
     }

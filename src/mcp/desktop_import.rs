@@ -404,7 +404,7 @@ pub(crate) async fn run(cwd: &Path, scope: &str) -> i32 {
     };
     let left_out = (!found.left_out.is_empty()).then(|| {
         format!(
-            "Couldn't import {}: A value looks like a Windows path or uses an unset variable. Use `claude mcp add` with a Linux program and paths like /mnt/c/Users/you.",
+            "Couldn't import {}: A value looks like a Windows path or uses an unset variable. Use `mikmik mcp add` with a Linux program and paths like /mnt/c/Users/you.",
             found.left_out.join(", ")
         )
     });
@@ -460,7 +460,7 @@ pub(crate) async fn run(cwd: &Path, scope: &str) -> i32 {
 pub(crate) fn read_json_from_stdin() -> Result<String, String> {
     use std::io::Read;
     if crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|value| !value.is_empty()) {
-        return Err("Reading the JSON from stdin is refused inside a Claude Code session, because its permission prompt would not show the server. Run the command outside the session.".into());
+        return Err("Reading the JSON from stdin is refused inside a MikMik session, because its permission prompt would not show the server. Run the command outside the session.".into());
     }
     let text = if std::io::stdin().is_terminal() {
         String::new()

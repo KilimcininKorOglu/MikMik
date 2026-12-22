@@ -366,7 +366,7 @@ pub(crate) fn system_frame(key: &str, text: &str, priority: &str, color: Option<
 }
 
 pub(super) fn settings_in_downloads(errors: &[SettingsFileError]) -> Option<Notification> {
-    const TEXT: &str = "This folder is in a connector-downloads folder, where Claude Code saves files from claude.ai connectors, so its settings files aren't used. Run /status to see which.";
+    const TEXT: &str = "This folder is in a connector-downloads folder, where MikMik saves files from claude.ai connectors, so its settings files aren't used. Run /status to see which.";
     crate::settings_errors::any_in_downloads_folder(errors).then(|| {
         Notification::text("settings-in-downloads", TEXT, Some(Tone::Warning), Priority::Medium).timeout(Duration::from_secs(15))
     })
@@ -429,7 +429,7 @@ pub(super) fn rate_limit_warning(model: &str, effort: Option<&str>) -> Option<No
 pub(super) fn ultrareview_active() -> Notification {
     Notification::text(
         "ultrareview-active",
-        "Run /code-review ultra after Claude finishes to review these changes in the cloud",
+        "Run /code-review ultra after MikMik finishes to review these changes in the cloud",
         None,
         Priority::Immediate,
     )
@@ -485,14 +485,14 @@ pub(super) fn ide_disconnected(ide: &str) -> Notification {
 }
 
 pub(super) fn ide_other_session(ide: &str) -> String {
-    format!("{ide} switched to another Claude Code session \u{b7} /ide to switch back")
+    format!("{ide} switched to another MikMik session \u{b7} /ide to switch back")
 }
 
 pub(super) fn mcp_approval_skipped(files: &[String]) -> Notification {
     let place = if files.is_empty() { String::new() } else { format!(" in {}", files.join(", ")) };
     mcp_approval(
         "mcp-approval-skipped",
-        format!("skipping .mcp.json server approval (settings errors{place}) \u{b7} run `claude doctor` to list them, fix them, then restart"),
+        format!("skipping .mcp.json server approval (settings errors{place}) \u{b7} run `mikmik doctor` to list them, fix them, then restart"),
     )
 }
 
@@ -742,7 +742,7 @@ mod tests {
         let shape = |note: &Notification| (note.key.clone(), note.priority, note.timeout, note.segments[0].tone, note.requeue_on_preempt);
         let review = ultrareview_active();
         assert_eq!(shape(&review), ("ultrareview-active".into(), Priority::Immediate, Duration::from_secs(5), None, false));
-        assert_eq!(review.plain(), "Run /code-review ultra after Claude finishes to review these changes in the cloud");
+        assert_eq!(review.plain(), "Run /code-review ultra after MikMik finishes to review these changes in the cloud");
         assert!(review.segments[0].dim);
         let deprecated = opus48_fast_mode_deprecation("Opus 4.8 fast mode is deprecated and will be removed on Nov 30".into());
         assert_eq!(shape(&deprecated), ("opus48-fast-mode-deprecation".into(), Priority::Immediate, DEFAULT_TIMEOUT, Some(Tone::Warning), true));

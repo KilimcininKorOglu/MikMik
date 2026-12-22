@@ -1,4 +1,4 @@
-Usage: claude gateway [options]
+Usage: mikmik gateway [options]
 
 Run the enterprise auth/telemetry gateway
 

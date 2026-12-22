@@ -147,7 +147,7 @@ pub(crate) fn summary(run: &RunResult, comparison: Option<&Comparison>, hint: bo
         lines.push(row(
             "Notes",
             &format!(
-                "{noted} {} notes. See them with \"claude code-review eval show --run {} <case>\"",
+                "{noted} {} notes. See them with \"mikmik code-review eval show --run {} <case>\"",
                 plural(noted as f64, "review has", "reviews have"),
                 run.run
             ),
@@ -580,7 +580,7 @@ fn test_case_refusal(name: &str) -> Outcome {
     refused(
         "test_case",
         &format!(
-            "{name} is a test case. Its results stay hidden, so that the test cases remain a fair check of the tuning. Their totals are in \"claude code-review eval show\"."
+            "{name} is a test case. Its results stay hidden, so that the test cases remain a fair check of the tuning. Their totals are in \"mikmik code-review eval show\"."
         ),
     )
 }
@@ -635,7 +635,7 @@ pub(crate) fn show(place: &Place, names: &[String], opts: &ShowOptions, env: &Sh
         String::new()
     } else {
         format!(
-            "Could not read {} {}: {}. \"claude code-review eval show --history\" says why.\n",
+            "Could not read {} {}: {}. \"mikmik code-review eval show --history\" says why.\n",
             unreadable_names.len(),
             words(unreadable_names.len(), "run"),
             unreadable_names.join(", ")
@@ -712,7 +712,7 @@ pub(crate) fn show(place: &Place, names: &[String], opts: &ShowOptions, env: &Sh
             return refused(
                 "no_runs",
                 &if unread_note.is_empty() {
-                    format!("No {} yet. Start one with \"claude code-review eval run\".", if *wants_extras { "whole run" } else { "runs" })
+                    format!("No {} yet. Start one with \"mikmik code-review eval run\".", if *wants_extras { "whole run" } else { "runs" })
                 } else {
                     format!("No run can be shown.\n{}", unread_note.trim_end())
                 },
@@ -801,11 +801,11 @@ pub(crate) fn show(place: &Place, names: &[String], opts: &ShowOptions, env: &Sh
         lines.push(format!("{} reviews run at once: allow {at_once} to {} minutes.", super::run::AT_ONCE, at_once * 4));
     }
     if env.in_sandbox {
-        lines.push("Reviews can't run inside Claude Code's sandbox. Start them with ! in Claude Code, or from a terminal in this repo.".into());
+        lines.push("Reviews can't run inside MikMik's sandbox. Start them with ! in MikMik, or from a terminal in this repo.".into());
     }
     if let Some(whole) = whole {
         if whole.reviewer.version != env.version {
-            lines.push("Claude Code has changed since the last whole run, so a new run set against it can't show what REVIEW.md does.".into());
+            lines.push("MikMik has changed since the last whole run, so a new run set against it can't show what REVIEW.md does.".into());
         }
         if let Some(rules) = &rules {
             let now = super::format::canonical(&json!([

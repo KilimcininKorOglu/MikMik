@@ -5,7 +5,7 @@ use std::io::Write;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-const USAGE_TAIL: &str = "Run 'claude self-hosted-runner --help' for usage.";
+const USAGE_TAIL: &str = "Run 'mikmik self-hosted-runner --help' for usage.";
 const STOP_GRACE_MS: f64 = 5000.0;
 const POST_HOOK_MS: f64 = 60000.0;
 pub(super) const PUSH_OUTCOME_MS: f64 = 30000.0;
@@ -55,7 +55,7 @@ fn looks_wrong(secret: &str, now_s: f64) -> Option<Seen> {
     let stripped = strip_prefix(&secret);
     let another = || Seen {
         seen: "It looks like another Anthropic credential, not an environment secret.".to_string(),
-        cure: Some(format!("This runner is for Claude Code's self-hosted environments, which need a Team or Enterprise plan on claude.ai. {}", sa())),
+        cure: Some(format!("This runner is for MikMik's self-hosted environments, which need a Team or Enterprise plan on claude.ai. {}", sa())),
     };
     let cut = || Seen {
         seen: "It looks like an environment secret or a work order that was cut or altered in copying. If it is an environment secret, copy the whole value again from where you keep it. A runner that a spawn-runner hook starts needs the whole work order from the hook instead, never the environment secret.".to_string(),
@@ -319,12 +319,12 @@ pub(super) fn agent_proxy_url(value: Option<String>, name: &str) -> Result<Optio
     };
     if parsed.scheme() != "https" {
         return Err(format!(
-            "{name} must use https://, also for a proxy on this machine: Claude Code sends this session's credentials to it and checks the proxy's certificate against the CAs the runner container trusts. {suffix}"
+            "{name} must use https://, also for a proxy on this machine: MikMik sends this session's credentials to it and checks the proxy's certificate against the CAs the runner container trusts. {suffix}"
         ));
     }
     if !parsed.username().is_empty() || parsed.password().is_some() {
         return Err(format!(
-            "{name} must not include a user name or password, because Claude Code signs in to the proxy with this session's own credentials. {suffix}"
+            "{name} must not include a user name or password, because MikMik signs in to the proxy with this session's own credentials. {suffix}"
         ));
     }
     Ok(Some(parsed))
@@ -428,10 +428,10 @@ pub(super) fn gh_reason_text(reason: &str) -> &'static str {
     match reason {
         "capacity" => "this runner runs with --capacity above 1, where one session could reach another session's repositories through that session's local port (run it with --capacity 1, and each runner on this machine under a Unix user of its own)",
         "standalone_proxy" => "this runner's sessions go through your own agent proxy (--agent-proxy-url, or the environment's relay mode), which does not carry it",
-        "not_own_binary" => "sessions start through --exec-path or a command hook, and only this runner's own Claude Code is known to understand this setting (remove --exec-path or the command hook to get it)",
+        "not_own_binary" => "sessions start through --exec-path or a command hook, and only this runner's own MikMik is known to understand this setting (remove --exec-path or the command hook to get it)",
         "essential_traffic_only" => "nonessential traffic is disabled (CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC in this runner's environment)",
         "third_party_provider" => "this runner's environment selects a model provider other than Anthropic's own API (CLAUDE_CODE_USE_BEDROCK, another provider's switch or a gateway), and the built-in gh sends its requests to Anthropic",
-        _ => "this runner was started from a Claude Code session's shell (CLAUDE_CODE_CHILD_SESSION is set in its environment), and Claude Code ignores the offer there (start the runner from a terminal that no Claude Code session opened, or unset that variable first)",
+        _ => "this runner was started from a MikMik session's shell (CLAUDE_CODE_CHILD_SESSION is set in its environment), and MikMik ignores the offer there (start the runner from a terminal that no MikMik session opened, or unset that variable first)",
     }
 }
 
@@ -444,16 +444,16 @@ fn gh_lines(options: &Options, own_binary: bool) -> Vec<String> {
         if !reasons.is_empty() {
             return Vec::new();
         }
-        return vec!["[runner] built-in gh: on by default. Where no gh is installed, sessions get Claude Code's built-in `gh api`, whose requests for github.com go through Anthropic; --use-anthropic-gh false turns it off. Run each runner on this machine under a Unix user of its own: sessions under one user could use each other's connection to GitHub.".into()];
+        return vec!["[runner] built-in gh: on by default. Where no gh is installed, sessions get MikMik's built-in `gh api`, whose requests for github.com go through Anthropic; --use-anthropic-gh false turns it off. Run each runner on this machine under a Unix user of its own: sessions under one user could use each other's connection to GitHub.".into()];
     }
     if !reasons.is_empty() {
         let why: Vec<&str> = reasons.iter().map(|r| gh_reason_text(r)).collect();
         return vec![format!(
-            "[runner:warn] --use-anthropic-gh is on, but no session of this runner will get Claude Code's built-in gh: {}. The runner starts all the same.",
+            "[runner:warn] --use-anthropic-gh is on, but no session of this runner will get MikMik's built-in gh: {}. The runner starts all the same.",
             why.join("; ")
         )];
     }
-    vec!["[runner] built-in gh: offered (--use-anthropic-gh / SELF_HOSTED_RUNNER_USE_ANTHROPIC_GH). Sessions with no gh installed, and not served by Anthropic-managed git, get Claude Code's built-in `gh api` (github.com's REST API only). Its requests go through Anthropic, which adds the GitHub credential, if any, that Anthropic holds for the session: in a person's own session, that person's GitHub sign-in. git is untouched, and an installed gh is left alone. Each session's \"built-in gh:\" lines say whether it was offered and set up.".into()]
+    vec!["[runner] built-in gh: offered (--use-anthropic-gh / SELF_HOSTED_RUNNER_USE_ANTHROPIC_GH). Sessions with no gh installed, and not served by Anthropic-managed git, get MikMik's built-in `gh api` (github.com's REST API only). Its requests go through Anthropic, which adds the GitHub credential, if any, that Anthropic holds for the session: in a person's own session, that person's GitHub sign-in. git is untouched, and an installed gh is left alone. Each session's \"built-in gh:\" lines say whether it was offered and set up.".into()]
 }
 
 fn quote_label(value: &str) -> String {
@@ -782,7 +782,7 @@ pub async fn run(args: &[String]) -> i32 {
         }
     }
     if crate::runtime_env::var("SELF_HOSTED_RUNNER_SIGKILL_TIMEOUT_MS").is_ok() {
-        log.line("[runner:fatal] SELF_HOSTED_RUNNER_SIGKILL_TIMEOUT_MS was renamed to SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS. It controls how long to wait for the Claude process to exit cleanly after a session ends, before force-killing it. The post-session hook runs after this.");
+        log.line("[runner:fatal] SELF_HOSTED_RUNNER_SIGKILL_TIMEOUT_MS was renamed to SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS. It controls how long to wait for the MikMik process to exit cleanly after a session ends, before force-killing it. The post-session hook runs after this.");
         return 1;
     }
     for name in ["RUNNER_RELEASE_IDLE_SESSION_MIN", "SELF_HOSTED_RUNNER_RELEASE_IDLE_SESSION_MIN", "SELF_HOSTED_RUNNER_SESSION_IDLE_MIN", "SELF_HOSTED_RUNNER_SESSION_IDLE_SEC"] {
@@ -808,7 +808,7 @@ pub async fn run(args: &[String]) -> i32 {
     let push = if options.push_outcome_on_release == Some(true) { PUSH_OUTCOME_MS } else { 0.0 };
     let budget = ((ms("SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS", STOP_GRACE_MS) + ms("SELF_HOSTED_RUNNER_POST_SESSION_HOOK_TIMEOUT_MS", POST_HOOK_MS) + drain_wait + push + MARGIN_MS) / 1000.0).ceil() as i64;
     let mut budget_line = format!(
-        "[runner] This runner needs up to {budget}s to stop the Claude process and run the post-session hook on shutdown, and force-exits after {budget}s (a session release already in flight when shutdown begins can add up to {}s, normally well under 1s, before the runner deregisters). Configure your process supervisor's stop timeout to at least {budget}s (e.g. terminationGracePeriodSeconds on Kubernetes, stop_grace_period on Docker Compose, TimeoutStopSec on systemd, or your platform's equivalent).",
+        "[runner] This runner needs up to {budget}s to stop the MikMik process and run the post-session hook on shutdown, and force-exits after {budget}s (a session release already in flight when shutdown begins can add up to {}s, normally well under 1s, before the runner deregisters). Configure your process supervisor's stop timeout to at least {budget}s (e.g. terminationGracePeriodSeconds on Kubernetes, stop_grace_period on Docker Compose, TimeoutStopSec on systemd, or your platform's equivalent).",
         (RELEASE_IN_FLIGHT_MS / 1000.0) as i64
     );
     if push > 0.0 {
@@ -866,7 +866,7 @@ pub async fn run(args: &[String]) -> i32 {
     }
     if options.nested_model_access {
         log.line(&format!(
-            "[runner] nested model access: ON (--nested-model-access / SELF_HOSTED_RUNNER_NESTED_MODEL_ACCESS) \u{2014} a Claude Code that a session's commands start can use the model as the session's owner, for up to {} model calls a session, on these models only: {}; those calls are not recorded in the session",
+            "[runner] nested model access: ON (--nested-model-access / SELF_HOSTED_RUNNER_NESTED_MODEL_ACCESS) \u{2014} a MikMik that a session's commands start can use the model as the session's owner, for up to {} model calls a session, on these models only: {}; those calls are not recorded in the session",
             options.nested_model_call_budget,
             options.nested_model_allow.clone().unwrap_or_default().join(", ")
         ));
@@ -972,7 +972,7 @@ pub async fn run(args: &[String]) -> i32 {
     let exec_display = exec_shown.clone().unwrap_or_else(|| own.clone());
     if options.diff_finds_nested_repository {
         if let Some(path) = &exec_shown {
-            log.line(&format!("[runner] --diff-finds-nested-repository is on and sessions start through {path}. If that is a script, it must put nothing before \"$@\" when it starts Claude Code (options after \"$@\" are fine): with an option of its own first, this option is off for the session; the session still runs, and this log then has a \"[changes pane] repository not shown\" line. The Claude Code it starts must be this runner's release or later; an older one exits with \"unknown option '--runner-declares=\u{2026}'\". See \"Pass every argument through\" in the operator guide."));
+            log.line(&format!("[runner] --diff-finds-nested-repository is on and sessions start through {path}. If that is a script, it must put nothing before \"$@\" when it starts MikMik (options after \"$@\" are fine): with an option of its own first, this option is off for the session; the session still runs, and this log then has a \"[changes pane] repository not shown\" line. The MikMik it starts must be this runner's release or later; an older one exits with \"unknown option '--runner-declares=\u{2026}'\". See \"Pass every argument through\" in the operator guide."));
         }
     }
     let own_binary = exec_shown.is_none();
@@ -1200,7 +1200,7 @@ pub async fn run(args: &[String]) -> i32 {
         let Some(home) = crate::platform::home_dir() else { return };
         loop {
             if let Err(error) = crate::sandbox::runner_folders::record(&home, &base) {
-                marker_log.line(&format!("[runner:startup] The base directory could not be recorded in ~/.claude/state/runner-folders ({}), so other Claude Code sessions of this account are not kept out of it. Check that the runner can write that folder and that no link leads to it. The runner tries again every ten minutes.", errno_name(&error)));
+                marker_log.line(&format!("[runner:startup] The base directory could not be recorded in ~/.claude/state/runner-folders ({}), so other MikMik sessions of this account are not kept out of it. Check that the runner can write that folder and that no link leads to it. The runner tries again every ten minutes.", errno_name(&error)));
             }
             tokio::time::sleep(Duration::from_secs(600)).await;
         }

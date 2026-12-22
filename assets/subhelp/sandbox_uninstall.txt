@@ -1,4 +1,4 @@
-Usage: claude sandbox uninstall [options]
+Usage: mikmik sandbox uninstall [options]
 
 Remove the Windows sandbox account and network filters from this PC, then list
 what stays behind; Windows may ask for administrator approval

@@ -308,9 +308,9 @@ fn managed_turns_off(source: &str, upper: &str, value: &str) -> bool {
 
 fn refused_text(shown: &str) -> String {
     if WHOLE_VALUE.contains(&shown) {
-        format!("{shown} in settings is ignored, all of it: it names a use case or replaces the system text, which only the environment Claude Code is started with can do.")
+        format!("{shown} in settings is ignored, all of it: it names a use case or replaces the system text, which only the environment MikMik is started with can do.")
     } else {
-        format!("{shown} in settings is ignored: no settings file can give it this value, only the environment Claude Code is started with or Claude Code itself.")
+        format!("{shown} in settings is ignored: no settings file can give it this value, only the environment MikMik is started with or MikMik itself.")
     }
 }
 
@@ -377,8 +377,8 @@ mod tests {
         ]);
         filter("userSettings", &mut block);
         assert_eq!(block.len(), 3);
-        assert_eq!(refused_text("CLAUDE_CODE_EXTRA_BODY"), "CLAUDE_CODE_EXTRA_BODY in settings is ignored, all of it: it names a use case or replaces the system text, which only the environment Claude Code is started with can do.");
-        assert_eq!(refused_text("CLAUDE_CODE_DISABLE_DIR_*"), "CLAUDE_CODE_DISABLE_DIR_* in settings is ignored: no settings file can give it this value, only the environment Claude Code is started with or Claude Code itself.");
+        assert_eq!(refused_text("CLAUDE_CODE_EXTRA_BODY"), "CLAUDE_CODE_EXTRA_BODY in settings is ignored, all of it: it names a use case or replaces the system text, which only the environment MikMik is started with can do.");
+        assert_eq!(refused_text("CLAUDE_CODE_DISABLE_DIR_*"), "CLAUDE_CODE_DISABLE_DIR_* in settings is ignored: no settings file can give it this value, only the environment MikMik is started with or MikMik itself.");
     }
 
     #[test]

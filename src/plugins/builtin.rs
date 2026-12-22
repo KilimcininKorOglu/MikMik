@@ -26,7 +26,7 @@ impl Category {
         match self {
             Category::Interface => "Interface",
             Category::Commands => "Commands",
-            Category::ModelInput => "What Claude sees",
+            Category::ModelInput => "What MikMik sees",
             Category::SkillsAndAgents => "Skills and agents",
             Category::Notices => "Notices",
             Category::Background => "Background",
@@ -110,7 +110,7 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
         display_name: "Diff",
         summary: "/diff, changed files and hunks",
         category: Category::Commands,
-        description: "The diff panel as a plugin pane: /diff, the changed files and their hunks beside the transcript, refreshed as Claude edits",
+        description: "The diff panel as a plugin pane: /diff, the changed files and their hunks beside the transcript, refreshed as MikMik edits",
         default_enabled: true,
         policy_only: false,
         gate: Gate::Diff,
@@ -130,7 +130,7 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
         display_name: "Tab title mark",
         summary: "The busy mark in the tab title",
         category: Category::Interface,
-        description: "The mark before the terminal tab's title: turning while Claude works, still while it rests or waits on you",
+        description: "The mark before the terminal tab's title: turning while MikMik works, still while it rests or waits on you",
         default_enabled: true,
         policy_only: false,
         gate: Gate::Interactive,
@@ -138,9 +138,9 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
     BuiltIn {
         name: "cc-plugin-terminal-progress",
         display_name: "Terminal progress",
-        summary: "The busy bar while Claude works",
+        summary: "The busy bar while MikMik works",
         category: Category::Interface,
-        description: "The terminal's progress bar, busy while Claude works",
+        description: "The terminal's progress bar, busy while MikMik works",
         default_enabled: true,
         policy_only: false,
         gate: Gate::Interactive,
@@ -148,9 +148,9 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
     BuiltIn {
         name: "cc-plugin-keep-awake",
         display_name: "Keep awake",
-        summary: "No sleep while Claude works",
+        summary: "No sleep while MikMik works",
         category: Category::Background,
-        description: "Keeps this computer from going to sleep while Claude works",
+        description: "Keeps this computer from going to sleep while MikMik works",
         default_enabled: true,
         policy_only: false,
         gate: Gate::InteractiveMac,
@@ -170,7 +170,7 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
         display_name: "Spinner verbs",
         summary: "The words beside the spinner",
         category: Category::Interface,
-        description: "The playful words: the spinner's while Claude works, and the one that closes a turn. Turned off, they read Working and Worked.",
+        description: "The playful words: the spinner's while MikMik works, and the one that closes a turn. Turned off, they read Working and Worked.",
         default_enabled: true,
         policy_only: false,
         gate: Gate::Verbs,
@@ -180,7 +180,7 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
         display_name: "You should know",
         summary: "Notes on what you might miss",
         category: Category::Notices,
-        description: "You should know: a side agent watches your back while Claude works on longer tasks. It looks for things worth knowing that you might miss, and surfaces them above the prompt.",
+        description: "You should know: a side agent watches your back while MikMik works on longer tasks. It looks for things worth knowing that you might miss, and surfaces them above the prompt.",
         default_enabled: false,
         policy_only: false,
         gate: Gate::YouShouldKnow,
@@ -190,7 +190,7 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
         display_name: "Plugin authoring",
         summary: "How to write and debug plugins",
         category: Category::SkillsAndAgents,
-        description: "Plugin authoring: Claude knows how a plugin of function hooks is written, typed and debugged against this build",
+        description: "Plugin authoring: MikMik knows how a plugin of function hooks is written, typed and debugged against this build",
         default_enabled: true,
         policy_only: false,
         gate: Gate::Mods,
@@ -200,7 +200,7 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
         display_name: "Spinner tips",
         summary: "The tip line under the spinner",
         category: Category::Interface,
-        description: "Spinner tips: the tip line under the spinner while Claude works. Off, only tips from spinnerTipsOverride or another plugin show",
+        description: "Spinner tips: the tip line under the spinner while MikMik works. Off, only tips from spinnerTipsOverride or another plugin show",
         default_enabled: true,
         policy_only: false,
         gate: Gate::Interactive,
@@ -280,7 +280,7 @@ mod tests {
         let labels: Vec<&str> = Category::ALL.iter().map(|category| category.label()).collect();
         assert_eq!(
             labels,
-            ["Interface", "Commands", "What Claude sees", "Skills and agents", "Notices", "Background", "Security", "Other"]
+            ["Interface", "Commands", "What MikMik sees", "Skills and agents", "Notices", "Background", "Security", "Other"]
         );
         assert_eq!(find("cc-plugin-verbs@builtin").map(|built| built.display_name), Some("Spinner verbs"));
         assert!(find("cc-plugin-easel").is_none());

@@ -1,6 +1,6 @@
-Usage: claude project [options] [command]
+Usage: mikmik project [options] [command]
 
-`claude project purge` is now `claude purge`
+`mikmik project purge` is now `mikmik purge`
 
 Options:
   -h, --help      Display help for command

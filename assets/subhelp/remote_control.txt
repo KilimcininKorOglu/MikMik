@@ -2,14 +2,14 @@
 Remote Control - Control local sessions from claude.ai/code or the Claude mobile app
 
 USAGE
-  claude remote-control [options]
+  mikmik remote-control [options]
 OPTIONS
   --name <name>                    Name for the session (shown in claude.ai/code)
   --remote-control-session-name-prefix <prefix>
                                    Prefix for auto-generated session names
                                    (default: hostname; env:
                                    CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX)
-  -c, --continue                   Reattach to the session `claude remote-control`
+  -c, --continue                   Reattach to the session `mikmik remote-control`
                                    last recorded for this directory (or one of its
                                    git worktrees) instead of creating a new one.
                                    Exits with an error if nothing was recorded
@@ -52,7 +52,7 @@ DESCRIPTION
   your phone or a browser. Your projects on claude.ai can also ask Claude to
   work in this directory.
 
-  Claude and its commands run on this computer; claude.ai and the app only
+  MikMik and its commands run on this computer; claude.ai and the app only
   show the session. Keep this computer awake and this command running, or
   the session stops. (A Cloud session is the opposite: Claude runs in the
   cloud and this computer can be off.)
@@ -67,6 +67,6 @@ DESCRIPTION
 NOTES
   - You must be logged in with a Claude account that has a subscription
   - In a folder you haven't trusted yet you'll be asked whether to trust it
-    (with no terminal to ask on, run `claude` there once first)
+    (with no terminal to ask on, run `mikmik` there once first)
   - Worktree mode requires a git repository or WorktreeCreate/WorktreeRemove hooks
 

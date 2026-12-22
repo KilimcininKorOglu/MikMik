@@ -37,7 +37,7 @@ pub(crate) fn on(key: &str) -> bool {
     }
 }
 
-const MCP_SERVE_RESTRICTED: &str = "Error: claude mcp serve cannot enforce restricted mode, so it did not start. To serve every tool, start it without --restricted and set CLAUDE_CODE_RESTRICTED=0 in its environment (the program that starts it may have set the variable).";
+const MCP_SERVE_RESTRICTED: &str = "Error: mikmik mcp serve cannot enforce restricted mode, so it did not start. To serve every tool, start it without --restricted and set CLAUDE_CODE_RESTRICTED=0 in its environment (the program that starts it may have set the variable).";
 
 pub(crate) fn mcp_serve_restricted_refusal() -> Option<&'static str> {
     let served_off = crate::config::growthbook_feature("tengu_wiggly_teacup") == Some(Value::Bool(false));

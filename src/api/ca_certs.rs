@@ -157,7 +157,7 @@ fn denied_hash(der: &[u8], deny: &Deny<'_>) -> Option<String> {
 }
 
 pub(crate) fn unreadable_block_notice() -> &'static str {
-    "Claude Code ignored a block in the NODE_EXTRA_CA_CERTS file: the block holds a root certificate on the CLI's deny list, in a form Claude Code could not read. The other certificates in the file are still used."
+    "MikMik ignored a block in the NODE_EXTRA_CA_CERTS file: the block holds a root certificate on the CLI's deny list, in a form MikMik could not read. The other certificates in the file are still used."
 }
 
 const NESTING: usize = 8;
@@ -240,7 +240,7 @@ fn say_once(kind: &str, key: &str, message: &str) {
     }
 }
 
-const NESTED_NOTICE: &str = "Claude Code ignored all of the NODE_EXTRA_CA_CERTS file: it holds root certificates on the CLI's deny list nested too deeply to cut out. Remove them so the rest of the file is used.";
+const NESTED_NOTICE: &str = "MikMik ignored all of the NODE_EXTRA_CA_CERTS file: it holds root certificates on the CLI's deny list nested too deeply to cut out. Remove them so the rest of the file is used.";
 
 pub(crate) fn extra_file(pem: &[u8]) -> Vec<u8> {
     let Ok(text) = std::str::from_utf8(pem) else {

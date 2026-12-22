@@ -14,7 +14,7 @@ const EMPTY_TYPING_HOLD: Duration = Duration::from_millis(600);
 const DEBOUNCE: Duration = Duration::from_millis(400);
 const MOUNT_GRACE: Duration = Duration::from_millis(600);
 
-pub(super) const QUESTION: &str = "How is Claude doing this session? (optional)";
+pub(super) const QUESTION: &str = "How is MikMik doing this session? (optional)";
 const THANKS: &str = "Thanks for the feedback!";
 const CHOICES: [(&str, &str); 4] = [("1", "Bad"), ("2", "Fine"), ("3", "Good"), ("0", "Dismiss")];
 const CHOICE_WIDTH: usize = 10;
@@ -913,7 +913,7 @@ mod tests {
     #[test]
     fn the_question_draws_its_bullet_and_ten_column_choices() {
         let rows: Vec<String> = question_lines(&Theme::default(), 80).iter().map(line_text).collect();
-        assert_eq!(rows, ["", "⏺ How is Claude doing this session? (optional)", "  1: Bad    2: Fine   3: Good   0: Dismiss"]);
+        assert_eq!(rows, ["", "⏺ How is MikMik doing this session? (optional)", "  1: Bad    2: Fine   3: Good   0: Dismiss"]);
         assert!(numbered_line("Pick one:\n  1. this\n2) that"));
         assert!(!numbered_line("In 2025. we shipped"));
     }

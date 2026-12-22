@@ -245,7 +245,7 @@ pub(super) fn typed(launch: &Launch, window: &mut Window, query: &str, suggested
                     "Ultracode is on from --effort ultracode; /effort <level> turns it off".to_string()
                 }
             } else if ultracode {
-                "Ultracode can't be set for new sessions here. Start agent view with claude agents --effort ultracode, or run /effort ultracode in a session".to_string()
+                "Ultracode can't be set for new sessions here. Start agent view with mikmik agents --effort ultracode, or run /effort ultracode in a session".to_string()
             } else {
                 format!("Unknown effort '{arg}'. Use {}, or default", crate::model::EFFORT_LEVELS.join(", "))
             }))

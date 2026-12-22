@@ -1,3 +1,3 @@
-Usage: claude attach <id|name>
+Usage: mikmik attach <id|name>
 
   Open the background session in this terminal (← to return to agent view · ctrl+z to drop back to your shell). The session keeps running either way. Part of the session name works in place of the id. Put a name with spaces in quotes.

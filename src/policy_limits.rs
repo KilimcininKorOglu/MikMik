@@ -134,7 +134,7 @@ static REGISTRY: [Spec; 38] = [
     spec("allow_connector_suggest", HIPAA, Deny, "Connector suggestions", "are").fail_open_deny(),
     spec("allow_mcp_task_worker_wake", HIPAA, Deny, "Restarting a worker for a background task", "is"),
     spec("allow_mcp_events", HIPAA, Deny, "MCP events", "are").fail_open_deny(),
-    spec("allow_plugin_publish", HIPAA, Deny, "Publishing a plugin from Claude Code", "is").fail_open_deny(),
+    spec("allow_plugin_publish", HIPAA, Deny, "Publishing a plugin from MikMik", "is").fail_open_deny(),
     spec("allow_account_skills_sync", HIPAA, Deny, "Account skills sync", "is").server(),
     spec("allow_account_plugins_sync", HIPAA, Deny, "Account plugins sync", "is").server(),
     spec("allow_bundled_skills", HIPAA, Allow, "Bundled skills", "are"),
@@ -1400,7 +1400,7 @@ pub(crate) fn status_line() -> String {
     };
     let cause = match (outcome.error_code, outcome.http_status) {
         (ErrorCode::Timeout, _) => format!("{host} took too long to answer · Fix: check your network or proxy"),
-        (ErrorCode::ParseFailed, _) => format!("The answer from {host} couldn't be read, either because a proxy replaced it or because this version of Claude Code doesn't understand it · Fix: check your proxy settings, or update Claude Code"),
+        (ErrorCode::ParseFailed, _) => format!("The answer from {host} couldn't be read, either because a proxy replaced it or because this version of MikMik doesn't understand it · Fix: check your proxy settings, or update MikMik"),
         (ErrorCode::Spurious304, _) => format!("{host} confirmed a cached copy from a previous sign-in, which this session can't use"),
         (_, Some(401)) => format!("{host} rejected this session's credentials (HTTP 401) · Fix: sign in again or check the API key this session uses"),
         (_, Some(403)) => format!("{host}, or a proxy in front of it, refused the request (HTTP 403) · Fix: if you use a web proxy make sure it allows {host}; if your organization restricts by IP, check this machine is allowed"),
@@ -1413,7 +1413,7 @@ pub(crate) fn status_line() -> String {
     let next = if outcome.retrying || outcome.http_status == Some(401) {
         ""
     } else {
-        " · Retried hourly while Claude Code runs; restart to retry now"
+        " · Retried hourly while MikMik runs; restart to retry now"
     };
     format!("Couldn't load{retry} · {effect} · {cause}{next}")
 }
@@ -1446,7 +1446,7 @@ pub fn body_allows(raw: &Value, key: &str) -> Option<bool> {
 }
 
 pub fn latched_text(label: &str, verb: &str) -> String {
-    format!("{label} {verb} {LATCHED}. Restart Claude Code to re-evaluate.")
+    format!("{label} {verb} {LATCHED}. Restart MikMik to re-evaluate.")
 }
 
 pub fn cache_miss_text(label: &str) -> String {
@@ -1455,7 +1455,7 @@ pub fn cache_miss_text(label: &str) -> String {
 
 pub fn route_missing_text(label: &str) -> String {
     format!(
-        "Couldn't load your organization's policy, which governs {}. The request for {POLICY_PATH} got a 404, which usually means a proxy or gateway between you and the API isn't forwarding that path. Ask your network admin to allow it; `claude doctor` (or /status in a session) shows which host was asked.",
+        "Couldn't load your organization's policy, which governs {}. The request for {POLICY_PATH} got a 404, which usually means a proxy or gateway between you and the API isn't forwarding that path. Ask your network admin to allow it; `mikmik doctor` (or /status in a session) shows which host was asked.",
         label.to_lowercase()
     )
 }
@@ -1483,7 +1483,7 @@ pub fn unavailable_text(label: &str, verb: &str, outcome: &Outcome) -> String {
     let host = &outcome.host;
     match (outcome.error_code, outcome.http_status) {
         (ErrorCode::ParseFailed, _) => format!(
-            "{lead}: Claude Code couldn't read the reply when it asked {host} for your organization's policy, which usually means a network proxy or web filter answered instead."
+            "{lead}: MikMik couldn't read the reply when it asked {host} for your organization's policy, which usually means a network proxy or web filter answered instead."
         ),
         (ErrorCode::NetworkError | ErrorCode::Timeout, _) => {
             format!("{lead}: couldn't reach {host} to load your organization's policy. Check your network or proxy.")
@@ -1492,7 +1492,7 @@ pub fn unavailable_text(label: &str, verb: &str, outcome: &Outcome) -> String {
             format!("{lead}: {host}, or a proxy in front of it, refused the request for your organization's policy (HTTP 403).")
         }
         (ErrorCode::AuthFailed, Some(401)) => {
-            format!("{lead}: {host} didn't accept this session's credentials when Claude Code asked for your organization's policy.")
+            format!("{lead}: {host} didn't accept this session's credentials when MikMik asked for your organization's policy.")
         }
         (ErrorCode::AuthFailed, _) => format!("{lead}: no credentials could be attached to the request for your organization's policy."),
         (ErrorCode::Spurious304, _) => format!(
@@ -1502,7 +1502,7 @@ pub fn unavailable_text(label: &str, verb: &str, outcome: &Outcome) -> String {
             "{lead}: the request for your organization's policy got a 404 from {host}, which usually means a proxy or gateway isn't forwarding {POLICY_PATH}."
         ),
         (ErrorCode::RequestFailed | ErrorCode::None, Some(304)) => {
-            format!("{lead}: a caching proxy answered in place of {host} when Claude Code asked for your organization's policy.")
+            format!("{lead}: a caching proxy answered in place of {host} when MikMik asked for your organization's policy.")
         }
         (ErrorCode::RequestFailed | ErrorCode::None, Some(407)) => format!(
             "{lead}: your proxy asked for authentication before it would forward the request for your organization's policy to {host}."
@@ -2257,7 +2257,7 @@ mod tests {
         );
         assert_eq!(
             latched_text("Cloud sessions", "are"),
-            "Cloud sessions are disabled for the rest of this session because an organization with a restricted policy was signed in earlier. Restart Claude Code to re-evaluate."
+            "Cloud sessions are disabled for the rest of this session because an organization with a restricted policy was signed in earlier. Restart MikMik to re-evaluate."
         );
         let outcome = Outcome { success: false, error_code: ErrorCode::RequestFailed, http_status: Some(502), host: "api.anthropic.com".into(), retrying: false };
         assert_eq!(

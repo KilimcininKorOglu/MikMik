@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 use crate::tools::path_display::{holds_hidden, path_or_notice, text_or_notice};
 use crate::tools::worktree::WorktreeSession;
 
-const TRUST_REFUSAL: &str = "Workspace trust not yet accepted. Run `claude` once in this directory and accept the trust dialog, then retry with --worktree.";
+const TRUST_REFUSAL: &str = "Workspace trust not yet accepted. Run `mikmik` once in this directory and accept the trust dialog, then retry with --worktree.";
 
 const CONFLICTING_PREFIXES: &[&str] = &["C-b", "C-c", "C-d", "C-t", "C-o", "C-r", "C-s", "C-g", "C-e"];
 
@@ -543,10 +543,10 @@ impl LazyFetch {
                 std::slice::from_ref(&d),
                 &reachable,
                 "Check that the remote is reachable and try again.",
-                "The repository's config file names its own upload-pack program (a remote.<name>.uploadpack line), and Claude Code ran git's own instead. If you did not set that program, remove the line and try again. If you did, fetch the objects yourself and try again.",
+                "The repository's config file names its own upload-pack program (a remote.<name>.uploadpack line), and MikMik ran git's own instead. If you did not set that program, remove the line and try again. If you did, fetch the objects yourself and try again.",
             );
             let objects = if missing.len() == 1 { "an object".to_string() } else { format!("{} objects", missing.len()) };
-            failure = Some(format!("This repository is a partial clone, and {objects} needed for commit {f} could not be fetched from its promisor remote {} before checking it out (Claude Code checks worktrees out with git's on-demand fetching switched off). {advice} {y}", shown_remote(&d)));
+            failure = Some(format!("This repository is a partial clone, and {objects} needed for commit {f} could not be fetched from its promisor remote {} before checking it out (MikMik checks worktrees out with git's on-demand fetching switched off). {advice} {y}", shown_remote(&d)));
             g.retain(|x| *x != d);
             b -= 1;
         }
@@ -562,7 +562,7 @@ impl LazyFetch {
         let commit = if base.is_empty() { "<the base commit>".to_string() } else { base.chars().take(12).collect() };
         if let Some(folder) = &self.submodule {
             let named = if folder.is_empty() { " (the folder its \".git\" file points to)".to_string() } else { format!(", \"{}\",", path_or_notice(folder)) };
-            return format!("\nThis checkout ran with git's on-demand fetching switched off, and git needed an object this repository does not have. This repository is a git submodule, and its git folder{named} is kept inside the superproject's git folder, where commands running in the Bash sandbox can write. Because any git command run in the submodule follows what that folder holds, Claude Code fetched nothing ahead of time and cannot safely suggest a command to run there; while a sandboxed session that can write there is still running, the folder cannot be trusted at all. Once no such session is running, look through that folder for settings that should not be there \u{2014} for example, in \"config\" (and \"config.worktree\", if present) a changed remote address, an upload-pack or ssh command, or an include line; a file named \"commondir\"; scripts in \"hooks\" that you did not install; or any other setting you did not make \u{2014} and remove those. Then fetch the missing objects for commit {commit} in the submodule yourself and try again.");
+            return format!("\nThis checkout ran with git's on-demand fetching switched off, and git needed an object this repository does not have. This repository is a git submodule, and its git folder{named} is kept inside the superproject's git folder, where commands running in the Bash sandbox can write. Because any git command run in the submodule follows what that folder holds, MikMik fetched nothing ahead of time and cannot safely suggest a command to run there; while a sandboxed session that can write there is still running, the folder cannot be trusted at all. Once no such session is running, look through that folder for settings that should not be there \u{2014} for example, in \"config\" (and \"config.worktree\", if present) a changed remote address, an upload-pack or ssh command, or an include line; a file named \"commondir\"; scripts in \"hooks\" that you did not install; or any other setting you did not make \u{2014} and remove those. Then fetch the missing objects for commit {commit} in the submodule yourself and try again.");
         }
         if crate::config::growthbook_safe_gate("tengu_glowing_wave", true) {
             format!("\nThis checkout ran with git's on-demand fetching switched off, and git needed an object this repository does not have. If the repository is a partial clone, fetch the missing objects for commit {commit} in its main checkout yourself and try again. If it is not a partial clone, it may be damaged: check it, then try again.")
@@ -1707,7 +1707,7 @@ fn create_via_hook(name: &str, cwd: &Path, session_id: &str) -> Result<Option<Pa
             })
             .collect();
         if failed.is_empty() && runs.iter().any(|run| run.held) {
-            return Err("A WorktreeCreate hook from your own Claude Code files ran, but this session doesn't let your own hooks choose the worktree folder (CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG), so Claude Code didn't use any folder the hook made (remove that folder if you don't need it). Remove that hook, or turn off the skill, agent or plugin that adds it, to create worktrees in this session.".into());
+            return Err("A WorktreeCreate hook from your own MikMik files ran, but this session doesn't let your own hooks choose the worktree folder (CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG), so MikMik didn't use any folder the hook made (remove that folder if you don't need it). Remove that hook, or turn off the skill, agent or plugin that adds it, to create worktrees in this session.".into());
         }
         if failed.is_empty() {
             return Err("WorktreeCreate hook failed: hook succeeded but returned no worktree path (command: echo the path to stdout; http/callback: return hookSpecificOutput.worktreePath)".into());
@@ -2287,7 +2287,7 @@ pub(crate) fn reap_job_worktree(path: &Path, branch: Option<&str>, origin_cwd: O
     }
     let Some(base) = recorded_base(path) else {
         crate::skills::debug_log_line(&format!(
-            "reapJobWorktreeIfSafe: kept {} \u{2014} no Claude Code creation marker (CLAUDE_BASE) in its git admin dir, so Claude Code did not create it; not ours to remove",
+            "reapJobWorktreeIfSafe: kept {} \u{2014} no MikMik creation marker (CLAUDE_BASE) in its git admin dir, so MikMik did not create it; not ours to remove",
             path.display()
         ));
         return false;
@@ -2305,7 +2305,7 @@ pub(crate) fn reap_job_worktree(path: &Path, branch: Option<&str>, origin_cwd: O
     if let Some(reason) = &lock {
         if lock_pid(reason).is_none() || lock_held(reason) {
             crate::skills::debug_log_line(&format!(
-                "reapJobWorktreeIfSafe: kept {} \u{2014} locked by a live Claude Code process, or with a reason we did not write ({reason})",
+                "reapJobWorktreeIfSafe: kept {} \u{2014} locked by a live MikMik process, or with a reason we did not write ({reason})",
                 path.display()
             ));
             return false;

@@ -54,7 +54,7 @@ fn plan(arg: &str, session: &Session) -> Plan {
     };
     if session.background {
         return Plan::SaveAndReply(target, format!(
-            "Saved. Background sessions always use the fullscreen renderer while attached; the {} renderer will apply to sessions started directly with `claude`.",
+            "Saved. Background sessions always use the fullscreen renderer while attached; the {} renderer will apply to sessions started directly with `mikmik`.",
             label(target)
         ));
     }
@@ -76,7 +76,7 @@ fn plan(arg: &str, session: &Session) -> Plan {
 }
 
 pub(super) fn relaunch_failed(why: &str) -> String {
-    format!("Couldn't switch renderers \u{2014} {why}. The setting was saved; restart Claude Code to apply it.")
+    format!("Couldn't switch renderers \u{2014} {why}. The setting was saved; restart MikMik to apply it.")
 }
 
 fn clear_boot_strikes() {
@@ -363,10 +363,10 @@ mod tests {
         let busy = Session { tasks_running: true, ..session(false, None) };
         assert_eq!(plan("fullscreen", &busy), Plan::Reply("Cannot switch renderers while work is running in the background \u{2014} wait for it to finish (or stop it via /tasks), then run /tui again.".into()));
         let background = Session { background: true, ..session(true, None) };
-        assert_eq!(plan("classic", &background), Plan::SaveAndReply("default", "Saved. Background sessions always use the fullscreen renderer while attached; the classic renderer will apply to sessions started directly with `claude`.".into()));
+        assert_eq!(plan("classic", &background), Plan::SaveAndReply("default", "Saved. Background sessions always use the fullscreen renderer while attached; the classic renderer will apply to sessions started directly with `mikmik`.".into()));
         let reader = Session { screen_reader: true, ..session(false, None) };
         assert_eq!(plan("fullscreen", &reader), Plan::Reply("Screen-reader mode always uses the classic renderer, so the tui setting has no effect while it is active.".into()));
-        assert_eq!(relaunch_failed("launcher gone"), "Couldn't switch renderers \u{2014} launcher gone. The setting was saved; restart Claude Code to apply it.");
+        assert_eq!(relaunch_failed("launcher gone"), "Couldn't switch renderers \u{2014} launcher gone. The setting was saved; restart MikMik to apply it.");
         let crashed = Session { crash_auto_off: Some(false), ..classic };
         assert_eq!(plan("", &crashed), Plan::Reply("Current renderer: classic (a fullscreen launch on this machine didn't finish starting last time; /tui fullscreen retries). Usage: /tui <classic|fullscreen>".into()));
         let tripped = Session { crash_auto_off: Some(true), ..session(false, None) };

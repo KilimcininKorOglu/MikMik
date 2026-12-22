@@ -251,7 +251,7 @@ async fn import_token(token: &GhToken, api_token: &str, org: &str) -> Result<Str
             let code = crate::api::tls_certificate_code(&error);
             debug("ERROR", &format!("import-token network error: {}", code.unwrap_or("unknown")));
             let hint = code.filter(|code| crate::api::is_certificate_code(code)).map(|code| {
-                format!("SSL certificate error ({code}). If you are behind a corporate proxy or TLS-intercepting firewall, set NODE_EXTRA_CA_CERTS to your CA bundle path, or ask IT to allowlist *.anthropic.com. Run `claude doctor` for details.")
+                format!("SSL certificate error ({code}). If you are behind a corporate proxy or TLS-intercepting firewall, set NODE_EXTRA_CA_CERTS to your CA bundle path, or ask IT to allowlist *.anthropic.com. Run `mikmik doctor` for details.")
             });
             return Err(ImportError::Network(hint));
         }
@@ -485,7 +485,7 @@ async fn gh_login() -> GhLogin {
 pub(crate) async fn check(cancelled: &AtomicBool) -> Option<Checked> {
     let gone = || cancelled.load(Ordering::SeqCst);
     if credentials().is_none() {
-        return (!gone()).then(|| Checked::Finish("Not signed in to Claude. Run /login first.".into()));
+        return (!gone()).then(|| Checked::Finish("Not signed in to MikMik. Run /login first.".into()));
     };
     let login = gh_login().await;
     if gone() {

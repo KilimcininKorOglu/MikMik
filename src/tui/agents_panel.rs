@@ -10,9 +10,9 @@ use crate::scheduled_firing::{first_line_width, truncate_width};
 pub(crate) const FIELD_UNITS: usize = 800;
 pub(crate) const CLASSIFIER_TAIL_UNITS: usize = 2000;
 
-pub const SUBSCRIPTION_PAST_DUE: &str = "Claude Code can't use your Claude subscription, usually because a payment is past due \u{b7} Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly), or use an Anthropic API key instead";
-pub const CONSOLE_SIGN_IN_NOT_CONSOLE: &str = "Claude Code can't use the Anthropic Console sign-in saved on this computer, usually because it isn't for a Console account \u{b7} Run /login and select \"Claude account with subscription\", or set up a Console account at https://platform.claude.com and run /login again, or use an Anthropic API key instead";
-pub const CONSOLE_SIGN_IN_ASK_ADMIN: &str = "Claude Code can't use the Anthropic Console sign-in saved on this computer, usually because it isn't for a Console account \u{b7} Run /login and sign in with a Console account \u{b7} To get one, go to https://platform.claude.com or ask your administrator";
+pub const SUBSCRIPTION_PAST_DUE: &str = "MikMik can't use your Claude subscription, usually because a payment is past due \u{b7} Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly), or use an Anthropic API key instead";
+pub const CONSOLE_SIGN_IN_NOT_CONSOLE: &str = "MikMik can't use the Anthropic Console sign-in saved on this computer, usually because it isn't for a Console account \u{b7} Run /login and select \"Claude account with subscription\", or set up a Console account at https://platform.claude.com and run /login again, or use an Anthropic API key instead";
+pub const CONSOLE_SIGN_IN_ASK_ADMIN: &str = "MikMik can't use the Anthropic Console sign-in saved on this computer, usually because it isn't for a Console account \u{b7} Run /login and sign in with a Console account \u{b7} To get one, go to https://platform.claude.com or ask your administrator";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Classified {
@@ -854,7 +854,7 @@ pub fn exit_summary(local: &[PillTask<'_>], crons: usize) -> String {
 }
 
 pub fn detach_message(tasks_in_flight: usize) -> Option<String> {
-    (tasks_in_flight > 0).then(|| format!("Detached. {} still running. Run `claude agents` to see your background sessions.", plural(tasks_in_flight, "task")))
+    (tasks_in_flight > 0).then(|| format!("Detached. {} still running. Run `mikmik agents` to see your background sessions.", plural(tasks_in_flight, "task")))
 }
 
 const SUMMARY_DETAIL_WIDTH: usize = 50;
@@ -954,11 +954,11 @@ pub fn service_starting(service: &str) -> String {
 }
 
 pub fn proto_mismatch(server: u32, client: i64, service: &str) -> String {
-    format!("proto mismatch (server={server}, client={client}) \u{2014} {service} and CLI versions differ; restart claude")
+    format!("proto mismatch (server={server}, client={client}) \u{2014} {service} and CLI versions differ; restart mikmik")
 }
 
 pub fn npm_update_wait(minutes: u64, cause: &str) -> String {
-    format!("Claude Code is being updated by npm on this machine (still not runnable after {minutes} min, {cause}) \u{2014} try again when the update finishes")
+    format!("MikMik is being updated by npm on this machine (still not runnable after {minutes} min, {cause}) \u{2014} try again when the update finishes")
 }
 
 pub const SUBAGENT_STATUS_FIRST: Duration = Duration::from_millis(300);
@@ -1181,7 +1181,7 @@ mod tests {
         assert_eq!(pill(&[PillTask { kind: "dream", ..Default::default() }]).as_deref(), Some("dreaming"));
         assert_eq!(pill_with(&[], &[], 2).as_deref(), Some("2 scheduled tasks"));
         assert_eq!(exit_summary(&[agent], 1), "1 background agent, 1 loop");
-        assert_eq!(detach_message(2).as_deref(), Some("Detached. 2 tasks still running. Run `claude agents` to see your background sessions."));
+        assert_eq!(detach_message(2).as_deref(), Some("Detached. 2 tasks still running. Run `mikmik agents` to see your background sessions."));
         assert_eq!(detach_message(0), None);
     }
 

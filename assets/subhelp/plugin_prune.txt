@@ -1,4 +1,4 @@
-Usage: claude plugin prune|autoremove [options]
+Usage: mikmik plugin prune|autoremove [options]
 
 Remove auto-installed dependencies that are no longer needed
 

@@ -407,8 +407,8 @@
   }
   // What a seat's engine does not run in this build: a mounted drawing
   // (`wt`, the Client UI registry a mount draws through), and a streamed call.
-  const NO_MOUNT = "claude plugin test: this build mounts no drawing for a test's engine, so the test cannot call $.ui.mount";
-  const noStream = (event) => `claude plugin test: this build streams no $.${event} through a test's engine`;
+  const NO_MOUNT = "mikmik plugin test: this build mounts no drawing for a test's engine, so the test cannot call $.ui.mount";
+  const noStream = (event) => `mikmik plugin test: this build streams no $.${event} through a test's engine`;
 
   const seats = new Map();
   let opened = 0;

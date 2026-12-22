@@ -91,7 +91,7 @@ impl Advisor {
         out[1] = Line::from(vec![Span::raw("  "), Span::styled("Advisor", Style::default().add_modifier(Modifier::BOLD))]);
         out.push(Line::from(vec![Span::raw("  "), Span::styled("experimental", dim)]));
         out.push(Line::default());
-        wrapped(&mut out, "  ", "When Claude needs stronger judgment — a complex decision, an ambiguous failure, a problem it's circling without progress — it escalates to the advisor model for guidance, then resumes. The advisor runs server-side and uses additional tokens.", inner, Style::default());
+        wrapped(&mut out, "  ", "When MikMik needs stronger judgment — a complex decision, an ambiguous failure, a problem it's circling without progress — it escalates to the advisor model for guidance, then resumes. The advisor runs server-side and uses additional tokens.", inner, Style::default());
         out.push(Line::default());
         if let Some(main) = &self.unsupported_main {
             wrapped(&mut out, "  ", &format!("The current main model ({main}) does not support the advisor."), inner, Style::default().fg(theme.warning));

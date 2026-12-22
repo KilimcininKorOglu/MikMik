@@ -90,7 +90,7 @@ pub(crate) fn select(command: &str) -> Mode {
         return Mode::Disabled { reason };
     }
     if crate::org_state::residency_restricted() {
-        return Mode::Disabled { reason: "Nothing was sent: this session has held a conversation from an organization whose policy disables using it outside that organization. To go on, you can sign in to that organization with no API key or token set in its place, or restart Claude Code.".to_string() };
+        return Mode::Disabled { reason: "Nothing was sent: this session has held a conversation from an organization whose policy disables using it outside that organization. To go on, you can sign in to that organization with no API key or token set in its place, or restart MikMik.".to_string() };
     }
     if crate::org_state::hybrid_organization() {
         return Mode::Bundle { cause: "hybrid_organization", label: None, whole_transcript: explicit_full };

@@ -763,7 +763,7 @@ fn already_running(holder: &Value, origin: &str, asked_to_yield: bool) -> String
         format!("origin={held_by}; only a transient daemon can be displaced")
     };
     format!(
-        "another daemon is already running (pid={}, version={}, {why}). Run `claude daemon stop` to stop it, then retry.",
+        "another daemon is already running (pid={}, version={}, {why}). Run `mikmik daemon stop` to stop it, then retry.",
         field("pid").unwrap_or_default(),
         field("version").unwrap_or_default(),
     )
@@ -1965,7 +1965,7 @@ fn missing_key_refusal(op: &str) -> Option<Value> {
         return None;
     }
     let error = if op == "reply" {
-        "reply rejected: this window didn't present the daemon control key \u{2014} it is likely running a Claude Code older than the daemon (left open across an update?); restart this window and retry, or stop driving the control socket directly".to_string()
+        "reply rejected: this window didn't present the daemon control key \u{2014} it is likely running a MikMik older than the daemon (left open across an update?); restart this window and retry, or stop driving the control socket directly".to_string()
     } else if op == "retire-if-empty" {
         "retire-if-empty rejected: the daemon control key is missing or doesn't match".to_string()
     } else {
@@ -2129,7 +2129,7 @@ fn handle(service: &Arc<Service>, mut stream: UnixStream) {
     if let Some(given) = presented {
         if !given.as_str().is_some_and(|given| same_key(given, &service.key)) {
             let error = format!(
-                "{op} rejected: the presented daemon control key doesn't match \u{2014} retry, and restart the Claude Code daemon if this persists"
+                "{op} rejected: the presented daemon control key doesn't match \u{2014} retry, and restart the MikMik daemon if this persists"
             );
             send(&mut stream, &failure("EAUTH", error));
             return;
@@ -2467,7 +2467,7 @@ fn reply(session: &Session, request: &Map<String, Value>) -> Value {
     }
     let next_turn = request.get("nextTurn") == Some(&Value::Bool(true));
     if next_turn && session.cli_version != crate::VERSION {
-        return failure("ESKEW", "it runs a different Claude Code build");
+        return failure("ESKEW", "it runs a different MikMik build");
     }
     let text = request.get("text").and_then(Value::as_str).unwrap_or_default();
     session.note_input();
@@ -3779,7 +3779,7 @@ fn start_session(
     if !crate::config::project_trusted(folder) {
         return Err(failure(
             "EUNTRUSTED",
-            format!("Workspace not trusted. Run `claude` in {cwd} once and accept the trust prompt, then retry."),
+            format!("Workspace not trusted. Run `mikmik` in {cwd} once and accept the trust prompt, then retry."),
         ));
     }
     // A session already running under this id is answered as such before
@@ -4293,7 +4293,7 @@ const RESTART_NOW_NOTICE: &str = "restarting this session now";
 const NOT_RESTARTED_IDLE: &str = "not restarted \u{2014} this session was idle (the conversation is saved)";
 const NOT_RESTARTED_STOPPED: &str = "not restarted \u{2014} this session was stopped (the conversation is saved)";
 const NOT_RESTARTED_NO_CONVERSATION: &str = "not restarted \u{2014} this session has no saved conversation to resume";
-const HELD_ON_SIGN_IN: &str = "crashed and not restarted, because a restart could change its profile. To continue it, run claude --resume as you started it: same launcher, or same ANTHROPIC_PROFILE";
+const HELD_ON_SIGN_IN: &str = "crashed and not restarted, because a restart could change its profile. To continue it, run mikmik --resume as you started it: same launcher, or same ANTHROPIC_PROFILE";
 const NEEDED_RESTARTS: u64 = 3;
 const OUTSIDE_STOP_CODES: [i64; 2] = [129, 143];
 const STOPPED_OUTSIDE: &str = "stopped by an external signal";

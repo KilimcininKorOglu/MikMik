@@ -311,7 +311,7 @@ pub(super) fn bitbucket_ssh(url: &str) -> bool {
     HOST.is_match(url)
 }
 
-pub(super) const BITBUCKET_HINT: &str = "Bitbucket has moved SSH from bitbucket.org to ssh.bitbucket.org. Claude Code tried both. If this works in your terminal, use ssh.bitbucket.org in the address: ssh -T git@ssh.bitbucket.org";
+pub(super) const BITBUCKET_HINT: &str = "Bitbucket has moved SSH from bitbucket.org to ssh.bitbucket.org. MikMik tried both. If this works in your terminal, use ssh.bitbucket.org in the address: ssh -T git@ssh.bitbucket.org";
 
 fn bitbucket_command(ssh: &str) -> String {
     // Retry transport failures only. A remote command's exit status must

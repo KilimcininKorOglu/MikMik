@@ -1,4 +1,4 @@
-Usage: claude auto-mode [options] [command]
+Usage: mikmik auto-mode [options] [command]
 
 Inspect or reset auto mode configuration
 

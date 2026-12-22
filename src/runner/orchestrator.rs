@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
 const HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_orchestrator.txt");
-const USAGE_TAIL: &str = "Run 'claude self-hosted-runner orchestrator --help' for usage.";
+const USAGE_TAIL: &str = "Run 'mikmik self-hosted-runner orchestrator --help' for usage.";
 const DEFAULT_API_URL: &str = "https://api.anthropic.com";
 const DEFAULT_HEALTH_PORT: i64 = 8080;
 const SPAWN_MARGIN_MS: f64 = 40_000.0;

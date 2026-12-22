@@ -1971,7 +1971,7 @@ pub(crate) async fn run_suite(discovered: super::discover::Discovered, opts: Sui
     if !disallow.rejected.is_empty() {
         load_errors.push(LoadError { file: PathBuf::from("--disallow-tools"), error: format!("{} No case was run.", fence::disallow_refusal(&disallow.rejected)) });
     } else if !disallow.tools.is_empty() {
-        on_notice(&format!("Removed from Claude's tools in every case (--disallow-tools): {}", disallow.tools.join(", ")));
+        on_notice(&format!("Removed from MikMik's tools in every case (--disallow-tools): {}", disallow.tools.join(", ")));
     }
     opts.disallow_tools = disallow.tools;
     let candidates: Vec<Case> = if disallow.rejected.is_empty() { cases } else { Vec::new() };
@@ -2088,7 +2088,7 @@ pub(crate) async fn run_suite(discovered: super::discover::Discovered, opts: Sui
     super::discover::warn_duplicate_names(&kept, &*on_line);
     let identities = super::discover::plugin_identities(&kept.iter().flat_map(|case| case.plugin_dirs.iter().cloned()).collect::<Vec<_>>(), &root, opts.frame_root.as_deref());
     if identities.is_empty() {
-        on_line("Plugin under test: none resolved \u{2014} cases run against baseline Claude Code");
+        on_line("Plugin under test: none resolved \u{2014} cases run against baseline MikMik");
     }
     let two_arms = ablation == Ablation::WithWithout;
     let scope_word = if two_arms { "the with-arm" } else { "this eval" };
@@ -2477,7 +2477,7 @@ fn plan_case(shared: &Shared, case: &Case, case_index: usize) -> Result<Option<C
     });
     let case_disallowed = fence::parse_disallowed(case.execution.disallowed_tools.as_deref().unwrap_or(&[])).tools;
     if !case_disallowed.is_empty() {
-        on_notice(&one_line(&format!("  {}: removed from Claude's tools by the case's disallowed_tools: {}", case.name, case_disallowed.join(", "))));
+        on_notice(&one_line(&format!("  {}: removed from MikMik's tools by the case's disallowed_tools: {}", case.name, case_disallowed.join(", "))));
     }
     if !grants.denied.is_empty() {
         on_line(&format!("  {}: not granted (missing --allow-tools grant, or a malformed entry): {}", case.name, grants.denied.join(", ")));
@@ -3339,7 +3339,7 @@ mod tests {
         let seen = seen.lock().unwrap().clone();
         assert_eq!(outcome.exit_code, 0, "{seen:?}");
         assert_eq!(outcome.ablation, Ablation::None);
-        assert!(seen.contains(&"Plugin under test: none resolved \u{2014} cases run against baseline Claude Code".to_string()));
+        assert!(seen.contains(&"Plugin under test: none resolved \u{2014} cases run against baseline MikMik".to_string()));
         assert!(seen.contains(&"  demo run 1/1: score 1.00  $0.25".to_string()), "{seen:?}");
         assert!(seen.iter().any(|line| line.starts_with("    \u{2713} says-done (weight 1): ")), "{seen:?}");
         assert!(seen.contains(&"\u{2713} demo  score 1.00  (1 run)  $0.25".to_string()), "{seen:?}");

@@ -9,7 +9,7 @@ pub(crate) const CANNOT_LAUNCH: &str = "Ultrareview cannot launch:";
 pub(crate) const COULD_NOT_LAUNCH: &str = "Ultrareview could not launch:";
 const EVAL_CONFINED: &str = "Cloud sessions are unavailable in an evaluation run.";
 const RESTRICTED: &str = "Cloud sessions cannot be created from a --restricted session: they would not enforce it.";
-pub(crate) const TRUST_WITHDRAWN: &str = "Ultrareview did not start: this folder isn't trusted here, and git can run programs it names. If you trust it, in VS Code choose Review trust in the panel or reload the window, then start a new session. With another host, start Claude Code without CLAUDE_CODE_IGNORE_PERSISTED_TRUST or --ignore-persisted-trust.";
+pub(crate) const TRUST_WITHDRAWN: &str = "Ultrareview did not start: this folder isn't trusted here, and git can run programs it names. If you trust it, in VS Code choose Review trust in the panel or reload the window, then start a new session. With another host, start MikMik without CLAUDE_CODE_IGNORE_PERSISTED_TRUST or --ignore-persisted-trust.";
 
 pub(crate) fn preflight_refusal(token: Option<&str>) -> Option<(&'static str, &'static str)> {
     if config::essential_traffic_only() {
@@ -88,7 +88,7 @@ pub(crate) fn hooks_blocked_by() -> Option<String> {
 pub(crate) fn hooks_refusal() -> Option<String> {
     let setting = hooks_blocked_by()?;
     Some(format!(
-        "Your organization's managed settings ({setting}) block the hook that sends a cloud review's findings back. Nothing was launched or billed. Ask your administrator to change that setting. If it was changed just now, try again in a new Claude Code session."
+        "Your organization's managed settings ({setting}) block the hook that sends a cloud review's findings back. Nothing was launched or billed. Ask your administrator to change that setting. If it was changed just now, try again in a new MikMik session."
     ))
 }
 

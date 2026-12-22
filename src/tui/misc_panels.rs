@@ -1624,7 +1624,7 @@ mod tests {
 
     #[test]
     fn mcp_notice_keeps_its_words_whole() {
-        const NONE: &str = "No MCP servers configured. Run claude doctor if this is unexpected — it lists MCP config files that failed validation. Otherwise, run claude mcp --help or visit https://code.claude.com/docs/en/mcp to learn more.";
+        const NONE: &str = "No MCP servers configured. Run mikmik doctor if this is unexpected — it lists MCP config files that failed validation. Otherwise, run mikmik mcp --help or visit https://code.claude.com/docs/en/mcp to learn more.";
         let theme = crate::tui::markdown::Theme::for_name("dark");
         let lines = super::result_lines(NONE, 100, &theme);
         let texts: Vec<String> = lines.iter().map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect()).collect();
@@ -1634,7 +1634,7 @@ mod tests {
     #[test]
     fn result_note_renders_inline_code_without_backticks() {
         let theme = crate::tui::markdown::Theme::for_name_with_color_level("dark", 2);
-        let text = "Note: the token is set, but new `claude` sessions keep using the old one.";
+        let text = "Note: the token is set, but new `mikmik` sessions keep using the old one.";
         let lines = super::result_lines(text, 100, &theme);
         let body: Vec<(String, Option<Color>)> = lines
             .iter()
@@ -1643,8 +1643,8 @@ mod tests {
             .collect();
         let joined: String = body.iter().map(|(text, _)| text.as_str()).collect();
         assert!(!joined.contains('`'), "{joined:?}");
-        assert!(joined.contains("new claude sessions"), "{joined:?}");
-        let code = body.iter().find(|(text, _)| text == "claude").expect("the code span is its own run");
+        assert!(joined.contains("new mikmik sessions"), "{joined:?}");
+        let code = body.iter().find(|(text, _)| text == "mikmik").expect("the code span is its own run");
         assert_eq!(code.1, Some(Color::Indexed(153)));
         assert!(body.iter().any(|(text, style)| text.contains("new ") && *style == None));
     }

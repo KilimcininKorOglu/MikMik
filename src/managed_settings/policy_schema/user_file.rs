@@ -272,7 +272,7 @@ fn depth_records(dropped: &[Dropped], doc: &Doc, file: &str) -> Vec<FileError> {
                 file,
                 shown_path(&cut.path),
                 format!(
-                    "{} under \"{key}\" {} nested more than {MAX_DEPTH} levels deep, so Claude Code ignores {them}, and leaves {them} out if it saves a setting to this file. Reduce the nesting under \"{key}\".",
+                    "{} under \"{key}\" {} nested more than {MAX_DEPTH} levels deep, so MikMik ignores {them}, and leaves {them} out if it saves a setting to this file. Reduce the nesting under \"{key}\".",
                     if many { format!("{} values", cut.count) } else { "A value".to_string() },
                     if many { "are" } else { "is" }
                 ),
@@ -643,7 +643,7 @@ pub(crate) fn edit_problems(value: &Value) -> Vec<String> {
     if !dropped.is_empty() {
         let keys = dropped.iter().map(|cut| format!("\"{}\"", quotable(&cut.key))).collect::<Vec<_>>().join(", ");
         let verb = if dropped.len() == 1 { "holds" } else { "hold" };
-        return vec![format!("- {keys} {verb} objects or arrays nested more than {MAX_DEPTH} levels deep, and Claude Code ignores anything nested that deep; reduce the nesting under {keys}")];
+        return vec![format!("- {keys} {verb} objects or arrays nested more than {MAX_DEPTH} levels deep, and MikMik ignores anything nested that deep; reduce the nesting under {keys}")];
     }
     let mut lines = Vec::new();
     let doc = value.as_object();
@@ -736,7 +736,7 @@ fn helper_payload_problems(doc: &Doc) -> Vec<String> {
             lines.extend(unenforceable_patterns(fields).into_iter().map(|line| format!("{label}.{line}")));
         }
         if let Some(refusal) = crate::policy_helpers::payload_refusal(payload, &label) {
-            lines.push(format!("{label}: not a valid static settings payload \u{2014} Claude Code refuses to start on it when delivered from an OS-admin policy source ({refusal})"));
+            lines.push(format!("{label}: not a valid static settings payload \u{2014} MikMik refuses to start on it when delivered from an OS-admin policy source ({refusal})"));
         }
     }
     lines

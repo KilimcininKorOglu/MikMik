@@ -2617,7 +2617,7 @@ async fn callback_connection(mut socket: tokio::net::TcpStream, state: Arc<str>,
             let code = query_first(url, "code");
             let error = query_first(url, "error");
             if query_first(url, "state").as_deref() != Some(&*state) {
-                (400, Some(callback_page(false, "Authentication failed", "Invalid state parameter. Close this tab and try again from Claude Code.", None)), None)
+                (400, Some(callback_page(false, "Authentication failed", "Invalid state parameter. Close this tab and try again from MikMik.", None)), None)
             } else if let Some(error) = error {
                 let description = query_first(url, "error_description");
                 let detail = format!("{error}: {}", description.clone().unwrap_or_default());
@@ -2628,9 +2628,9 @@ async fn callback_connection(mut socket: tokio::net::TcpStream, state: Arc<str>,
                 if let Some(uri) = query_first(url, "error_uri").filter(|uri| !uri.is_empty()) {
                     message.push_str(&format!(" (See: {uri})"));
                 }
-                (200, Some(callback_page(false, "Authentication failed", "Close this tab and try again from Claude Code.", Some(&detail))), Some(Callback::Failed(message)))
+                (200, Some(callback_page(false, "Authentication failed", "Close this tab and try again from MikMik.", Some(&detail))), Some(Callback::Failed(message)))
             } else if let Some(code) = code.filter(|code| !code.is_empty()) {
-                (200, Some(callback_page(true, "Authentication successful", "You can close this tab and return to Claude Code.", None)), Some(Callback::Code(code, query_first(url, "iss"))))
+                (200, Some(callback_page(true, "Authentication successful", "You can close this tab and return to MikMik.", None)), Some(Callback::Code(code, query_first(url, "iss"))))
             } else {
                 (200, None, None)
             }
@@ -2640,7 +2640,7 @@ async fn callback_connection(mut socket: tokio::net::TcpStream, state: Arc<str>,
             Some(callback_page(
                 false,
                 "Not found",
-                &format!("This is the Claude Code MCP OAuth callback listener. It only handles /callback. If your OAuth provider redirected here, the registered redirect_uri must be {redirect}."),
+                &format!("This is the MikMik MCP OAuth callback listener. It only handles /callback. If your OAuth provider redirected here, the registered redirect_uri must be {redirect}."),
                 None,
             )),
             None,
@@ -2896,17 +2896,17 @@ pub fn removal_failure(name: &str, outcome: Revoked, retry: &str) -> Option<Stri
     match outcome {
         Revoked::Cleared => None,
         Revoked::CredentialStoreFailed if cfg!(target_os = "macos") => Some(format!(
-            "Couldn't remove the saved sign-in for \"{name}\", so Claude Code may still use it. Claude Code could not read or update its credential store. If the macOS keychain is locked, unlock it, for example with `security unlock-keychain`, then {retry}."
+            "Couldn't remove the saved sign-in for \"{name}\", so MikMik may still use it. MikMik could not read or update its credential store. If the macOS keychain is locked, unlock it, for example with `security unlock-keychain`, then {retry}."
         )),
         Revoked::CredentialStoreFailed => {
             let mut chars = retry.chars();
             let retry = chars.next().map(|first| first.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
             Some(format!(
-                "Couldn't remove the saved sign-in for \"{name}\", so Claude Code may still use it. Claude Code could not read or update its credential store. {retry}."
+                "Couldn't remove the saved sign-in for \"{name}\", so MikMik may still use it. MikMik could not read or update its credential store. {retry}."
             ))
         }
         Revoked::KeychainUnreadable => Some(format!(
-            "Couldn't confirm the sign-out from \"{name}\": Claude Code could not read the macOS keychain, so a saved sign-in may still be there. The keychain may be locked. Unlock it, for example with `security unlock-keychain`, then {retry}."
+            "Couldn't confirm the sign-out from \"{name}\": MikMik could not read the macOS keychain, so a saved sign-in may still be there. The keychain may be locked. Unlock it, for example with `security unlock-keychain`, then {retry}."
         )),
     }
 }

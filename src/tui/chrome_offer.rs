@@ -15,17 +15,17 @@ use crate::onboarding::{gate_theme, screen_gate_palette, wrap, ExitPresses};
 use crate::permissions::Mode;
 
 const OFFER_TITLE: &str = "Claude in Chrome extension detected";
-const OFFER_BODY: &str = "Claude will use your Chrome browser by default \u{2014} navigating sites, filling forms, and capturing screenshots in your existing session.";
+const OFFER_BODY: &str = "MikMik will use your Chrome browser by default \u{2014} navigating sites, filling forms, and capturing screenshots in your existing session.";
 const DONT_ASK_NOTE: &str = "This session is in Don't Ask mode, so browser actions that need approval are skipped rather than prompted.";
 const AUTO_NOTE: &str = "This session is in Auto mode, which checks routine browser actions \u{2014} you are only prompted when it is unsure.";
-const PROMPT_NOTE: &str = "Browser actions still go through Claude's regular permission prompts before they run.";
+const PROMPT_NOTE: &str = "Browser actions still go through MikMik's regular permission prompts before they run.";
 const TURN_OFF: &str = "Turn browser tools off for future sessions with";
 const OFFER_OPTIONS: [&str; 2] = ["No, keep browser tools off", "Yes, use my browser"];
 
 const NOTICE_TITLE: &str = "Claude in Chrome";
-const ABOUT: &str = "Claude can use Chrome through its extension: open sites, fill forms, take screenshots, record GIFs, and read console logs and network requests.";
+const ABOUT: &str = "MikMik can use Chrome through its extension: open sites, fill forms, take screenshots, record GIFs, and read console logs and network requests.";
 const REQUIRES: &str = "Requires the Chrome extension. Get started at";
-const ASKS_FIRST: &str = "Claude Code asks before Claude browses, clicks, or types on a site, unless your permission mode or a rule in /permissions answers for you. Sites you approved in the extension don't carry over.";
+const ASKS_FIRST: &str = "MikMik asks before MikMik browses, clicks, or types on a site, unless your permission mode or a rule in /permissions answers for you. Sites you approved in the extension don't carry over.";
 const DOCS_URL: &str = "https://code.claude.com/docs/en/chrome";
 
 const REFUSE_WINDOW: Duration = Duration::from_millis(250);

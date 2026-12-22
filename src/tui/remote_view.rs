@@ -89,13 +89,13 @@ pub(super) fn menu_allows(name: &str, skill: bool) -> bool {
     }
 }
 
-const OPEN_ANOTHER: &str = "run /exit, then `claude --cloud <session-id>` to open another one (ids are listed at claude.ai/code)";
+const OPEN_ANOTHER: &str = "run /exit, then `mikmik --cloud <session-id>` to open another one (ids are listed at claude.ai/code)";
 
 fn unavailable_why(name: &str) -> Option<&'static str> {
     Some(match name {
         "ide" => "the session runs in a cloud container that can't reach your IDE",
         "resume" | "continue" => OPEN_ANOTHER,
-        "statusline" => "run it in a local `claude` session; the status line it sets up shows in cloud terminals too",
+        "statusline" => "run it in a local `mikmik` session; the status line it sets up shows in cloud terminals too",
         "workflows" => "/tasks lists running workflows",
         "artifacts" => "once this session has an artifact, choose \u{29c9} under the prompt (arrow keys, then Enter)",
         _ => return None,
@@ -124,7 +124,7 @@ pub(super) fn slash_refusal(raw: &str, session_id: &str, doctor_off: bool) -> Op
         return None;
     }
     let teleport = (matches!(typed, "teleport" | "tp") && !crate::policy_limits::tainted("ldr") && cloud_session_id(session_id)).then(|| {
-        format!("/{typed} isn't available in cloud sessions. To continue on your computer, run this in a shell: claude --teleport {}", compat_id(session_id))
+        format!("/{typed} isn't available in cloud sessions. To continue on your computer, run this in a shell: mikmik --teleport {}", compat_id(session_id))
     });
     let doctor = (matches!(typed, "doctor" | "checkup") && !doctor_off)
         .then(|| format!("/{typed} isn't available in cloud sessions. Start a session on this machine and run it there."));
@@ -452,12 +452,12 @@ mod tests {
         let teleport = app.remote_slash_refusal("  /tp now").unwrap();
         assert_eq!(
             teleport,
-            SlashRefusal::Notice("/tp isn't available in cloud sessions. To continue on your computer, run this in a shell: claude --teleport session_01AbC".into())
+            SlashRefusal::Notice("/tp isn't available in cloud sessions. To continue on your computer, run this in a shell: mikmik --teleport session_01AbC".into())
         );
         app.show_remote_refusal(teleport);
         let text = screen(&mut app);
         assert!(
-            text.contains("\u{2237} /tp isn't available in cloud sessions. To continue on your computer, run this in a shell: claude --teleport session_01AbC"),
+            text.contains("\u{2237} /tp isn't available in cloud sessions. To continue on your computer, run this in a shell: mikmik --teleport session_01AbC"),
             "{text}"
         );
 

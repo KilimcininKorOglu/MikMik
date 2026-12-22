@@ -1,4 +1,4 @@
-Usage: claude worktree-hook [options]
+Usage: mikmik worktree-hook [options]
 
 Run the WorktreeCreate or WorktreeRemove hooks for the current directory and
 report as JSON (used by Claude Desktop)

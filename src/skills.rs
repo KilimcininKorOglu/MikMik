@@ -536,7 +536,7 @@ pub fn slash_skill(name: &str, args: &str, env: &SlashEnv<'_>) -> Option<SlashEx
     // `userInvocable: false` (`cowork-plugin`): only the model can start it.
     if name == "cowork-plugin" && bundled_available(name) {
         return Some(SlashExpansion::UserRestricted(format!(
-            "This skill can only be invoked by Claude, not directly by users. Ask Claude to use the \"{name}\" skill for you."
+            "This skill can only be invoked by MikMik, not directly by users. Ask MikMik to use the \"{name}\" skill for you."
         )));
     }
     // The cowork-host and rollout skills register nothing elsewhere.
@@ -565,7 +565,7 @@ pub fn slash_skill(name: &str, args: &str, env: &SlashEnv<'_>) -> Option<SlashEx
     }
     if name == "keybindings-help" {
         return Some(SlashExpansion::Local(
-            "This skill can only be invoked by Claude, not directly by users. Ask Claude to use the \"keybindings-help\" skill for you."
+            "This skill can only be invoked by MikMik, not directly by users. Ask MikMik to use the \"keybindings-help\" skill for you."
                 .to_string(),
         ));
     }
@@ -847,7 +847,7 @@ pub fn resolve_slash_line(
             .unwrap_or(false))
         {
             return Some(SlashResolved::Ready(SlashExpansion::UserRestricted(format!(
-                "This skill can only be invoked by Claude, not directly by users. Ask Claude to use the \"{name}\" skill for you."
+                "This skill can only be invoked by MikMik, not directly by users. Ask MikMik to use the \"{name}\" skill for you."
             ))));
         }
         if skill.source == SkillSource::Synced && !path.is_file() {
@@ -1305,7 +1305,7 @@ fn announce_withheld(name: &str, source: SkillSource, plugin_id: Option<&str>, t
     }
 }
 
-pub(crate) const IGNORED_TRUST: &str = "no workspace trust record counts in this process, because CLAUDE_CODE_IGNORE_PERSISTED_TRUST is set or it was started with --ignore-persisted-trust (by a self-hosted runner under --trust-workspace false or for a session without the project setting source; by the VS Code extension, or a redirected `claude import`, for a folder you have not trusted, where a terminal would ask)";
+pub(crate) const IGNORED_TRUST: &str = "no workspace trust record counts in this process, because CLAUDE_CODE_IGNORE_PERSISTED_TRUST is set or it was started with --ignore-persisted-trust (by a self-hosted runner under --trust-workspace false or for a session without the project setting source; by the VS Code extension, or a redirected `mikmik import`, for a folder you have not trusted, where a terminal would ask)";
 
 fn strip_label_controls(text: &str) -> String {
     text.chars()

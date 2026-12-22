@@ -394,7 +394,7 @@ pub(crate) enum FailureHint {
 impl FailureHint {
     pub(crate) fn message(self) -> &'static str {
         match self {
-            FailureHint::WindowsRunningExeLock => "claude.exe in use (close other Claude Code sessions, including VS Code)",
+            FailureHint::WindowsRunningExeLock => "claude.exe in use (close other MikMik sessions, including VS Code)",
             FailureHint::NativeBinaryMissing => "native binary for this platform was not downloaded (will retry)",
         }
     }
@@ -466,9 +466,9 @@ pub(crate) fn npm_repair(exe: &std::path::Path, automatic: bool) -> Option<Strin
     let package = skipped_npm_install(exe)?;
     let command = format!("npm i -g {package} --allow-scripts={package}");
     Some(if automatic {
-        format!("✘ Auto-update failed: claude won't start until repaired\nIf your organization permits, run this in another terminal:\n  {command}")
+        format!("✘ Auto-update failed: mikmik won't start until repaired\nIf your organization permits, run this in another terminal:\n  {command}")
     } else {
-        format!("npm skipped the install script, so claude won't start until you reinstall.\nClose all Claude Code sessions. If your organization permits the script, run:\n  {command}\nTo fix future updates too, or to install without npm, see:\n  https://code.claude.com/docs/en/troubleshoot-install#fix-an-npm-12-install")
+        format!("npm skipped the install script, so mikmik won't start until you reinstall.\nClose all MikMik sessions. If your organization permits the script, run:\n  {command}\nTo fix future updates too, or to install without npm, see:\n  https://code.claude.com/docs/en/troubleshoot-install#fix-an-npm-12-install")
     })
 }
 
@@ -482,14 +482,14 @@ fn manual_update_command() -> &'static str {
 
 fn failure_notice_with(result: &AutoUpdaterResult, manual: &str) -> String {
     if result.status == UpdateStatus::NoPermissions {
-        return "✘ Auto-update failed: no write permission to npm prefix · Run claude doctor".to_string();
+        return "✘ Auto-update failed: no write permission to npm prefix · Run mikmik doctor".to_string();
     }
     match result.path {
         Some(InstallPath::NpmGlobal) | Some(InstallPath::NpmLocal) => match result.failure_hint {
-            Some(hint) => format!("✘ Auto-update failed: {} · Run claude doctor", hint.message()),
-            None => format!("✘ Auto-update failed · Try claude doctor or {manual}"),
+            Some(hint) => format!("✘ Auto-update failed: {} · Run mikmik doctor", hint.message()),
+            None => format!("✘ Auto-update failed · Try mikmik doctor or {manual}"),
         },
-        Some(InstallPath::Native) | None => "✘ Auto-update failed · Run claude doctor".to_string(),
+        Some(InstallPath::Native) | None => "✘ Auto-update failed · Run mikmik doctor".to_string(),
     }
 }
 
@@ -570,7 +570,7 @@ pub fn failed_notice() -> String {
     }
     match result() {
         Some(result) if result.status != UpdateStatus::Success => failure_notice(&result),
-        _ => "✘ Auto-update failed · Run claude doctor".to_string(),
+        _ => "✘ Auto-update failed · Run mikmik doctor".to_string(),
     }
 }
 
@@ -1008,14 +1008,14 @@ mod tests {
     fn no_permission_result_names_the_npm_prefix() {
         for path in [InstallPath::NpmGlobal, InstallPath::NpmLocal] {
             let notice = failure_notice_with(&recorded(Some(path), UpdateStatus::NoPermissions, None, None), "ignored");
-            assert_eq!(notice, "✘ Auto-update failed: no write permission to npm prefix · Run claude doctor");
+            assert_eq!(notice, "✘ Auto-update failed: no write permission to npm prefix · Run mikmik doctor");
         }
     }
 
     #[test]
     fn native_failure_points_at_doctor_only() {
         let notice = failure_notice_with(&recorded(Some(InstallPath::Native), UpdateStatus::InstallFailed, None, None), "ignored");
-        assert_eq!(notice, "✘ Auto-update failed · Run claude doctor");
+        assert_eq!(notice, "✘ Auto-update failed · Run mikmik doctor");
     }
 
     #[test]
@@ -1067,7 +1067,7 @@ mod tests {
         );
         assert_eq!(
             lock,
-            "✘ Auto-update failed: claude.exe in use (close other Claude Code sessions, including VS Code) · Run claude doctor"
+            "✘ Auto-update failed: claude.exe in use (close other MikMik sessions, including VS Code) · Run mikmik doctor"
         );
         let missing = failure_notice_with(
             &recorded(Some(InstallPath::NpmGlobal), UpdateStatus::InstallFailed, Some(FailureHint::NativeBinaryMissing), None),
@@ -1075,7 +1075,7 @@ mod tests {
         );
         assert_eq!(
             missing,
-            "✘ Auto-update failed: native binary for this platform was not downloaded (will retry) · Run claude doctor"
+            "✘ Auto-update failed: native binary for this platform was not downloaded (will retry) · Run mikmik doctor"
         );
     }
 
@@ -1085,14 +1085,14 @@ mod tests {
             &recorded(Some(InstallPath::NpmGlobal), UpdateStatus::InstallFailed, None, None),
             "npm i -g @anthropic-ai/claude-code",
         );
-        assert_eq!(global, "✘ Auto-update failed · Try claude doctor or npm i -g @anthropic-ai/claude-code");
+        assert_eq!(global, "✘ Auto-update failed · Try mikmik doctor or npm i -g @anthropic-ai/claude-code");
         let local = failure_notice_with(
             &recorded(Some(InstallPath::NpmLocal), UpdateStatus::InstallFailed, None, None),
             "cd ~/.claude/local && npm update @anthropic-ai/claude-code",
         );
         assert_eq!(
             local,
-            "✘ Auto-update failed · Try claude doctor or cd ~/.claude/local && npm update @anthropic-ai/claude-code"
+            "✘ Auto-update failed · Try mikmik doctor or cd ~/.claude/local && npm update @anthropic-ai/claude-code"
         );
     }
 

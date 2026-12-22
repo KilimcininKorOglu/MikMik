@@ -606,7 +606,7 @@ pub(crate) fn run(place: &Place, args: &RunArgs, env: &mut RunEnv<'_>) -> Outcom
     if env.in_sandbox {
         return refused(
             "in_sandbox",
-            "Reviews can't run inside Claude Code's sandbox, so nothing was started. Type this command after ! in Claude Code, or in a terminal in this repo.",
+            "Reviews can't run inside MikMik's sandbox, so nothing was started. Type this command after ! in MikMik, or in a terminal in this repo.",
         );
     }
     let result_dir = place.eval_dir.join(RESULTS_DIR).join(&head.run);
@@ -1131,12 +1131,12 @@ mod tests {
 
     #[test]
     fn a_failure_that_stops_the_run_leaves_the_rest_unstarted() {
-        let (ran, statuses) = engine(cases(3), true, 100.0, vec![(0, vec![Err(failure("Claude Code failed: Not logged in", None, Next::StopRun))])]);
+        let (ran, statuses) = engine(cases(3), true, 100.0, vec![(0, vec![Err(failure("MikMik failed: Not logged in", None, Next::StopRun))])]);
         assert_eq!(statuses, ["failed"]);
-        assert_eq!(ran.stopped.as_deref(), Some("Claude Code failed: Not logged in"));
+        assert_eq!(ran.stopped.as_deref(), Some("MikMik failed: Not logged in"));
         assert!(!ran.at_cost_limit);
         assert_eq!(ran.unscored.len(), 3);
-        assert_eq!(ran.unscored[0], ("c0".to_string(), "Claude Code failed: Not logged in".to_string()));
+        assert_eq!(ran.unscored[0], ("c0".to_string(), "MikMik failed: Not logged in".to_string()));
         assert_eq!(ran.unscored[1].1, "The run stopped before all its reviews were done.");
         match &ran.cases[0].reviews[0] {
             Review::Failed { cost_known, .. } => assert!(!cost_known),

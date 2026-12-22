@@ -176,9 +176,9 @@ pub fn env_note() -> Option<String> {
         Size::InRange { .. } => None,
         Size::BelowMinimum(tokens) => {
             let noun = if tokens == 1 { "token" } else { "tokens" };
-            Some(format!("{quoted} reads as {} {noun}, so Claude Code treats it as the 100k minimum. {advice}", group(tokens)))
+            Some(format!("{quoted} reads as {} {noun}, so MikMik treats it as the 100k minimum. {advice}", group(tokens)))
         }
-        Size::Unusable => Some(format!("{quoted} isn't a usable size, so Claude Code ignores it. {advice}")),
+        Size::Unusable => Some(format!("{quoted} isn't a usable size, so MikMik ignores it. {advice}")),
     }
 }
 

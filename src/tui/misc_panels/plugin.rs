@@ -2600,13 +2600,13 @@ mod tests {
         press(&mut panel, KeyCode::Char(' '));
         let shown = rows(&panel).join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(shown.contains("every call matching Write (can approve or rewrite)"), "{shown}");
-        assert!(shown.contains("`claude plugin details`"), "{shown}");
+        assert!(shown.contains("`mikmik plugin details`"), "{shown}");
         press(&mut panel, KeyCode::Char(' '));
         assert!(!rows(&panel).join(" ").contains("approve or rewrite"));
         press(&mut panel, KeyCode::Char(' '));
         let Outcome::Close { result: Some(result), reload: true } = press(&mut panel, KeyCode::Esc) else { panic!("expected reload") };
         assert_eq!(result.matches("can approve or rewrite").count(), 1);
-        assert!(result.contains("`claude plugin disable guard@acme`"));
+        assert!(result.contains("`mikmik plugin disable guard@acme`"));
     }
 
     #[test]

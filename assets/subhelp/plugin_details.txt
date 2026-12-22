@@ -1,4 +1,4 @@
-Usage: claude plugin details [options] <name>
+Usage: mikmik plugin details [options] <name>
 
 Show a plugin's component inventory and projected token cost
 

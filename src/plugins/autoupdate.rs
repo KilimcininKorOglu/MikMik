@@ -442,7 +442,7 @@ pub(crate) fn changed_command_message(name: &str, id: &str, source: &Value, none
     let command = source.get("command").and_then(Value::as_str).unwrap_or("");
     let link = if source.get("mode").and_then(Value::as_str) == Some("link") { " [mode: link]" } else { "" };
     let safe_id = regex::Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.@-]*$").expect("valid regex").is_match(id);
-    let commands: Vec<String> = if safe_id { scopes.iter().map(|scope| format!("`claude plugin update {id} --scope {scope}`")).collect() } else { Vec::new() };
+    let commands: Vec<String> = if safe_id { scopes.iter().map(|scope| format!("`mikmik plugin update {id} --scope {scope}`")).collect() } else { Vec::new() };
     let head = if none_recorded {
         format!("{}'s marketplace entry now installs it by running a command", display_text(name, 200))
     } else {
@@ -1190,7 +1190,7 @@ mod tests {
         let source = json!({"source": "command", "command": "make plugin", "mode": "link"});
         assert_eq!(
             changed_command_message("lint", "lint@team", &source, false, &["user".into(), "project".into()]),
-            "lint's marketplace entry changed the command it runs (`make plugin [mode: link]`). It was not re-run in the background; run `claude plugin update lint@team --scope user` and `claude plugin update lint@team --scope project` to review and accept it."
+            "lint's marketplace entry changed the command it runs (`make plugin [mode: link]`). It was not re-run in the background; run `mikmik plugin update lint@team --scope user` and `mikmik plugin update lint@team --scope project` to review and accept it."
         );
         assert_eq!(
             changed_command_message("lint", "lint team", &json!({"command": "x"}), true, &["user".into()]),

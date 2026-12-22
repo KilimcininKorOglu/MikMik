@@ -84,7 +84,7 @@ pub async fn run(rest: &[String]) -> i32 {
     if let Some(checks) = &args.check {
         let unknown = unknown_checks(checks);
         if !unknown.is_empty() {
-            crate::console::cli_error!("claude gateway: unknown --check {}. Available: config", unknown.join(", "));
+            crate::console::cli_error!("mikmik gateway: unknown --check {}. Available: config", unknown.join(", "));
             return 1;
         }
     }
@@ -95,7 +95,7 @@ pub async fn run(rest: &[String]) -> i32 {
     };
     if !checking {
         let started = match loaded {
-            Ok(_) if cfg!(windows) => Err("claude gateway is not supported on Windows. Deploy on Linux (recommended for production) or macOS.".to_string()),
+            Ok(_) if cfg!(windows) => Err("mikmik gateway is not supported on Windows. Deploy on Linux (recommended for production) or macOS.".to_string()),
             Ok(parsed) => serve::start(&config, parsed, serve::Options::default()).await,
             Err(message) => Err(message),
         };
@@ -109,7 +109,7 @@ pub async fn run(rest: &[String]) -> i32 {
     }
     let served = loaded.and_then(|parsed| check::policies(&parsed).map(|served| (parsed, served)));
     match served {
-        Err(message) => eprintln!("claude gateway: {message}"),
+        Err(message) => eprintln!("mikmik gateway: {message}"),
         Ok((parsed, served)) => {
             for warning in check::warnings(&parsed, served.as_ref().map(|policies| policies.served.as_slice()), &crate::env_registry::process_env) {
                 check::log("warn", &warning);
@@ -123,9 +123,9 @@ pub async fn run(rest: &[String]) -> i32 {
 
 fn failed(message: &str) {
     if check::json_logs() {
-        check::log("error", &format!("claude gateway: {message}"));
+        check::log("error", &format!("mikmik gateway: {message}"));
     } else {
-        eprintln!("claude gateway: {message}");
+        eprintln!("mikmik gateway: {message}");
     }
 }
 

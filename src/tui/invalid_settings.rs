@@ -32,9 +32,9 @@ impl Dialog<'_> {
 
     fn options(&self) -> [(&'static str, Answer); 3] {
         if self.has_errors() {
-            [("Fix with Claude", Answer::Fix), ("Exit and fix manually", Answer::Exit), ("Continue without these settings", Answer::Continue)]
+            [("Fix with MikMik", Answer::Fix), ("Exit and fix manually", Answer::Exit), ("Continue without these settings", Answer::Continue)]
         } else {
-            [("Continue", Answer::Continue), ("Fix with Claude", Answer::Fix), ("Exit and fix manually", Answer::Exit)]
+            [("Continue", Answer::Continue), ("Fix with MikMik", Answer::Fix), ("Exit and fix manually", Answer::Exit)]
         }
     }
 

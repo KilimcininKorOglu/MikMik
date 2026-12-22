@@ -2003,7 +2003,7 @@ impl Flow {
                     None => format!("No card on file \u{2014} add one at {SETTINGS_URL} before buying."),
                 };
                 let groups = vec![
-                    para("Keep using Claude when you hit a limit.", Style::default(), inner),
+                    para("Keep using MikMik when you hit a limit.", Style::default(), inner),
                     para(&card_line, dim, inner),
                     para(&format!("By turning on, you agree to turn on usage credits as defined in our Help Center article:\n{HELP_ARTICLE}"), dim, inner),
                     choice_lines(&[Choice::new("Turn on"), Choice::new("Cancel")], *focus, false, theme),

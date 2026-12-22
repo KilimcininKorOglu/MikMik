@@ -160,7 +160,7 @@ async fn resolve(url: &reqwest::Url, host: &str, literal: bool, declared: &[Stri
     }
     if let (Some(block), Some(_)) = (&network, &proxy) {
         return Err(Refusal::DeclaredNetwork(format!(
-            "{host} is on the declared network {block}, which Claude Code checks over a direct connection, not through an HTTP proxy. Add {shown_host} to NO_PROXY and try again."
+            "{host} is on the declared network {block}, which MikMik checks over a direct connection, not through an HTTP proxy. Add {shown_host} to NO_PROXY and try again."
         )));
     }
     Ok(network)
@@ -194,7 +194,7 @@ impl CheckFailure {
 fn retry_advice(failure: &CheckFailure, otherwise: &str) -> String {
     match failure {
         CheckFailure::NotAnswer(_) | CheckFailure::Unanswered { kind: "http-status", .. } => "Try again in a few minutes.".into(),
-        CheckFailure::Unanswered { kind: "proxy-auth", .. } => "Claude Code has no credentials this proxy accepts: configure them in the proxy address or a proxyAuthHelper.".into(),
+        CheckFailure::Unanswered { kind: "proxy-auth", .. } => "MikMik has no credentials this proxy accepts: configure them in the proxy address or a proxyAuthHelper.".into(),
         CheckFailure::Unanswered { .. } => otherwise.into(),
     }
 }

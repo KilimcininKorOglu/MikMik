@@ -1180,13 +1180,13 @@ fn trusted_with(request: TrustRequest<'_>, ask: &mut dyn FnMut(&str, &str) -> bo
             source: None,
             reason: Some(TrustRefusal::NoPrompt),
             message: Some(format!(
-                "Error: {shown} is not a trusted plugin directory, and this run cannot stop to ask you about it (no interactive terminal, or --json / CI). `claude plugin eval` loads the plugin and runs its eval suite on this machine as you - only evaluate plugins you trust. Run it once in a terminal to trust this directory, or pass {TRUST_FLAG} to assert that you trust this plugin's code and eval suite (e.g. in CI)."
+                "Error: {shown} is not a trusted plugin directory, and this run cannot stop to ask you about it (no interactive terminal, or --json / CI). `mikmik plugin eval` loads the plugin and runs its eval suite on this machine as you - only evaluate plugins you trust. Run it once in a terminal to trust this directory, or pass {TRUST_FLAG} to assert that you trust this plugin's code and eval suite (e.g. in CI)."
             )),
         };
     }
     let repository = crate::config::repository_folder(dir).filter(|repository| repository != dir);
     let mut preamble = format!(
-        "\n`claude plugin eval` loads this plugin (its skills, hooks and MCP servers) and runs its eval suite - prompts and graders; scaffold scripts only with --scaffold - on this machine, as you. The run is sandboxed where the platform supports it, which limits what a malicious plugin can reach but is not a guarantee against one. A plugin's own suite passing says nothing about whether the plugin is safe.\n  Plugin directory: {shown}\n"
+        "\n`mikmik plugin eval` loads this plugin (its skills, hooks and MCP servers) and runs its eval suite - prompts and graders; scaffold scripts only with --scaffold - on this machine, as you. The run is sandboxed where the platform supports it, which limits what a malicious plugin can reach but is not a guarantee against one. A plugin's own suite passing says nothing about whether the plugin is safe.\n  Plugin directory: {shown}\n"
     );
     if let Some(repository) = repository {
         preamble.push_str(&format!("  Trusting it marks the whole repository as trusted: {}\n", display_quoted(&path_text(&repository))));
@@ -1259,7 +1259,7 @@ mod tests {
         assert_eq!(refused.reason, Some(TrustRefusal::NoPrompt));
         assert_eq!(
             refused.message.unwrap(),
-            format!("Error: {} is not a trusted plugin directory, and this run cannot stop to ask you about it (no interactive terminal, or --json / CI). `claude plugin eval` loads the plugin and runs its eval suite on this machine as you - only evaluate plugins you trust. Run it once in a terminal to trust this directory, or pass --trust-plugin to assert that you trust this plugin's code and eval suite (e.g. in CI).", dir.display())
+            format!("Error: {} is not a trusted plugin directory, and this run cannot stop to ask you about it (no interactive terminal, or --json / CI). `mikmik plugin eval` loads the plugin and runs its eval suite on this machine as you - only evaluate plugins you trust. Run it once in a terminal to trust this directory, or pass --trust-plugin to assert that you trust this plugin's code and eval suite (e.g. in CI).", dir.display())
         );
         let declined = trusted_with(
             TrustRequest { plugin_dir: &dir, installed_plugin_id: None, trust_plugin_flag: false, can_prompt: true },

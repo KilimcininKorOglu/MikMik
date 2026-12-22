@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::path::PathBuf;
 
 const USAGE: &str = include_str!("../../assets/subhelp/self_hosted_agent_proxy.txt");
-const NAME: &str = "claude self-hosted-agent-proxy";
+const NAME: &str = "mikmik self-hosted-agent-proxy";
 const COMMANDS: [&str; 4] = ["run", "download", "status", "doctor"];
 const KEY_ENV: &str = "SELF_HOSTED_AGENT_PROXY_KEY_FILE";
 const API_ENV: &str = "SELF_HOSTED_AGENT_PROXY_API_URL";
@@ -230,8 +230,8 @@ async fn doctor(parsed: &Parsed) -> (String, bool) {
         Some((name, id, gid)) => checks.push((true, format!("login: {name} (uid {id}, gid {gid})"))),
     }
     let command = claude_command();
-    notes.push(format!("  claude: {command}, version {}", crate::config::VERSION));
-    notes.push(format!("  this Claude Code's pinned version: {PINNED}"));
+    notes.push(format!("  mikmik: {command}, version {}", crate::config::VERSION));
+    notes.push(format!("  this MikMik's pinned version: {PINNED}"));
     notes.push(format!("  cache: {}", cache_root().display()));
     notes.push("  other cached versions: none".to_string());
     let key = key_problem(&parsed.key_file);
@@ -240,28 +240,28 @@ async fn doctor(parsed: &Parsed) -> (String, bool) {
         None => checks.push((true, format!("agent proxy key: readable at {}", parsed.key_file))),
     }
     match probe_update_host().await {
-        None => checks.push((true, "update host: downloads.claude.ai answered, so `claude update` can reach it".into())),
-        Some(reason) => checks.push((false, format!("update host: downloads.claude.ai did not answer ({reason}), so `claude update` cannot move the pin from this machine"))),
+        None => checks.push((true, "update host: downloads.claude.ai answered, so `mikmik update` can reach it".into())),
+        Some(reason) => checks.push((false, format!("update host: downloads.claude.ai did not answer ({reason}), so `mikmik update` cannot move the pin from this machine"))),
     }
     let disabled = autoupdater_disabled();
     checks.push((
         disabled,
         if disabled {
-            "DISABLE_AUTOUPDATER is set in this process's environment or your Claude settings".to_string()
+            "DISABLE_AUTOUPDATER is set in this process's environment or your MikMik settings".to_string()
         } else {
-            "DISABLE_AUTOUPDATER is not set in this process's environment or your Claude settings, so Claude Code updates itself and the proxy moves to a new pin at its next restart. Set it under env in this account's ~/.claude/settings.json, or in a container's environment".to_string()
+            "DISABLE_AUTOUPDATER is not set in this process's environment or your MikMik settings, so MikMik updates itself and the proxy moves to a new pin at its next restart. Set it under env in this account's ~/.claude/settings.json, or in a container's environment".to_string()
         },
     ));
     match first_on_path("claude") {
-        None => notes.push(format!("  PATH: no claude on this login's PATH, so update this one by its full path: {command} update")),
+        None => notes.push(format!("  PATH: no mikmik on this login's PATH, so update this one by its full path: {command} update")),
         Some(found) => {
             let same = crate::platform::canonicalize(&found).ok() == crate::platform::canonicalize(&command).ok();
             checks.push((
                 same,
                 if same {
-                    format!("PATH: the first claude is this one ({})", found.display())
+                    format!("PATH: the first mikmik is this one ({})", found.display())
                 } else {
-                    format!("PATH: the first claude is {}, not this one, so `claude update` may update another claude than the proxy runs", found.display())
+                    format!("PATH: the first mikmik is {}, not this one, so `mikmik update` may update another mikmik than the proxy runs", found.display())
                 },
             ));
         }

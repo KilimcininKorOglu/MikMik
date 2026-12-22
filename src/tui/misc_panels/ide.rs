@@ -318,7 +318,7 @@ impl IdePicker {
             }
             Screen::Done(_) => return Vec::new(),
             Screen::Setup { ides, focus } => {
-                let mut out = head(width, "Set up Claude Code in an IDE", accent);
+                let mut out = head(width, "Set up MikMik in an IDE", accent);
                 out.push(Line::default());
                 let read = crate::tui::option_list::read_by_number(
                     || ides.iter().map(|ide| item(crate::tui::ask_queue::ide::display_name(Some(ide)), false, None)).collect(),
@@ -398,7 +398,7 @@ impl IdePicker {
                 out.push(Line::from(vec![
                     Span::raw("  "),
                     Span::styled("\u{2139} ", info),
-                    Span::styled("Only one Claude Code session can connect to VS Code at a time", info),
+                    Span::styled("Only one MikMik session can connect to VS Code at a time", info),
                 ]));
             }
             if !crate::ide::supported_terminal() {

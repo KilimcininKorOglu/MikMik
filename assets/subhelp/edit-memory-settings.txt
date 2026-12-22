@@ -1,4 +1,4 @@
-Usage: claude edit-memory-settings [options]
+Usage: mikmik edit-memory-settings [options]
 
 Apply one memory-settings edit read as JSON from stdin (used by the VS Code
 extension)

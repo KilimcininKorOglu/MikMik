@@ -594,7 +594,7 @@ fn thinking_display_allowed() -> bool {
 }
 
 pub(crate) const LOGIN_CHANGED_SINCE_REPLY: &str =
-    "Your login changed or ended since the last reply, so Claude Code stopped its automatic recap or compaction.";
+    "Your login changed or ended since the last reply, so MikMik stopped its automatic recap or compaction.";
 
 tokio::task_local! {
     static NOTED_LOGIN: String;
@@ -705,7 +705,7 @@ fn route_check_hint(failure: &RouteFailure<'_>, due: bool, managed_by_host: bool
     Some(if managed_by_host {
         hint.to_string()
     } else {
-        format!("{hint} Until then, CLAUDE_CODE_AUTO_MODE_SERVER=0 stops Claude Code from asking for it. Start Claude Code again after you set it.")
+        format!("{hint} Until then, CLAUDE_CODE_AUTO_MODE_SERVER=0 stops MikMik from asking for it. Start MikMik again after you set it.")
     })
 }
 
@@ -772,7 +772,7 @@ pub fn take_classifier_fallback_notice() -> Option<String> {
 }
 
 pub fn classifier_billing_text(gateway_host: Option<&str>) -> String {
-    let title = "We're changing auto mode to no longer charge for classifier requests in Claude Code.";
+    let title = "We're changing auto mode to no longer charge for classifier requests in MikMik.";
     let billed = "Auto mode works for now, and its classifier requests are billed as before. These classifier requests will end. After that, in sessions like this one, you'll be asked to approve each action that needs a check, or it will be denied.";
     match gateway_host {
         Some(host) => format!(
@@ -2094,7 +2094,7 @@ fn auth_refused_text(status: u16, message: &str, login_prompt: bool) -> String {
     }
 }
 
-const ORG_DISABLED_SUBSCRIPTION: &str = "Your organization has disabled Claude subscription access for Claude Code \u{b7} Use an Anthropic API key instead, or ask your admin to enable access";
+const ORG_DISABLED_SUBSCRIPTION: &str = "Your organization has disabled Claude subscription access for MikMik \u{b7} Use an Anthropic API key instead, or ask your admin to enable access";
 
 fn org_not_allowed_text(implicit_console_profile: bool, required_method: Option<&str>, plan: Option<&str>) -> &'static str {
     use crate::tui::agents_panel::{CONSOLE_SIGN_IN_ASK_ADMIN, CONSOLE_SIGN_IN_NOT_CONSOLE, SUBSCRIPTION_PAST_DUE};
@@ -2126,7 +2126,7 @@ fn stream_guard_error(text: String, status: Option<u16>, attempt: u32, request_i
 fn gateway_content_type_error(content_type: &str, attempt: u32, request_id: Option<String>) -> anyhow::Error {
     let shown = serde_json::to_string(content_type).unwrap_or_default();
     let message = format!(
-        "Bedrock streaming response has content-type {shown}; expected \"application/vnd.amazon.eventstream\". A gateway or proxy between Claude Code and Bedrock is likely transforming the response body \u{2014} Bedrock's binary event-stream format must be passed through unmodified. Set CLAUDE_CODE_DISABLE_BEDROCK_CONTENT_TYPE_GUARD=1 to suppress this check while the gateway is being fixed."
+        "Bedrock streaming response has content-type {shown}; expected \"application/vnd.amazon.eventstream\". A gateway or proxy between MikMik and Bedrock is likely transforming the response body \u{2014} Bedrock's binary event-stream format must be passed through unmodified. Set CLAUDE_CODE_DISABLE_BEDROCK_CONTENT_TYPE_GUARD=1 to suppress this check while the gateway is being fixed."
     );
     anyhow::Error::new(ApiStatusError {
         status: 0,
@@ -2182,7 +2182,7 @@ pub(crate) fn login_ended_error(interactive: bool, time_limit: bool, desktop_hos
         (true, true) => "Login reached its time limit \u{b7} Please run /login",
         (true, false) => "Login expired \u{b7} Please run /login",
         (false, true) if desktop_host => "Failed to authenticate: this login reached its time limit \u{b7} Sign in again to continue",
-        (false, true) => "Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs",
+        (false, true) => "Failed to authenticate: this login reached its time limit and cannot be renewed. Run `mikmik auth login` to sign in again, or use `mikmik setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs",
         (false, false) => "Failed to authenticate: OAuth session expired and could not be refreshed",
     };
     anyhow::Error::new(ApiStatusError {
@@ -2199,7 +2199,7 @@ pub(crate) fn login_ended_error(interactive: bool, time_limit: bool, desktop_hos
 }
 
 pub(crate) fn account_on_hold_error(url: &str) -> anyhow::Error {
-    let text = format!("Your account is on hold and can't use Claude Code. View details or appeal: {url}");
+    let text = format!("Your account is on hold and can't use MikMik. View details or appeal: {url}");
     anyhow::Error::new(ApiStatusError {
         status: 0,
         message: text.clone(),
@@ -2215,9 +2215,9 @@ pub(crate) fn account_on_hold_error(url: &str) -> anyhow::Error {
 
 pub(crate) fn store_refused_error(interactive: bool) -> anyhow::Error {
     let text = if interactive {
-        "Could not refresh your login: can't save to the Keychain \u{b7} If locked, run security unlock-keychain \u{b7} In a sandbox, run claude outside it \u{b7} Otherwise, retry, then /login"
+        "Could not refresh your login: can't save to the Keychain \u{b7} If locked, run security unlock-keychain \u{b7} In a sandbox, run mikmik outside it \u{b7} Otherwise, retry, then /login"
     } else {
-        "Failed to refresh OAuth token: can't save to the Keychain. If locked, run `security unlock-keychain`. If sandboxed, use `claude setup-token`. Otherwise, retry, then `claude auth login`"
+        "Failed to refresh OAuth token: can't save to the Keychain. If locked, run `security unlock-keychain`. If sandboxed, use `mikmik setup-token`. Otherwise, retry, then `mikmik auth login`"
     };
     anyhow::Error::new(ApiStatusError {
         status: 0,
@@ -2288,7 +2288,7 @@ fn custom_header_credential(custom: &[(String, String)]) -> bool {
 
 pub(crate) fn max_output_error_text(max_tokens: u32) -> String {
     format!(
-        "API Error: Claude's response exceeded the {max_tokens} output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+        "API Error: MikMik's response exceeded the {max_tokens} output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
     )
 }
 
@@ -2319,7 +2319,7 @@ pub(crate) fn output_cut_error_text(stop_reason: &str, max_tokens: u32, non_stre
     }
     if non_streaming && max_tokens >= NON_STREAMING_MAX_TOKENS {
         return format!(
-            "API Error: Claude's response exceeded the {NON_STREAMING_MAX_TOKENS} output token maximum for a request sent without streaming. The CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable cannot raise this limit."
+            "API Error: MikMik's response exceeded the {NON_STREAMING_MAX_TOKENS} output token maximum for a request sent without streaming. The CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable cannot raise this limit."
         );
     }
     max_output_error_text(max_tokens)
@@ -2708,7 +2708,7 @@ fn certificate_failure_text(code: &str, desktop: bool) -> String {
         "CERT_HAS_EXPIRED" => "Unable to connect to API: SSL certificate has expired".to_string(),
         "CERT_REVOKED" => "Unable to connect to API: SSL certificate has been revoked".to_string(),
         "DEPTH_ZERO_SELF_SIGNED_CERT" | "SELF_SIGNED_CERT_IN_CHAIN" => format!(
-            "Unable to connect to API: Self-signed certificate detected ({code}). The certificate comes from an authority Claude Code doesn't trust, usually a TLS-inspecting corporate proxy or a gateway signed by a private CA: {trust}"
+            "Unable to connect to API: Self-signed certificate detected ({code}). The certificate comes from an authority MikMik doesn't trust, usually a TLS-inspecting corporate proxy or a gateway signed by a private CA: {trust}"
         ),
         "ERR_TLS_CERT_ALTNAME_INVALID" | "HOSTNAME_MISMATCH" => "Unable to connect to API: SSL certificate hostname mismatch".to_string(),
         "CERT_NOT_YET_VALID" => "Unable to connect to API: SSL certificate is not yet valid".to_string(),
@@ -4899,7 +4899,7 @@ impl ApiClient {
                 error.attempt = attempt;
                 error.request_id = request_id;
                 error.text = if status == 401 {
-                    let advice = if self.print_mode { "Run claude auth login --organization-gateway in a terminal." } else { "Run /login in Claude Code." };
+                    let advice = if self.print_mode { "Run mikmik auth login --organization-gateway in a terminal." } else { "Run /login in MikMik." };
                     format!("{} did not accept your sign-in. {advice} API Error: {status} {message}", route.label())
                 } else {
                     format!("API Error: {status} {message}")
@@ -10178,11 +10178,11 @@ mod recovery_tests {
         };
         assert_eq!(
             shown(true),
-            "Could not refresh your login: can't save to the Keychain \u{b7} If locked, run security unlock-keychain \u{b7} In a sandbox, run claude outside it \u{b7} Otherwise, retry, then /login"
+            "Could not refresh your login: can't save to the Keychain \u{b7} If locked, run security unlock-keychain \u{b7} In a sandbox, run mikmik outside it \u{b7} Otherwise, retry, then /login"
         );
         assert_eq!(
             shown(false),
-            "Failed to refresh OAuth token: can't save to the Keychain. If locked, run `security unlock-keychain`. If sandboxed, use `claude setup-token`. Otherwise, retry, then `claude auth login`"
+            "Failed to refresh OAuth token: can't save to the Keychain. If locked, run `security unlock-keychain`. If sandboxed, use `mikmik setup-token`. Otherwise, retry, then `mikmik auth login`"
         );
     }
 
@@ -10227,7 +10227,7 @@ mod recovery_tests {
         assert_eq!(org_not_allowed_text(false, None, None), ORG_DISABLED_SUBSCRIPTION);
         assert_eq!(
             ORG_DISABLED_SUBSCRIPTION,
-            "Your organization has disabled Claude subscription access for Claude Code \u{b7} Use an Anthropic API key instead, or ask your admin to enable access"
+            "Your organization has disabled Claude subscription access for MikMik \u{b7} Use an Anthropic API key instead, or ask your admin to enable access"
         );
     }
 
@@ -10426,7 +10426,7 @@ mod custom_headers_tests {
         assert!(!is_certificate_code("INVALID_PURPOSE"));
         assert_eq!(
             certificate_failure_text("DEPTH_ZERO_SELF_SIGNED_CERT", false),
-            "Unable to connect to API: Self-signed certificate detected (DEPTH_ZERO_SELF_SIGNED_CERT). The certificate comes from an authority Claude Code doesn't trust, usually a TLS-inspecting corporate proxy or a gateway signed by a private CA: set NODE_EXTRA_CA_CERTS to that CA bundle, or add it to the system certificate store \u{b7} see https://code.claude.com/docs/en/network-config"
+            "Unable to connect to API: Self-signed certificate detected (DEPTH_ZERO_SELF_SIGNED_CERT). The certificate comes from an authority MikMik doesn't trust, usually a TLS-inspecting corporate proxy or a gateway signed by a private CA: set NODE_EXTRA_CA_CERTS to that CA bundle, or add it to the system certificate store \u{b7} see https://code.claude.com/docs/en/network-config"
         );
         assert_eq!(refused("received fatal alert: HandshakeFailure"), None);
         assert_eq!(certificate_failure_text("CERT_HAS_EXPIRED", false), "Unable to connect to API: SSL certificate has expired");
@@ -11066,7 +11066,7 @@ mod delegated_server_gate_tests {
             error_type: None,
             names: ApiNames::default(),
         };
-        let full = "If a proxy or gateway on your network rejects auto mode's server-side safety check, ask whoever runs it to let the check through. Until then, CLAUDE_CODE_AUTO_MODE_SERVER=0 stops Claude Code from asking for it. Start Claude Code again after you set it.";
+        let full = "If a proxy or gateway on your network rejects auto mode's server-side safety check, ask whoever runs it to let the check through. Until then, CLAUDE_CODE_AUTO_MODE_SERVER=0 stops MikMik from asking for it. Start MikMik again after you set it.";
         assert_eq!(route_check_hint(&RouteFailure::Socket(Some("ECONNRESET")), true, false).as_deref(), Some(full));
         assert_eq!(
             route_check_hint(&RouteFailure::Socket(Some("EPIPE")), true, true).as_deref(),
@@ -11614,7 +11614,7 @@ mod pairing_and_cost_tests {
         assert_eq!(output_cut_error_text(CONTEXT_WINDOW_CUT, 32_000, false), "API Error: The model has reached its context window limit.");
         assert_eq!(
             output_cut_error_text("max_tokens", 128_000, true),
-            "API Error: Claude's response exceeded the 64000 output token maximum for a request sent without streaming. The CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable cannot raise this limit."
+            "API Error: MikMik's response exceeded the 64000 output token maximum for a request sent without streaming. The CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable cannot raise this limit."
         );
         assert_eq!(output_cut_error_text("max_tokens", 32_000, true), max_output_error_text(32_000));
         assert_eq!(malformed_tool_use_error().to_string(), "The model's tool call could not be parsed (retry also failed).");

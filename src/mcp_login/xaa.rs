@@ -209,7 +209,7 @@ async fn login(args: &[String]) -> i32 {
         Err(message) => return fail(&message),
     };
     let Some(idp) = engine::idp_config() else {
-        return fail("Error: no XAA IdP connection. Run 'claude mcp xaa setup' first.");
+        return fail("Error: no XAA IdP connection. Run 'mikmik mcp xaa setup' first.");
     };
     if let Some(token) = parsed.value("id-token").filter(|token| !token.is_empty()) {
         return match engine::save_id_token_from_jwt(&idp.issuer, token) {
@@ -259,7 +259,7 @@ fn show() -> i32 {
         println!("Callback port: {port}");
     }
     println!("Client secret: {}", if secret { "(stored in keychain)" } else { "(not set \u{2014} PKCE-only)" });
-    println!("Logged in:     {}", if logged_in { "yes (id_token cached)" } else { "no \u{2014} run 'claude mcp xaa login'" });
+    println!("Logged in:     {}", if logged_in { "yes (id_token cached)" } else { "no \u{2014} run 'mikmik mcp xaa login'" });
     0
 }
 

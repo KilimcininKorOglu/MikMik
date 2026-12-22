@@ -9,7 +9,7 @@ use crate::config;
 use crate::console;
 use crate::node_path::{basename, dirname, error_code, join, node_error, normalize, resolve, resolve_from};
 
-const RENAMED: &str = "`claude project purge` is now `claude purge`";
+const RENAMED: &str = "`mikmik project purge` is now `mikmik purge`";
 const PROJECT_HELP: &str = include_str!("../assets/subhelp/project.txt");
 const PROJECT_PURGE_HELP: &str = include_str!("../assets/subhelp/project_purge.txt");
 const CONFIG_ENTRY: &str = "project entry in ~/.claude.json (trust, history, MCP servers)";
@@ -78,7 +78,7 @@ impl Failure {
 
     fn linked_folder_left(path: &str, all: bool) -> Failure {
         let advice = if all {
-            "Delete what Claude Code saved behind it"
+            "Delete what MikMik saved behind it"
         } else {
             "Another project may use the folder behind it. Delete only what this project saved there"
         };
@@ -260,13 +260,13 @@ const NOTHING_DELETED: &str = "Stopped. Nothing was deleted.";
 fn no_prompt_here(next: &str) -> Option<String> {
     if !std::io::stdin().is_terminal() && std::fs::OpenOptions::new().read(true).open("/dev/tty").is_err() {
         return Some(format!(
-            "{}, and the terminal device (/dev/tty) couldn't be opened to read the keyboard instead.\nStart claude directly from a terminal.\n{next}",
+            "{}, and the terminal device (/dev/tty) couldn't be opened to read the keyboard instead.\nStart mikmik directly from a terminal.\n{next}",
             crate::startup_guards::NO_KEYBOARD
         ));
     }
     if !std::io::stdout().is_terminal() && !std::io::stderr().is_terminal() {
         return Some(format!(
-            "Claude Code can't show a prompt here: stdout and stderr are both piped or redirected.\nRun claude with at least one of them going to the terminal.\n{next}"
+            "MikMik can't show a prompt here: stdout and stderr are both piped or redirected.\nRun mikmik with at least one of them going to the terminal.\n{next}"
         ));
     }
     None
@@ -292,7 +292,7 @@ fn handle(path: Option<String>, options: &Options) -> Step<i32> {
             return Ok(finish(failures, "", false));
         }
         if items.is_empty() {
-            console::cli_failure(&format!("No Claude Code project data found under {home}."));
+            console::cli_failure(&format!("No MikMik project data found under {home}."));
             return Ok(1);
         }
         let mirror = mirrors(!options.dry_run && !options.yes);
@@ -320,7 +320,7 @@ fn handle(path: Option<String>, options: &Options) -> Step<i32> {
     let target = match path {
         Some(path) => resolve(&path),
         None => {
-            if let Some(refusal) = no_prompt_here("Or name a project path, without -i: claude purge <path>. Add --dry-run to see what it would delete.") {
+            if let Some(refusal) = no_prompt_here("Or name a project path, without -i: mikmik purge <path>. Add --dry-run to see what it would delete.") {
                 return Ok(aborted(&refusal));
             }
             match pick_project() {
@@ -331,7 +331,7 @@ fn handle(path: Option<String>, options: &Options) -> Step<i32> {
     };
     let (items, warnings, blocked) = plan_project(&target, &home)?;
     if items.is_empty() && blocked.is_empty() {
-        console::cli_failure(&sanitize(&format!("No Claude Code project data found for {target} under {home}.")));
+        console::cli_failure(&sanitize(&format!("No MikMik project data found for {target} under {home}.")));
         return Ok(1);
     }
     let mirror = mirrors(!options.dry_run && !items.is_empty() && (options.interactive || !options.yes));
@@ -393,7 +393,7 @@ fn purge_items(target: &str, home: &str, items: &[Item], blocked: Vec<Failure>, 
     if let Some(index) = record_failure {
         match save_purge_record(home, target, &remaining_folders) {
             Ok(dir) => say(&format!("Saved the session ids and folder names of what's left, with this project's path, in {dir} so that the next purge can find them."), mirror),
-            Err(error) => failures[index].message.push_str(&format!(" Claude Code couldn't save a record of it: {error}")),
+            Err(error) => failures[index].message.push_str(&format!(" MikMik couldn't save a record of it: {error}")),
         }
     }
     let summary = if interactive {
@@ -1802,7 +1802,7 @@ mod tests {
         assert_eq!(failures[0].code, "linked_folder_remains");
         assert_eq!(
             failure_text(&failures),
-            format!("Couldn't delete 1 item:\n  all project transcripts (.jsonl), memory/ and files saved from connectors\n    {link} is a link, so it was left. Delete what Claude Code saved behind it, then remove the link if this message stays.")
+            format!("Couldn't delete 1 item:\n  all project transcripts (.jsonl), memory/ and files saved from connectors\n    {link} is a link, so it was left. Delete what MikMik saved behind it, then remove the link if this message stays.")
         );
         assert!(!projects.join("-work-app").exists());
         assert!(is_link(&link));

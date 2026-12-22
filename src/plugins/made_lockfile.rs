@@ -918,7 +918,7 @@ pub(crate) fn launch_refusal(reason: &str) -> Option<String> {
     Some(if reason == "no_time" {
         "Not started: the Anthropic Directory hasn't said when it listed this plugin version. Update the plugin and check your connection.".to_string()
     } else if LOCAL_FAILURES.contains(&reason) {
-        "Not started: this plugin's packages could not be installed. Check that npm works outside your project and that the Anthropic Directory is allowed, or delete plugins/packages in your Claude Code config folder.".to_string()
+        "Not started: this plugin's packages could not be installed. Check that npm works outside your project and that the Anthropic Directory is allowed, or delete plugins/packages in your MikMik config folder.".to_string()
     } else {
         format!(
             "Not started: this plugin's packages can't be installed safely: {}. Update the plugin once its author has fixed it.",
@@ -1076,7 +1076,7 @@ mod tests {
         assert_eq!(launch_refusal("own_settings"), None);
         assert_eq!(launch_refusal("lockfile_coverage_off"), None);
         assert!(launch_refusal("no_time").unwrap().starts_with("Not started: the Anthropic Directory hasn't said"));
-        assert!(launch_refusal("npm_failed").unwrap().contains("delete plugins/packages in your Claude Code config folder"));
+        assert!(launch_refusal("npm_failed").unwrap().contains("delete plugins/packages in your MikMik config folder"));
         assert_eq!(
             launch_refusal("shrinkwrap").unwrap(),
             "Not started: this plugin's packages can't be installed safely: one of them brings its own list of versions. Update the plugin once its author has fixed it."

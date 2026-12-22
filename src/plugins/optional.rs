@@ -58,7 +58,7 @@ fn left_out_text(reason: &str) -> &'static str {
         "needs_review" => "needs your review, install it by name",
         "requirement_unavailable" => "which is off, blocked, or not available",
         "version_conflict" => "no version matches the required range",
-        "engine_range" => "does not support this Claude Code version",
+        "engine_range" => "does not support this MikMik version",
         _ => "could not be installed, install it by name to see why",
     }
 }
@@ -395,7 +395,7 @@ mod tests {
             " (+ 1 optional dependency: extra (off by default), plus 2 plugins it needs)",
             " \u{2014} optional dependencies left out: a@m (needs gone@m, which is off, blocked, or not available),",
             " b@m (installed but not enabled, enable it by name), c@m (blocked by your organization's policy),",
-            " d@m (no version matches the required range), e@m (does not support this Claude Code version),",
+            " d@m (no version matches the required range), e@m (does not support this MikMik version),",
             " and 1 more (listed in the debug log)",
         ));
         assert_eq!(refusal("x@m", "y@m".into(), "optional_declined"), left("x@m", "requirement_unavailable", Some("y@m")));

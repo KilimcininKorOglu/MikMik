@@ -1,6 +1,6 @@
-Usage: claude mcp serve [options]
+Usage: mikmik mcp serve [options]
 
-Start the Claude Code MCP server
+Start the MikMik MCP server
 
 Options:
   -d, --debug  Enable debug mode

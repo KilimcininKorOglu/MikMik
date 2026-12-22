@@ -4,7 +4,7 @@ use std::path::{Component, Path, PathBuf};
 pub(crate) const MCPB_CACHE: &str = ".mcpb-cache";
 
 pub(crate) const INTO_MCPB_CACHE: &str =
-    "it leads into .mcpb-cache, which Claude Code may have overwritten when it unpacked the plugin's MCP bundles; the plugin's author needs to move it to another folder";
+    "it leads into .mcpb-cache, which MikMik may have overwritten when it unpacked the plugin's MCP bundles; the plugin's author needs to move it to another folder";
 
 #[derive(Clone, Debug)]
 pub(crate) struct Anchor {

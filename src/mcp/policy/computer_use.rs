@@ -179,7 +179,7 @@ pub(in crate::mcp) fn disable() {
 pub(in crate::mcp) async fn confirm_enable() -> Result<()> {
     let (key, _) = local_account().context(UNAVAILABLE)?;
     let session = crate::elicitation::terminal_session().context(UNAVAILABLE)?;
-    let message = "Turn on computer use?\nIt can make mistakes or be tricked by websites and docs.\nClaude takes screenshots as it works, even if your device is locked, and saves them with your conversation. Close anything sensitive.";
+    let message = "Turn on computer use?\nIt can make mistakes or be tricked by websites and docs.\nMikMik takes screenshots as it works, even if your device is locked, and saves them with your conversation. Close anything sensitive.";
     crate::elicitation::confirm_computer_use(&session, message.into(), [false; 3]).await.context(UNAVAILABLE)?;
     let remember = match crate::oauth::load().and_then(|o| o.subscription_type).as_deref() {
         Some("team" | "enterprise") => crate::flags::on("tengu_cheerful_puzzle"),

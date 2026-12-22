@@ -71,8 +71,8 @@ fn a_memory_snapshot_seeds_the_operators_own_config_and_leaves_runtime_state_on_
     let log = Log::quiet();
     let snapshot = snapshot(capture(&host, true, None, &log));
     let lines = log.lines();
-    assert!(lines.contains(&"[runner:warn] host mcpServers entry \"web\" has a \"url\" but no \"type\" (add \"type\": \"http\", \"sse\", or \"ws\") \u{2014} ignoring (the Claude child would drop it silently)".to_string()), "{lines:?}");
-    assert!(lines.contains(&"[runner:warn] host mcpServers entry \"odd\" has unsupported type \"pipe\" \u{2014} ignoring (the Claude child would drop it silently)".to_string()), "{lines:?}");
+    assert!(lines.contains(&"[runner:warn] host mcpServers entry \"web\" has a \"url\" but no \"type\" (add \"type\": \"http\", \"sse\", or \"ws\") \u{2014} ignoring (the MikMik child would drop it silently)".to_string()), "{lines:?}");
+    assert!(lines.contains(&"[runner:warn] host mcpServers entry \"odd\" has unsupported type \"pipe\" \u{2014} ignoring (the MikMik child would drop it silently)".to_string()), "{lines:?}");
     assert!(lines.iter().any(|l| l.starts_with("[runner:startup] host config snapshot: 6 file(s), ") && l.ends_with(&format!(" KiB from {}, 1 mcpServer(s)", host.display()))), "{lines:?}");
 
     let session = root.join("cse_1.claude-config");

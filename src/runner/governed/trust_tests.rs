@@ -62,7 +62,7 @@ fn the_runners_bundle_needs_routing_and_a_session_of_its_own() {
     assert_eq!(bundle_warning(&unrouted), None);
     assert_eq!(
         left_out_warning(&[&Bundle::Built { path: "/b".into(), left_out: 2, unjudged: 0 }, &Bundle::Unavailable("x")]).unwrap(),
-        "[runner:warn] governed git: the certificate file the runner builds for Anthropic-managed git (the git mount) leaves out 2 certificates because of Claude Code's deny list, from this machine's public certificate authorities or the file GIT_SSL_CAINFO names. A git given this file does not trust them for the mount."
+        "[runner:warn] governed git: the certificate file the runner builds for Anthropic-managed git (the git mount) leaves out 2 certificates because of MikMik's deny list, from this machine's public certificate authorities or the file GIT_SSL_CAINFO names. A git given this file does not trust them for the mount."
     );
 }
 

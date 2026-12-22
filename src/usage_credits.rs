@@ -19,7 +19,7 @@ pub const ADMIN_URL: &str = "https://claude.ai/admin-settings/usage";
 const ADMIN_ROLES: [&str; 4] = ["admin", "billing", "owner", "primary_owner"];
 
 pub const RENAMED: &str = "/extra-usage is now /usage-credits";
-pub const INTERACTIVE_ONLY: &str = "Requesting usage credits notifies your organization admins. To review and send the request, run /usage-credits in an interactive Claude Code session.";
+pub const INTERACTIVE_ONLY: &str = "Requesting usage credits notifies your organization admins. To review and send the request, run /usage-credits in an interactive MikMik session.";
 
 pub enum Check {
     Message(String),

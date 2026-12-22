@@ -1624,7 +1624,7 @@ mod enabled_tests {
         assert!(!skip_gated_with(&runner, no_tty, true, false, |_| false), "the rollout key turned off");
         assert!(!skip_gated_with(&runner, no_tty, false, false, defaults), "no SDK URL");
         assert!(!skip_gated_with(&runner, no_tty, true, true, defaults), "a terminal session");
-        assert!(!skip_gated_with(&nested, no_tty, true, false, defaults), "started by another Claude Code");
+        assert!(!skip_gated_with(&nested, no_tty, true, false, defaults), "started by another MikMik");
         assert!(!skip_gated_with(&cloud, no_tty, true, false, defaults), "the cloud's key is off by default");
         assert!(skip_gated_with(&cloud, no_tty, true, false, |_| true));
         assert!(!skip_gated_with(&laptop, no_tty, true, false, |_| true));

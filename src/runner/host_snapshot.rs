@@ -722,7 +722,7 @@ fn capture_capped(host: &Path, host_dir_set: bool, disk_base: Option<&Path>, max
         let names: Vec<String> = found.keys().cloned().collect();
         for name in names {
             if let Some(why) = bad_server(&found[&name]) {
-                log.line(&format!("[runner:warn] host mcpServers entry \"{name}\" has {why} \u{2014} ignoring (the Claude child would drop it silently)"));
+                log.line(&format!("[runner:warn] host mcpServers entry \"{name}\" has {why} \u{2014} ignoring (the MikMik child would drop it silently)"));
                 found.remove(&name);
             }
         }

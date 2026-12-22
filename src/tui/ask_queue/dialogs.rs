@@ -620,13 +620,13 @@ fn ide_lines(onboarding: &IdeOnboarding, width: usize, theme: &Theme, platform: 
     };
     let children = vec![
         bullet(vec![
-            ("Claude has context of ".into(), plain),
+            ("MikMik has context of ".into(), plain),
             ("\u{29c9} open files".into(), suggestion),
             (" and ".into(), plain),
             ("\u{29c9} selected lines".into(), suggestion),
         ]),
         bullet(vec![
-            ("Review Claude Code's changes ".into(), plain),
+            ("Review MikMik's changes ".into(), plain),
             ("+11".into(), Style::default().fg(theme.diff_added_fg)),
             (" ".into(), plain),
             ("-22".into(), Style::default().fg(theme.diff_removed_fg)),
@@ -794,7 +794,7 @@ mod tests {
         let rows = text(&ide_lines(&onboarding, 100, &theme(), super::super::ide::Platform::Mac));
         assert_eq!(rows[1], "  \u{273b} Welcome to Claude Code for PyCharm");
         assert_eq!(rows[2], "  installed plugin v0.1.9");
-        assert!(rows.contains(&"  \u{25cf} Claude has context of \u{29c9} open files and \u{29c9} selected lines".to_string()));
+        assert!(rows.contains(&"  \u{25cf} MikMik has context of \u{29c9} open files and \u{29c9} selected lines".to_string()));
         assert!(rows.contains(&"  \u{25cf} Cmd+Esc to open Claude Code".to_string()));
         assert!(rows.contains(&"  \u{25cf} Cmd+Option+K to reference files or lines in your input".to_string()));
         let linux = text(&ide_lines(&IdeOnboarding { ide_type: Some("cursor".into()), installed_version: None }, 100, &theme(), super::super::ide::Platform::Wsl));

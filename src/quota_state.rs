@@ -879,7 +879,7 @@ pub fn account_epoch() -> u64 {
 const WRAP_UP: &str = "[Usage limit reached \u{2014} grace window active. Wrap up: finish or checkpoint; don't start subagents or long work.]";
 const NEXT_STEPS: &str = "[Usage limit reached \u{2014} grace window active. Checkpoint now: finish the current step, then list up to 3 short bullets of the most impactful remaining work. Don't start subagents or long-running work.]";
 const NEAR_LIMIT_NOTE: &str = "[Usage limit approaching. Checkpoint now: finish the current step, then list up to 3 short bullets of the most impactful remaining work. Don't start subagents or long-running work.]";
-pub const NEAR_LIMIT_NOTICE: &str = "Approaching your 5-hour usage limit \u{2014} Claude will wrap up the current step.";
+pub const NEAR_LIMIT_NOTICE: &str = "Approaching your 5-hour usage limit \u{2014} MikMik will wrap up the current step.";
 
 const MODE_GATE: &str = "tengu_lantern_wick_mode";
 const TEXT_GATE: &str = "tengu_lantern_wick_text";
@@ -1149,10 +1149,10 @@ fn limit_action(window: Option<&str>) -> Option<String> {
             None
         }
         Some("max") if crate::oauth::load().and_then(|stored| stored.rate_limit_tier).as_deref() == Some("default_claude_max_20x") => {
-            (!extra && credits).then(|| "/usage-credits to keep using Claude Code".to_string())
+            (!extra && credits).then(|| "/usage-credits to keep using MikMik".to_string())
         }
         Some("pro" | "max") if window == Some("five_hour") && !extra && upgrade_offered() => {
-            Some("/upgrade to keep using Claude Code".to_string())
+            Some("/upgrade to keep using MikMik".to_string())
         }
         _ => None,
     }
@@ -1647,7 +1647,7 @@ pub fn credits_model_refusal(reason: Option<&str>, model: &str, named: Option<&L
 }
 
 pub fn long_context_refusal(c: &Continuation) -> String {
-    let takes_effect = if c.non_interactive { "they take effect in a new session" } else { "they take effect after you restart Claude Code" };
+    let takes_effect = if c.non_interactive { "they take effect in a new session" } else { "they take effect after you restart MikMik" };
     let way = match (c.commands(), c.credits_command_name(), c.picker) {
         (true, Some(command), picker) => {
             format!("run {command} to turn them on ({takes_effect}){}", picker.map(|picker| format!(", or {picker} to switch to standard context")).unwrap_or_default())
@@ -2278,7 +2278,7 @@ mod tests {
         );
         assert_eq!(
             long_context_refusal(&continuation(false)),
-            "API Error: Usage credits required for 1M context \u{b7} run /usage-credits to turn them on (they take effect after you restart Claude Code), or /model to switch to standard context"
+            "API Error: Usage credits required for 1M context \u{b7} run /usage-credits to turn them on (they take effect after you restart MikMik), or /model to switch to standard context"
         );
     }
 

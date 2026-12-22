@@ -1062,7 +1062,7 @@ fn wrapper() -> Wrapper {
         ));
     } else if state.platform_ignored {
         crate::skills::debug_log_at("WARN", &format!(
-            "{PROCESS_WRAPPER} is set but ignored on Windows \u{2014} the launcher must exec into Claude Code, which Windows can't do; sessions run unwrapped"
+            "{PROCESS_WRAPPER} is set but ignored on Windows \u{2014} the launcher must exec into MikMik, which Windows can't do; sessions run unwrapped"
         ));
     }
     *memo = Some((raw, state.clone()));
@@ -1087,7 +1087,7 @@ fn parse_wrapper(raw: &str) -> Wrapper {
     let installed = crate::platform::home_dir().unwrap_or_default().join(".local").join("bin").join(crate::updater::LAUNCHER);
     if own_exe.as_deref() == Some(launcher.as_str()) || Path::new(launcher) == installed {
         return refuse(format!(
-            "launcher `{launcher}` is Claude Code's own launch path \u{2014} point {PROCESS_WRAPPER} at your launcher, not at claude"
+            "launcher `{launcher}` is MikMik's own launch path \u{2014} point {PROCESS_WRAPPER} at your launcher, not at mikmik"
         ));
     }
     if !Path::new(launcher).is_absolute() {
@@ -1549,7 +1549,7 @@ mod tests {
         let dir = std::env::temp_dir();
         assert!(error(&dir.to_string_lossy()).ends_with("is not an executable regular file"));
         let exe = std::env::current_exe().unwrap();
-        assert!(error(&exe.to_string_lossy()).contains("is Claude Code's own launch path"));
+        assert!(error(&exe.to_string_lossy()).contains("is MikMik's own launch path"));
         let ok = parse_wrapper("/bin/sh -c \"exec x\"");
         assert!(ok.error.is_none());
         assert_eq!(ok.argv, ["/bin/sh", "-c", "exec x"]);

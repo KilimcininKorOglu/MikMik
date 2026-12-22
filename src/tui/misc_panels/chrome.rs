@@ -9,11 +9,11 @@ use crate::chrome::{self, SERVER_NAME};
 use crate::tui::markdown::{ansi_color, color, Theme};
 
 const TITLE: &str = "Claude in Chrome";
-const ABOUT: &str = "Let Claude use your Chrome browser: open sites, fill forms, take screenshots, and read console logs and network requests.";
-const FOOTER: &str = "For one session, start with claude --chrome or claude --no-chrome. Claude Code asks before Claude acts on a site, unless your permission mode or a rule in /permissions answers for you.";
+const ABOUT: &str = "Let MikMik use your Chrome browser: open sites, fill forms, take screenshots, and read console logs and network requests.";
+const FOOTER: &str = "For one session, start with mikmik --chrome or mikmik --no-chrome. MikMik asks before MikMik acts on a site, unless your permission mode or a rule in /permissions answers for you.";
 const LEARN_MORE: &str = "Learn more: https://code.claude.com/docs/en/chrome";
-const NOT_ENABLED: &str = "Claude in Chrome is off in this session, so reconnecting can't add its browser tools. Exit, then run claude --chrome (add --resume to continue this session).";
-const NEEDS_SIGN_IN: &str = "Claude in Chrome needs a claude.ai sign-in, but this session uses an API key or a long-lived token, such as one from claude setup-token. Run /login, exit, unset CLAUDE_CODE_OAUTH_TOKEN if set, then start again with claude --chrome.";
+const NOT_ENABLED: &str = "Claude in Chrome is off in this session, so reconnecting can't add its browser tools. Exit, then run mikmik --chrome (add --resume to continue this session).";
+const NEEDS_SIGN_IN: &str = "Claude in Chrome needs a claude.ai sign-in, but this session uses an API key or a long-lived token, such as one from mikmik setup-token. Run /login, exit, unset CLAUDE_CODE_OAUTH_TOKEN if set, then start again with mikmik --chrome.";
 const TURNED_OFF: &str = "Claude in Chrome is off. Open /mcp, select claude-in-chrome, and turn it on.";
 const RETRY_HINT: &str = " Select \"Reconnect extension\" to try again, or open /mcp and select claude-in-chrome for details.";
 const NO_BROWSERS: &str = "No browsers are connected. Open Chrome with the Claude extension and make sure you're signed in to the same claude.ai account.";
@@ -40,7 +40,7 @@ fn install_note(state: Status) -> String {
     }
     match blocked_reason(state) {
         None => RECONNECT_AFTER_INSTALL.into(),
-        Some(text) if text == NOT_ENABLED => "Once installed, exit, then run claude --chrome (add --resume to continue this session).".into(),
+        Some(text) if text == NOT_ENABLED => "Once installed, exit, then run mikmik --chrome (add --resume to continue this session).".into(),
         Some(text) => format!("The extension won't work yet. {text}"),
     }
 }
@@ -157,7 +157,7 @@ async fn list_browsers() -> Result<Vec<Browser>, String> {
     let text = call_browser_tool("list_connected_browsers", json!({})).await?;
     let parsed: Value = serde_json::from_str(&text)
         .map_err(|_| chrome::jsc_json::parse_error(&text).unwrap_or_else(|| "JSON Parse error: Unable to parse JSON string".into()))?;
-    let rows = parsed.as_array().ok_or_else(|| "Claude Code couldn't read the browser list it got back. This is a bug on our side, not a problem with your setup.".to_string())?;
+    let rows = parsed.as_array().ok_or_else(|| "MikMik couldn't read the browser list it got back. This is a bug on our side, not a problem with your setup.".to_string())?;
     rows.iter()
         .map(|row| {
             let device_id = row.get("deviceId").and_then(Value::as_str);
@@ -169,7 +169,7 @@ async fn list_browsers() -> Result<Vec<Browser>, String> {
                     name: name.to_string(),
                     platform: row.get("osPlatform").and_then(Value::as_str).unwrap_or("unknown OS").to_string(),
                 }),
-                _ => Err("Claude Code couldn't read the browser list it got back. This is a bug on our side, not a problem with your setup.".to_string()),
+                _ => Err("MikMik couldn't read the browser list it got back. This is a bug on our side, not a problem with your setup.".to_string()),
             }
         })
         .collect()

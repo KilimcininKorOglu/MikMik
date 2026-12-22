@@ -1,4 +1,4 @@
-Usage: claude plugin uninstall|remove [options] <plugin>
+Usage: mikmik plugin uninstall|remove [options] <plugin>
 
 Uninstall an installed plugin
 

@@ -210,7 +210,7 @@ mod tests {
         let pattern = lines(r#"{"blockedMarketplaces": [{"source": "hostPattern", "hostPattern": "("}]}"#);
         assert!(pattern.contains("- blockedMarketplaces[0]: hostPattern: regex does not compile; the entry cannot be enforced \u{2014} on policy tiers (managed settings) clients keep it with a warning, but it can never match, so it blocks nothing; in user/project/local files the key is inert; fix or remove the entry"), "{pattern}");
         let payload = lines(r#"{"policyHelpers": {"default": {"allowedProviders": "x"}}}"#);
-        assert!(payload.contains("- policyHelpers.default: not a valid static settings payload \u{2014} Claude Code refuses to start on it when delivered from an OS-admin policy source (payload rejected: allowedProviders: must be an array of provider names; received string)"), "{payload}");
+        assert!(payload.contains("- policyHelpers.default: not a valid static settings payload \u{2014} MikMik refuses to start on it when delivered from an OS-admin policy source (payload rejected: allowedProviders: must be an array of provider names; received string)"), "{payload}");
         let hook = lines(r#"{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "x", "shell": "zsh"}]}]}}"#);
         assert!(hook.contains("- hooks.Stop.0.hooks.0.shell: Invalid value. Expected one of: \"bash\", \"powershell\""), "{hook}");
         let server = lines(r#"{"allowedMcpServers": [{"serverName": "bad name"}]}"#);

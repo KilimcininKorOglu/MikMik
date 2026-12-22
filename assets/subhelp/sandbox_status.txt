@@ -1,4 +1,4 @@
-Usage: claude sandbox status [options]
+Usage: mikmik sandbox status [options]
 
 Print the effective sandbox posture (enabled, its source, strict mode,
 filesystem policy, Bash auto-allow) and the Windows install state as one JSON

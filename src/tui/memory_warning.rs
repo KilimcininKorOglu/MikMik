@@ -26,7 +26,7 @@ pub fn critical_heap() -> Option<u64> {
 
 pub fn row(heap: u64, fullscreen: bool) -> String {
     format!(
-        "Critical memory usage ({}) \u{b7} restart and resume with claude --continue{}",
+        "Critical memory usage ({}) \u{b7} restart and resume with mikmik --continue{}",
         crate::plugin_eval::graders::format_bytes(heap),
         if fullscreen { "" } else { ", or run /compact" }
     )
@@ -66,9 +66,9 @@ mod tests {
     fn the_row_names_the_size_and_offers_compact_only_outside_fullscreen() {
         assert_eq!(
             row(2_700_000_000, false),
-            "Critical memory usage (2.5GB) \u{b7} restart and resume with claude --continue, or run /compact"
+            "Critical memory usage (2.5GB) \u{b7} restart and resume with mikmik --continue, or run /compact"
         );
-        assert_eq!(row(CRITICAL_BYTES, true), "Critical memory usage (2.5GB) \u{b7} restart and resume with claude --continue");
+        assert_eq!(row(CRITICAL_BYTES, true), "Critical memory usage (2.5GB) \u{b7} restart and resume with mikmik --continue");
     }
 
     #[test]

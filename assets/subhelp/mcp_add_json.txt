@@ -1,4 +1,4 @@
-Usage: claude mcp add-json [options] <name> <json>
+Usage: mikmik mcp add-json [options] <name> <json>
 
 Add an MCP server (stdio, SSE, HTTP, or WebSocket) with a JSON string, or - to
 read it from stdin

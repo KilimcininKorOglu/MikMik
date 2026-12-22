@@ -1,4 +1,4 @@
-Usage: claude auth [options] [command]
+Usage: mikmik auth [options] [command]
 
 Manage authentication
 

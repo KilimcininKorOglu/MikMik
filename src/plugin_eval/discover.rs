@@ -875,7 +875,7 @@ fn bind_case(
                 let in_frame = outside_frame.is_some_and(|frame| real == frame || is_within(&real, frame));
                 if !is_within(&real, root) && !in_frame {
                     return Err(Refusal::plain(format!(
-                        "case {shown}: plugins entry {} resolves to {}, outside the containment root {} (the enclosing plugin for a target inside one you control, else the directory you ran 'claude plugin eval' against). Only plugins under it can be loaded from case.yaml.",
+                        "case {shown}: plugins entry {} resolves to {}, outside the containment root {} (the enclosing plugin for a target inside one you control, else the directory you ran 'mikmik plugin eval' against). Only plugins under it can be loaded from case.yaml.",
                         quote_name(entry),
                         display(&real),
                         display(root)
@@ -1235,7 +1235,7 @@ mod tests {
             found.errors,
             vec![LoadError {
                 file: root.join("evals/x/case.yaml"),
-                error: "schema_version \"9\" requires a newer Claude Code (this binary supports up to 1.x)".into()
+                error: "schema_version \"9\" requires a newer MikMik (this binary supports up to 1.x)".into()
             }]
         );
         std::fs::remove_dir_all(&root).unwrap();

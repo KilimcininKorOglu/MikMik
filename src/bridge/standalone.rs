@@ -211,7 +211,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "Remove it from the command."
                 };
                 return Err(format!(
-                    "{arg} is not supported by claude remote-control. The flag had no effect and was removed. {hint}"
+                    "{arg} is not supported by mikmik remote-control. The flag had no effect and was removed. {hint}"
                 ));
             }
             "--debug-file" if i + 1 < args.len() => o.debug_file = next(&mut i).map(|p| absolute(&p)),
@@ -284,7 +284,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                         }
                     }
                 } else {
-                    return Err(format!("Unknown argument: {arg}\nRun 'claude remote-control --help' for usage."));
+                    return Err(format!("Unknown argument: {arg}\nRun 'mikmik remote-control --help' for usage."));
                 }
             }
         }
@@ -1569,7 +1569,7 @@ fn plugin_host_refusal(args: &[String]) -> Option<&'static str> {
     let index = args.iter().position(|arg| arg == "--only-plugins" || arg.starts_with("--only-plugins="))?;
     let plugins = args[index].strip_prefix("--only-plugins=").or_else(|| args.get(index + 1).map(String::as_str));
     if plugins.is_none_or(|names| names.split(',').any(|name| name.trim().is_empty() || name.starts_with('-'))) {
-        return Some("Usage: claude remote-control --only-plugins <plugin>[,<plugin>], plugins of your claude.ai catalog (or <plugin>@claudeai-<marketplace>), with no other option but --here, --config claude-science.work_folder=<folder>, --switch-account, and --stop");
+        return Some("Usage: mikmik remote-control --only-plugins <plugin>[,<plugin>], plugins of your claude.ai catalog (or <plugin>@claudeai-<marketplace>), with no other option but --here, --config claude-science.work_folder=<folder>, --switch-account, and --stop");
     }
     if cfg!(windows) {
         return Some("--only-plugins does not work on Windows.");
@@ -1609,7 +1609,7 @@ pub async fn run(args: &[String]) -> i32 {
         }
     }
     if opts.allow_unattended && (!stdin_tty() || !stdout_tty() || crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok()) {
-        console_error!("Error: --allow-unattended-tool-calls needs you at a terminal: it cannot start from a script, a pipe, or a Claude Code session.");
+        console_error!("Error: --allow-unattended-tool-calls needs you at a terminal: it cannot start from a script, a pipe, or a MikMik session.");
         return 1;
     }
     if let Some(prefix) = &opts.name_prefix {
@@ -1647,7 +1647,7 @@ pub async fn run(args: &[String]) -> i32 {
         return 1;
     }
     if api::access_token().await.is_none() {
-        console_error!("Error: You must be logged in to use Remote Control.\n\nRemote Control is only available with claude.ai subscriptions. Run `claude auth login` to sign in with your claude.ai account.");
+        console_error!("Error: You must be logged in to use Remote Control.\n\nRemote Control is only available with claude.ai subscriptions. Run `mikmik auth login` to sign in with your claude.ai account.");
         return 1;
     }
     if config::read_global_root().bool_at("remoteDialogSeen") != Some(true) {
@@ -1656,7 +1656,7 @@ pub async fn run(args: &[String]) -> i32 {
         );
         let Some(answer) = question("Enable Remote Control? (y/n) ") else {
             let at = if stdin_tty() { "" } else { " at a terminal" };
-            return unanswered("Enable Remote Control?", &format!("Run `claude remote-control`{at} and answer y once; it won't ask again."));
+            return unanswered("Enable Remote Control?", &format!("Run `mikmik remote-control`{at} and answer y once; it won't ask again."));
         };
         let answer = answer.to_lowercase();
         if answer != "y" && answer != "yes" {
@@ -1676,7 +1676,7 @@ pub async fn run(args: &[String]) -> i32 {
                 resume_dir = Some(cwd.clone());
             }
             None => {
-                console_error!("Error: No recent session found in this directory or its worktrees. Run `claude remote-control` to start a new one.");
+                console_error!("Error: No recent session found in this directory or its worktrees. Run `mikmik remote-control` to start a new one.");
                 return 1;
             }
         }
@@ -1708,7 +1708,7 @@ pub async fn run(args: &[String]) -> i32 {
             "\nRemote Control lets you start new sessions in this project from claude.ai/code or the Claude mobile app. Learn more: https://code.claude.com/docs/en/remote-control\n\nSpawn mode for this project:\n  [1] same-dir \u{2014} sessions share the current directory (default)\n  [2] worktree \u{2014} each session gets an isolated git worktree\n\nYou can change this later, or set it with --spawn=same-dir or --spawn=worktree.\n"
         );
         let Some(answer) = question("Choose [1/2] (default: 1): ") else {
-            return unanswered("Choose [1/2] (default: 1):", "You can run `claude remote-control` and choose, or pass --spawn=same-dir or --spawn=worktree.");
+            return unanswered("Choose [1/2] (default: 1):", "You can run `mikmik remote-control` and choose, or pass --spawn=same-dir or --spawn=worktree.");
         };
         let chosen = if answer.trim() == "2" { SpawnMode::Worktree } else { SpawnMode::SameDir };
         config::set_global_path(&["projects", &project_key, "remoteControlSpawnMode"], Some(Value::String(chosen.name().into())));
@@ -1770,7 +1770,7 @@ pub async fn run(args: &[String]) -> i32 {
             if pointer.pid.is_some_and(|pid| pid != std::process::id()) && same_process(&pointer) {
                 if api::same_session(&pointer.session_id, &id) {
                     console_error!(
-                        "Error: Session {id} is already being served by another `claude remote-control` instance (pid {}) in {}. Use that terminal, or stop it first.",
+                        "Error: Session {id} is already being served by another `mikmik remote-control` instance (pid {}) in {}. Use that terminal, or stop it first.",
                         pointer.pid.unwrap_or(0),
                         cwd.display()
                     );
@@ -1803,7 +1803,7 @@ pub async fn run(args: &[String]) -> i32 {
                 if not_found {
                     console_error!("Error: Session {id} not found. It may have been archived or expired.");
                 } else {
-                    console_error!("Error: Could not reach the server to look up session {id}. Check your network or run `claude /login`, then try again.");
+                    console_error!("Error: Could not reach the server to look up session {id}. Check your network or run `mikmik /login`, then try again.");
                 }
                 return 1;
             }
@@ -2149,7 +2149,7 @@ pub async fn run(args: &[String]) -> i32 {
 fn reconnect_hint(message: &str) -> String {
     let trimmed = message.trim_end();
     let trimmed = trimmed.strip_suffix(['.', '!', '?']).unwrap_or(trimmed);
-    format!("{trimmed}. Re-run `claude remote-control` to reconnect.")
+    format!("{trimmed}. Re-run `mikmik remote-control` to reconnect.")
 }
 
 #[derive(Default)]
@@ -2243,7 +2243,7 @@ impl Ctx {
                 self.display.log_status(&reconnect_hint(&error.message));
             } else if error.gone() && !error.expired() {
                 self.display.log_status("This environment was cleaned up while the machine was offline and can't be resumed.");
-                self.display.log_status("Run `claude remote-control` to start a fresh environment.");
+                self.display.log_status("Run `mikmik remote-control` to start a fresh environment.");
                 self.owns_pointer_clear();
             } else {
                 self.display.log_error(&error.message);
@@ -2933,15 +2933,15 @@ impl Ctx {
         if self.session_may_return() {
             let message = if self.spawn_mode == SpawnMode::SingleSession && self.initial_session.is_some() {
                 if self.owns_pointer {
-                    "Resume this session by running `claude remote-control --continue`".to_string()
+                    "Resume this session by running `mikmik remote-control --continue`".to_string()
                 } else {
                     format!(
-                        "Resume this session by running `claude remote-control --session-id {}`",
+                        "Resume this session by running `mikmik remote-control --session-id {}`",
                         self.initial_session.as_deref().unwrap_or_default()
                     )
                 }
             } else {
-                "Environment preserved. Restart `claude remote-control` to reconnect existing sessions.".to_string()
+                "Environment preserved. Restart `mikmik remote-control` to reconnect existing sessions.".to_string()
             };
             self.display.log_status(&message);
             debug(&format!(
@@ -3057,7 +3057,7 @@ mod tests {
         let unknown: Vec<String> = vec!["--bogus".into()];
         assert_eq!(
             parse_args(&unknown).unwrap_err(),
-            "Unknown argument: --bogus\nRun 'claude remote-control --help' for usage."
+            "Unknown argument: --bogus\nRun 'mikmik remote-control --help' for usage."
         );
     }
 
@@ -3161,8 +3161,8 @@ mod tests {
     #[test]
     fn an_unanswered_first_run_question_says_what_to_do_next() {
         assert_eq!(
-            unanswered_text("Enable Remote Control?", "Run `claude remote-control` at a terminal and answer y once; it won't ask again."),
-            "\nRemote Control did not start: \"Enable Remote Control?\" got no answer. Run `claude remote-control` at a terminal and answer y once; it won't ask again."
+            unanswered_text("Enable Remote Control?", "Run `mikmik remote-control` at a terminal and answer y once; it won't ask again."),
+            "\nRemote Control did not start: \"Enable Remote Control?\" got no answer. Run `mikmik remote-control` at a terminal and answer y once; it won't ask again."
         );
     }
 

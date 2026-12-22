@@ -117,7 +117,7 @@ impl CdTrust {
             out.extend(rows(BACKSTOP_BODY, Style::default()));
         } else {
             out.extend(rows("This session hasn't worked here before. Is this a directory you created or one you trust?", Style::default()));
-            out.extend(rows("Claude Code'll be able to read, edit, and execute files here.", Style::default()));
+            out.extend(rows("MikMik'll be able to read, edit, and execute files here.", Style::default()));
         }
         gap(&mut out);
         out.extend(self.disclosures(&rows, warn, bold, dim));

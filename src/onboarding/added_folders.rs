@@ -168,7 +168,7 @@ pub(crate) fn bg_refusal(values: &[String], cwd: &Path) -> Option<String> {
         Some(root) => format!("{} (part of the repository at {})", folder.path.display(), root.display()),
     };
     Some(format!(
-        "Added folder not trusted: {named}. Leave out its --add-dir or, if you trust it and everything in its repository or below it, start `claude` there once and accept the trust prompt."
+        "Added folder not trusted: {named}. Leave out its --add-dir or, if you trust it and everything in its repository or below it, start `mikmik` there once and accept the trust prompt."
     ))
 }
 
@@ -200,7 +200,7 @@ fn plan_start_without(declined: &[String]) {
         args: split_add_dir(&argv, declined).0,
         note: format!("Starting without {left_out}\u{2026}\n\n"),
         left_out,
-        failed_line: format!("Couldn't restart Claude Code. {}", exit_message(declined)),
+        failed_line: format!("Couldn't restart MikMik. {}", exit_message(declined)),
     });
 }
 
@@ -326,10 +326,10 @@ impl Screen<'_> {
             ));
         }
         let mut sentence = String::from(
-            "Claude Code'll be able to read, edit, and execute files here. Its skills, commands, and agents load and can run commands, and so can the git settings of its repository. Your answer holds for this session.",
+            "MikMik'll be able to read, edit, and execute files here. Its skills, commands, and agents load and can run commands, and so can the git settings of its repository. Your answer holds for this session.",
         );
         if !short {
-            sentence.push_str(" Starting Claude Code in this directory and trusting it there lasts, and covers its whole repository or everything below it.");
+            sentence.push_str(" Starting MikMik in this directory and trusting it there lasts, and covers its whole repository or everything below it.");
         }
         let mut body = rows("This session hasn't worked here before. Is this a directory you created or one you trust?", None);
         body.extend(rows(&sentence, None));

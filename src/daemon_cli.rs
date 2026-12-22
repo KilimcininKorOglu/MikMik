@@ -4,7 +4,7 @@ use serde_json::{json, Map, Value};
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
-const HELP_HEAD: &str = "Usage: claude daemon [subcommand] [options]
+const HELP_HEAD: &str = "Usage: mikmik daemon [subcommand] [options]
 
 Service lifecycle:
   run [json-path]   Run the supervisor in the foreground (default when piped)
@@ -33,7 +33,7 @@ const KNOWN: [&str; 13] = [
     "run", "install", "uninstall", "start", "stop", "restart", "status", "logs", "log", "list", "scheduled",
     "remote-control", "hub",
 ];
-const NEXT_START: &str = "note: the next `claude agents` or `claude --bg` will start a new one";
+const NEXT_START: &str = "note: the next `mikmik agents` or `mikmik --bg` will start a new one";
 
 fn help() -> String {
     format!("{HELP_HEAD}{HELP_INSTALL_DISABLED}{HELP_OPTIONS}")
@@ -55,7 +55,7 @@ pub fn hint(sub: &str) -> String {
     if disabled("daemon").is_some() {
         String::new()
     } else {
-        format!(" \u{2014} run 'claude daemon {sub}'")
+        format!(" \u{2014} run 'mikmik daemon {sub}'")
     }
 }
 
@@ -237,7 +237,7 @@ pub fn main(args: &[String]) -> i32 {
         }
         "run" => {
             if disabled("daemon").is_some() {
-                eprintln!("claude daemon: background agents disabled (3P/opt-out)");
+                eprintln!("mikmik daemon: background agents disabled (3P/opt-out)");
                 return 0;
             }
             crate::bg_service::run(parsed.origin.unwrap_or("foreground"), parsed.spawned_by.clone())
@@ -245,7 +245,7 @@ pub fn main(args: &[String]) -> i32 {
         "install" | "start" | "restart" => {
             warn_extra(rest, &[]);
             eprintln!(
-                "`claude daemon {sub}` is disabled in this version \u{2014} the daemon runs on demand and exits once no client is connected and no background session is running."
+                "`mikmik daemon {sub}` is disabled in this version \u{2014} the daemon runs on demand and exits once no client is connected and no background session is running."
             );
             1
         }
@@ -340,7 +340,7 @@ fn scheduled_cleanup(rest: &[String]) -> bool {
 }
 
 fn scheduled_args(rest: &[String]) -> Result<(bool, Option<String>, bool), String> {
-    let expected = "expected: claude daemon scheduled <add|remove|list>";
+    let expected = "expected: mikmik daemon scheduled <add|remove|list>";
     let at = action_index(rest);
     let remove = match at.map(|index| rest[index].as_str()) {
         None | Some("list") => false,
@@ -358,7 +358,7 @@ fn scheduled_args(rest: &[String]) -> Result<(bool, Option<String>, bool), Strin
         } else if let Some(flag) = arg.strip_prefix("--") {
             let name = flag.split_once('=').map_or(flag, |(name, _)| name);
             if matches!(name, "add" | "remove") {
-                return Err(format!("'{arg}' is no longer supported \u{2014} use: claude daemon scheduled <add|remove|list>"));
+                return Err(format!("'{arg}' is no longer supported \u{2014} use: mikmik daemon scheduled <add|remove|list>"));
             }
             if !flag.contains('=') {
                 index += 1;
@@ -407,7 +407,7 @@ fn scheduled(rest: &[String], json_path: &Path) -> i32 {
     };
     match remove {
         true => {
-            let Some(id) = target else { return fail("usage: claude daemon scheduled remove <task-id>".into()) };
+            let Some(id) = target else { return fail("usage: mikmik daemon scheduled remove <task-id>".into()) };
             match crate::daemon::config::remove_scheduled(json_path, &id) {
                 Ok(true) => {
                     println!("removed {id}");
@@ -657,7 +657,7 @@ fn status_block(status: &ServiceStatus) -> String {
     if !status.supervisor && status.control_error.is_some() && status.workers_roster > 0 {
         let count = status.workers_roster;
         lines.push(format!(
-            "  warning:      supervisor not running but {count} {} in roster \u{2014} running `claude agents` restarts the daemon and re-adopts still-running sessions; run `claude daemon stop --any` to reap them instead",
+            "  warning:      supervisor not running but {count} {} in roster \u{2014} running `mikmik agents` restarts the daemon and re-adopts still-running sessions; run `mikmik daemon stop --any` to reap them instead",
             plural(count as u64, "worker")
         ));
     }
@@ -682,7 +682,7 @@ fn status() -> i32 {
         if let Some(error) = &wrapper_error {
             println!("warning: {error} \u{2014} background sessions will refuse to start rather than run unwrapped");
         } else if !resolves.is_empty() {
-            println!("launcher: (none running) \u{2014} this claude resolves `{resolves}` and will start the next {service} through it");
+            println!("launcher: (none running) \u{2014} this mikmik resolves `{resolves}` and will start the next {service} through it");
         }
         println!("{}", status_block(&service_status(None)));
         return 1;
@@ -709,7 +709,7 @@ fn status() -> i32 {
     if wrapper_error.is_some() || !running.is_empty() || !resolves.is_empty() {
         println!("launcher: {}", if shown_launcher.is_empty() { "(none)" } else { &shown_launcher });
         if text(&lock, "origin") == "service" && (!resolves.is_empty() || !running.is_empty()) {
-            println!("  note: the installed service process itself runs outside the launcher; the sessions it spawns are covered \u{2014} a launcher-aware `claude daemon install` closes this");
+            println!("  note: the installed service process itself runs outside the launcher; the sessions it spawns are covered \u{2014} a launcher-aware `mikmik daemon install` closes this");
         }
         if let Some(error) = &wrapper_error {
             println!();
@@ -721,11 +721,11 @@ fn status() -> i32 {
             let or_none = |text: &str| if text.is_empty() { "(no launcher)".to_string() } else { text.to_string() };
             println!();
             println!(
-                "warning: the running {service} launches sessions via `{}`, but this claude resolves `{}`",
+                "warning: the running {service} launches sessions via `{}`, but this mikmik resolves `{}`",
                 or_none(&shown_launcher),
                 or_none(&resolves)
             );
-            println!("  restart it \u{2014} and your running claude sessions \u{2014} to apply the current CLAUDE_CODE_PROCESS_WRAPPER");
+            println!("  restart it \u{2014} and your running mikmik sessions \u{2014} to apply the current CLAUDE_CODE_PROCESS_WRAPPER");
         }
     }
     let status = service_status(Some(&lock));
@@ -745,7 +745,7 @@ fn status() -> i32 {
             println!();
             let cloud = status.lease_clients.iter().any(|(label, ..)| label == "cloud session");
             println!(
-                "to let it idle-exit: wait for (or cancel) bg workers and close any `claude agents`{}",
+                "to let it idle-exit: wait for (or cancel) bg workers and close any `mikmik agents`{}",
                 if cloud { " and the `cloud session` clients listed above" } else { "" }
             );
         } else if status.workers_live == Some(0) {
@@ -754,8 +754,8 @@ fn status() -> i32 {
     }
     if text(&lock, "version") != VERSION {
         println!();
-        println!("warning: running daemon is {}, but this claude is {VERSION}", shown(lock.get("version")));
-        println!("  run `claude daemon stop --any` to pick up the new version");
+        println!("warning: running daemon is {}, but this mikmik is {VERSION}", shown(lock.get("version")));
+        println!("  run `mikmik daemon stop --any` to pick up the new version");
     }
     0
 }
@@ -823,7 +823,7 @@ fn stop(rest: &[String]) -> i32 {
     if let Some(holder) = &holder {
         if !rest.iter().any(|arg| arg == "--any") {
             eprintln!(
-                "no background service is installed, but pid={} is holding the daemon lock. Run `claude daemon stop --any` to stop any background sessions and report on the holder.",
+                "no background service is installed, but pid={} is holding the daemon lock. Run `mikmik daemon stop --any` to stop any background sessions and report on the holder.",
                 lock_pid(holder)
             );
             return 1;
@@ -972,7 +972,7 @@ mod tests {
     #[test]
     fn help_matches_the_reference_layout() {
         let text = help();
-        assert!(text.starts_with("Usage: claude daemon [subcommand] [options]\n\nService lifecycle:\n"));
+        assert!(text.starts_with("Usage: mikmik daemon [subcommand] [options]\n\nService lifecycle:\n"));
         assert!(text.ends_with("  --help, -h        Show this help\n"));
         assert!(text.contains("leave detached sessions running\n\n  Service install is disabled"));
     }

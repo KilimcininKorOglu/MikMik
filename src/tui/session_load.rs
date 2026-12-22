@@ -190,7 +190,7 @@ impl App {
                         return Err("a rewind keeps a row; to keep none, leave id out".into());
                     }
                     if crate::compact::ended::is_ended() {
-                        return Err("Claude ended this conversation, so it is neither branched nor rewound".into());
+                        return Err("MikMik ended this conversation, so it is neither branched nor rewound".into());
                     }
                     let rows = self.conversation_rows();
                     let Some((kept, at)) = crate::mods::rows::rewind_point(&rows, &handles, is_prompt) else {

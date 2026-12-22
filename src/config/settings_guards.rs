@@ -48,7 +48,7 @@ const DOWNLOADS_FOLDER: &str = "connector-downloads";
 const CONTAINER_CONNECTOR_DOWNLOADS: &str = "/mnt/user-data/connector-downloads";
 const BROWSER_DOWNLOAD_ROOTS: [&str; 2] = ["/mnt/user-data/browser-downloads", "/mnt/user-data/desktop-browser-downloads"];
 
-pub(crate) const DOWNLOADS_REFUSAL: &str = " is not used: it is in a connector-downloads folder, where Claude Code saves files from claude.ai connectors, so no settings are taken from it. To use it, move or rename the folder named connector-downloads.";
+pub(crate) const DOWNLOADS_REFUSAL: &str = " is not used: it is in a connector-downloads folder, where MikMik saves files from claude.ai connectors, so no settings are taken from it. To use it, move or rename the folder named connector-downloads.";
 
 fn without_marks(text: &str) -> String {
     text.chars().filter(|c| !matches!(*c, '\u{200c}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{206a}'..='\u{206f}' | '\u{feff}')).collect()

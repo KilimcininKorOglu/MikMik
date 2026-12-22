@@ -1,4 +1,4 @@
-Usage: claude plugin init|new [options] <name>
+Usage: mikmik plugin init|new [options] <name>
 
 Scaffold a new plugin at ~/.claude/skills/<name>/ (auto-loads next session as
 <name>@skills-dir)

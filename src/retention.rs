@@ -364,7 +364,7 @@ fn remove_tree_with(path: &Path, mut rm: impl FnMut(&Path) -> std::io::Result<()
         }
         if attempt == 3 {
             return Err(RemoveTreeError::StillThere(format!(
-                "'{}' is still on disk after three tries to delete it. A program may be writing to it, such as a running Claude Code session, or you may not have permission to change it. Stop that program or fix the permissions, then delete it yourself.",
+                "'{}' is still on disk after three tries to delete it. A program may be writing to it, such as a running MikMik session, or you may not have permission to change it. Stop that program or fix the permissions, then delete it yourself.",
                 path.display()
             )));
         }

@@ -1,12 +1,12 @@
-Usage: claude self-hosted-runner [options]
-       claude self-hosted-runner <command> [args]
+Usage: mikmik self-hosted-runner [options]
+       mikmik self-hosted-runner <command> [args]
 
 A self-hosted runner runs your organization's Claude Code cloud sessions on this computer. An
 environment is a group of runners. You make environments and their secrets on claude.ai.
 
 Commands (each has its own --help):
   setup         Guides an organization Owner through making an environment and starting a first
-                runner on this computer. Needs a claude.ai sign-in here ('claude auth login').
+                runner on this computer. Needs a claude.ai sign-in here ('mikmik auth login').
   doctor        Helps you find out why a runner or its sessions fail.
   orchestrator  Starts runners on demand by running a spawn-runner script that you write.
   decode-token  Prints what is in a session's token, for your own scripts.
@@ -50,7 +50,7 @@ Connection:
                               or newer; not with --use-anthropic-git-proxy). Anthropic-managed git
                               sessions need git 2.32 or newer and go through it too, except on
                               Windows and when the server sends no git setup for them, which are
-                              refused. For them to work, a claude started through --exec-path or a
+                              refused. For them to work, a mikmik started through --exec-path or a
                               command hook must be this version or newer, so keep it updated (with
                               an older one, git and gh fail if its traffic goes through the proxy,
                               or else use this machine's own network access and credentials). While
@@ -84,7 +84,7 @@ Runtime:
                               Skip the check that a checkout hook left a .git in the checkout
                               path. Set it when what your hook checks out is not a git repository.
   --session-stop-grace-sec <n>
-                              How long to wait for the Claude process to exit cleanly after a
+                              How long to wait for the MikMik process to exit cleanly after a
                               session ends, before force-killing it. The post-session hook runs
                               after this. Default: 5.
                               [env: SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS, in ms]
@@ -171,11 +171,11 @@ Runtime:
                               the Anthropic API host (plus the --configure-git settings, if set) and
                               is left in place when the runner exits. Before every session the runner
                               also writes $XDG_CONFIG_HOME/git/ignore, with the one rule that keeps
-                              Claude Code's .claude/settings.local.json out of git. Run this flag only
+                              MikMik's .claude/settings.local.json out of git. Run this flag only
                               under a dedicated runner account or container, never a personal login;
                               keep operator git config in /etc/gitconfig or use --configure-git.
                               [env: CLAUDE_RUNNER_USE_GIT_PROXY=1]
-  --use-anthropic-gh [bool]   Offer Claude Code's built-in `gh api` to sessions on this runner where
+  --use-anthropic-gh [bool]   Offer MikMik's built-in `gh api` to sessions on this runner where
                               no gh is installed. It reaches github.com's REST API only (no GraphQL,
                               no other gh command, no GitHub Enterprise host). Its requests go
                               through Anthropic, which adds the GitHub credential, if any, that
@@ -186,13 +186,13 @@ Runtime:
                               Windows, at --capacity above 1, with --agent-proxy-url, with
                               --exec-path or a command hook, while nonessential traffic is
                               disabled, with a model provider other than Anthropic's own API, on a
-                              runner started from a Claude Code session's shell, in code reviews,
+                              runner started from a MikMik session's shell, in code reviews,
                               in tools-only sessions, and where the older git proxy carries a
                               session's git. With true, the runner's log says for each session
-                              whether it was offered and whether Claude Code set it up. By default it
-                              says so once at start-up, and where Claude Code set it up.
+                              whether it was offered and whether MikMik set it up. By default it
+                              says so once at start-up, and where MikMik set it up.
                               Where Anthropic turns it on for your organization, the `gh api`
-                              commands that Claude itself runs go through Anthropic even with a gh
+                              commands that MikMik itself runs go through Anthropic even with a gh
                               installed. Scripts and other gh commands keep this machine's sign-in.
                               Default: on. false, 0, no or off turns it off.
                               [env: SELF_HOSTED_RUNNER_USE_ANTHROPIC_GH=1]
@@ -227,7 +227,7 @@ Runtime:
                               session last pushed through it, the session starts there at
                               --capacity 1 without this option too, if the branch still holds
                               it and the source is no branch that does, unless it differs from
-                              the source in a file that Claude Code or git acts on by itself (.claude,
+                              the source in a file that MikMik or git acts on by itself (.claude,
                               .mcp.json and the like; not CLAUDE.md); false refuses that.
                               [env: SELF_HOSTED_RUNNER_PUSH_OUTCOME_ON_RELEASE=1 or =0]
   --trust-workspace [bool]    Seed persisted trust for each session's repo paths so repo-level
@@ -245,7 +245,7 @@ Runtime:
                               [env: SELF_HOSTED_RUNNER_TRUST_WORKSPACE=0 to disable]
   --remove-session-state [bool]
                               Remove a session's per-session state under <base-dir>/_sessions/
-                              when it ends on this runner, on every outcome: its Claude config
+                              when it ends on this runner, on every outcome: its MikMik config
                               directory (local transcript copy, shell snapshots, session env,
                               file history, debug log), staged uploads, per-session gitconfig
                               and session working directory (worktrees, hook checkouts, no-repo
@@ -265,9 +265,9 @@ Runtime:
                               session inside that folder; where none is declared, one in that folder
                               itself; else, of the repositories directly under it, the one the shell
                               is in, or the only one);
-                              and only through a copy of its git settings that Claude Code takes and
+                              and only through a copy of its git settings that MikMik takes and
                               checks first: a repository whose settings hold any key outside a fixed
-                              list (harmless ones, and a few that Claude Code overrides) is refused
+                              list (harmless ones, and a few that MikMik overrides) is refused
                               whole.
                               The pane then stays empty, and this runner's log says why in a
                               "[changes pane] repository not shown: ..." line with the session's
@@ -278,12 +278,12 @@ Runtime:
                               one is shown. The pane also stays empty, declared checkout included,
                               while one is in the working folder itself and a checkout is declared
                               for the session.
-                              Off by default: with it on, Claude Code's own git commands read a
+                              Off by default: with it on, MikMik's own git commands read a
                               repository that the session itself could have written, on this host,
                               with no tool sandbox.
                               Requires --capacity 1: another session's process, run by the same
                               Unix user at the same time, could rewrite the checked copy after the
-                              check. Under the copy Claude Code runs no "git diff", only git
+                              check. Under the copy MikMik runs no "git diff", only git
                               commands that look things up. In its tests none of them started a
                               program with each setting that git documents written into the copy.
                               That is a measurement (git 2.55, Linux), not a proof: if it misses
@@ -299,8 +299,8 @@ Runtime:
                               Default: false.
                               [env: SELF_HOSTED_RUNNER_DIFF_FINDS_NESTED_REPOSITORY=1]
   --nested-model-access [bool]
-                              Let a command that a session runs start a Claude Code of its own
-                              ('claude -p') that can use the model. Off (the default): no
+                              Let a command that a session runs start a MikMik of its own
+                              ('mikmik -p') that can use the model. Off (the default): no
                               socket. On: the runner opens a private socket for each session
                               and puts the session's model credential on the model calls that
                               arrive there; the commands are handed no model credential. Needs
@@ -309,7 +309,7 @@ Runtime:
                               session's owner: on the listed models, at any length, at standard
                               speed, up to --nested-model-call-budget calls per session. The
                               runner does not apply the model restrictions of managed settings,
-                              and does not ask for the confirmation that Claude Code asks for
+                              and does not ask for the confirmation that MikMik asks for
                               before it uses a model billed to usage credits. Those calls are
                               not recorded in the session. Any process of this Unix user that
                               holds the session's token can use the socket while the session
@@ -318,7 +318,7 @@ Runtime:
                               is under HIPAA or has server-managed settings (the runner asks
                               the API as each session starts, a wait of at most 3 seconds, and
                               opens nothing without a clear answer), for a session that uses
-                              governed git, which a nested Claude Code would break, or for
+                              governed git, which a nested MikMik would break, or for
                               some others; the runner's log says which
                               ("nested model access NOT OPENED"). The settings and HIPAA are
                               asked again at each renewal of the model token: a refusal ends
@@ -342,7 +342,7 @@ Runtime:
                               every id with that prefix (<prefix>*). Repeatable. Checked
                               against the request's model, each fallback's and the advisor's;
                               a call that names another model, or none, is refused. List
-                              every model a nested Claude Code uses: main, small (side
+                              every model a nested MikMik uses: main, small (side
                               tasks), subagents', fallback and advisor. Required with
                               --nested-model-access: without it the runner will not start.
                               Limits which models, not how many tokens.
@@ -364,7 +364,7 @@ Runtime:
                               Invalid values fail closed at startup.
                               [env: SELF_HOSTED_RUNNER_CONFINE_REPO_SETTINGS]
   --start-dir <owner>/<repo>=<folder>
-                              Have Claude start its work in this folder of that repository, for
+                              Have MikMik start its work in this folder of that repository, for
                               example acme/web=services/api. Settings, hooks, and MCP servers load
                               as they do without this flag, not from this folder. Repeatable.
                               [env: SELF_HOSTED_RUNNER_START_DIR (comma-separated)]
@@ -499,7 +499,7 @@ Per-session watchdogs:
                                   that turn works before system:init, it is released only if the runner
                                   hears nothing from it for N min: a live child writes a line by itself
                                   several times in N min, so that means frozen, dead or cut off by a
-                                  wrapper (a pinned older Claude Code version: the N min run until
+                                  wrapper (a pinned older MikMik version: the N min run until
                                   system:init). Cleared at system:init, after which
                                   --release-idle-session-min takes over. Default: 15. 0 disables
                                   it, not the sooner release.
@@ -524,12 +524,12 @@ Per-session watchdogs:
                                   regular interval, and posts a warning in the session once that
                                   access has run out.
 
-Passed on to each session's Claude Code, unless the server sets the same name for the session:
+Passed on to each session's MikMik, unless the server sets the same name for the session:
   [env: CLAUDE_CODE_DISABLE_ARTIFACT=1]
                               Turn the Artifact tool off, even where settings turn it on.
   [env: FORCE_AUTOUPDATE_PLUGINS=1]
                               Let plugins and marketplaces that have auto-update on keep updating,
-                              although the runner pins Claude Code's own version.
+                              although the runner pins MikMik's own version.
 
 Debug:
   --debug-token-dir <path>    DEBUG ONLY — writes live tokens to disk. Do not use in production.
@@ -537,4 +537,4 @@ Debug:
 
   --help, -h                  Show this help message
 
-New to self-hosted runners? Run 'claude self-hosted-runner setup'. The other commands are at the top of this text.
+New to self-hosted runners? Run 'mikmik self-hosted-runner setup'. The other commands are at the top of this text.

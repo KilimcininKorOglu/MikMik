@@ -1,4 +1,4 @@
-Usage: claude edit-permission-rules [options]
+Usage: mikmik edit-permission-rules [options]
 
 Apply one permission-rule edit read as JSON from stdin (used by the VS Code
 extension)

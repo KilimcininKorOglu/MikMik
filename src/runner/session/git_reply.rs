@@ -112,7 +112,7 @@ pub(in crate::runner) async fn startup(log: &Log) -> Check {
     match discover(log).await {
         Ok(check) => check,
         Err(reason) => {
-            log.line(&format!("[runner:warn] The runner's check on its git fetches could not be set up ({reason}), so git runs without the check. A later release will refuse http(s) fetches here. It needs a writable temporary folder (CLAUDE_CODE_TMPDIR) or cache folder of Claude Code, not noexec on a Mac or before git 2.29, cat, and a git that answers --exec-path and version. CLAUDE_RUNNER_DISABLE_GIT_REPLY_CHECK=1 skips the check."));
+            log.line(&format!("[runner:warn] The runner's check on its git fetches could not be set up ({reason}), so git runs without the check. A later release will refuse http(s) fetches here. It needs a writable temporary folder (CLAUDE_CODE_TMPDIR) or cache folder of MikMik, not noexec on a Mac or before git 2.29, cat, and a git that answers --exec-path and version. CLAUDE_RUNNER_DISABLE_GIT_REPLY_CHECK=1 skips the check."));
             Check::Unchecked
         }
     }

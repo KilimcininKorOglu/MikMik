@@ -1341,7 +1341,7 @@ const LABELS: &[(&str, &str)] = &[
     ("wrong_approach", "Wrong Approach"),
     ("buggy_code", "Buggy Code"),
     ("user_rejected_action", "User Rejected Action"),
-    ("claude_got_blocked", "Claude Got Blocked"),
+    ("claude_got_blocked", "MikMik Got Blocked"),
     ("user_stopped_early", "User Stopped Early"),
     ("wrong_file_or_location", "Wrong File/Location"),
     ("excessive_changes", "Excessive Changes"),
@@ -1546,7 +1546,7 @@ fn render_report(t: &Totals, insights: &Map<String, Value>, reco: Option<&Reco>)
                 String::new()
             };
             format!(
-                "\n    <div class=\"auto-mode-card\" id=\"section-auto-mode\">\n      <div class=\"auto-mode-title\">Auto mode could have handled up to ~{} permission prompts for you</div>\n      <div class=\"auto-mode-desc\">Across {} recent sessions, roughly that many tool calls fell outside Claude Code's always-safe set \u{2014} each one a potential \"can I run this?\" interruption. Auto mode approves routine actions automatically and only checks in on risky ones. Press <code>Shift+Tab</code> in any session until the mode indicator shows auto.</div>{note}\n      <div class=\"auto-mode-fineprint\">Estimated from your local session history; the actual number depends on your allowlist rules.</div>\n    </div>\n    ",
+                "\n    <div class=\"auto-mode-card\" id=\"section-auto-mode\">\n      <div class=\"auto-mode-title\">Auto mode could have handled up to ~{} permission prompts for you</div>\n      <div class=\"auto-mode-desc\">Across {} recent sessions, roughly that many tool calls fell outside MikMik's always-safe set \u{2014} each one a potential \"can I run this?\" interruption. Auto mode approves routine actions automatically and only checks in on risky ones. Press <code>Shift+Tab</code> in any session until the mode indicator shows auto.</div>{note}\n      <div class=\"auto-mode-fineprint\">Estimated from your local session history; the actual number depends on your allowlist rules.</div>\n    </div>\n    ",
                 grouped(estimate(*prompts)),
                 grouped(*sessions)
             )
@@ -1581,7 +1581,7 @@ fn render_report(t: &Totals, insights: &Map<String, Value>, reco: Option<&Reco>)
             String::new()
         };
         format!(
-            "\n    <h2 id=\"section-usage\">How You Use Claude Code</h2>\n    <div class=\"narrative\">\n      {}\n      {key}\n    </div>\n    ",
+            "\n    <h2 id=\"section-usage\">How You Use MikMik</h2>\n    <div class=\"narrative\">\n      {}\n      {key}\n    </div>\n    ",
             paragraphs(&text_of(&style["narrative"]))
         )
     } else {
@@ -1644,7 +1644,7 @@ fn render_report(t: &Totals, insights: &Map<String, Value>, reco: Option<&Reco>)
                 };
                 let prompt = if truthy(&card["copyable_prompt"]) {
                     format!(
-                        "<div class=\"pattern-prompt\"><div class=\"prompt-label\">Paste into Claude Code:</div><code>{}</code><button class=\"copy-btn\" onclick=\"copyText(this)\">Copy</button></div>",
+                        "<div class=\"pattern-prompt\"><div class=\"prompt-label\">Paste into MikMik:</div><code>{}</code><button class=\"copy-btn\" onclick=\"copyText(this)\">Copy</button></div>",
                         s(&card["copyable_prompt"])
                     )
                 } else {
@@ -1669,11 +1669,11 @@ fn render_report(t: &Totals, insights: &Map<String, Value>, reco: Option<&Reco>)
         String::new()
     };
     let multi = if t.overlap_events == 0 {
-        "\n        <p style=\"font-size: 14px; color: #64748b; padding: 8px 0;\">\n          No parallel session usage detected. You typically work with one Claude Code session at a time.\n        </p>\n      ".to_string()
+        "\n        <p style=\"font-size: 14px; color: #64748b; padding: 8px 0;\">\n          No parallel session usage detected. You typically work with one MikMik session at a time.\n        </p>\n      ".to_string()
     } else {
         let share = if t.total_messages > 0 { round(100.0 * t.user_messages_during as f64 / t.total_messages as f64) as i64 } else { 0 };
         format!(
-            "\n        <div style=\"display: flex; gap: 24px; margin: 12px 0;\">\n          <div style=\"text-align: center;\">\n            <div style=\"font-size: 24px; font-weight: 700; color: #7c3aed;\">{}</div>\n            <div style=\"font-size: 11px; color: #64748b; text-transform: uppercase;\">Overlap Events</div>\n          </div>\n          <div style=\"text-align: center;\">\n            <div style=\"font-size: 24px; font-weight: 700; color: #7c3aed;\">{}</div>\n            <div style=\"font-size: 11px; color: #64748b; text-transform: uppercase;\">Sessions Involved</div>\n          </div>\n          <div style=\"text-align: center;\">\n            <div style=\"font-size: 24px; font-weight: 700; color: #7c3aed;\">{share}%</div>\n            <div style=\"font-size: 11px; color: #64748b; text-transform: uppercase;\">Of Messages</div>\n          </div>\n        </div>\n        <p style=\"font-size: 13px; color: #475569; margin-top: 12px;\">\n          You run multiple Claude Code sessions simultaneously. Multi-clauding is detected when sessions\n          overlap in time, suggesting parallel workflows.\n        </p>\n      ",
+            "\n        <div style=\"display: flex; gap: 24px; margin: 12px 0;\">\n          <div style=\"text-align: center;\">\n            <div style=\"font-size: 24px; font-weight: 700; color: #7c3aed;\">{}</div>\n            <div style=\"font-size: 11px; color: #64748b; text-transform: uppercase;\">Overlap Events</div>\n          </div>\n          <div style=\"text-align: center;\">\n            <div style=\"font-size: 24px; font-weight: 700; color: #7c3aed;\">{}</div>\n            <div style=\"font-size: 11px; color: #64748b; text-transform: uppercase;\">Sessions Involved</div>\n          </div>\n          <div style=\"text-align: center;\">\n            <div style=\"font-size: 24px; font-weight: 700; color: #7c3aed;\">{share}%</div>\n            <div style=\"font-size: 11px; color: #64748b; text-transform: uppercase;\">Of Messages</div>\n          </div>\n        </div>\n        <p style=\"font-size: 13px; color: #475569; margin-top: 12px;\">\n          You run multiple MikMik sessions simultaneously. Multi-clauding is detected when sessions\n          overlap in time, suggesting parallel workflows.\n        </p>\n      ",
             t.overlap_events, t.sessions_involved
         )
     };
@@ -1761,7 +1761,7 @@ fn render_suggestions(value: &Value) -> String {
             })
             .collect::<String>();
         out.push_str(&format!(
-            "\n    <h2 id=\"section-features\">Existing CC Features to Try</h2>\n    <div class=\"claude-md-section\">\n      <h3>Suggested CLAUDE.md Additions</h3>\n      <p style=\"font-size: 12px; color: #64748b; margin-bottom: 12px;\">Just copy this into Claude Code to add it to your CLAUDE.md.</p>\n      <div class=\"claude-md-actions\">\n        <button class=\"copy-all-btn\" onclick=\"copyAllCheckedClaudeMd()\">Copy All Checked</button>\n      </div>\n      {rows}\n    </div>\n    "
+            "\n    <h2 id=\"section-features\">Existing CC Features to Try</h2>\n    <div class=\"claude-md-section\">\n      <h3>Suggested CLAUDE.md Additions</h3>\n      <p style=\"font-size: 12px; color: #64748b; margin-bottom: 12px;\">Just copy this into MikMik to add it to your CLAUDE.md.</p>\n      <div class=\"claude-md-actions\">\n        <button class=\"copy-all-btn\" onclick=\"copyAllCheckedClaudeMd()\">Copy All Checked</button>\n      </div>\n      {rows}\n    </div>\n    "
         ));
     }
     out.push_str("\n    ");
@@ -1787,7 +1787,7 @@ fn render_suggestions(value: &Value) -> String {
             })
             .collect::<String>();
         out.push_str(&format!(
-            "\n    <p style=\"font-size: 13px; color: #64748b; margin-bottom: 12px;\">Just copy this into Claude Code and it'll set it up for you.</p>\n    <div class=\"features-section\">\n      {cards}\n    </div>\n    "
+            "\n    <p style=\"font-size: 13px; color: #64748b; margin-bottom: 12px;\">Just copy this into MikMik and it'll set it up for you.</p>\n    <div class=\"features-section\">\n      {cards}\n    </div>\n    "
         ));
     }
     out.push_str("\n    ");
@@ -1799,7 +1799,7 @@ fn render_suggestions(value: &Value) -> String {
                 let detail = if truthy(&pattern["detail"]) { format!("<div class=\"pattern-detail\">{}</div>", s(&pattern["detail"])) } else { String::new() };
                 let prompt = if truthy(&pattern["copyable_prompt"]) {
                     format!(
-                        "\n          <div class=\"copyable-prompt-section\">\n            <div class=\"prompt-label\">Paste into Claude Code:</div>\n            <div class=\"copyable-prompt-row\">\n              <code class=\"copyable-prompt\">{}</code>\n              <button class=\"copy-btn\" onclick=\"copyText(this)\">Copy</button>\n            </div>\n          </div>\n          ",
+                        "\n          <div class=\"copyable-prompt-section\">\n            <div class=\"prompt-label\">Paste into MikMik:</div>\n            <div class=\"copyable-prompt-row\">\n              <code class=\"copyable-prompt\">{}</code>\n              <button class=\"copy-btn\" onclick=\"copyText(this)\">Copy</button>\n            </div>\n          </div>\n          ",
                         s(&pattern["copyable_prompt"])
                     )
                 } else {
@@ -1813,7 +1813,7 @@ fn render_suggestions(value: &Value) -> String {
             })
             .collect::<String>();
         out.push_str(&format!(
-            "\n    <h2 id=\"section-patterns\">New Ways to Use Claude Code</h2>\n    <p style=\"font-size: 13px; color: #64748b; margin-bottom: 12px;\">Just copy this into Claude Code and it'll walk you through it.</p>\n    <div class=\"patterns-section\">\n      {cards}\n    </div>\n    "
+            "\n    <h2 id=\"section-patterns\">New Ways to Use MikMik</h2>\n    <p style=\"font-size: 13px; color: #64748b; margin-bottom: 12px;\">Just copy this into MikMik and it'll walk you through it.</p>\n    <div class=\"patterns-section\">\n      {cards}\n    </div>\n    "
         ));
     }
     out.push_str("\n    ");
@@ -2031,7 +2031,7 @@ pub async fn prompt(
         }
         None => "_No insights generated_".to_string(),
     };
-    let header = format!("# Claude Code Insights\n\n{summary_line}\n{} to {}\n\n", t.start, t.end);
+    let header = format!("# MikMik Insights\n\n{summary_line}\n{} to {}\n\n", t.start, t.end);
     let json = pretty(&Value::Object(analysis.insights.clone()));
     let facets_line = format!("\nFacets directory: {}", facets_dir().display());
     let recommendation = analysis.reco.as_ref().map(|reco| format!("\n{}\n", recommendation_line(reco))).unwrap_or_default();

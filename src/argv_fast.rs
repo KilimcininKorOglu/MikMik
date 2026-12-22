@@ -14,7 +14,7 @@ static ARGS: LazyLock<Vec<String>> = LazyLock::new(|| {
     let mut args: Vec<String> = crate::argv::args_os().skip(1).map(|arg| arg.to_string_lossy().into_owned()).collect();
     if args.first().is_some_and(|arg| arg == "--args-from-env") {
         let Some(input) = crate::runtime_env::var("CLAUDE_CODE_ARGS_FROM_ENV").ok().and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok()) else {
-            eprintln!("Error: --args-from-env was given, but CLAUDE_CODE_ARGS_FROM_ENV does not hold a JSON list of strings. Nothing was started. The program that starts Claude Code must set both.");
+            eprintln!("Error: --args-from-env was given, but CLAUDE_CODE_ARGS_FROM_ENV does not hold a JSON list of strings. Nothing was started. The program that starts MikMik must set both.");
             std::process::exit(1);
         };
         crate::runtime_env::remove_var("CLAUDE_CODE_ARGS_FROM_ENV");
@@ -25,7 +25,7 @@ static ARGS: LazyLock<Vec<String>> = LazyLock::new(|| {
         use std::io::IsTerminal;
         let dir = crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").map(std::path::PathBuf::from);
         if std::io::stdin().is_terminal() || dir.as_deref().and_then(|dir| crate::runner::expand_tool_lists(&mut args, dir)).is_none() {
-            eprintln!("Claude Code did not start: It could not use the file that --session-args-file names, an option that only a self-hosted runner sets. A wrapper script or command hook that starts Claude Code must pass on --session-args-file, --sdk-url, and CLAUDE_CONFIG_DIR unchanged, must let Claude Code read the file, and must not give it a terminal. Starting the session again writes a new file.");
+            eprintln!("MikMik did not start: It could not use the file that --session-args-file names, an option that only a self-hosted runner sets. A wrapper script or command hook that starts MikMik must pass on --session-args-file, --sdk-url, and CLAUDE_CONFIG_DIR unchanged, must let MikMik read the file, and must not give it a terminal. Starting the session again writes a new file.");
             std::process::exit(1);
         }
     }
@@ -159,7 +159,7 @@ fn background_exec_refusal(args: &[String]) -> Option<i32> {
             }
             if let Some(word) = word {
                 let quoted = serde_json::to_string(word).unwrap_or_default();
-                eprintln!("--exec can't follow {quoted}, so nothing was started. Remove it, also if an alias adds it: claude --bg --exec <command>");
+                eprintln!("--exec can't follow {quoted}, so nothing was started. Remove it, also if an alias adds it: mikmik --bg --exec <command>");
                 return Some(1);
             }
             return None;
@@ -172,7 +172,7 @@ fn background_exec_refusal(args: &[String]) -> Option<i32> {
 pub(crate) fn bg_pty_host_refusal() -> Option<&'static str> {
     let inside = crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some() || crate::runtime_env::var_os("CLAUDECODE").is_some();
     (inside && crate::config::growthbook_feature("tengu_swift_sunset") != Some(Value::Bool(false)))
-        .then_some("claude --bg-pty-host is internal to the background service and can't be started from a Claude Code session or a process it launched. To start a background session, run claude --bg.")
+        .then_some("mikmik --bg-pty-host is internal to the background service and can't be started from a MikMik session or a process it launched. To start a background session, run mikmik --bg.")
 }
 
 /// 337 `runComputerUseHelper` (@352,694,042): the JSON-RPC raw-input helper.

@@ -595,7 +595,7 @@ fn contributing_lines(limits: &PlanLimits, view: &View, width: usize) -> Vec<Lin
         let mut empty = Vec::new();
         titled(&mut empty, "Skills, subagents, plugins, and MCP servers", None, theme);
         empty.push(indented(vec![Span::styled("No attribution data yet", dim)]));
-        empty.push(indented(vec![Span::styled("Attribution builds up as you use Claude", dim)]));
+        empty.push(indented(vec![Span::styled("Attribution builds up as you use MikMik", dim)]));
         blocks.push(empty);
     } else {
         blocks.push(share_rows("Skills", &period.skills, |name| format!("/{name}"), theme));

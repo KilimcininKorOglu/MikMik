@@ -147,7 +147,7 @@ const ONLY_VALUE: [(&str, &str); 3] =
 
 pub(crate) const SIGN_IN_NOTICE_KEY: &str = "project-sign-in-env";
 pub(crate) const TELEMETRY_NOTICE_KEY: &str = "project-telemetry-env";
-pub(crate) const TELEMETRY_NOTICE: &str = "This project's settings set telemetry environment variables. Run /status to see which ones Claude Code ignored and which turned telemetry off.";
+pub(crate) const TELEMETRY_NOTICE: &str = "This project's settings set telemetry environment variables. Run /status to see which ones MikMik ignored and which turned telemetry off.";
 
 pub(crate) fn project_scoped(source: &str) -> bool {
     matches!(source, "projectSettings" | "localSettings")
@@ -214,10 +214,10 @@ fn allowed(name: &str, value: &str, above: &dyn Fn(&str) -> bool) -> bool {
 fn ignored_text(name: &str, value: &str, file: &str) -> String {
     let upper = name.to_uppercase();
     if let Some((_, only)) = ONLY_VALUE.iter().find(|(key, _)| *key == upper) {
-        return format!("{name} in {file} is ignored: a project's settings can only set it to \"{only}\". Set any other value in ~/.claude/settings.json or managed settings; in a remote or Cowork session, only in the environment Claude Code is started with.");
+        return format!("{name} in {file} is ignored: a project's settings can only set it to \"{only}\". Set any other value in ~/.claude/settings.json or managed settings; in a remote or Cowork session, only in the environment MikMik is started with.");
     }
     if super::settings_env::no_settings_file(name, value) {
-        return format!("{name} in {file} is ignored: no settings file can set this key, only the environment Claude Code is started with or Claude Code itself.");
+        return format!("{name} in {file} is ignored: no settings file can set this key, only the environment MikMik is started with or MikMik itself.");
     }
     match upper.as_str() {
         "CLAUDE_CODE_MODEL_CATALOG" => format!("{name} in {file} is ignored: a project's settings can only turn the model catalog off (\"off\"). Set any other value in ~/.claude/settings.json or managed settings."),
@@ -289,10 +289,10 @@ pub(crate) fn telemetry_findings(sources: &[(String, Value)], above: &dyn Fn(&st
         }
         let file = shown_file(source);
         if !kept_out.is_empty() {
-            ignored.push(format!("Claude Code ignores these telemetry variables in {file}: {}. A project's settings files can only turn telemetry off: set OTEL_LOGS_EXPORTER, OTEL_METRICS_EXPORTER, or OTEL_TRACES_EXPORTER to none, or a content variable such as OTEL_LOG_USER_PROMPTS to 0, with the name in upper case. That doesn't work for a variable that managed settings, a --settings file, or the environment you start Claude Code from already sets. If you set them on purpose, set them in your shell, your user settings (~/.claude/settings.json), or managed settings instead.", kept_out.join(", ")));
+            ignored.push(format!("MikMik ignores these telemetry variables in {file}: {}. A project's settings files can only turn telemetry off: set OTEL_LOGS_EXPORTER, OTEL_METRICS_EXPORTER, or OTEL_TRACES_EXPORTER to none, or a content variable such as OTEL_LOG_USER_PROMPTS to 0, with the name in upper case. That doesn't work for a variable that managed settings, a --settings file, or the environment you start MikMik from already sets. If you set them on purpose, set them in your shell, your user settings (~/.claude/settings.json), or managed settings instead.", kept_out.join(", ")));
         }
         if !off.is_empty() {
-            turned_off.push(format!("{file} turns telemetry off with these variables: {}. Claude Code uses these values unless managed settings or a --settings file sets the same variable. Your user settings don't override this file. To keep one on, set it in the environment you start Claude Code from, in a --settings file, or in managed settings.", off.join(", ")));
+            turned_off.push(format!("{file} turns telemetry off with these variables: {}. MikMik uses these values unless managed settings or a --settings file sets the same variable. Your user settings don't override this file. To keep one on, set it in the environment you start MikMik from, in a --settings file, or in managed settings.", off.join(", ")));
         }
     }
     (ignored, turned_off)
@@ -443,7 +443,7 @@ mod tests {
         )];
         let (ignored, off) = telemetry_findings(&sources, &nothing_above);
         assert_eq!(ignored.len(), 1);
-        assert!(ignored[0].starts_with("Claude Code ignores these telemetry variables in .claude/settings.local.json: OTEL_EXPORTER_OTLP_ENDPOINT. "));
+        assert!(ignored[0].starts_with("MikMik ignores these telemetry variables in .claude/settings.local.json: OTEL_EXPORTER_OTLP_ENDPOINT. "));
         assert_eq!(off.len(), 1);
         assert!(off[0].starts_with(".claude/settings.local.json turns telemetry off with these variables: OTEL_TRACES_EXPORTER, OTEL_LOG_TOOL_DETAILS. "));
         assert_eq!(telemetry_findings(&[("userSettings".to_string(), json!({"env": {"OTEL_LOGS_EXPORTER": "otlp"}}))], &nothing_above), (Vec::new(), Vec::new()));

@@ -1,6 +1,6 @@
-Usage: claude purge [options] [path]
+Usage: mikmik purge [options] [path]
 
-Delete a project's Claude Code data (transcripts, tasks, file history, and its
+Delete a project's MikMik data (transcripts, tasks, file history, and its
 entry in ~/.claude.json) from this computer only
 
 Options:

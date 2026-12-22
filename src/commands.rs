@@ -286,7 +286,7 @@ SKIP only when another provider is being worked on (overrides all triggers): Ope
     builtin("/fork", "Copy this conversation into a new background session and keep working here", &[]),
     builtin("/subtask", "Send a subagent off with your full context; its result comes back here", &[]),
     builtin("/branch", "Create a branch of the current conversation at this point", &[]),
-    builtin("/btw", "Ask a side question without interrupting Claude", &[]),
+    builtin("/btw", "Ask a side question without interrupting MikMik", &[]),
     builtin("/cd", "Move this session to a new working directory", &[]),
     builtin("/clear", "Start a new session with empty context; loops carry over, and the old one stays in /resume", &["reset", "new"]).headless(),
     builtin("/color", "Set the prompt bar color for this session", &[]).headless(),
@@ -309,7 +309,7 @@ SKIP only when another provider is being worked on (overrides all triggers): Ope
     builtin("/memory", "Edit CLAUDE.md files and memory settings", &[]),
     builtin("/mobile", "Show QR code to download the Claude mobile app", &["ios", "android"]),
     builtin("/model", "Switch model", &[]).headless(),
-    builtin("/plugin", "Manage Claude Code plugins", &["plugins", "marketplace"]),
+    builtin("/plugin", "Manage MikMik plugins", &["plugins", "marketplace"]),
     builtin("/changelog", "View release notes", &["release-notes"]),
     builtin("/reload-plugins", "Activate pending plugin changes in the current session", &[]).headless(),
     builtin("/reload-skills", "Pick up skills added or changed on disk during this session", &[]).headless(),
@@ -330,8 +330,8 @@ SKIP only when another provider is being worked on (overrides all triggers): Ope
     builtin("/recap", "Generate a one-line session recap now", &[]).headless(),
     builtin("/permissions", "Manage allow and deny tool permission rules", &["allowed-tools"]),
     builtin("/plan", "Turn on plan mode or view the plan", &[]),
-    builtin("/powerup", "Learn Claude Code features in short lessons", &[]),
-    builtin("/goal", "Set a goal Claude checks before stopping", &[]).headless(),
+    builtin("/powerup", "Learn MikMik features in short lessons", &[]),
+    builtin("/goal", "Set a goal MikMik checks before stopping", &[]).headless(),
     builtin("/hooks", "View hook configurations for tool events", &[]),
     builtin("/export", "Export this session to a file or clipboard", &[]),
     builtin("/sandbox", "◯ sandbox disabled (⏎ to configure)", &[]),
@@ -339,13 +339,13 @@ SKIP only when another provider is being worked on (overrides all triggers): Ope
     builtin("/login", "Sign in with your Anthropic account", &[]),
     builtin("/logout", "Sign out from your Anthropic account", &[]),
     builtin("/tasks", "View and manage this session's background work", &["bashes"]),
-    builtin("/list-agents", "List subagents, teammates, and other Claude sessions you can message", &["peers"]).headless(),
+    builtin("/list-agents", "List subagents, teammates, and other MikMik sessions you can message", &["peers"]).headless(),
     skill("/team-onboarding", "Help teammates ramp on Claude Code with a guide from your usage", &[]).in_table(),
 ];
 
 pub(crate) const HIDDEN_COMMANDS: &[SlashCommand] = &[builtin(
     "/agents",
-    "(removed) Ask Claude to create/manage subagents, or edit .claude/agents/",
+    "(removed) Ask MikMik to create/manage subagents, or edit .claude/agents/",
     &[],
 ).headless()];
 
@@ -358,7 +358,7 @@ pub const HEAPDUMP: SlashCommand = builtin(
 
 const EXTRA_USAGE: SlashCommand = builtin("/extra-usage", "Renamed to /usage-credits", &[]);
 
-const PASSES: SlashCommand = builtin("/passes", "Share a free week of Claude Code with friends", &[]);
+const PASSES: SlashCommand = builtin("/passes", "Share a free week of MikMik with friends", &[]);
 
 pub fn hidden_commands() -> Vec<&'static SlashCommand> {
     let mut hidden: Vec<&'static SlashCommand> = HIDDEN_COMMANDS.iter().collect();
@@ -410,13 +410,13 @@ const GATED_COMMANDS: &[SlashCommand] = &[
     ),
     skill_with_search(
         "/claude-in-chrome",
-        "Let Claude browse and interact with pages in your Chrome",
+        "Let MikMik browse and interact with pages in your Chrome",
         "Automates your Chrome browser to interact with web pages - clicking elements, filling forms, capturing screenshots, reading console logs, and navigating sites. Opens pages in new tabs within your existing Chrome session. Requires site-level permissions before executing (configured in the extension).",
         &[],
     ),
     builtin(
         "/advisor",
-        "Let Claude consult a stronger model at key moments",
+        "Let MikMik consult a stronger model at key moments",
         &[],
     ),
     builtin(
@@ -529,7 +529,7 @@ const UNLISTED_COMMANDS: &[SlashCommand] = &[
     builtin("/design-revoke", "Revoke Claude agent access to your Design projects", &[]),
     builtin("/pro-trial-expired", "Options shown when the Pro plan Claude Code trial has ended", &[]),
     builtin("/project", "Set the claude.ai Project for this session's usage reports", &[]),
-    builtin("/restart", "Restart Claude Code and keep this session", &["update"]),
+    builtin("/restart", "Restart MikMik and keep this session", &["update"]),
     builtin(
         "/wellbeing",
         "Configure optional break reminders and quiet-hours nudges",

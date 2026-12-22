@@ -14,7 +14,7 @@ use super::{gate_theme, screen_gate_palette, trust_palette, wrap};
 const LISTED: usize = 8;
 
 const NOTICE: &str = "This project's CLAUDE.md or .claude/rules imports files outside the current working directory. Never allow this for third-party repositories.";
-const IMPORTANT: &str = "Important: Only use Claude Code with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security";
+const IMPORTANT: &str = "Important: Only use MikMik with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security";
 
 pub struct ExternalIncludesGate {
     paths: Vec<PathBuf>,

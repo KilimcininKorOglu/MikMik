@@ -360,7 +360,7 @@ pub(crate) fn config_schema() -> S {
     S::Obj(
         vec![
             req("version", positive_int()),
-            opt("target", S::Lit(TARGET, "must be claude/code_review, which is all that this Claude Code can test")),
+            opt("target", S::Lit(TARGET, "must be claude/code_review, which is all that this MikMik can test")),
             field(
                 "reps",
                 S::Int {

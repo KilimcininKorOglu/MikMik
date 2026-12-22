@@ -1,4 +1,4 @@
-Usage: claude sandbox [options] [command]
+Usage: mikmik sandbox [options] [command]
 
 Options:
   -h, --help           Display help for command

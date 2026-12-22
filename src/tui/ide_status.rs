@@ -113,7 +113,7 @@ mod tests {
         let mut ide = IdeStatus::default();
         ide.step(false, Status::Connected, name(), false, false);
         assert_eq!(ide.step(false, Status::Failed, name(), true, false), vec![Change::Remove(DISCONNECTED)]);
-        assert_eq!(ide.pinned(), Some("VS Code switched to another Claude Code session \u{b7} /ide to switch back"));
+        assert_eq!(ide.pinned(), Some("VS Code switched to another MikMik session \u{b7} /ide to switch back"));
         ide.note_submit();
         ide.step(false, Status::Failed, name(), true, false);
         assert_eq!(ide.pinned(), None);

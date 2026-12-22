@@ -1,4 +1,4 @@
-Usage: claude plugin marketplace remove|rm [options] <name>
+Usage: mikmik plugin marketplace remove|rm [options] <name>
 
 Remove a configured marketplace
 

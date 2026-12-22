@@ -1597,13 +1597,13 @@ pub(super) fn root_refusal(root: &Path) -> Option<String> {
             return Some("Not uploading this working tree: this checkout\u{2019}s git root is your home directory, or a folder above it (a repository rooted there makes every folder under it part of it, so the upload would carry your tracked home files). Start from a project folder that is its own repository, or work on these files from a separate clone.".into());
         }
         if config_home.is_absolute() && (inside(path, &config_home) || inside(&config_home, path)) {
-            return Some("Not uploading this working tree: this checkout\u{2019}s git root holds (or sits inside) Claude Code\u{2019}s own configuration directory. Start from a project folder that is its own repository.".into());
+            return Some("Not uploading this working tree: this checkout\u{2019}s git root holds (or sits inside) MikMik\u{2019}s own configuration directory. Start from a project folder that is its own repository.".into());
         }
     }
     None
 }
 
-pub(super) const BACKSLASH: &str = "Not uploading this working tree: a folder with a backslash (\\) in its name is in its path (as written or with links followed) or in the path of the folder Claude Code was started in. Claude Code would read the backslash as a folder separator and check a different folder. Rename that folder, then start Claude Code again.";
+pub(super) const BACKSLASH: &str = "Not uploading this working tree: a folder with a backslash (\\) in its name is in its path (as written or with links followed) or in the path of the folder MikMik was started in. MikMik would read the backslash as a folder separator and check a different folder. Rename that folder, then start MikMik again.";
 pub(super) const ROOT_UNRESOLVED: &str = "Not uploading this working tree: its own path could not be resolved just now (a link on the way to it changed or could not be read), so nothing was uploaded this way; retry from the directory itself.";
 
 fn older_method_took(misplaced: Misplaced) -> bool {
@@ -1638,7 +1638,7 @@ fn linked_detail(detail: &str) -> &'static str {
         "foreign_mount" => "whose administrative directory under the repository\u{2019}s .git/worktrees has something mounted over it (another device or, on Linux, another mount) \u{2014} unmount it first.",
         "back_link" => "whose administrative directory does not point back at it \u{2014} usually a working tree that was moved; git worktree repair (run here) rewrites the pointer.",
         "common_dir" => "whose administrative directory names a different repository than git resolves for it.",
-        "keyed_elsewhere" => "whose .git file leads git to a different repository from the one under which Claude Code keeps this folder\u{2019}s trust and settings. The usual cause is a symbolic link on the path in that file, or on the path to this folder.",
+        "keyed_elsewhere" => "whose .git file leads git to a different repository from the one under which MikMik keeps this folder\u{2019}s trust and settings. The usual cause is a symbolic link on the path in that file, or on the path to this folder.",
         "placement" => "whose repository sits inside this working tree (or the tree inside it), inside another git directory or under a temporary directory, or is not named the way git names one (.git, or name.git for a bare repository) \u{2014} places and shapes this upload does not take a repository from.",
         "worktree_config" => "that uses per-worktree configuration (extensions.worktreeConfig, or a config.worktree file), which this upload does not support yet.",
         _ => "whose .git file does not name the administrative directory git uses for it (or that directory is not where git keeps one, under the repository\u{2019}s .git/worktrees).",
@@ -1700,7 +1700,7 @@ fn included_text(writable: &str) -> String {
 fn ref_storage_text(kept_by: &str) -> &'static str {
     match kept_by {
         "ignored_setting" => "a git configuration file other than this repository\u{2019}s own config sets extensions.refStorage. git ignores that key there, but this upload does not start while git lists it with a location. The file is one of these: the system-wide git configuration, ~/.gitconfig, ~/.config/git/config (or $XDG_CONFIG_HOME/git/config), what GIT_CONFIG_GLOBAL or GIT_CONFIG_SYSTEM names, the repository\u{2019}s config.worktree, or a file that one of them or the repository\u{2019}s config includes. Remove the key from that file and retry",
-        "variable" => "the variable GIT_REFERENCE_BACKEND tells git to keep branches and tags in another place, which this upload does not read; start claude without that variable (a Claude Code settings file may also set it, in its env block)",
+        "variable" => "the variable GIT_REFERENCE_BACKEND tells git to keep branches and tags in another place, which this upload does not read; start mikmik without that variable (a MikMik settings file may also set it, in its env block)",
         _ => "this repository\u{2019}s own git configuration (extensions.refStorage) keeps its branches and tags in another place, which this upload does not read; work from an ordinary clone of the repository",
     }
 }
@@ -1780,11 +1780,11 @@ pub(super) fn refused_by_git(cause: &str) -> &'static str {
         "git_refused_not_a_repository" => "Git does not recognise the .git here as a repository (\u{201C}not a git repository\u{201D}), so nothing was uploaded. Its HEAD, objects or refs may be missing, empty or unreadable, as after an interrupted copy. Start from a fresh clone, or from the folder that holds the real repository.",
         "git_refused_bad_config" => "Git cannot parse one of its configuration files (\u{201C}bad config\u{201D}), so nothing was uploaded. Run `git rev-parse --git-dir` here (it changes nothing): its error names the file and the line, or the setting at fault. Fix that, then retry.",
         "git_refused_config_unreadable" => "Git cannot open one of its configuration files (\u{201C}unable to access\u{201D}), so nothing was uploaded. Run `git rev-parse --git-dir` here (it changes nothing): its error names the file. Make that file readable for your user, or remove the include that points to it, then retry.",
-        "git_refused_unknown_extension" => "This repository uses a git feature that the git on your PATH does not know (\u{201C}unknown repository extension\u{201D}), so nothing was uploaded. Update git, or put a newer git first on the PATH that Claude Code is started with, then retry.",
-        "git_did_not_run" => "The program that runs as git on your PATH started and ran no git, so nothing was uploaded. A version manager\u{2019}s shim (asdf\u{2019}s, for one) does that where no git version is set for the folder. Run `git --version` here to see what it says. Set a version, or put a real git first on the PATH that Claude Code is started with, then retry.",
+        "git_refused_unknown_extension" => "This repository uses a git feature that the git on your PATH does not know (\u{201C}unknown repository extension\u{201D}), so nothing was uploaded. Update git, or put a newer git first on the PATH that MikMik is started with, then retry.",
+        "git_did_not_run" => "The program that runs as git on your PATH started and ran no git, so nothing was uploaded. A version manager\u{2019}s shim (asdf\u{2019}s, for one) does that where no git version is set for the folder. Run `git --version` here to see what it says. Set a version, or put a real git first on the PATH that MikMik is started with, then retry.",
         "git_dir_objects_folder_missing" => "This checkout\u{2019}s git directory lacks objects/info or objects/pack, so nothing was uploaded. Git makes both in every repository and works without them; a copy that skips empty folders loses them. To make them again, in an ordinary checkout, at its top level, where .git is: first look with ls -ld .git .git/objects (a link shows an arrow, ->). If either is a link, stop, since the folders would be made wherever it points, and start from a fresh clone instead. Otherwise run mkdir .git/objects/info .git/objects/pack (an error that one of them exists does no harm), then retry.",
         "launch_folder_unresolved" => "This folder\u{2019}s own path could not be resolved just now: a link on the way to it changed, or a folder above it cannot be entered. So nothing was uploaded. Retry from the folder itself, by its real path.",
-        "keyed_folder_unresolved" => "The folder under which Claude Code keeps this worktree\u{2019}s trust and settings could not be resolved just now: too many files may be open, or a folder on the way to it changed. So nothing was uploaded. Retry.",
+        "keyed_folder_unresolved" => "The folder under which MikMik keeps this worktree\u{2019}s trust and settings could not be resolved just now: too many files may be open, or a folder on the way to it changed. So nothing was uploaded. Retry.",
         _ => "",
     }
 }
@@ -1917,10 +1917,10 @@ pub(super) fn attribute_source_env() -> Option<AttributeSetting> {
 }
 
 pub(super) fn attribute_text(found: &AttributeSetting) -> String {
-    const ENVIRONMENT: &str = "Claude Code\u{2019}s environment (set by your shell or your Claude Code settings)";
+    const ENVIRONMENT: &str = "MikMik\u{2019}s environment (set by your shell or your MikMik settings)";
     let where_ = tn(&found.where_);
     let name = &found.setting;
-    let remove = format!("Remove {name} from your shell or your Claude Code settings, then start Claude Code again.");
+    let remove = format!("Remove {name} from your shell or your MikMik settings, then start MikMik again.");
     let (what, fix) = match found.kind {
         "attributes_file" if found.relative => (
             format!("{name} in {where_} is not a full path, which the git this upload runs may read as a different file than yours does"),
@@ -1940,7 +1940,7 @@ pub(super) fn attribute_text(found: &AttributeSetting) -> String {
         ),
         "config_location" => (
             format!("{name} is a relative path in {ENVIRONMENT}, which git resolves from whatever directory it runs in"),
-            format!("Set {} to a full path (on Windows, one that starts with a drive letter), then start Claude Code again.", if name == "HOMEPATH" || name == "USERPROFILE" { "HOME" } else { name }),
+            format!("Set {} to a full path (on Windows, one that starts with a drive letter), then start MikMik again.", if name == "HOMEPATH" || name == "USERPROFILE" { "HOME" } else { name }),
         ),
         "env_config" => (format!("{name} in {ENVIRONMENT} carries an include, core.attributesFile, attr.tree or core.ignoreCase, or does not parse"), remove),
         _ => (format!("{name} is set in {ENVIRONMENT}"), remove),
@@ -1952,7 +1952,7 @@ pub(super) fn attribute_detail(found: &AttributeSetting) -> String {
     if found.kind == "config_location" {
         format!("{} is a relative path, which git under the private git directory resolves from another directory", found.setting)
     } else {
-        let where_ = if found.where_.is_empty() { "Claude Code\u{2019}s environment".to_string() } else { found.where_.clone() };
+        let where_ = if found.where_.is_empty() { "MikMik\u{2019}s environment".to_string() } else { found.where_.clone() };
         format!("{} is set in {where_}, which git does not read the same way under the private git directory", found.setting)
     }
 }
@@ -2080,11 +2080,11 @@ pub(super) fn steering(work_tree: &Path, cwd: &Path) -> Option<String> {
 
 fn steering_text(steered: Steered) -> String {
     match steered {
-        Steered::Unreadable => format!("Not uploading this working tree this way: {REACHABLE_SETTINGS} could not be parsed, so what it sets cannot be checked. Fix or remove it (see /status), then restart Claude Code."),
-        Steered::Names(name) if SETTINGS_HOME.contains(&name.to_uppercase().as_str()) => format!("Not uploading this working tree this way: {REACHABLE_SETTINGS} names {name}, which decides where your own settings are found. Remove it there; if you put it there yourself and need it, set it in your shell instead. Then restart Claude Code."),
-        Steered::Names(name) => format!("Not uploading this working tree this way: {REACHABLE_SETTINGS} names {name}, and the upload's own git runs would have to trust what it names. If you did not put it there yourself, remove it. If you did, move it to your user settings (~/.claude/settings.json), managed settings or your shell (or pass the settings inline). Then restart Claude Code."),
-        Steered::Moved(name) if SETTINGS_HOME.contains(&name) => format!("Not uploading this working tree this way: {name} was changed by a settings file after Claude Code started; it decides where your own settings are found, so the upload only trusts the value the process was started with. Set it in the shell rather than in a settings file, then restart Claude Code."),
-        Steered::Moved(name) => format!("Not uploading this working tree this way: {name} was set by {REACHABLE_SETTINGS} that no longer names it, and the upload's own git runs would still have to trust it. Keep it out of those files and restart Claude Code."),
+        Steered::Unreadable => format!("Not uploading this working tree this way: {REACHABLE_SETTINGS} could not be parsed, so what it sets cannot be checked. Fix or remove it (see /status), then restart MikMik."),
+        Steered::Names(name) if SETTINGS_HOME.contains(&name.to_uppercase().as_str()) => format!("Not uploading this working tree this way: {REACHABLE_SETTINGS} names {name}, which decides where your own settings are found. Remove it there; if you put it there yourself and need it, set it in your shell instead. Then restart MikMik."),
+        Steered::Names(name) => format!("Not uploading this working tree this way: {REACHABLE_SETTINGS} names {name}, and the upload's own git runs would have to trust what it names. If you did not put it there yourself, remove it. If you did, move it to your user settings (~/.claude/settings.json), managed settings or your shell (or pass the settings inline). Then restart MikMik."),
+        Steered::Moved(name) if SETTINGS_HOME.contains(&name) => format!("Not uploading this working tree this way: {name} was changed by a settings file after MikMik started; it decides where your own settings are found, so the upload only trusts the value the process was started with. Set it in the shell rather than in a settings file, then restart MikMik."),
+        Steered::Moved(name) => format!("Not uploading this working tree this way: {name} was set by {REACHABLE_SETTINGS} that no longer names it, and the upload's own git runs would still have to trust it. Keep it out of those files and restart MikMik."),
     }
 }
 

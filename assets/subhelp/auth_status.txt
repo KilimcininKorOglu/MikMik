@@ -1,4 +1,4 @@
-Usage: claude auth status [options]
+Usage: mikmik auth status [options]
 
 Show authentication status
 

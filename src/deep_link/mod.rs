@@ -12,7 +12,7 @@ pub(crate) use register::register_once;
 pub(crate) const SCHEME: &str = "claude-cli";
 pub(crate) const HANDLER_BUNDLE_ID: &str = "com.anthropic.claude-code-url-handler";
 
-const INJECTED_ARGUMENTS: &str = "claude: rejected deep-link invocation \u{2014} unexpected arguments after the URI.\nThe OS protocol handler passes exactly `--handle-uri <uri>`; extra arguments indicate argument injection via the URL. If invoking --handle-uri manually, place other flags before it.";
+const INJECTED_ARGUMENTS: &str = "mikmik: rejected deep-link invocation \u{2014} unexpected arguments after the URI.\nThe OS protocol handler passes exactly `--handle-uri <uri>`; extra arguments indicate argument injection via the URL. If invoking --handle-uri manually, place other flags before it.";
 
 pub(crate) fn process_entry(argv: &[String]) -> Option<i32> {
     if let Some(at) = argv.iter().position(|arg| arg == "--handle-uri") {

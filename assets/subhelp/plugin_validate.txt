@@ -1,4 +1,4 @@
-Usage: claude plugin validate [options] <path>
+Usage: mikmik plugin validate [options] <path>
 
 Validate a plugin or marketplace manifest, or the skills, agents, and commands
 in a directory

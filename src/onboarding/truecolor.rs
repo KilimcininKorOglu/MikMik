@@ -155,7 +155,7 @@ pub(crate) fn code_rows(theme: &str) -> Option<Vec<(Vec<Span<'static>>, Option<C
                 span("log", on(p.title, p.add_line)),
                 span("(", on(p.foreground, p.add_line)),
                 span("\"Hello, ", on(p.string, p.add_line)),
-                span("Claude", on(p.string, p.add_word)),
+                span("MikMik", on(p.string, p.add_word)),
                 span("!\"", on(p.string, p.add_line)),
                 span(");", on(p.foreground, p.add_line)),
             ],

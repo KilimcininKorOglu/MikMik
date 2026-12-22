@@ -703,8 +703,8 @@ impl Dialog {
                         }
                         out.push(Line::default());
                         let lead = match &loaded.reward {
-                            Some(reward) => format!("Share a free week of Claude Code with friends. If they love it and subscribe, you'll get {reward} in usage credits to keep building. "),
-                            None => "Share a free week of Claude Code with friends. ".to_string(),
+                            Some(reward) => format!("Share a free week of MikMik with friends. If they love it and subscribe, you'll get {reward} in usage credits to keep building. "),
+                            None => "Share a free week of MikMik with friends. ".to_string(),
                         };
                         wrapped(&mut out, "    ", &format!("{lead}Terms apply."), inner.saturating_sub(2).max(1), dim);
                         out.push(Line::default());

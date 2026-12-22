@@ -49,22 +49,22 @@ const GENERAL: Copy = Copy {
 };
 
 const TELEMETRY: Copy = Copy {
-    intro: "Your organization has configured Claude Code to send telemetry to the destination below. Depending on your organization's settings, this can include the content of your prompts and responses.",
+    intro: "Your organization has configured MikMik to send telemetry to the destination below. Depending on your organization's settings, this can include the content of your prompts and responses.",
     list_label: "Telemetry destination:",
     advice: "Only accept if you recognize this as your organization's telemetry collector.",
     risk: "this redirects where telemetry from this machine is sent.",
 };
 
 const ISOLATION: Copy = Copy {
-    intro: "Your organization has configured virtual machine (VM) isolation settings for Claude Code on this machine.",
+    intro: "Your organization has configured virtual machine (VM) isolation settings for MikMik on this machine.",
     list_label: GENERAL.list_label,
     advice: GENERAL.advice,
-    risk: "these can change where Claude Code runs or what it can connect to.",
+    risk: "these can change where MikMik runs or what it can connect to.",
 };
 
 const TITLE: &str = "Managed settings require approval";
 const CONFIRM: &str = "Yes, I trust these settings";
-const CANCEL: &str = "No, exit Claude Code";
+const CANCEL: &str = "No, exit MikMik";
 
 const MAX_ROWS: usize = 20;
 const MAX_LIST_LINES: i64 = 40;

@@ -973,7 +973,7 @@ pub fn command_available() -> bool {
 }
 
 pub const PROJECT_ENV_NOTICE_KEY: &str = "project-chrome-env";
-pub const PROJECT_ENV_NOTICE: &str = "Claude Code ignored CLAUDE_CODE_ENABLE_CFC in this project's settings: a project can't turn on Claude in Chrome. To turn it on yourself, run /chrome or start with --chrome.";
+pub const PROJECT_ENV_NOTICE: &str = "MikMik ignored CLAUDE_CODE_ENABLE_CFC in this project's settings: a project can't turn on Claude in Chrome. To turn it on yourself, run /chrome or start with --chrome.";
 
 pub fn project_env_notice() -> Option<&'static str> {
     if remote_or_cowork() || wired() {

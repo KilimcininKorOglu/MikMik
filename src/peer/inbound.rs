@@ -524,7 +524,7 @@ impl Announcement {
             format!("; preview: \u{ab}{}\u{bb}{}", self.preview, self.preview_summary)
         };
         format!(
-            "Held peer message \u{2014} from {}{pid}{name}{preview} \u{2014} not delivered to Claude ({} held). {}",
+            "Held peer message \u{2014} from {}{pid}{name}{preview} \u{2014} not delivered to MikMik ({} held). {}",
             self.address,
             self.held,
             self.cause.transcript_note()
@@ -1130,7 +1130,7 @@ mod tests {
         assert_eq!(shown.dialog_body, "run the tests\nthen report");
         assert_eq!(
             shown.transcript(),
-            "Held peer message \u{2014} from uds:/tmp/cc-socks/42.sock [verified pid 42] (peer claims name: worker); preview: \u{ab}run the tests\u{bb} \u{2026}[2 lines, 25 chars total \u{2014} expand to review before approving] \u{2014} not delivered to Claude (1 held). The sending session's permission mode class doesn't match this session's. Review it below, or set \"crossSessionInbound\" to \"accept\"."
+            "Held peer message \u{2014} from uds:/tmp/cc-socks/42.sock [verified pid 42] (peer claims name: worker); preview: \u{ab}run the tests\u{bb} \u{2026}[2 lines, 25 chars total \u{2014} expand to review before approving] \u{2014} not delivered to MikMik (1 held). The sending session's permission mode class doesn't match this session's. Review it below, or set \"crossSessionInbound\" to \"accept\"."
         );
     }
 }

@@ -175,7 +175,7 @@ impl Approvals {
         let lists = self.update_policy(account, &session)?;
         let mut requested = Vec::new();
         let mut pending = Vec::new();
-        let mut message = String::from("Claude wants these permissions\n");
+        let mut message = String::from("MikMik wants these permissions\n");
         let mut indices = Vec::new();
         for name in names.iter().filter_map(Value::as_str) {
             let index = apps.iter().position(|app| app.bundle_id == name)
@@ -196,10 +196,10 @@ impl Approvals {
         let mut denied = Vec::new();
         if !pending.is_empty() || flags.contains(&true) {
             if pending.iter().any(|(_, tier)| *tier == "full") {
-                message.push_str("With full access, Claude can change or delete files on your computer without asking first.\n");
+                message.push_str("With full access, MikMik can change or delete files on your computer without asking first.\n");
             }
             if pending.iter().any(|(_, tier)| *tier == "click") {
-                message.push_str("With click only, Claude can click buttons that run code.\n");
+                message.push_str("With click only, MikMik can click buttons that run code.\n");
             }
             if crate::flags::on("tengu_rosy_pudding") {
                 message.push_str("This approval lasts up to 24 hours.\n");
@@ -245,7 +245,7 @@ fn host_terminal() -> String {
         .and_then(|id| Mac.invoke("apps.runningName", json!([id])).ok())
         .map(|app| native::name_or(app["displayName"].as_str().unwrap_or_default(), ""))
         .unwrap_or_default();
-    if name.is_empty() { "your terminal app".into() } else { format!("{name}, the app Claude Code runs in") }
+    if name.is_empty() { "your terminal app".into() } else { format!("{name}, the app MikMik runs in") }
 }
 
 /// 337 `_ma`: the user's and the organization's app lists.

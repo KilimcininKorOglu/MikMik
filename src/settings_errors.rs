@@ -7,7 +7,7 @@ static ERRORS: Mutex<Vec<SettingsFileError>> = Mutex::new(Vec::new());
 const ROWS_PER_FILE: usize = 10;
 const MAX_UNITS: usize = 500;
 
-const FIX_THEN_RESTART: &str = "Fix each problem listed, then start Claude Code again. For settings sent with applyFlagSettings, shown as SDK inline settings, send them again instead.";
+const FIX_THEN_RESTART: &str = "Fix each problem listed, then start MikMik again. For settings sent with applyFlagSettings, shown as SDK inline settings, send them again instead.";
 
 pub(crate) fn set(errors: Vec<SettingsFileError>) {
     *ERRORS.lock().unwrap_or_else(|error| error.into_inner()) = errors;
@@ -81,7 +81,7 @@ fn note(errors: &[SettingsFileError]) -> Option<String> {
     let refused: Vec<String> = errors.iter().filter(|error| in_downloads_folder(error)).map(|error| format!("  {}", shown(&error.file))).collect();
     if !refused.is_empty() {
         blocks.push(format!(
-            "These settings files are not used: they are in a connector-downloads folder, where Claude Code saves files from claude.ai connectors:\n{}",
+            "These settings files are not used: they are in a connector-downloads folder, where MikMik saves files from claude.ai connectors:\n{}",
             refused.join("\n")
         ));
     }
@@ -162,7 +162,7 @@ pub(crate) fn ignored_permission_notices(sources: &[(String, serde_json::Value)]
         }
         let where_ = if name == "policySettings" { "managed settings".to_string() } else { file.unwrap_or_else(|| name.to_string()) };
         notices.push(format!(
-            "Claude Code ignores {} in {where_}: only the program that starts Claude Code can set {}, in --settings.{}",
+            "MikMik ignores {} in {where_}: only the program that starts MikMik can set {}, in --settings.{}",
             found.iter().map(|key| format!("permissions.{key}")).collect::<Vec<_>>().join(", "),
             if found.len() > 1 { "these" } else { "this" },
             if found.contains(&"blockFileToolReadsOutsideWorkingDirectories") {
@@ -308,9 +308,9 @@ mod tests {
         assert_eq!(
             notices,
             vec![
-                "Claude Code ignores permissions.blockReadsExemptPaths, permissions.workingDirectoriesExclude in /u/settings.json: only the program that starts Claude Code can set these, in --settings.".to_string(),
-                "Claude Code ignores permissions.blockFileToolReadsOutsideWorkingDirectories in /p/.claude/settings.json: only the program that starts Claude Code can set this, in --settings. In a settings file or managed settings, use permissions.blockReadsOutsideWorkingDirectories, which also covers shell commands.".to_string(),
-                "Claude Code ignores permissions.workingDirectoriesAsGiven in managed settings: only the program that starts Claude Code can set this, in --settings.".to_string(),
+                "MikMik ignores permissions.blockReadsExemptPaths, permissions.workingDirectoriesExclude in /u/settings.json: only the program that starts MikMik can set these, in --settings.".to_string(),
+                "MikMik ignores permissions.blockFileToolReadsOutsideWorkingDirectories in /p/.claude/settings.json: only the program that starts MikMik can set this, in --settings. In a settings file or managed settings, use permissions.blockReadsOutsideWorkingDirectories, which also covers shell commands.".to_string(),
+                "MikMik ignores permissions.workingDirectoriesAsGiven in managed settings: only the program that starts MikMik can set this, in --settings.".to_string(),
             ]
         );
         let same = |_: &str| Some("/same.json".to_string());
@@ -322,7 +322,7 @@ mod tests {
         let mut errors = vec![crate::config::downloads_refusal(std::path::Path::new("/d/connector-downloads/p/.claude/settings.json"))];
         assert_eq!(
             note(&errors).as_deref(),
-            Some("These settings files are not used: they are in a connector-downloads folder, where Claude Code saves files from claude.ai connectors:\n  /d/connector-downloads/p/.claude/settings.json")
+            Some("These settings files are not used: they are in a connector-downloads folder, where MikMik saves files from claude.ai connectors:\n  /d/connector-downloads/p/.claude/settings.json")
         );
         errors.extend(crate::managed_settings::read_settings_file("/u/settings.json", "[]").errors);
         let text = note(&errors).unwrap();

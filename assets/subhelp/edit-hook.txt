@@ -1,4 +1,4 @@
-Usage: claude edit-hook [options]
+Usage: mikmik edit-hook [options]
 
 Apply one hook edit read as JSON from stdin (used by the VS Code extension)
 

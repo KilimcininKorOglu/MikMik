@@ -318,7 +318,7 @@ impl App {
         self.title = Some(title.clone());
         let named = if typed.is_empty() { String::new() } else { format!(" \"{title}\"") };
         Ok(format!(
-            "Branched session{named}. You're now in the new one ({id}). Back to the original: /resume {original}, or `claude -r {original}` in a new terminal."
+            "Branched session{named}. You're now in the new one ({id}). Back to the original: /resume {original}, or `mikmik -r {original}` in a new terminal."
         ))
     }
 

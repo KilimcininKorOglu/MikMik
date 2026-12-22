@@ -154,7 +154,7 @@ pub(super) fn refuse_eager_input_streaming(status: u16, message: &str, body: &Va
         return false;
     };
     mark(&mut latches().eager_input_streaming_refused, model);
-    crate::skills::debug_log_at("WARN", &format!("[tool-streaming] The Bedrock endpoint {reason} (HTTP 400). Sending the request again without it, and leaving it off for this model until Claude Code restarts or the provider changes. Tool input will arrive whole, not streamed."));
+    crate::skills::debug_log_at("WARN", &format!("[tool-streaming] The Bedrock endpoint {reason} (HTTP 400). Sending the request again without it, and leaving it off for this model until MikMik restarts or the provider changes. Tool input will arrive whole, not streamed."));
     true
 }
 
@@ -338,13 +338,13 @@ pub(super) fn repair_side_body(status: u16, message: &str, body: &mut Cow<'_, Va
     let model = body.get("model").and_then(Value::as_str).unwrap_or_default().to_string();
     if body_thinking_off(body) && thinking_off_refused(message) {
         mark(&mut latches().disabled_thinking_refused, &model);
-        crate::skills::debug_log_at("WARN", &format!("[thinking] side query: the API refused thinking:{{type:'disabled'}} for model {model}. Sending the request again without the thinking field, so the model may think; Claude Code will not send 'disabled' to this model again until a provider or route switch or a reset such as /clear, /compact, /cd, a worktree switch or resume."));
+        crate::skills::debug_log_at("WARN", &format!("[thinking] side query: the API refused thinking:{{type:'disabled'}} for model {model}. Sending the request again without the thinking field, so the model may think; MikMik will not send 'disabled' to this model again until a provider or route switch or a reset such as /clear, /compact, /cd, a worktree switch or resume."));
         drop_thinking_off(body.to_mut());
         return true;
     }
     if body.get("temperature").is_some() && temperature_deprecated(message) {
         mark(&mut latches().temperature_refused, &model);
-        crate::skills::debug_log_at("WARN", &format!("[temperature] side query: the API refused temperature for model {model} as deprecated. Sending the request again without it; Claude Code will not send temperature to this model again until a provider or route switch or a reset such as /clear, /compact, /cd, a worktree switch or resume."));
+        crate::skills::debug_log_at("WARN", &format!("[temperature] side query: the API refused temperature for model {model} as deprecated. Sending the request again without it; MikMik will not send temperature to this model again until a provider or route switch or a reset such as /clear, /compact, /cd, a worktree switch or resume."));
         if let Some(fields) = body.to_mut().as_object_mut() {
             fields.remove("temperature");
         }
@@ -471,7 +471,7 @@ impl QueryRepairs {
         let credit_retry = request.refusal_fallback.as_ref().is_some_and(|stamp| stamp.credit_token.is_some());
         if thinking_off && !credit_retry && thinking_off_refused(message) && self.take("thinking-disabled-refused") {
             mark(&mut latches().disabled_thinking_refused, model);
-            crate::skills::debug_log_at("WARN", &format!("[thinking] the API refused thinking:{{type:'disabled'}} for model {model}. Sending the request again without the thinking field, so the model may think; Claude Code will not send 'disabled' to this model again until a provider or route switch or a reset such as /clear, /compact, /cd, a worktree switch or resume."));
+            crate::skills::debug_log_at("WARN", &format!("[thinking] the API refused thinking:{{type:'disabled'}} for model {model}. Sending the request again without the thinking field, so the model may think; MikMik will not send 'disabled' to this model again until a provider or route switch or a reset such as /clear, /compact, /cd, a worktree switch or resume."));
             return Some(Repair::Resend);
         }
         if message.to_lowercase().contains("invalid beta flag") && carries(THINKING_TOKEN_COUNT) && self.take("thinking-token-count-beta") {

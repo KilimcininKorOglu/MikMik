@@ -1,6 +1,6 @@
-Usage: claude apply-project-settings [options]
+Usage: mikmik apply-project-settings [options]
 
-Review how your Claude Code settings (~/.claude/settings.json) and this folder's
+Review how your MikMik settings (~/.claude/settings.json) and this folder's
 (.claude/settings.json, .claude/settings.local.json) differ from what you
 accepted for cloud sessions on this computer, and accept them. Needs a terminal.
 

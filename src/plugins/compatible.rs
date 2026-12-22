@@ -13,7 +13,7 @@ pub(crate) fn older_note(older: &Older, dependency: Option<&str>) -> String {
         None => older.version.clone(),
     };
     let rejected = older.rejected.as_deref().map_or_else(|| "The marketplace's version".to_string(), |version| display_text(version, 100));
-    format!("Installed {installed}, the newest that works on your version. {rejected} needs Claude Code {}", display_text(&older.range, 100))
+    format!("Installed {installed}, the newest that works on your version. {rejected} needs MikMik {}", display_text(&older.range, 100))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,11 +24,11 @@ pub(crate) struct Miss {
 
 impl Miss {
     pub(crate) fn text(&self) -> String {
-        format!("needs Claude Code {}, this is {}", display_text(&self.range, 100), config::VERSION)
+        format!("needs MikMik {}, this is {}", display_text(&self.range, 100), config::VERSION)
     }
 
     pub(crate) fn hint(&self) -> &'static str {
-        if self.newer { "Run `claude update`" } else { "A newer version of the plugin may fit" }
+        if self.newer { "Run `mikmik update`" } else { "A newer version of the plugin may fit" }
     }
 }
 
@@ -61,8 +61,8 @@ pub(crate) fn manifest_range(manifest: &Value) -> Option<&Value> {
 pub(crate) fn load_note(stated: &Value, from_folder: bool) -> Option<(&'static str, String)> {
     match judge(stated) {
         Stated::Fits => None,
-        Stated::Unreadable(None) => Some(("engine-range-invalid", "Its Claude Code range isn't text, so it's ignored".into())),
-        Stated::Unreadable(Some(text)) => Some(("engine-range-invalid", format!("Its Claude Code range \"{}\" isn't a version range, so it's ignored", display_text(&text, 100)))),
+        Stated::Unreadable(None) => Some(("engine-range-invalid", "Its MikMik range isn't text, so it's ignored".into())),
+        Stated::Unreadable(Some(text)) => Some(("engine-range-invalid", format!("Its MikMik range \"{}\" isn't a version range, so it's ignored", display_text(&text, 100)))),
         Stated::Outside(miss) if from_folder => Some(("engine-range-exempt", format!("It {}. It loads anyway, because it's read from a local folder", miss.text()))),
         Stated::Outside(_) => None,
     }
@@ -434,21 +434,21 @@ mod tests {
         assert_eq!(id, "future@engine-market-test");
         assert_eq!(
             not_loaded(plugin_name(id), miss),
-            format!("Plugin \"future\" not loaded: needs Claude Code >=999.0.0, this is {}. Run `claude update`", config::VERSION)
+            format!("Plugin \"future\" not loaded: needs MikMik >=999.0.0, this is {}. Run `mikmik update`", config::VERSION)
         );
     }
 
     #[test]
     fn a_folder_plugin_range_note_says_why_it_is_ignored_or_still_loads() {
         assert_eq!(load_note(&json!(">=1.0.0"), true), None);
-        assert_eq!(load_note(&json!(null), true), Some(("engine-range-invalid", "Its Claude Code range isn't text, so it's ignored".into())));
+        assert_eq!(load_note(&json!(null), true), Some(("engine-range-invalid", "Its MikMik range isn't text, so it's ignored".into())));
         assert_eq!(
             load_note(&json!("one point oh"), false),
-            Some(("engine-range-invalid", "Its Claude Code range \"one point oh\" isn't a version range, so it's ignored".into()))
+            Some(("engine-range-invalid", "Its MikMik range \"one point oh\" isn't a version range, so it's ignored".into()))
         );
         assert_eq!(
             load_note(&json!("<1.0.0"), true),
-            Some(("engine-range-exempt", format!("It needs Claude Code <1.0.0, this is {}. It loads anyway, because it's read from a local folder", config::VERSION)))
+            Some(("engine-range-exempt", format!("It needs MikMik <1.0.0, this is {}. It loads anyway, because it's read from a local folder", config::VERSION)))
         );
         assert_eq!(load_note(&json!("<1.0.0"), false), None);
         assert_eq!(manifest_range(&json!({"engines": ["claude-code"]})), None);
@@ -474,19 +474,19 @@ mod tests {
         let listed = resolved(json!({"source": archive, "version": "2.0.0", "engines": {"claude-code": ">=999.0.0"}}));
         let free = Pins { sha: false, within: "*" };
         let UpdatePick::Stays(message, hold) = update_pick(listed, "1.0.0", &json!({"version": "1.0.0"}), &free) else { panic!("expected a skip") };
-        assert_eq!(message, format!("Skipped \u{2014} tool stays at 1.0.0. Version 2.0.0 needs Claude Code >=999.0.0, this is {}. Run `claude update`.", config::VERSION));
+        assert_eq!(message, format!("Skipped \u{2014} tool stays at 1.0.0. Version 2.0.0 needs MikMik >=999.0.0, this is {}. Run `mikmik update`.", config::VERSION));
         assert_eq!(
             held_message(Some("1.0.0"), &hold),
-            format!("Autoupdate held at 1.0.0 \u{2014} 2.0.0 needs Claude Code >=999.0.0, this is {}", config::VERSION)
+            format!("Autoupdate held at 1.0.0 \u{2014} 2.0.0 needs MikMik >=999.0.0, this is {}", config::VERSION)
         );
         let older = resolved(json!({"source": archive, "version": "0.9.0", "engines": {"claude-code": "<1.0.0"}}));
         let UpdatePick::Stays(message, _) = update_pick(older, "unknown", &json!({}), &free) else { panic!("expected a skip") };
-        assert_eq!(message, format!("Skipped \u{2014} tool stays as it is. The marketplace's version needs Claude Code <1.0.0, this is {}. A newer version of the plugin may fit.", config::VERSION));
+        assert_eq!(message, format!("Skipped \u{2014} tool stays as it is. The marketplace's version needs MikMik <1.0.0, this is {}. A newer version of the plugin may fit.", config::VERSION));
         let fits = resolved(json!({"source": archive, "version": "2.0.0", "engines": {"claude-code": ">=1.0.0"}}));
         assert!(matches!(update_pick(fits, "1.0.0", &json!({"version": "1.0.0"}), &free), UpdatePick::Listed(_)));
         assert_eq!(
             newest_that_works(&Hold { listed: Some("2.0.0".into()), miss: Miss { range: ">=999.0.0".into(), newer: true } }),
-            format!(" It's the newest that works on your version: 2.0.0 needs Claude Code >=999.0.0, this is {}.", config::VERSION)
+            format!(" It's the newest that works on your version: 2.0.0 needs MikMik >=999.0.0, this is {}.", config::VERSION)
         );
     }
 
@@ -547,7 +547,7 @@ mod tests {
         assert!(read_in_place(&resolved("<1.0.0")));
         assert_eq!(
             in_place_note(&resolved("<1.0.0")),
-            Some(format!("Note: \"tool\" needs Claude Code <1.0.0, this is {}, but loads anyway because it's read from a local folder", config::VERSION))
+            Some(format!("Note: \"tool\" needs MikMik <1.0.0, this is {}, but loads anyway because it's read from a local folder", config::VERSION))
         );
         assert_eq!(in_place_note(&resolved(">=1.0.0")), None);
         assert!(matches!(update_pick(resolved("<1.0.0"), "1.0.0", &json!({"version": "1.0.0"}), &Pins { sha: false, within: "*" }), UpdatePick::Listed(_)));

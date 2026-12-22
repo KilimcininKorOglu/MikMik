@@ -205,7 +205,7 @@ impl HybridSide {
     fn start_refusal(self) -> &'static str {
         match self {
             HybridSide::SignIn => "Remote Control needs a claude.ai login. It is not available under an organization sign-in.",
-            HybridSide::EarlierSignIn => "Remote Control is not available until you restart Claude Code because this session used an organization sign-in.",
+            HybridSide::EarlierSignIn => "Remote Control is not available until you restart MikMik because this session used an organization sign-in.",
         }
     }
 
@@ -265,7 +265,7 @@ mod tests {
         assert_eq!(now.start_refusal(), "Remote Control needs a claude.ai login. It is not available under an organization sign-in.");
         assert_eq!(now.turned_off(), "Remote Control was turned off because this session now uses an organization sign-in (not a claude.ai login).");
         let earlier = hybrid_side_of(false, true).unwrap();
-        assert_eq!(earlier.start_refusal(), "Remote Control is not available until you restart Claude Code because this session used an organization sign-in.");
+        assert_eq!(earlier.start_refusal(), "Remote Control is not available until you restart MikMik because this session used an organization sign-in.");
         assert_eq!(earlier.turned_off(), "Remote Control was turned off because this session used an organization sign-in.");
     }
 

@@ -14,14 +14,14 @@ use super::{memory_panel, App, UiItem};
 use crate::onboarding::{OauthFlow, ProviderSetup, SessionAuth, SetupOutcome, SignInError, SignedIn, StorageFailure};
 use crate::setup_token::{respond, serve_callback, Incoming};
 
-const LEAD: &str = "Claude Code can be used with your Claude subscription or billed based on API usage through your Console account.";
+const LEAD: &str = "MikMik can be used with your Claude subscription or billed based on API usage through your Console account.";
 pub(crate) const PASTE_LABEL: &str = "Paste code here if prompted";
 pub(crate) const PASTE_LABEL_NO_LISTENER: &str = "Paste code here";
-pub(crate) const NO_LISTENER: &str = "The browser can't return the sign-in to Claude Code automatically. After you sign in, paste the code shown.";
+pub(crate) const NO_LISTENER: &str = "The browser can't return the sign-in to MikMik automatically. After you sign in, paste the code shown.";
 pub(crate) const SIGN_IN_LEAD: &str = "Browser didn't open? Use the URL below to sign in ";
 pub(crate) const SIGN_IN_LEAD_NO_LISTENER: &str = "Use the URL below to sign in ";
 const FOUNDRY_DOCS: &str = "https://code.claude.com/docs/en/microsoft-foundry";
-const ENV_TOKEN_TAIL: &str = "but if that variable is set in your shell profile or a Claude Code settings file, new `claude` sessions will keep using the old token until you remove it there.";
+const ENV_TOKEN_TAIL: &str = "but if that variable is set in your shell profile or a MikMik settings file, new `mikmik` sessions will keep using the old token until you remove it there.";
 const KEY_MINT_FALLBACK: &str = "The recommended sign-in isn't available on this machine";
 const LOGGED_OUT: &str = "Successfully logged out from your Anthropic account.";
 const REVEAL_AFTER: Duration = Duration::from_secs(3);
@@ -850,7 +850,7 @@ pub(super) fn open(app: &mut App) {
     if app.rt.bare && crate::mcp_login::first_party_provider() {
         let how = if crate::argv::args().skip(1).take_while(|arg| arg != "--").any(|arg| arg == "--bare") {
             if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
-                "run /stop, then claude --resume from your shell".to_string()
+                "run /stop, then mikmik --resume from your shell".to_string()
             } else {
                 "restart without --bare".to_string()
             }
@@ -1587,7 +1587,7 @@ fn dialog_lines(dialog: &Dialog, width: usize, theme: &Theme, fullscreen: bool, 
         State::ProviderDone(message) => {
             text_rows(&mut out, message, inner, Style::default().fg(theme.success));
             out.push(Line::default());
-            out.push(press_enter("Press ", " to restart Claude Code.", dim));
+            out.push(press_enter("Press ", " to restart MikMik.", dim));
         }
         State::Waiting(waiting) => waiting_lines(&mut out, dialog, waiting, (width, inner), theme, fullscreen, blurred),
         State::Organization { progress, .. } => {
@@ -1621,9 +1621,9 @@ fn dialog_lines(dialog: &Dialog, width: usize, theme: &Theme, fullscreen: bool, 
                 let warning = Style::default().fg(theme.warning);
                 text_rows(&mut out, &failure.headline(), inner, warning);
                 let tail = if failure.transient {
-                    "This login may expire mid-session and may not persist after you exit Claude Code."
+                    "This login may expire mid-session and may not persist after you exit MikMik."
                 } else {
-                    "This login may expire mid-session and will not persist after you exit Claude Code."
+                    "This login may expire mid-session and will not persist after you exit MikMik."
                 };
                 text_rows(&mut out, tail, inner, warning);
             } else {
@@ -1641,7 +1641,7 @@ fn dialog_lines(dialog: &Dialog, width: usize, theme: &Theme, fullscreen: bool, 
             out.push(Line::default());
             text_rows(&mut out, "To avoid having to log in again each session:", inner, dim);
             text_rows(&mut out, &format!("  \u{2022} fix access to {store}, then run /login again"), inner, dim);
-            text_rows(&mut out, "  \u{2022} or run claude setup-token and set CLAUDE_CODE_OAUTH_TOKEN", inner, dim);
+            text_rows(&mut out, "  \u{2022} or run mikmik setup-token and set CLAUDE_CODE_OAUTH_TOKEN", inner, dim);
             out.push(Line::default());
             if failure.session == SessionAuth::Fresh {
                 out.push(press_enter("Press ", " to continue\u{2026}", accent));
@@ -2110,8 +2110,8 @@ extern "C" fn forward_signal(signal: libc::c_int) {
     }
 }
 
-const RESTART_FAILED_RESUMABLE: &str = "Claude Code couldn't restart. Your conversation is saved. Start Claude Code again and run /resume to pick it up.";
-const RESTART_FAILED: &str = "Claude Code couldn't restart. Start Claude Code again.";
+const RESTART_FAILED_RESUMABLE: &str = "MikMik couldn't restart. Your conversation is saved. Start MikMik again and run /resume to pick it up.";
+const RESTART_FAILED: &str = "MikMik couldn't restart. Start MikMik again.";
 
 pub(super) fn relaunch_refusal() -> Option<String> {
     refusal_for(crate::bg_env::launcher_runnable(), crate::bg_env::process_wrapper())
@@ -2519,6 +2519,6 @@ mod tests {
             Some("CLAUDE_CODE_PROCESS_WRAPPER: launcher `/opt/launch` was deleted or is not executable \u{2014} restore it (or fix the setting), then retry; this session was left running")
         );
         assert_eq!(refusal_for(false, Err("CLAUDE_CODE_PROCESS_WRAPPER: bad".into())).as_deref(), Some("CLAUDE_CODE_PROCESS_WRAPPER: bad"));
-        assert_eq!(RESTART_FAILED_RESUMABLE, "Claude Code couldn't restart. Your conversation is saved. Start Claude Code again and run /resume to pick it up.");
+        assert_eq!(RESTART_FAILED_RESUMABLE, "MikMik couldn't restart. Your conversation is saved. Start MikMik again and run /resume to pick it up.");
     }
 }

@@ -207,7 +207,7 @@ fn ask_for_key(origin: &str) -> Asked {
     }
     let raw = crate::daemon_client::enable_raw_mode();
     eprintln!(
-        "A self-hosted runner needs an environment and its key.\nIf you already have an environment key, paste it here and press Enter. Otherwise:\n\n1. In a browser, open {origin}/admin-settings/cloud-environments and\n   make sure the Allow self-hosted environments setting is on.\n2. In the Self-hosted environments section, click New, enter a name, and click Create.\n3. Click Copy environment key, paste the key here, and press Enter.\n\nNothing shows as you paste, and the key isn\u{2019}t sent to Claude.\n\nIf the key is in a file, you\u{2019}ve lost it, or you\u{2019}d like help from Claude,\ntype help and press Enter."
+        "A self-hosted runner needs an environment and its key.\nIf you already have an environment key, paste it here and press Enter. Otherwise:\n\n1. In a browser, open {origin}/admin-settings/cloud-environments and\n   make sure the Allow self-hosted environments setting is on.\n2. In the Self-hosted environments section, click New, enter a name, and click Create.\n3. Click Copy environment key, paste the key here, and press Enter.\n\nNothing shows as you paste, and the key isn\u{2019}t sent to MikMik.\n\nIf the key is in a file, you\u{2019}ve lost it, or you\u{2019}d like help from MikMik,\ntype help and press Enter."
     );
     let home = crate::platform::home_dir().unwrap_or_default();
     let mut lines = HiddenLines { input: std::io::stdin().lock(), last_cr: false };
@@ -221,7 +221,7 @@ fn ask_for_key(origin: &str) -> Asked {
                 Step::Again(text) => eprintln!("{text}"),
                 Step::Saved(saved) => {
                     eprintln!(
-                        "Saved the key in {}. If the browser still shows the key, check the box\nthat says it\u{2019}s saved, and click Finish or Done. From here on, what you type goes to Claude,\nso don\u{2019}t paste the key again.",
+                        "Saved the key in {}. If the browser still shows the key, check the box\nthat says it\u{2019}s saved, and click Finish or Done. From here on, what you type goes to MikMik,\nso don\u{2019}t paste the key again.",
                         saved.file
                     );
                     break Asked::Saved(saved);
@@ -233,7 +233,7 @@ fn ask_for_key(origin: &str) -> Asked {
         let _ = crossterm::terminal::disable_raw_mode();
     }
     if matches!(asked, Asked::Without) {
-        eprintln!("Going on without a key. From here on, what you type goes to Claude, so don\u{2019}t paste the key.");
+        eprintln!("Going on without a key. From here on, what you type goes to MikMik, so don\u{2019}t paste the key.");
     }
     asked
 }
@@ -296,9 +296,9 @@ pub async fn run(which: &str, args: &[String]) -> i32 {
         eprintln!("[self-hosted-runner:{which}] child exited with status {code}{signal}");
     }
     if which == "setup" {
-        eprintln!("[self-hosted-runner:setup] To continue setup, re-run `claude self-hosted-runner setup` \u{2014} resuming the session with `claude --resume`/`-c` will not re-enable the setup tools.");
+        eprintln!("[self-hosted-runner:setup] To continue setup, re-run `mikmik self-hosted-runner setup` \u{2014} resuming the session with `mikmik --resume`/`-c` will not re-enable the setup tools.");
     } else {
-        eprintln!("[self-hosted-runner:doctor] To continue diagnosis, re-run `claude self-hosted-runner doctor` \u{2014} resuming the session with `claude --resume`/`-c` will not re-enable the doctor tools.");
+        eprintln!("[self-hosted-runner:doctor] To continue diagnosis, re-run `mikmik self-hosted-runner doctor` \u{2014} resuming the session with `mikmik --resume`/`-c` will not re-enable the doctor tools.");
     }
     status.code().unwrap_or(1)
 }

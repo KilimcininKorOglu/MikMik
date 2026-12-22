@@ -427,7 +427,7 @@ impl World {
         } else {
             self.sign_in_name(name.as_deref())
         };
-        let login_first = if (expired || console) && !owner.stands_in() { "run claude auth login, then " } else { "" };
+        let login_first = if (expired || console) && !owner.stands_in() { "run mikmik auth login, then " } else { "" };
         let status = if console { "" } else { " To see your organization, run /status in a new session." };
         Some(format!(
             "{lead} It belongs to {belongs}. Its organization keeps conversations for a limited time, and another sign-in may keep the history longer, so it opens only on a sign-in to that organization. This sign-in is {sign_in}. To continue it, {login_first}resume it {}.{status}",
@@ -985,7 +985,7 @@ mod tests {
         let expired = World { login_ended: true, ..settled_world(Some(owner(json!({"accountUuid": "acc", "organizationUuid": ORG})))) };
         assert_eq!(
             expired.refusal(Some(&held), NOT_OPENED).unwrap(),
-            format!("This session wasn't opened. Nothing of it was sent, and it is still on this computer. It belongs to your account (organization {ORG}). Its organization keeps conversations for a limited time, and another sign-in may keep the history longer, so it opens only on a sign-in to that organization. This sign-in is an expired login. To continue it, run claude auth login, then resume it logged in to that account, from a shell that sets no profile, API key, token, or other provider. To see your organization, run /status in a new session.")
+            format!("This session wasn't opened. Nothing of it was sent, and it is still on this computer. It belongs to your account (organization {ORG}). Its organization keeps conversations for a limited time, and another sign-in may keep the history longer, so it opens only on a sign-in to that organization. This sign-in is an expired login. To continue it, run mikmik auth login, then resume it logged in to that account, from a shell that sets no profile, API key, token, or other provider. To see your organization, run /status in a new session.")
         );
         let none = World { gate: true, marks: vec!["ldr".into()], ..World::default() };
         assert!(none.refusal(Some(&held), NOT_OPENED).unwrap().contains("This sign-in is an API key, another provider, or no sign-in."));

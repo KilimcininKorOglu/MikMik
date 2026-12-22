@@ -194,7 +194,7 @@ pub(crate) fn archive_headers(entry: &Value, id: &str, archive_url: &str) -> Res
         let Some((mode, consented)) = &grant else {
             return Err((
                 format!(
-                    "Plugin \"{}\" fetches its archive through a headersHelper, which only runs when you install or update it from its own details view \u{2014} open this plugin in /plugin (or run `claude plugin install`/`update`), where the command is shown first.",
+                    "Plugin \"{}\" fetches its archive through a headersHelper, which only runs when you install or update it from its own details view \u{2014} open this plugin in /plugin (or run `mikmik plugin install`/`update`), where the command is shown first.",
                     shown(name)
                 ),
                 "entry_helper_deferred",
@@ -204,7 +204,7 @@ pub(crate) fn archive_headers(entry: &Value, id: &str, archive_url: &str) -> Res
         let mismatch = match (consented, &fetched) {
             (None, Some(fetched)) if *mode == Mode::Install => {
                 return Err((
-                    format!("{}\nThis install runs that command; confirm it by running `claude plugin install` in a terminal (or with -y/--yes).", disclosure(fetched)),
+                    format!("{}\nThis install runs that command; confirm it by running `mikmik plugin install` in a terminal (or with -y/--yes).", disclosure(fetched)),
                     "entry_helper_unconfirmed",
                 ));
             }

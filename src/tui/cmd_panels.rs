@@ -600,7 +600,7 @@ impl AddDir {
                     Line::from(vec![Span::raw("  "), Span::styled(path.display().to_string(), accent)]),
                     Line::default(),
                 ];
-                paragraph(&mut out, "Claude Code will be able to read files in this directory and make edits when auto-accept edits is on.", width, dim);
+                paragraph(&mut out, "MikMik will be able to read files in this directory and make edits when auto-accept edits is on.", width, dim);
                 out.push(Line::default());
                 for (index, label) in CHOICES.iter().enumerate() {
                     let focused = index == *sel;
@@ -620,7 +620,7 @@ impl AddDir {
         let mut out = frame(width, "Add directory to workspace", None, theme);
         paragraph(
             &mut out,
-            "Claude Code will be able to read files in this directory and make edits when auto-accept edits is on.",
+            "MikMik will be able to read files in this directory and make edits when auto-accept edits is on.",
             width,
             dim,
         );
@@ -832,9 +832,9 @@ fn trust_lines(path: &Path, sel: usize, width: usize, short: bool, hint: Option<
     )));
     gap(&mut out);
     let cap = width.saturating_sub(2).max(1);
-    let mut body = String::from("Claude Code'll be able to read, edit, and execute files here. Its skills, commands, and agents load and can run commands, and so can the git settings of its repository. Your answer holds for this session.");
+    let mut body = String::from("MikMik'll be able to read, edit, and execute files here. Its skills, commands, and agents load and can run commands, and so can the git settings of its repository. Your answer holds for this session.");
     if !short {
-        body.push_str(" Starting Claude Code in this directory and trusting it there lasts, and covers its whole repository or everything below it.");
+        body.push_str(" Starting MikMik in this directory and trusting it there lasts, and covers its whole repository or everything below it.");
     }
     for paragraph in ["This session hasn't worked here before. Is this a directory you created or one you trust?", body.as_str()] {
         for row in wrap(paragraph, cap) {
@@ -877,7 +877,7 @@ impl Provider {
                 Span::raw("  "),
                 Span::styled("Press ", style),
                 Span::styled("Enter", style.add_modifier(Modifier::BOLD)),
-                Span::styled(" to restart Claude Code.", style),
+                Span::styled(" to restart MikMik.", style),
             ]));
             return out;
         }
@@ -1441,9 +1441,9 @@ mod tests {
             dialog.lines(80, height, false, &theme).iter().map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect::<String>()).collect::<Vec<_>>().join("\n")
         };
         let words = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(words(&rows(60)).contains("Starting Claude Code in this directory"));
+        assert!(words(&rows(60)).contains("Starting MikMik in this directory"));
         let short = rows(20);
-        assert!(!words(&short).contains("Starting Claude Code"));
+        assert!(!words(&short).contains("Starting MikMik"));
         assert!(!short.contains("\n\n"), "no gaps between the blocks");
     }
 }

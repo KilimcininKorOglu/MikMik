@@ -241,13 +241,13 @@ pub(crate) fn read_output(result: &ExecResult, request: &ChildRequest, version: 
     }
     if result.timed_out {
         return Err(ReviewFailure::new(
-            format!("Claude Code gave no answer within {} minutes.", super::format::js_number((request.timeout_ms as f64 / 60_000.0).round())),
+            format!("MikMik gave no answer within {} minutes.", super::format::js_number((request.timeout_ms as f64 / 60_000.0).round())),
             cost,
             Next::Retry,
         ));
     }
     if result.max_buffer_exceeded {
-        return Err(ReviewFailure::new("Claude Code printed more than an eval can read, so this review is left out.", cost, Next::GiveUp));
+        return Err(ReviewFailure::new("MikMik printed more than an eval can read, so this review is left out.", cost, Next::GiveUp));
     }
     let forked: Vec<&Value> =
         lines.iter().filter(|l| l.get("parent_tool_use_id").and_then(Value::as_str).is_some_and(|p| p.starts_with(FORK_PREFIX))).collect();
@@ -272,10 +272,10 @@ pub(crate) fn read_output(result: &ExecResult, request: &ChildRequest, version: 
         static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\w").expect("word"));
         let line = raw.split('\n').find(|l| WORD.is_match(l)).map(|l| super::format::cut_units(l.trim(), ERROR_LINE));
         let message = match &line {
-            Some(l) => format!("Claude Code failed: {l}"),
-            None if last_result.is_none() || child_version.is_none() => format!("Claude Code's output is incomplete (exit code {}).", result.code),
-            None if subtype != Some("success") => format!("Claude Code ended with {}.", subtype.unwrap_or("undefined")),
-            None => format!("Claude Code exited with code {}.", result.code),
+            Some(l) => format!("MikMik failed: {l}"),
+            None if last_result.is_none() || child_version.is_none() => format!("MikMik's output is incomplete (exit code {}).", result.code),
+            None if subtype != Some("success") => format!("MikMik ended with {}.", subtype.unwrap_or("undefined")),
+            None => format!("MikMik exited with code {}.", result.code),
         };
         let mut error = failed_last.map(api_error_of).unwrap_or_default();
         error.api_status = last_result.and_then(|r| r.get("api_error_status")).and_then(Value::as_f64).or(failed_last.and_then(|l| l.get("api_error_status")).and_then(Value::as_f64));
@@ -286,7 +286,7 @@ pub(crate) fn read_output(result: &ExecResult, request: &ChildRequest, version: 
     let child_version = child_version.expect("checked");
     if child_version != version {
         return Err(ReviewFailure::new(
-            format!("Claude Code changed from version {version} to {child_version} during the run. Run the eval again."),
+            format!("MikMik changed from version {version} to {child_version} during the run. Run the eval again."),
             cost,
             Next::StopRun,
         ));
@@ -695,7 +695,7 @@ pub(crate) fn deny_rules(repo: &Path, real: &Path) -> Result<Vec<String>, Fault>
         let (_, broken) = settings_file(path);
         if broken {
             return Err(Fault::new(
-                format!("{} can't be read as settings, so the reviews would run without its deny rules. Fix the file: \"claude doctor\" names the fault.", path.display()),
+                format!("{} can't be read as settings, so the reviews would run without its deny rules. Fix the file: \"mikmik doctor\" names the fault.", path.display()),
                 "a settings file did not load for a code review eval",
             ));
         }
@@ -827,7 +827,7 @@ mod tests {
         let failure = read_output(&result(out, 0), &request(), "2.1.337").unwrap_err();
         assert_eq!(failure.next, Next::StopRun);
         assert_eq!(failure.cost_usd, Some(0.5));
-        assert_eq!(failure.message, "Claude Code changed from version 2.1.337 to 9.9.9 during the run. Run the eval again.");
+        assert_eq!(failure.message, "MikMik changed from version 2.1.337 to 9.9.9 during the run. Run the eval again.");
     }
 
     #[test]
@@ -835,7 +835,7 @@ mod tests {
         let out = "{\"type\":\"system\",\"subtype\":\"init\",\"claude_code_version\":\"2.1.337\"}\n{\"type\":\"result\",\"subtype\":\"error_during_execution\",\"is_error\":true,\"result\":\"API Error: 529 overloaded\"}\n";
         let failure = read_output(&result(out, 1), &request(), "2.1.337").unwrap_err();
         assert_eq!((failure.next, failure.wait_ms), (Next::Retry, 60_000));
-        assert_eq!(failure.message, "Claude Code failed: API Error: 529 overloaded");
+        assert_eq!(failure.message, "MikMik failed: API Error: 529 overloaded");
     }
 
     #[test]
@@ -843,7 +843,7 @@ mod tests {
         let out = "{\"type\":\"system\",\"subtype\":\"init\",\"claude_code_version\":\"2.1.337\"}\n{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Not logged in \u{b7} Please run /login\"}\n";
         let failure = read_output(&result(out, 1), &request(), "2.1.337").unwrap_err();
         assert_eq!(failure.next, Next::StopRun);
-        assert!(failure.message.starts_with("Claude Code failed: Not logged in \u{b7} Please run /login. Reviews take apiKeyHelper"));
+        assert!(failure.message.starts_with("MikMik failed: Not logged in \u{b7} Please run /login. Reviews take apiKeyHelper"));
     }
 
     #[test]

@@ -17,11 +17,11 @@ const URL_CAP: usize = 200_000;
 const WITHHELD: &str = "(value cannot be shown in full \u{2014} approval withheld; one-time options only)";
 
 fn grant_notice(host: &str, model: &str) -> String {
-    let lead = format!("{host} is allowed, but Claude asks before actions like this because they can only be approved automatically when auto mode is available, and");
+    let lead = format!("{host} is allowed, but MikMik asks before actions like this because they can only be approved automatically when auto mode is available, and");
     match crate::tui::auto_gate::closed_reason(model) {
-        Some("auto mode disabled by settings") => format!("{lead} auto mode is turned off by the disableAutoMode setting in your settings files. Remove it and restart Claude Code to change this."),
+        Some("auto mode disabled by settings") => format!("{lead} auto mode is turned off by the disableAutoMode setting in your settings files. Remove it and restart MikMik to change this."),
         Some("auto mode unavailable for this model") => format!("{lead} {} doesn't support auto mode. Switch models with /model to change this.", crate::model::display(model).unwrap_or_else(|| model.to_string())),
-        _ => format!("{lead} auto mode isn't available in this session. Restart Claude Code to check again."),
+        _ => format!("{lead} auto mode isn't available in this session. Restart MikMik to check again."),
     }
 }
 

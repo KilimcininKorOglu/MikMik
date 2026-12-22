@@ -309,7 +309,7 @@ pub(crate) fn vet_repo_path(base: &Path, rel: &str, label: &str, anchors: &[Path
         }
         LinkWalk::Absent => Ok(()),
         LinkWalk::Ambiguous => Err(Refusal::new(
-            format!("{label}: {shown} passes through a link whose target the operating system may resolve to a different folder than the one Claude Code checked (for example, a target that is not valid UTF-8, or on Windows one with \"..\" after a folder name or too many links in a row) \u{2014} refusing it. Point each link on the way straight at its folder with a plain full path"),
+            format!("{label}: {shown} passes through a link whose target the operating system may resolve to a different folder than the one MikMik checked (for example, a target that is not valid UTF-8, or on Windows one with \"..\" after a folder name or too many links in a row) \u{2014} refusing it. Point each link on the way straight at its folder with a plain full path"),
             "plugin eval: a repo-authored path has a link the OS may resolve elsewhere \u{2014} refusing it",
         )),
         LinkWalk::Unexaminable => Err(Refusal::new(
@@ -768,11 +768,11 @@ pub(crate) async fn org_pin_refusal() -> Option<String> {
     };
     match crate::oauth::organization_uuid().await {
         None => Some(format!(
-            "Unable to verify organization for the current authentication token.\nThis machine requires {wanted} but the token could not be validated.\nThis may be a network error, or the token may have been revoked.\nTry again, or run: claude auth login"
+            "Unable to verify organization for the current authentication token.\nThis machine requires {wanted} but the token could not be validated.\nThis may be a network error, or the token may have been revoked.\nTry again, or run: mikmik auth login"
         )),
         Some(org) if required.contains(&org) => None,
         Some(org) => Some(format!(
-            "Your authentication token belongs to organization {org},\nbut this machine requires {wanted}.\n\nLog in with a permitted organization: claude auth login"
+            "Your authentication token belongs to organization {org},\nbut this machine requires {wanted}.\n\nLog in with a permitted organization: mikmik auth login"
         )),
     }
 }
@@ -857,7 +857,7 @@ fn handle(target_arg: Option<&str>, o: &EvalOptions, host: &mut Host) -> i32 {
             }
             target::NameResolution::FolderUnresolved { plugin_id, reason } => {
                 raw!(host,
-                    "Error: {} cannot be evaluated where sessions load it: no session could load it now. {} Check the marketplace with `claude plugin marketplace list`, or pass ./<dir> to evaluate a directory.",
+                    "Error: {} cannot be evaluated where sessions load it: no session could load it now. {} Check the marketplace with `mikmik plugin marketplace list`, or pass ./<dir> to evaluate a directory.",
                     one_line(&plugin_id),
                     one_line(&reason)
                 );
@@ -1043,14 +1043,14 @@ fn handle(target_arg: Option<&str>, o: &EvalOptions, host: &mut Host) -> i32 {
     let refused_note = untrusted_manifest_dir.clone().filter(|dir| *dir != target_dir).or(refused_above.clone());
     if let Some(dir) = &refused_note {
         say!(host,
-            "Note: the plugin in {} is NOT loaded \u{2014} {}; cases run against baseline Claude (unless they load a plugin beneath the target) \u{2014} fix that, or name the plugin directory itself as the target to evaluate it (naming is consent to load)",
+            "Note: the plugin in {} is NOT loaded \u{2014} {}; cases run against baseline MikMik (unless they load a plugin beneath the target) \u{2014} fix that, or name the plugin directory itself as the target to evaluate it (naming is consent to load)",
             shown(dir),
             reason(dir, &ctx)
         );
     }
     if let Some(dir) = &named_only_case {
         say!(host,
-            "Note: the plugin in {} is NOT loaded \u{2014} file ownership cannot be verified where it lives, so a plugin outside the consulted scope is not adopted; only {} is scanned and cases run against baseline Claude (unless they load a plugin beneath the target) \u{2014} run from within that plugin, or target the plugin directory",
+            "Note: the plugin in {} is NOT loaded \u{2014} file ownership cannot be verified where it lives, so a plugin outside the consulted scope is not adopted; only {} is scanned and cases run against baseline MikMik (unless they load a plugin beneath the target) \u{2014} run from within that plugin, or target the plugin directory",
             shown(dir),
             target_dir.display()
         );
@@ -1059,7 +1059,7 @@ fn handle(target_arg: Option<&str>, o: &EvalOptions, host: &mut Host) -> i32 {
         let real_cwd = discover::real_cwd(&mut ctx);
         let place = if is_within(&target_dir, &real_cwd) { "above the working directory" } else { "outside the consulted scope" };
         say!(host,
-            "Note: the plugin in {} ({place}) is NOT loaded \u{2014} only {} is scanned and cases run against baseline Claude (unless they load a plugin beneath the target); run from that plugin's directory or target it to evaluate it",
+            "Note: the plugin in {} ({place}) is NOT loaded \u{2014} only {} is scanned and cases run against baseline MikMik (unless they load a plugin beneath the target); run from that plugin's directory or target it to evaluate it",
             shown(dir),
             target_dir.display()
         );
@@ -1298,7 +1298,7 @@ fn run_and_report(o: &EvalOptions, host: &mut Host, ctx: &mut trust::TrustCtx, p
                     if plan.plugin_id.is_none() {
                         let suffix = plan.eval_dir.flag_suffix();
                         text.push_str(&format!(
-                            "Run `claude plugin eval init{suffix}` for a guided interview, or `claude plugin eval init --bare <name>{suffix}` to scaffold a blank case.\n"
+                            "Run `mikmik plugin eval init{suffix}` for a guided interview, or `mikmik plugin eval init --bare <name>{suffix}` to scaffold a blank case.\n"
                         ));
                     }
                     text
@@ -1617,7 +1617,7 @@ mod tests {
         let text = err.text();
         assert!(text.contains(&format!("No eval cases found under {}.\n", root.display())), "{text}");
         assert!(text.ends_with(
-            "Run `claude plugin eval init` for a guided interview, or `claude plugin eval init --bare <name>` to scaffold a blank case.\n"
+            "Run `mikmik plugin eval init` for a guided interview, or `mikmik plugin eval init --bare <name>` to scaffold a blank case.\n"
         ), "{text}");
         let filtered = Shared::default();
         let options = EvalOptions { publish: true, case: Some("a*".into()), tag: Some(vec!["t".into()]), ..Default::default() };

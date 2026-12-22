@@ -708,7 +708,7 @@ fn placement_refusal(failed: crate::cloud_seed::admin::Placement) -> String {
     };
     let why = clipped(&spaced(&why), 300);
     if here {
-        format!("Nothing was stashed: the stash works on a private copy of the index kept under Claude Code's configuration folder, and that folder cannot be used for it here ({why}), so /teleport cannot stash in this setup. Stash or commit your changes yourself (check first that .git/index is a plain file, not a link), then run /teleport again.")
+        format!("Nothing was stashed: the stash works on a private copy of the index kept under MikMik's configuration folder, and that folder cannot be used for it here ({why}), so /teleport cannot stash in this setup. Stash or commit your changes yourself (check first that .git/index is a plain file, not a link), then run /teleport again.")
     } else {
         format!("Nothing was stashed: this checkout's index could not be copied to a private place ({why}). Stash or commit your changes yourself (check first that .git/index is a plain file, not a link), then run /teleport again.")
     }
@@ -855,7 +855,7 @@ impl Drop for Registered {
 }
 
 #[cfg(unix)]
-const EXITING: &str = "Claude Code was exiting and had already released its lock on the index";
+const EXITING: &str = "MikMik was exiting and had already released its lock on the index";
 
 #[cfg(unix)]
 struct NotInstalled {
@@ -1126,7 +1126,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = repo();
         std::fs::write(dir.join("tracked.txt"), "two\n").unwrap();
-        let here = |why: &str| format!("Nothing was stashed: the stash works on a private copy of the index kept under Claude Code's configuration folder, and that folder cannot be used for it here ({why}), so /teleport cannot stash in this setup. Stash or commit your changes yourself (check first that .git/index is a plain file, not a link), then run /teleport again.");
+        let here = |why: &str| format!("Nothing was stashed: the stash works on a private copy of the index kept under MikMik's configuration folder, and that folder cannot be used for it here ({why}), so /teleport cannot stash in this setup. Stash or commit your changes yourself (check first that .git/index is a plain file, not a link), then run /teleport again.");
 
         let inside = dir.join(".claude-home");
         std::fs::create_dir_all(&inside).unwrap();
@@ -1174,7 +1174,7 @@ mod tests {
         hold.0.release();
         assert!(!lock_path.exists());
         let stopped = install_index(&lock, &own_index, &lock_path, &index, &repo, seen, &hold.0.held).err().map(|failed| (failed.step, failed.why));
-        assert_eq!(stopped, Some(("read of the private index", Some("Claude Code was exiting and had already released its lock on the index"))));
+        assert_eq!(stopped, Some(("read of the private index", Some("MikMik was exiting and had already released its lock on the index"))));
         assert_eq!(std::fs::read(&index).unwrap(), before);
         assert!(!lock_path.exists());
 

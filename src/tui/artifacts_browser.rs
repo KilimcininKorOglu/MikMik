@@ -593,7 +593,7 @@ impl Service for Live {
                 _ => " ".to_string(),
             };
             let status = if watching {
-                format!("Attached {OWN_ICON} {shown} \u{2014} Claude keeps track of new versions")
+                format!("Attached {OWN_ICON} {shown} \u{2014} MikMik keeps track of new versions")
             } else if stopped {
                 format!("Attached {OWN_ICON} {shown} \u{2014} not watching (its watch was stopped earlier in this session)")
             } else {
@@ -1616,7 +1616,7 @@ impl Dialog {
         } else if listed && !reachable {
             match loading_line.clone() {
                 Some(line) => out.push(line),
-                None => out.push(indent(Line::from(Span::styled("No artifacts yet. Ask Claude to make one.", dim)))),
+                None => out.push(indent(Line::from(Span::styled("No artifacts yet. Ask MikMik to make one.", dim)))),
             }
             notice_only(&mut out);
         } else {

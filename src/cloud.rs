@@ -9,7 +9,7 @@ use crate::config;
 const API: &str = "https://api.anthropic.com";
 
 pub const SIGN_IN_REQUIRED: &str =
-    "Cloud sessions need a claude.ai sign-in. Run `claude auth login` (or /login in a local session), then try again.";
+    "Cloud sessions need a claude.ai sign-in. Run `mikmik auth login` (or /login in a local session), then try again.";
 const NO_ORGANIZATION: &str = "Unable to get organization UUID";
 
 fn client() -> reqwest::Client {
@@ -127,7 +127,7 @@ fn cloud_refusal() -> Option<String> {
             _ => "token",
         };
         return Some(format!(
-            "{short} This session is using {source}, so Claude Code checked the policy for the organization that {noun} belongs to. {CLOUD_USES_LOGIN}"
+            "{short} This session is using {source}, so MikMik checked the policy for the organization that {noun} belongs to. {CLOUD_USES_LOGIN}"
         ));
     }
     let Some(outcome) = policy::last_outcome() else { return Some(reason) };
@@ -148,14 +148,14 @@ fn cloud_refusal() -> Option<String> {
         }
     }
     if outcome.http_status == Some(401) && login_only() {
-        return Some(format!("{unavailable} Run `claude auth login` (or /login in a local session), then try again."));
+        return Some(format!("{unavailable} Run `mikmik auth login` (or /login in a local session), then try again."));
     }
     Some(unavailable)
 }
 
 fn retrying_refusal(reason: String, outcome: &crate::policy_limits::Outcome, hinted_denied: bool, login_only: impl FnOnce() -> bool) -> String {
     if outcome.error_code == crate::policy_limits::ErrorCode::AuthFailed && outcome.http_status == Some(401) && !hinted_denied && login_only() {
-        return format!("{reason} If that doesn't help, run `claude auth login` (or /login in a local session).");
+        return format!("{reason} If that doesn't help, run `mikmik auth login` (or /login in a local session).");
     }
     reason
 }
@@ -848,7 +848,7 @@ pub async fn create(api: &ApiClient, description: &str, cwd: &Path, attach: bool
 async fn create_session(api: &ApiClient, description: &str, cwd: &Path, attach: bool) -> Result<crate::cloud_viewer::Attach, i32> {
     let description = description.trim();
     if description.is_empty() {
-        print_wrapped("Error: --cloud requires a description.\nUsage: claude --cloud \"your task description\"");
+        print_wrapped("Error: --cloud requires a description.\nUsage: mikmik --cloud \"your task description\"");
         return Err(1);
     }
     if let Err(error) = api.request_scope() {
@@ -985,7 +985,7 @@ async fn create_session_after_progress(
     }
     let shown = session.get("title").and_then(Value::as_str).unwrap_or(&title);
     let mut text = format!(
-        "Created cloud session: {shown}\nView: {}\nResume with: claude --teleport {id}",
+        "Created cloud session: {shown}\nView: {}\nResume with: mikmik --teleport {id}",
         session_url(id)
     );
     for note in &notes {
@@ -1210,7 +1210,7 @@ fn origin_elsewhere(id: &str, session_repo: &str, cwd: &Path) -> Result<Option<O
             Ok(Some(OriginElsewhere { fetches_from: fetches, session_repository: session_repo.to_string() }))
         }
         Some(push) if !push.eq_ignore_ascii_case(&fetches) => {
-            Err(format!("Run claude --teleport {id} from a checkout of {session_repo}.\nThis repo is {fetches}."))
+            Err(format!("Run mikmik --teleport {id} from a checkout of {session_repo}.\nThis repo is {fetches}."))
         }
         _ => Ok(None),
     }
@@ -1231,7 +1231,7 @@ fn check_repository(id: &str, session: &Value, cwd: &Path) -> Result<Option<Orig
         return Ok(None);
     };
     let session_host = session_remote.as_ref().map(|remote| remote.host.clone());
-    let elsewhere = |shown: &str, current: &str| format!("Run claude --teleport {id} from a checkout of {shown}.\nThis repo is {current}.");
+    let elsewhere = |shown: &str, current: &str| format!("Run mikmik --teleport {id} from a checkout of {shown}.\nThis repo is {current}.");
     let Some(current) = origin_remote(cwd) else {
         let raw = if config::is_git_repo(cwd) { git(cwd, &["config", "--get", "remote.origin.url"]) } else { None };
         if let Some(raw) = raw {
@@ -1274,7 +1274,7 @@ fn not_in_repo(id: &str, session_repo: &str, session_host: Option<&str>) -> Stri
         Some(host) if code_host(host) != "github" => format!("{host}/{session_repo}"),
         _ => session_repo.to_string(),
     };
-    format!("Run claude --teleport {id} from a checkout of {shown}.")
+    format!("Run mikmik --teleport {id} from a checkout of {shown}.")
 }
 
 pub async fn check_session(id: &str, cwd: &Path) -> Result<(), String> {
@@ -1533,7 +1533,7 @@ pub enum BranchError {
 }
 
 const PROMPT_NOT_RUN: &str = "\nThe prompt was not run.";
-const RUN_AGAIN: &str = "\nThe prompt was not run. Run the same claude command again after switching.";
+const RUN_AGAIN: &str = "\nThe prompt was not run. Run the same mikmik command again after switching.";
 
 impl BranchError {
     fn notice(&self) -> String {
@@ -1603,7 +1603,7 @@ fn root_refusal(root: &Path) -> Option<&'static str> {
             return Some("is your home folder or above it");
         }
         if crate::platform::path_cmp::is_within(&path, &config) || crate::platform::path_cmp::is_within(&config, &path) {
-            return Some("holds Claude Code's configuration or is inside it");
+            return Some("holds MikMik's configuration or is inside it");
         }
     }
     None
@@ -1681,7 +1681,7 @@ fn checkout_session_branch(cwd: &Path, branch: &str, elsewhere: Option<&OriginEl
             return Ok(());
         }
         let text = format!(
-            "Branch '{branch}' wasn't checked out: this folder isn't trusted here, and its git settings can start programs on your computer. If you trust it, start claude here from your own terminal without CLAUDE_CODE_IGNORE_PERSISTED_TRUST set, accept the trust prompt, then run claude --teleport there."
+            "Branch '{branch}' wasn't checked out: this folder isn't trusted here, and its git settings can start programs on your computer. If you trust it, start mikmik here from your own terminal without CLAUDE_CODE_IGNORE_PERSISTED_TRUST set, accept the trust prompt, then run mikmik --teleport there."
         );
         return Err(BranchError::Untrusted { branch: branch.to_string(), text });
     }
@@ -1755,9 +1755,9 @@ pub(crate) fn first_party_base_url() -> bool {
 }
 
 const RC_NOT_FIRST_PARTY: &str = "Remote Control is only available when using Claude via api.anthropic.com. ANTHROPIC_BASE_URL is set and does not point at api.anthropic.com, so this session is using a custom endpoint \u{2014} unset it (or run in a shell without it) to use Remote Control.";
-const RC_TOKEN_SCOPE: &str = "Remote Control requires a full-scope login token. Long-lived tokens (from `claude setup-token` or CLAUDE_CODE_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `claude auth login` to use Remote Control.";
+const RC_TOKEN_SCOPE: &str = "Remote Control requires a full-scope login token. Long-lived tokens (from `mikmik setup-token` or CLAUDE_CODE_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `mikmik auth login` to use Remote Control.";
 pub(crate) const RC_FLAGS_DISABLED: &str = "Remote Control requires feature-flag evaluation, which is disabled because ";
-const RC_NOT_SIGNED_IN: &str = "Remote Control requires a claude.ai subscription. Run `claude auth login` to sign in with your claude.ai account.";
+const RC_NOT_SIGNED_IN: &str = "Remote Control requires a claude.ai subscription. Run `mikmik auth login` to sign in with your claude.ai account.";
 
 pub(crate) fn api_key_in_use() -> Option<&'static str> {
     if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
@@ -1858,7 +1858,7 @@ pub async fn remote_control_command(args: &[String]) -> i32 {
     let refusal = if let Some(reason) = crate::org_state::remote_control_hybrid_reason() {
         Some(reason.to_string())
     } else if !signed_in {
-        Some("You must be logged in to use Remote Control.\n\nRemote Control is only available with claude.ai subscriptions. Run `claude auth login` to sign in with your claude.ai account.".to_string())
+        Some("You must be logged in to use Remote Control.\n\nRemote Control is only available with claude.ai subscriptions. Run `mikmik auth login` to sign in with your claude.ai account.".to_string())
     } else {
         remote_control_refusal().await
     };
@@ -1899,7 +1899,7 @@ pub async fn remote_control_refusal() -> Option<String> {
         return Some(RC_TOKEN_SCOPE.to_string());
     }
     if organization_uuid().is_none() {
-        return Some("Unable to determine your organization for Remote Control eligibility. Run `claude auth login` to refresh your account information.".to_string());
+        return Some("Unable to determine your organization for Remote Control eligibility. Run `mikmik auth login` to refresh your account information.".to_string());
     }
     if let Some(refusal) = bridge_policy_refusal().await {
         return Some(refusal);
@@ -1956,7 +1956,7 @@ mod tests {
         let refused = Outcome { success: false, error_code: ErrorCode::AuthFailed, http_status: Some(401), host: "api.anthropic.com".into(), retrying: true };
         assert_eq!(
             retrying_refusal(reason.clone(), &refused, false, || true),
-            format!("{reason} If that doesn't help, run `claude auth login` (or /login in a local session).")
+            format!("{reason} If that doesn't help, run `mikmik auth login` (or /login in a local session).")
         );
         assert_eq!(retrying_refusal(reason.clone(), &refused, false, || false), reason);
         assert_eq!(retrying_refusal(reason.clone(), &refused, true, || true), reason);
@@ -1997,7 +1997,7 @@ mod tests {
         assert!(refused.stops_print());
         assert_eq!(
             refused.message(),
-            "Branch 'feature' wasn't checked out. The origin remote fetches from fork/app, but this session is on org/app, so a branch of that name on origin may be someone else's. If you trust that session, run these in your own terminal to get the branch from origin's push address:\n  git fetch --no-prune \"$(git remote get-url --push origin)\" refs/heads/feature:refs/heads/feature\n  git switch --no-guess feature\nThe prompt was not run. Run the same claude command again after switching."
+            "Branch 'feature' wasn't checked out. The origin remote fetches from fork/app, but this session is on org/app, so a branch of that name on origin may be someone else's. If you trust that session, run these in your own terminal to get the branch from origin's push address:\n  git fetch --no-prune \"$(git remote get-url --push origin)\" refs/heads/feature:refs/heads/feature\n  git switch --no-guess feature\nThe prompt was not run. Run the same mikmik command again after switching."
         );
         assert!(refused.context_suffix().contains("branch \u{201C}feature\u{201D} was not checked out, because origin fetches from another repository"));
 
@@ -2078,7 +2078,7 @@ mod tests {
         assert_eq!(check_repository("s1", &session("ssh://git@altssh.bitbucket.org:443/acme/web.git"), &dir), Ok(None));
         assert_eq!(
             check_repository("s1", &session("https://gitlab.com/acme/web"), &dir),
-            Err("Run claude --teleport s1 from a checkout of gitlab.com/acme/web.\nThis repo is ssh.bitbucket.org/acme/web.".into())
+            Err("Run mikmik --teleport s1 from a checkout of gitlab.com/acme/web.\nThis repo is ssh.bitbucket.org/acme/web.".into())
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2090,11 +2090,11 @@ mod tests {
         let session = |url: &str| json!({"session_context": {"sources": [{"type": "git_repository", "url": url}]}});
         assert_eq!(
             check_repository("s1", &session("https://bitbucket.org/acme/web"), &dir),
-            Err("Run claude --teleport s1 from a checkout of bitbucket.org/acme/web.".into())
+            Err("Run mikmik --teleport s1 from a checkout of bitbucket.org/acme/web.".into())
         );
         assert_eq!(
             check_repository("s1", &session("https://github.com/acme/web"), &dir),
-            Err("Run claude --teleport s1 from a checkout of acme/web.".into())
+            Err("Run mikmik --teleport s1 from a checkout of acme/web.".into())
         );
         assert_eq!(source_host("ssh.bitbucket.org"), "bitbucket.org");
         assert_eq!(source_host("altssh.bitbucket.org:443"), "altssh.bitbucket.org:443");

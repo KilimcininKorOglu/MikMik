@@ -1142,7 +1142,7 @@ fn account() -> Account {
 
 pub fn restart_blocker() -> Option<String> {
     (crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg"))
-        .then(|| "a background session cannot restart itself (sign in from a session started directly with `claude`)".to_string())
+        .then(|| "a background session cannot restart itself (sign in from a session started directly with `mikmik`)".to_string())
 }
 
 pub fn signed_in_as_when_kept() -> bool {

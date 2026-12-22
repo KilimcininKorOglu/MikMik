@@ -1404,12 +1404,12 @@ impl Env<'_> {
         };
         match id {
             "powerup-onboarding" => vec![
-                plain("New to Claude Code? Run "),
+                plain("New to MikMik? Run "),
                 self.hi("/powerup"),
                 plain(" for a quick interactive tutorial"),
             ],
             "new-user-warmup" => vec![plain(
-                "Start with small features or bug fixes, tell Claude to propose a plan, and verify its suggested edits",
+                "Start with small features or bug fixes, tell MikMik to propose a plan, and verify its suggested edits",
             )],
             "plan-mode-for-complex-tasks" => vec![plain(format!(
                 "Use Plan Mode to prepare for a complex request before making changes. Press {} twice to enable.",
@@ -1418,7 +1418,7 @@ impl Env<'_> {
             "default-permission-mode-config" => {
                 vec![plain("Use /config to change your default permission mode (including Plan Mode)")]
             }
-            "git-worktrees" => vec![plain("Use git worktrees to run multiple Claude sessions in parallel.")],
+            "git-worktrees" => vec![plain("Use git worktrees to run multiple MikMik sessions in parallel.")],
             "color-when-multi-clauding" => vec![plain("Use /color and /rename to tell your sessions apart")],
             "agents-view-multiclauding" => vec![
                 plain("Press "),
@@ -1434,7 +1434,7 @@ impl Env<'_> {
                 "Garbled characters? Turn off terminal GPU acceleration in settings or run /terminal-setup",
             )],
             "vscode-notebook-rerun-edited-cell" => vec![plain(
-                "Claude edits notebook files, not your kernel. To get a cleared output back, re-run its cell and the cells that depend on it.",
+                "MikMik edits notebook files, not your kernel. To get a cleared output back, re-run its cell and the cells that depend on it.",
             )],
             "shift-enter" => vec![plain(if apple {
                 "Press Option+Enter to send a multi-line message"
@@ -1446,7 +1446,7 @@ impl Env<'_> {
             } else {
                 "Run /terminal-setup to enable Shift+Enter for new lines"
             })],
-            "memory-command" => vec![plain("Use /memory to view and manage Claude memory")],
+            "memory-command" => vec![plain("Use /memory to view and manage MikMik memory")],
             "theme-command" => vec![plain("Use /theme to change the color theme")],
             "colorterm-truecolor" => {
                 vec![plain("Try setting environment variable COLORTERM=truecolor for richer colors")]
@@ -1457,9 +1457,9 @@ impl Env<'_> {
             "status-line" => vec![plain(
                 "Use /statusline to set up a custom status line that will display beneath the input box",
             )],
-            "prompt-queue" => vec![plain("Hit Enter to queue up additional messages while Claude is working.")],
+            "prompt-queue" => vec![plain("Hit Enter to queue up additional messages while MikMik is working.")],
             "enter-to-steer-in-relatime" => {
-                vec![plain("Send messages to Claude while it works to steer Claude in real-time")]
+                vec![plain("Send messages to MikMik while it works to steer MikMik in real-time")]
             }
             "vscode-command-install" => {
                 let name = match self.terminal.as_deref() {
@@ -1470,7 +1470,7 @@ impl Env<'_> {
                     "Open the Command Palette (Cmd+Shift+P) and run \"Shell Command: Install '{name}' command in PATH\" to enable IDE integration"
                 ))]
             }
-            "ide-upsell-external-terminal" => vec![plain("Connect Claude to your IDE \u{b7} /ide")],
+            "ide-upsell-external-terminal" => vec![plain("Connect MikMik to your IDE \u{b7} /ide")],
             "install-github-app" => vec![plain(
                 "Run /install-github-app to tag @claude right from your Github issues and PRs",
             )],
@@ -1485,12 +1485,12 @@ impl Env<'_> {
             )],
             "permissions" => vec![plain("Use /permissions to pre-approve and pre-deny bash, edit, and MCP tools")],
             "drag-and-drop-images" => vec![plain("Did you know you can drag and drop image files into your terminal?")],
-            "paste-images-mac" => vec![plain("Paste images into Claude Code using control+v (not cmd+v!)")],
+            "paste-images-mac" => vec![plain("Paste images into MikMik using control+v (not cmd+v!)")],
             "double-esc" => vec![plain("Double-tap esc to rewind the conversation to a previous point in time")],
             "double-esc-code-restore" => vec![plain(
                 "Double-tap esc to rewind the code and/or conversation to a previous point in time",
             )],
-            "continue" => vec![plain("Run claude --continue or claude --resume to resume a conversation")],
+            "continue" => vec![plain("Run mikmik --continue or mikmik --resume to resume a conversation")],
             "rename-conversation" => {
                 vec![plain("Name your conversations with /rename to find them easily in /resume later")]
             }
@@ -1563,7 +1563,7 @@ impl Env<'_> {
             )],
             "focus-view" => vec![plain(FOCUS_TIP)],
             "explanatory-output-style" => {
-                vec![plain("Want Claude to teach as it works? \u{b7} /config outputStyle=explanatory")]
+                vec![plain("Want MikMik to teach as it works? \u{b7} /config outputStyle=explanatory")]
             }
             "c4e-desktop" => enterprise("Run cloud sessions in the Claude desktop app"),
             "c4e-remote-sessions" => enterprise("Run tasks in the cloud while you keep coding"),
@@ -1577,13 +1577,13 @@ impl Env<'_> {
                 self.hi(format!("/plugin install frontend-design@{OFFICIAL_MARKETPLACE}")),
             ],
             "you-should-know-plugin" => vec![
-                plain("Want a side agent watching your back while Claude works? Turn on You should know:\n"),
+                plain("Want a side agent watching your back while MikMik works? Turn on You should know:\n"),
                 self.hi("/plugin enable cc-plugin-you-should-know@builtin"),
             ],
             "subagent-fanout-nudge" => vec![
                 plain("Say "),
                 self.hi("\"fan out subagents\""),
-                plain(" and Claude sends a team. Each one digs deep so nothing gets missed."),
+                plain(" and MikMik sends a team. Each one digs deep so nothing gets missed."),
             ],
             "workflow-size-prompting" => vec![
                 plain("You can control how big a workflow is just by prompting. Try "),
@@ -1633,7 +1633,7 @@ impl Env<'_> {
             "goal-command-nudge" => vec![
                 plain("Set an objective with "),
                 self.hi("/goal"),
-                plain(" \u{2014} Claude keeps working until it's met"),
+                plain(" \u{2014} MikMik keeps working until it's met"),
             ],
             "guest-passes" => vec![
                 plain("You have free guest passes to share \u{b7} "),
@@ -1643,7 +1643,7 @@ impl Env<'_> {
             "team-onboarding-share" => vec![
                 plain("Run "),
                 self.hi("/team-onboarding"),
-                plain(" to turn your Claude usage into an onboarding guide \u{2014} share it with your team in one link"),
+                plain(" to turn your MikMik usage into an onboarding guide \u{2014} share it with your team in one link"),
             ],
             _ => Vec::new(),
         }
@@ -2257,7 +2257,7 @@ pub fn spinner_line(
         if elapsed_ms > 30_000 && context.btw_unused {
             return Some((
                 "Tip".into(),
-                vec![plain("Use /btw to ask a quick side question without interrupting Claude's current work")],
+                vec![plain("Use /btw to ask a quick side question without interrupting MikMik's current work")],
             ));
         }
     }

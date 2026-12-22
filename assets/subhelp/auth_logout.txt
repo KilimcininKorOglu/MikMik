@@ -1,4 +1,4 @@
-Usage: claude auth logout [options]
+Usage: mikmik auth logout [options]
 
 Log out from your Anthropic account
 

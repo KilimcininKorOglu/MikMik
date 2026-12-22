@@ -21,19 +21,19 @@ const EXTRA_COMMAND_WORDS: &[&str] = &[
 ];
 
 const COMMAND_HINTS: &[(&str, &str)] = &[
-    ("help", "For help, run claude --help"),
-    ("version", "For the version, run claude --version"),
-    ("login", "To log in, run claude auth login"),
-    ("logout", "To log out, run claude auth logout"),
-    ("status", "To see whether you are logged in, run claude auth status"),
-    ("config", "To see or change settings, run claude at a terminal and type /config, or open your settings files"),
-    ("migrate-installer", "To move to the native installer, run claude install"),
+    ("help", "For help, run mikmik --help"),
+    ("version", "For the version, run mikmik --version"),
+    ("login", "To log in, run mikmik auth login"),
+    ("logout", "To log out, run mikmik auth logout"),
+    ("status", "To see whether you are logged in, run mikmik auth status"),
+    ("config", "To see or change settings, run mikmik at a terminal and type /config, or open your settings files"),
+    ("migrate-installer", "To move to the native installer, run mikmik install"),
 ];
 
 const EXIT_ZERO_WORDS: &[&str] = &["config", "migrate-installer"];
 
 const CODE_WORD: &str = "code";
-const CODE_HINT: &str = "To run a command, put it right after claude, without \"code\", as in claude mcp list";
+const CODE_HINT: &str = "To run a command, put it right after mikmik, without \"code\", as in mikmik mcp list";
 
 fn hint_for(word: &str) -> Option<&'static str> {
     COMMAND_HINTS.iter().find(|(name, _)| *name == word).map(|(_, hint)| *hint)
@@ -236,7 +236,7 @@ fn nearest_command(word: &str) -> Option<String> {
 }
 
 const FIRST_TRUST_REASON: &str = "this folder isn't trusted, so no prompt could ask you to trust it";
-const CONFIG_UNREADABLE_REASON: &str = "Claude Code couldn't read its config, so it can't tell whether this folder is trusted";
+const CONFIG_UNREADABLE_REASON: &str = "MikMik couldn't read its config, so it can't tell whether this folder is trusted";
 
 fn untrusted_reason(gate: &str, cwd: &Path) -> Option<&'static str> {
     if crate::config_guard::enable().is_err() {
@@ -307,7 +307,7 @@ fn debug_took_word(launch: &Launch) -> Option<WordInLaunch> {
         let command = if known { Some(value.clone()) } else { nearest_command(&value) };
         let guidance = hint
             .map(str::to_string)
-            .or_else(|| command.map(|name| format!("If you meant the {name} command, run claude {name}")));
+            .or_else(|| command.map(|name| format!("If you meant the {name} command, run mikmik {name}")));
         if let Some(guidance) = guidance {
             let flag = if attached { "-d" } else { "--debug" };
             return Some(WordInLaunch {
@@ -346,7 +346,7 @@ fn refuse_command_taken_as_value(taken: &TakenWord, cwd: &Path) {
     let fix = if (flag == "--debug" || flag == "-d") && !EXTRA_COMMAND_WORDS.contains(&word.as_str()) {
         format!("write --debug= in place of {flag}")
     } else {
-        format!("start the line with \"claude {word}\" and leave {flag} out")
+        format!("start the line with \"mikmik {word}\" and leave {flag} out")
     };
     fail(
         &format!(
@@ -360,7 +360,7 @@ fn refuse_word_in_launch(found: &WordInLaunch, gate: &str, cwd: &Path) {
     let Some(reason) = untrusted_reason(gate, cwd) else { return };
     fail(
         &format!(
-            "\"{}\" isn't a Claude Code command, so this would have started a session. Claude Code stopped because output isn't going to a terminal and {reason}. Nothing from this folder ran.\n{}. To start a session, run this at a terminal. If you trust this folder, add -p and a prompt instead: -p runs the folder's hooks and settings.",
+            "\"{}\" isn't a MikMik command, so this would have started a session. MikMik stopped because output isn't going to a terminal and {reason}. Nothing from this folder ran.\n{}. To start a session, run this at a terminal. If you trust this folder, add -p and a prompt instead: -p runs the folder's hooks and settings.",
             found.word, found.instead
         ),
         found.exit_code,
@@ -373,10 +373,10 @@ fn refuse_slash_command(typed: &str, gate: &str, hint: &str, cwd: &Path) {
     if !crate::commands::headless_refused(name) {
         return;
     }
-    let instead = hint_for(name).map_or_else(|| format!("Run claude /{name} at a terminal with output not redirected"), str::to_string);
+    let instead = hint_for(name).map_or_else(|| format!("Run mikmik /{name} at a terminal with output not redirected"), str::to_string);
     fail(
         &format!(
-            "/{name} isn't available in this launch. Claude Code stopped because output isn't going to a terminal and {reason}. Nothing from this folder ran.\n{instead}. {hint}."
+            "/{name} isn't available in this launch. MikMik stopped because output isn't going to a terminal and {reason}. Nothing from this folder ran.\n{instead}. {hint}."
         ),
         1,
     );
@@ -387,10 +387,10 @@ fn refuse_interactive_flag(flag: &str, cwd: &Path) {
     const TRUST: &str = "run this at a terminal and accept the trust prompt";
     const OR_P: &str = "Or, if you trust this folder, add -p and a prompt: -p runs this folder's hooks and settings.";
     let hint = match flag {
-        "--resume" => format!("To pick a session, {TRUST}. Or, if you trust this folder, give the session's ID and add -p: claude -p --resume <session id> \"<prompt>\". -p runs this folder's hooks and settings."),
+        "--resume" => format!("To pick a session, {TRUST}. Or, if you trust this folder, give the session's ID and add -p: mikmik -p --resume <session id> \"<prompt>\". -p runs this folder's hooks and settings."),
         "--teleport" => format!("To pick a session, {TRUST}."),
         "--from-pr" => format!("To resume a session from a pull request, {TRUST}. {OR_P}"),
-        _ => format!("To use Remote Control, run this or `claude remote-control` at a terminal and accept the trust prompt. {OR_P}"),
+        _ => format!("To use Remote Control, run this or `mikmik remote-control` at a terminal and accept the trust prompt. {OR_P}"),
     };
     fail(
         &format!(
@@ -646,7 +646,7 @@ pub(crate) fn tool_list_swallowed_prompt(tail: &[String]) -> Option<String> {
         if let Some(text) = swallowed {
             if matches!(option, "--allowedTools" | "--allowed-tools" | "--tools") {
                 return Some(format!(
-                    "\"{}\" was read as a value of {option}, not as a prompt \u{b7} put a prompt before {option} or after --\nClaude Code stopped before granting tools \u{b7} for a tool list, use one value, such as {option} \"Read,Grep\"",
+                    "\"{}\" was read as a value of {option}, not as a prompt \u{b7} put a prompt before {option} or after --\nMikMik stopped before granting tools \u{b7} for a tool list, use one value, such as {option} \"Read,Grep\"",
                     display_value(&text, 40)
                 ));
             }
@@ -697,7 +697,7 @@ fn errno_name(code: i32) -> Option<&'static str> {
 
 fn unreadable_cwd(code: Option<&str>) -> String {
     let code = code.map(|code| format!(" ({code})")).unwrap_or_default();
-    format!("Can't read the current directory{code}. Start Claude Code from a different directory.")
+    format!("Can't read the current directory{code}. Start MikMik from a different directory.")
 }
 
 pub(crate) fn cwd_problem() -> Option<String> {
@@ -705,7 +705,7 @@ pub(crate) fn cwd_problem() -> Option<String> {
         Ok(cwd) => cwd,
         Err(error) => {
             if error.kind() == std::io::ErrorKind::NotFound {
-                return Some("The current directory no longer exists (it was deleted or moved). Start Claude Code from an existing directory.".into());
+                return Some("The current directory no longer exists (it was deleted or moved). Start MikMik from an existing directory.".into());
             }
             return Some(unreadable_cwd(crate::platform::errno(&error).and_then(errno_name)));
         }
@@ -718,14 +718,14 @@ pub(crate) fn cwd_problem() -> Option<String> {
     if let (Some(checked), true) = (host_checked, under_cloud) {
         if !same_checked_folder(&checked, &cwd) {
             return Some(format!(
-                "{}\nThis isn't the folder that the app checked, so Claude Code stopped.",
+                "{}\nThis isn't the folder that the app checked, so MikMik stopped.",
                 unreadable_cwd(Some("ESTALE"))
             ));
         }
     }
     if cwd.to_string_lossy().contains('\u{fffd}') && !replacement_path_resolves(&cwd) {
         return Some(format!(
-            "{}\nA folder name in this path has a character Claude Code can't read, so it can't be sure the path leads to this folder. You can rename that folder, or remove anything beside it with a nearly identical name.",
+            "{}\nA folder name in this path has a character MikMik can't read, so it can't be sure the path leads to this folder. You can rename that folder, or remove anything beside it with a nearly identical name.",
             unreadable_cwd(Some("EILSEQ"))
         ));
     }
@@ -776,7 +776,7 @@ fn initialize_option(args: &[String]) -> Option<&'static str> {
 pub(crate) fn refuse_initialize_beside_background(args: &[String]) {
     let Some(option) = initialize_option(args) else { return };
     console_exit(&format!(
-        "Error: {option} can't be combined with `--bg`, `--background`, `--routine`, `--worktree --tmux` or a background session command such as `claude logs`: none of those reads the initialize request, so managed settings, settings, denied tools, added directories, plugins or MCP servers sent in it would be lost. Nothing was started. Remove those options, or remove {option} and pass the values with --managed-settings, --settings, --disallowedTools, --add-dir, --plugin-dir or --mcp-config."
+        "Error: {option} can't be combined with `--bg`, `--background`, `--routine`, `--worktree --tmux` or a background session command such as `mikmik logs`: none of those reads the initialize request, so managed settings, settings, denied tools, added directories, plugins or MCP servers sent in it would be lost. Nothing was started. Remove those options, or remove {option} and pass the values with --managed-settings, --settings, --disallowedTools, --add-dir, --plugin-dir or --mcp-config."
     ));
 }
 
@@ -789,7 +789,7 @@ const INITIALIZE_FIELDS: [&str; 3] = ["settings", "disallowedTools", "additional
 
 pub(crate) fn initialize_fields_error(value: &str) -> Option<String> {
     value.split(',').find(|name| !INITIALIZE_FIELDS.contains(name)).map(|name| {
-        format!("This Claude Code does not take \"{name}\" in --initialize-fields. Update Claude Code, or send the value by its flag.")
+        format!("This MikMik does not take \"{name}\" in --initialize-fields. Update MikMik, or send the value by its flag.")
     })
 }
 
@@ -1001,7 +1001,7 @@ pub(crate) fn sandbox_flag_guard(flag: Option<&str>, stream_json: bool) {
     eprint!("\n\u{26a0} Sandbox disabled: {reason}\n  Commands will run WITHOUT sandboxing. Network and filesystem restrictions will NOT be enforced.\n\n");
 }
 
-pub(crate) const NO_KEYBOARD: &str = "Claude Code can't read the keyboard here: stdin is not a terminal (it is piped, redirected, or supplied by the program that launched claude)";
+pub(crate) const NO_KEYBOARD: &str = "MikMik can't read the keyboard here: stdin is not a terminal (it is piped, redirected, or supplied by the program that launched mikmik)";
 
 pub(crate) fn stdin_not_terminal_refusal(tail: &[String]) -> Option<String> {
     let n = normalized(tail);
@@ -1013,12 +1013,12 @@ pub(crate) fn stdin_not_terminal_refusal(tail: &[String]) -> Option<String> {
         return None;
     }
     let lines = if std::fs::OpenOptions::new().read(true).open("/dev/tty").is_err() {
-        format!("{NO_KEYBOARD}, and the terminal device (/dev/tty) couldn't be opened to read the keyboard instead.\nStart claude directly from a terminal.")
+        format!("{NO_KEYBOARD}, and the terminal device (/dev/tty) couldn't be opened to read the keyboard instead.\nStart mikmik directly from a terminal.")
     } else {
         return None;
     };
     Some(format!(
-        "{lines}\nTo send text as a prompt and print the reply instead, add -p; it also works with --continue and --resume <session-id> (for example: cat notes.md | claude -p --continue)."
+        "{lines}\nTo send text as a prompt and print the reply instead, add -p; it also works with --continue and --resume <session-id> (for example: cat notes.md | mikmik -p --continue)."
     ))
 }
 
@@ -1114,7 +1114,7 @@ pub(crate) fn version_window_refusal(
             None => crate::skills::debug_log_line(&format!("requiredMinimumVersion '{min}' is not a valid semver version \u{2014} ignoring")),
             Some(floor) if running.order(&floor) == Ordering::Less => {
                 return Some(format!(
-                    "Claude Code {current} is older than the minimum version required by your organization ({min}).\nUpdate Claude Code using your organization's approved method, then try again. If automatic updates are available, `claude update` may also work."
+                    "MikMik {current} is older than the minimum version required by your organization ({min}).\nUpdate MikMik using your organization's approved method, then try again. If automatic updates are available, `mikmik update` may also work."
                 ));
             }
             Some(_) => {}
@@ -1125,7 +1125,7 @@ pub(crate) fn version_window_refusal(
             None => crate::skills::debug_log_line(&format!("requiredMaximumVersion '{max}' is not a valid semver version \u{2014} ignoring")),
             Some(ceiling) if running.order(&ceiling) == Ordering::Greater => {
                 return Some(format!(
-                    "Claude Code {current} is newer than the maximum version allowed by your organization ({max}).\nYour organization requires version {max} or older. Install an approved version using your organization's approved method. `claude install <version>` may also work."
+                    "MikMik {current} is newer than the maximum version allowed by your organization ({max}).\nYour organization requires version {max} or older. Install an approved version using your organization's approved method. `mikmik install <version>` may also work."
                 ));
             }
             Some(_) => {}
@@ -1194,9 +1194,9 @@ pub(crate) fn minimum_version_notice(
     } else if updates_disabled || ceiling.is_some() {
         format!("Ask your IT team for {minimum} or later.")
     } else {
-        "Run 'claude update'.".to_string()
+        "Run 'mikmik update'.".to_string()
     };
-    let sentence = format!("Claude Code {minimum} or later is required for your organization. You're on {own}. {advice}");
+    let sentence = format!("MikMik {minimum} or later is required for your organization. You're on {own}. {advice}");
     Some(MinimumNotice { minimum_version: minimum, upcoming, sentence: if upcoming { format!("From {shown}, {sentence}") } else { sentence } })
 }
 
@@ -1283,7 +1283,7 @@ mod tests {
         let found = tool_list_swallowed_prompt(&args(&["--allowed-tools", "Read", "summarize this file please", "--model", "haiku"]));
         assert_eq!(
             found.as_deref(),
-            Some("\"summarize this file please\" was read as a value of --allowed-tools, not as a prompt \u{b7} put a prompt before --allowed-tools or after --\nClaude Code stopped before granting tools \u{b7} for a tool list, use one value, such as --allowed-tools \"Read,Grep\"")
+            Some("\"summarize this file please\" was read as a value of --allowed-tools, not as a prompt \u{b7} put a prompt before --allowed-tools or after --\nMikMik stopped before granting tools \u{b7} for a tool list, use one value, such as --allowed-tools \"Read,Grep\"")
         );
         assert_eq!(tool_list_swallowed_prompt(&args(&["--allowedTools", "Read,Bash(git status)", "--", "hi"])), None);
         assert_eq!(tool_list_swallowed_prompt(&args(&["hi", "--allowedTools", "Read", "Bash"])), None);
@@ -1301,9 +1301,9 @@ mod tests {
     #[test]
     fn version_window_refuses_below_minimum_and_above_maximum() {
         let below = version_window_refusal("2.1.337", Some("2.2.0"), None, None).unwrap();
-        assert!(below.starts_with("Claude Code 2.1.337 is older than the minimum version required by your organization (2.2.0)."));
+        assert!(below.starts_with("MikMik 2.1.337 is older than the minimum version required by your organization (2.2.0)."));
         let above = version_window_refusal("2.1.337", None, Some("2.0.0"), Some("mcp")).unwrap();
-        assert!(above.starts_with("Claude Code 2.1.337 is newer than the maximum version allowed by your organization (2.0.0)."));
+        assert!(above.starts_with("MikMik 2.1.337 is newer than the maximum version allowed by your organization (2.0.0)."));
         assert_eq!(version_window_refusal("2.1.337", Some("2.2.0"), Some("2.0.0"), Some("update")), None);
         assert_eq!(version_window_refusal("2.1.337", Some("2.1.337"), Some("2.1.337"), None), None);
         assert_eq!(version_window_refusal("2.1.337", Some("garbage"), Some("also-garbage"), None), None);
@@ -1313,9 +1313,9 @@ mod tests {
     fn cwd_messages_name_the_errno() {
         assert_eq!(
             unreadable_cwd(Some("EACCES")),
-            "Can't read the current directory (EACCES). Start Claude Code from a different directory."
+            "Can't read the current directory (EACCES). Start MikMik from a different directory."
         );
-        assert_eq!(unreadable_cwd(None), "Can't read the current directory. Start Claude Code from a different directory.");
+        assert_eq!(unreadable_cwd(None), "Can't read the current directory. Start MikMik from a different directory.");
     }
 }
 
@@ -1337,7 +1337,7 @@ mod minimum_notice_tests {
         assert_eq!(found.minimum_version, "2.2.0");
         assert_eq!(
             found.sentence,
-            "From Mar 5, 2027, Claude Code 2.2.0 or later is required for your organization. You're on 2.1.337. Run 'claude update'."
+            "From Mar 5, 2027, MikMik 2.2.0 or later is required for your organization. You're on 2.1.337. Run 'mikmik update'."
         );
     }
 
@@ -1345,7 +1345,7 @@ mod minimum_notice_tests {
     fn after_the_cutover_the_sentence_drops_the_date() {
         let found = notice("2.1.337", ("2.2.0", "2027-03-05"), AFTER_CUTOVER, None, false, "sdk-cli").unwrap();
         assert!(!found.upcoming);
-        assert_eq!(found.sentence, "Claude Code 2.2.0 or later is required for your organization. You're on 2.1.337. Run 'claude update'.");
+        assert_eq!(found.sentence, "MikMik 2.2.0 or later is required for your organization. You're on 2.1.337. Run 'mikmik update'.");
     }
 
     #[test]
@@ -1356,7 +1356,7 @@ mod minimum_notice_tests {
         assert_eq!(advice(None, true), "Ask your IT team for 2.2.0 or later.");
         assert_eq!(advice(Some("2.5.0"), false), "Ask your IT team for 2.2.0 or later.");
         assert_eq!(advice(Some("2.1.400"), false), "Ask your admin to raise requiredMaximumVersion.");
-        assert_eq!(advice(Some("not a version"), false), "Run 'claude update'.");
+        assert_eq!(advice(Some("not a version"), false), "Run 'mikmik update'.");
     }
 
     #[test]

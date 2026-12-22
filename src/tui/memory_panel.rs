@@ -641,7 +641,7 @@ mod tests {
         let lines = text(&refused);
         let row = lines.iter().position(|line| line.contains("Auto-memory")).expect("the toggle row");
         assert_eq!(lines[row], "  \u{276f} Auto-memory  off");
-        assert_eq!(lines[row + 1], "    off \u{b7} can't be turned on here; use a session started outside Claude Code");
+        assert_eq!(lines[row + 1], "    off \u{b7} can't be turned on here; use a session started outside MikMik");
         assert!(refused.raise_refused());
         let on = panel(true, false);
         assert!(!on.raise_refused(), "turning it off still works");
@@ -701,7 +701,7 @@ mod tests {
         assert_eq!(dream.toggles_key(false, false, true), Some(("autoDreamEnabled", false)));
         assert_eq!(row_after(&text(&dream), "Auto-dream")[0], "  \u{276f} Auto-dream   off");
         let mut refused = dreaming(true, false, false, 0.0);
-        assert_eq!(row_after(&text(&refused), "Auto-dream")[1], "    off \u{b7} can't be turned on here; use a session started outside Claude Code");
+        assert_eq!(row_after(&text(&refused), "Auto-dream")[1], "    off \u{b7} can't be turned on here; use a session started outside MikMik");
         assert_eq!(refused.flip(), None);
         assert_eq!(dreaming(true, true, false, 0.0).flip(), Some(("autoDreamEnabled", false)), "turning it off still works");
     }

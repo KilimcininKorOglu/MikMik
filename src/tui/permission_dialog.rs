@@ -20,9 +20,9 @@ pub(super) enum Edit {
 
 const ACCEPT_EDITS_LABEL: &str = "accept edits (auto-approve file edits and common file commands)";
 const AUTO_NOTE: &str = "· auto mode handles these prompts for you";
-const ACCEPT_PLACEHOLDER: &str = "and tell Claude what to do next";
-const REJECT_PLACEHOLDER: &str = "and tell Claude what to do differently";
-const PLAN_PLACEHOLDER: &str = "Tell Claude what to change";
+const ACCEPT_PLACEHOLDER: &str = "and tell MikMik what to do next";
+const REJECT_PLACEHOLDER: &str = "and tell MikMik what to do differently";
+const PLAN_PLACEHOLDER: &str = "Tell MikMik what to change";
 const PLAN_FEEDBACK_HINT: &str = "shift+tab to approve with this feedback";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -734,7 +734,7 @@ fn exit_plan_dialog(request: &Request) -> Dialog {
     Dialog {
         title: "Ready to code?".to_string(),
         framed_margins: false,
-        subtitle: Some("Here is Claude's plan:".to_string()),
+        subtitle: Some("Here is MikMik's plan:".to_string()),
         body: Body::Text { text: plan.to_string(), gutter: true },
         reason: None,
         warning: None,
@@ -764,7 +764,7 @@ fn empty_plan_dialog(request: &Request) -> Dialog {
         title: "Exit plan mode?".to_string(),
         framed_margins: false,
         subtitle: None,
-        body: Body::Lead("Claude wants to exit plan mode".to_string()),
+        body: Body::Lead("MikMik wants to exit plan mode".to_string()),
         reason: None,
         warning: None,
         question: Vec::new(),
@@ -1076,9 +1076,9 @@ fn file_dialog(request: &Request) -> Dialog {
     let mut choices = vec![yes()];
     if let Some(home) = claude_folder {
         let (rule, label) = if home {
-            ("Edit(~/.claude/**)", "Yes, and allow Claude to edit files in its ~/.claude folder for this session")
+            ("Edit(~/.claude/**)", "Yes, and allow MikMik to edit files in its ~/.claude folder for this session")
         } else {
-            ("Edit(/.claude/**)", "Yes, and allow Claude to edit files in this project's .claude folder for this session")
+            ("Edit(/.claude/**)", "Yes, and allow MikMik to edit files in this project's .claude folder for this session")
         };
         choices.push(Choice {
             label: vec![plain(label)],
@@ -1198,7 +1198,7 @@ fn fetch_dialog(request: &Request) -> Dialog {
         });
     }
     choices.push(Choice {
-        label: vec![plain("No, and tell Claude what to do differently "), bold("(esc)")],
+        label: vec![plain("No, and tell MikMik what to do differently "), bold("(esc)")],
         note: None,
         effect: Effect::Reject,
         amend: None,
@@ -1206,11 +1206,11 @@ fn fetch_dialog(request: &Request) -> Dialog {
     Dialog {
         title: "Fetch".into(),
         framed_margins: true,
-        subtitle: Some(format!("Claude wants to fetch content from {host}")),
+        subtitle: Some(format!("MikMik wants to fetch content from {host}")),
         body: Body::Fields(vec![format!("url: {url}"), format!("prompt: {prompt}")]),
         reason: Reasons::consent(request.reason.and_then(|denial| hook_reason(denial, request.tool, "tool", request.policy.mode))),
         warning: None,
-        question: vec![plain("Do you want to allow Claude to fetch this content?")],
+        question: vec![plain("Do you want to allow MikMik to fetch this content?")],
         choices,
         footer: false,
         cycle_choice: None,
@@ -1229,7 +1229,7 @@ fn generic_dialog(request: &Request) -> Dialog {
     // what its server lists.
     let description = match &listed {
         Some((server, _)) => crate::mcp::server_tools(server).iter().find(|tool| tool.full_name == request.tool).map(|tool| tool.description.clone()).unwrap_or_default(),
-        None if request.tool == "WebSearch" => format!("Claude wants to search the web for: {}", request.input.get("query").and_then(Value::as_str).unwrap_or("")),
+        None if request.tool == "WebSearch" => format!("MikMik wants to search the web for: {}", request.input.get("query").and_then(Value::as_str).unwrap_or("")),
         None if request.tool == "McpEvents" => request.input.get("approval").and_then(Value::as_str).unwrap_or_default().to_string(),
         None => String::new(),
     };
@@ -1277,7 +1277,7 @@ fn generic_dialog(request: &Request) -> Dialog {
     }
 }
 
-const SKILL_LEAD: &str = "Claude may use instructions, code, or files from this Skill.";
+const SKILL_LEAD: &str = "MikMik may use instructions, code, or files from this Skill.";
 
 fn skill_dialog(request: &Request) -> Dialog {
     let skill = request.input.get("skill").and_then(Value::as_str).unwrap_or("");
@@ -2062,7 +2062,7 @@ impl DialogState {
         let Some(at) = self.expires else { return };
         let left = at.saturating_duration_since(std::time::Instant::now()).as_millis();
         let text = format!(
-            "\u{26a0} Claude Code will automatically block this request in {}:{:02}, to avoid holding up an unattended session",
+            "\u{26a0} MikMik will automatically block this request in {}:{:02}, to avoid holding up an unattended session",
             left / 60_000,
             left % 60_000 / 1000
         );
@@ -2495,7 +2495,7 @@ fn entry_lines(entries: &[Entry], content: usize, dim: Style) -> Vec<Line<'stati
 }
 
 pub(super) fn rejected_plan(out: &mut Vec<Line<'static>>, text: &str, width: usize, theme: &Theme) {
-    out.push(Line::styled("  ⎿ \u{a0}Rejected Claude's plan:", theme.dim_style()));
+    out.push(Line::styled("  ⎿ \u{a0}Rejected MikMik's plan:", theme.dim_style()));
     let available = width.saturating_sub(9).max(1);
     let mut rows = Vec::new();
     for (line, _) in super::markdown::render(text, theme, true) {
@@ -2739,7 +2739,7 @@ mod tests {
         };
         let state = build(&req);
         assert_eq!(state.dialog.title, "Ready to code?");
-        assert_eq!(state.dialog.subtitle.as_deref(), Some("Here is Claude's plan:"));
+        assert_eq!(state.dialog.subtitle.as_deref(), Some("Here is MikMik's plan:"));
         assert_eq!(state.dialog.choices.len(), 3);
         assert_eq!(state.dialog.choices[0].effect, Effect::Grant(vec![PermissionUpdate::SetMode(Mode::AcceptEdits)]));
         assert_eq!(state.dialog.choices[1].effect, Effect::Grant(vec![PermissionUpdate::SetMode(Mode::Default)]));
@@ -2830,7 +2830,7 @@ mod tests {
         let rows = text(&state);
         assert_eq!(
             rows[1..],
-            [" Exit plan mode?", "", " Claude wants to exit plan mode", "", " ❯ 1. Yes, and switch to default (ask each time) for this session", "   2. No"],
+            [" Exit plan mode?", "", " MikMik wants to exit plan mode", "", " ❯ 1. Yes, and switch to default (ask each time) for this session", "   2. No"],
             "{rows:#?}"
         );
         match state.clone().key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)) {
@@ -2844,7 +2844,7 @@ mod tests {
         let mut state = build(&req);
         agent_plan_card(&mut state, &input);
         let rows = text(&state);
-        assert_eq!(rows[1..], [" Exit plan mode?", "", " Claude wants to exit plan mode", "", " ❯ Yes, and switch to default (ask each time) for this session", "   No"], "{rows:#?}");
+        assert_eq!(rows[1..], [" Exit plan mode?", "", " MikMik wants to exit plan mode", "", " ❯ Yes, and switch to default (ask each time) for this session", "   No"], "{rows:#?}");
     }
 
     #[test]
@@ -3185,7 +3185,7 @@ mod tests {
         let state = build(&req);
         let rows = rows_of(&state, 100);
         assert_eq!(rows[1], " Use skill \"deploy\"?");
-        assert_eq!(rows[2], " Claude may use instructions, code, or files from this Skill.");
+        assert_eq!(rows[2], " MikMik may use instructions, code, or files from this Skill.");
         assert!(rows.iter().any(|row| row.ends_with("2. Yes, and don't ask again for deploy in /tmp/proj")), "{rows:#?}");
         assert_eq!(state.dialog.choices[1].effect, Effect::Grant(vec![PermissionUpdate::AddRules { behavior: Decision::Allow, rules: vec!["Skill(deploy)".into()], persist: true }]));
     }
@@ -3198,7 +3198,7 @@ mod tests {
         let state = build(&req);
         let rows = rows_of(&state, 80);
         assert_eq!(rows[1], " Tool use");
-        assert_eq!(rows[2], " \u{2502} Claude wants to search the web for: rust tui");
+        assert_eq!(rows[2], " \u{2502} MikMik wants to search the web for: rust tui");
         assert!(rows[3].starts_with('\u{254c}'), "{rows:#?}");
         assert!(rows.iter().any(|row| row.ends_with("Yes, and don't ask again for Web Search commands in /tmp/p")), "{rows:#?}");
     }

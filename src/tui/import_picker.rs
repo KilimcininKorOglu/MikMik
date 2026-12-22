@@ -173,7 +173,7 @@ impl ImportPicker {
         }];
         out.push(Line::from(vec![
             Span::raw(indent),
-            Span::styled("Import to Claude Code", success.add_modifier(Modifier::BOLD)),
+            Span::styled("Import to MikMik", success.add_modifier(Modifier::BOLD)),
         ]));
         let subtitle = match &self.stage {
             Stage::Items => format!(

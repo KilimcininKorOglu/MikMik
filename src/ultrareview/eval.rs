@@ -796,7 +796,7 @@ enum RunEnd {
 
 fn accept_cost(notice: &str, draft_begins: Option<&[String]>, starts: usize) -> Result<(), (&'static str, String)> {
     if trust::inside_session() {
-        return Err(("in_session", format!("{notice}Nothing was started: this shell looks like part of a Claude Code session, and only a person can accept the cost. To accept it, a person should run this in a new terminal window, outside Claude Code and any tmux or screen that it started.")));
+        return Err(("in_session", format!("{notice}Nothing was started: this shell looks like part of a MikMik session, and only a person can accept the cost. To accept it, a person should run this in a new terminal window, outside MikMik and any tmux or screen that it started.")));
     }
     if !trust::can_prompt() {
         return Err(("no_prompt", format!("{notice}Nothing was started: this run can't ask you to accept the cost, because it is in CI or in demo mode (IS_DEMO), or its input or output isn't a terminal. Run it yourself in a terminal, with no pipes and with CI and IS_DEMO unset, and answer the question.")));
@@ -1198,7 +1198,7 @@ pub(crate) async fn handle(cwd: &Path, args: &EvalArgs<'_>) -> Option<i32> {
         "--list takes a file, not \"-\": you answer a question about cost on stdin, so the list can't come in there. Put the list in a file, or give the pull requests as arguments."
     } else if inside_home {
         return refuse(&format!(
-            "The report can't go in {}, Claude Code's own folder, where old files may be removed. Give another place with --output. Nothing was started.",
+            "The report can't go in {}, MikMik's own folder, where old files may be removed. Give another place with --output. Nothing was started.",
             config_home.display()
         ));
     } else {
@@ -1268,7 +1268,7 @@ pub(crate) async fn handle(cwd: &Path, args: &EvalArgs<'_>) -> Option<i32> {
         }
     }
     if unshowable {
-        return refuse("Claude Code couldn't hide what looks like a secret in the draft's path or first lines, so it can't show you what you would send. Try again, or leave --review-md out to review without a REVIEW.md. Nothing was started.");
+        return refuse("MikMik couldn't hide what looks like a secret in the draft's path or first lines, so it can't show you what you would send. Try again, or leave --review-md out to review without a REVIEW.md. Nothing was started.");
     }
     if let Some(refusal) = prelaunch::hooks_refusal() {
         return refuse(&refusal);

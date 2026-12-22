@@ -1046,7 +1046,7 @@ fn reserved_marketplace(name: &str) -> Option<String> {
         "builtin" => "built-in plugins",
         "skills-dir" => "plugins auto-loaded from .claude/skills/",
         "synced" => "plugins synced from your claude.ai account",
-        "claude-plugin-test" => "plugins loaded by claude plugin test",
+        "claude-plugin-test" => "plugins loaded by mikmik plugin test",
         _ => return None,
     };
     Some(format!("Marketplace name \"{lower}\" is reserved for {owner}"))
@@ -1684,7 +1684,7 @@ impl Sr<'_> {
             "allowedHttpHookUrls" => Some(self.allowlist(key, value, &text(), "no HTTP hooks may run", None, false)),
             "httpHookAllowedEnvVars" => Some(self.allowlist(key, value, &text(), "no environment variables may be interpolated into HTTP hook headers", None, false)),
             "allowedChannelPlugins" => Some(self.allowlist(key, value, &CHANNEL_PLUGIN, "no channel plugins admitted", Some(channel_plugin_note), false)),
-            "allowedProviders" => Some(self.allowlist(key, value, &PROVIDER, "no API provider may be used, so Claude Code will not start on this machine", None, true)),
+            "allowedProviders" => Some(self.allowlist(key, value, &PROVIDER, "no API provider may be used, so MikMik will not start on this machine", None, true)),
             "gatewayInternalNetworks" => self.gateway_networks(value),
             "forceLoginOrgUUID" | "allowedAdminConsoleOrgUUIDs" => self.org_ids(key, value),
             "policyHelper" | "policyHelpers" => crate::policy_helpers::validate_key(key, value, self.file, &mut *self.notices),

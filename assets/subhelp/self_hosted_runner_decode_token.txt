@@ -1,4 +1,4 @@
-Usage: claude self-hosted-runner decode-token [token] [options]
+Usage: mikmik self-hosted-runner decode-token [token] [options]
 
 Decode a session-ingress JWT (CLAUDE_CODE_SESSION_ACCESS_TOKEN) and print its
 claims as JSON to stdout. Strips any sk-ant-cc- / sk-ant-si- prefix
@@ -33,12 +33,12 @@ Examples:
   # verified by default, so a tampered token exits non-zero here.
   # Use jq -re (not -r) when the claim gates an auth decision — jq -r prints
   # the literal string "null" and exits 0 when the claim is missing.
-  creator=$(claude self-hosted-runner decode-token | jq -re .act.email) \
+  creator=$(mikmik self-hosted-runner decode-token | jq -re .act.email) \
     || { echo "session JWT: no creator identity or verification failed" >&2; exit 1; }
 
   # Offline inspection (no network, no auth decision)
-  claude self-hosted-runner decode-token --no-verify
+  mikmik self-hosted-runner decode-token --no-verify
 
   # Decode a different token by piping it (unset the env var first)
   echo "$SOME_TOKEN" | env -u CLAUDE_CODE_SESSION_ACCESS_TOKEN \
-    claude self-hosted-runner decode-token --no-verify
+    mikmik self-hosted-runner decode-token --no-verify

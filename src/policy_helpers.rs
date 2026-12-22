@@ -22,7 +22,7 @@ const ERROR_MAX: usize = 2048;
 const ON_FAILURE_QUOTE_MAX: usize = 64;
 
 const SKIPPED_CONTINUE: &str = "policyHelpers entry skipped (onFailure \"continue\"): ";
-const STARTED_WITHOUT: &str = "; Claude Code started without the helper's output";
+const STARTED_WITHOUT: &str = "; MikMik started without the helper's output";
 const REMOTE_NOT_RUN: &str = "remote policyHelpers entry not run: ";
 const REMOTE_PAYLOAD_NOT_APPLIED: &str = "remote policyHelpers static settings payload not applied: ";
 const REMOTE_PAYLOAD_SKIPPED: &str = "remote policyHelpers static settings payload skipped: ";
@@ -495,7 +495,7 @@ fn validate_singular(value: Value, file: &str, notices: &mut Vec<Notice>) -> Opt
             warn(format!("\"outputBehavior\" on the singular policyHelper is ignored \u{2014} it is only honored on the policyHelpers per-OS entries (policyHelpers.{oses}); this helper's output REPLACES the policy tier whatever the value says."));
         }
         if present(entry, "onFailure") {
-            warn(format!("\"onFailure\" on the singular policyHelper is ignored \u{2014} it is only honored on the policyHelpers per-OS entries (policyHelpers.{oses}); a failure of this helper REFUSES to start Claude Code whatever the value says."));
+            warn(format!("\"onFailure\" on the singular policyHelper is ignored \u{2014} it is only honored on the policyHelpers per-OS entries (policyHelpers.{oses}); a failure of this helper REFUSES to start MikMik whatever the value says."));
         }
         if present(entry, "retries") {
             warn(format!("\"retries\" on the singular policyHelper is ignored \u{2014} it is only honored on the policyHelpers per-OS entries (policyHelpers.{oses}); this helper is run ONCE per start or refresh, never re-run, whatever the value says."));
@@ -633,7 +633,7 @@ fn fatal_payload(notices: &mut Vec<Notice>, file: &str, path: &str, reason: &str
         notices,
         file,
         path,
-        format!("\"{path}\" is not a valid static settings payload: {reason}. When delivered from an OS-admin policy source (MDM or the managed settings file), Claude Code will not start until this is fixed."),
+        format!("\"{path}\" is not a valid static settings payload: {reason}. When delivered from an OS-admin policy source (MDM or the managed settings file), MikMik will not start until this is fixed."),
         false,
         true,
     );
@@ -683,7 +683,7 @@ fn validate_os_entry(os: &'static str, value: Value, file: &str, notices: &mut V
                 Value::Bool(flag) => flag.to_string(),
                 other => format!("a non-string value ({})", if other.is_array() { "array" } else { "object" }),
             };
-            record(notices, file, &format!("{path}.onFailure"), format!("\"onFailure\": {shown} on the policyHelpers.{os} entry is not a recognized value (\"continue\" or \"refuse\"); it is treated as \"refuse\" \u{2014} a startup failure of this entry's helper with no static payload in its place will not start Claude Code."), true, false);
+            record(notices, file, &format!("{path}.onFailure"), format!("\"onFailure\": {shown} on the policyHelpers.{os} entry is not a recognized value (\"continue\" or \"refuse\"); it is treated as \"refuse\" \u{2014} a startup failure of this entry's helper with no static payload in its place will not start MikMik."), true, false);
         }
         if blanked(entry) {
             return None;
@@ -751,7 +751,7 @@ fn validate_map(value: Value, file: &str, notices: &mut Vec<Notice>) -> Option<V
             file,
             "policyHelpers",
             format!(
-                "\"policyHelpers\" could not be parsed: expected an object mapping OS keys ({}) to helper entries, plus an optional \"default\" settings payload ({}). When delivered from an OS-admin policy source (MDM or the managed settings file), Claude Code will not start until this is fixed.",
+                "\"policyHelpers\" could not be parsed: expected an object mapping OS keys ({}) to helper entries, plus an optional \"default\" settings payload ({}). When delivered from an OS-admin policy source (MDM or the managed settings file), MikMik will not start until this is fixed.",
                 OS_KEYS.join(", "),
                 invalid_type("object", Some(&value))
             ),
@@ -812,7 +812,7 @@ fn validate_map(value: Value, file: &str, notices: &mut Vec<Notice>) -> Option<V
             .or_else(|| out.contains_key("default").then(|| "default".to_string()));
         match serving {
             Some(slot) => record(notices, file, &path, format!("{message} Its \"onFailure\" requires the helper; the \"policyHelpers.{slot}\" static payload serves in its place."), true, false),
-            None => record(notices, file, &path, format!("{message} Its \"onFailure\" requires the helper, so when delivered from an OS-admin policy source (MDM or the managed settings file), Claude Code will not start until this is fixed."), false, true),
+            None => record(notices, file, &path, format!("{message} Its \"onFailure\" requires the helper, so when delivered from an OS-admin policy source (MDM or the managed settings file), MikMik will not start until this is fixed."), false, true),
         }
     }
     Some(Value::Object(out))
@@ -3281,13 +3281,13 @@ async fn pass(base: Option<Doc>, origin: Option<Origin>, load_errors: &[Notice])
                     match payload_of(&candidate) {
                         Ok(payload) => fallback = Some(payload),
                         Err(error) => {
-                            let message = format!("{} is not a valid static settings payload ({error}); Claude Code will not start until it is fixed", candidate.field);
+                            let message = format!("{} is not a valid static settings payload ({error}); MikMik will not start until it is fixed", candidate.field);
                             state.payload_refusal_error = Some(message.clone());
                             return refusal(message);
                         }
                     }
                 } else if let Err(error) = payload_of(&candidate) {
-                    let message = format!("{} is not a valid static settings payload ({error}); Claude Code will not start until it is fixed", candidate.field);
+                    let message = format!("{} is not a valid static settings payload ({error}); MikMik will not start until it is fixed", candidate.field);
                     state.payload_refusal_error = Some(message.clone());
                     return refusal(message);
                 }
@@ -3359,7 +3359,7 @@ async fn pass(base: Option<Doc>, origin: Option<Origin>, load_errors: &[Notice])
         state.remote_notice(&reason, tuple.as_deref());
         if refuses {
             return Some(Refusal {
-                message: format!("Claude Code cannot start: your organization's remote managed settings require the policy helper {} to succeed (onFailure \"refuse\"), and it cannot run until those settings are approved in the managed-settings dialog. Contact your administrator.", named(tuple.as_deref())),
+                message: format!("MikMik cannot start: your organization's remote managed settings require the policy helper {} to succeed (onFailure \"refuse\"), and it cannot run until those settings are approved in the managed-settings dialog. Contact your administrator.", named(tuple.as_deref())),
                 remote: true,
             });
         }
@@ -3414,7 +3414,7 @@ async fn pass(base: Option<Doc>, origin: Option<Origin>, load_errors: &[Notice])
                 state.hold_remote_failure(config, per_os, failure.code != Code::BadPath);
                 return refuses.then(|| Refusal {
                     message: format!(
-                        "Claude Code cannot start: your organization's remote managed settings require the policy helper {} to succeed (onFailure \"refuse\"), and it failed [{}] \u{2014} {message}. Contact your administrator.",
+                        "MikMik cannot start: your organization's remote managed settings require the policy helper {} to succeed (onFailure \"refuse\"), and it failed [{}] \u{2014} {message}. Contact your administrator.",
                         named(tuple.as_deref()),
                         failure.code.name()
                     ),
@@ -3449,7 +3449,7 @@ fn not_enforced(message: &str) {
     log("ERROR", &format!("policyHelper: {message} (reached in a command that starts no session; it proceeds without the helper)"));
     let tuple = helpers().remote_decision.as_ref().and_then(|decision| decision.tuple.clone());
     helpers().remote_notice(
-        "onFailure is \"refuse\", but this command starts no Claude Code session, so it proceeds without the helper; sessions will not start until the helper succeeds",
+        "onFailure is \"refuse\", but this command starts no MikMik session, so it proceeds without the helper; sessions will not start until the helper succeeds",
         tuple.as_deref(),
     );
 }
@@ -3696,7 +3696,7 @@ mod tests {
         let (_, notices) = validate("policyHelpers", json!({"macos": {"path": "/a/../h", "onFailure": "refuse"}}));
         let notice = notices.last().expect("notice");
         assert!(notice.startup_fatal);
-        assert!(notice.message().ends_with("Its \"onFailure\" requires the helper, so when delivered from an OS-admin policy source (MDM or the managed settings file), Claude Code will not start until this is fixed."));
+        assert!(notice.message().ends_with("Its \"onFailure\" requires the helper, so when delivered from an OS-admin policy source (MDM or the managed settings file), MikMik will not start until this is fixed."));
     }
 
     #[test]

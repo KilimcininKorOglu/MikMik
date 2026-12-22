@@ -1197,7 +1197,7 @@ pub(crate) fn leave_safe_mode() -> &'static str {
     if !crate::argv::args().any(|arg| arg == "--safe-mode") {
         "unset CLAUDE_CODE_SAFE_MODE"
     } else if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
-        "run /stop, then claude --resume from your shell"
+        "run /stop, then mikmik --resume from your shell"
     } else {
         "restart without --safe-mode"
     }
@@ -1819,7 +1819,7 @@ pub fn context_cap_warning(model: &str, betas: &[String]) -> Option<String> {
     if !auto && window <= CAP {
         return None;
     }
-    let update = if recognized { String::new() } else { format!(" or update to a Claude Code version that recognizes {model}") };
+    let update = if recognized { String::new() } else { format!(" or update to a MikMik version that recognizes {model}") };
     Some(format!(
         "CLAUDE_CODE_DISABLE_1M_CONTEXT is set, but the {}K limit isn't enforced for {model}, so this session can grow past it. To enforce it, set CLAUDE_CODE_AUTO_COMPACT_WINDOW={CAP} (or the autoCompactWindow setting){update}.",
         CAP / 1000

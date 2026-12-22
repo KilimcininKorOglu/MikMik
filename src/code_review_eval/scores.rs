@@ -214,7 +214,7 @@ fn settings(run: &RunResult) -> Vec<(&'static str, String)> {
     vec![
         ("reviewer", json!([run.reviewer.name, run.reviewer.model])),
         ("judge", json!([run.judge.model, run.judge.effort])),
-        ("Claude Code version", json!([run.reviewer.version, run.judge.version])),
+        ("MikMik version", json!([run.reviewer.version, run.judge.version])),
         ("reps", json!(run.reps)),
         ("level", json!(run.level)),
         ("findings limit", run.max_findings.value()),

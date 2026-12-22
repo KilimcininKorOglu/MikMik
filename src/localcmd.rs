@@ -224,11 +224,11 @@ fn ship_refusal(typed: &str, cwd: &std::path::Path) -> Option<String> {
         None
     };
     if let Some(switch) = switch {
-        return Some(format!("Nothing started. Claude Code's built-in /{typed} is turned off while {switch} is set."));
+        return Some(format!("Nothing started. MikMik's built-in /{typed} is turned off while {switch} is set."));
     }
     let terminal = crate::transcript::interactive()
         || (entrypoint == "claude-vscode" && !flag("CLAUDECODE"));
-    (!terminal).then(|| format!("Nothing started. Claude Code's built-in /{typed} doesn't start in this kind of session. Run claude in a terminal, and type it there."))
+    (!terminal).then(|| format!("Nothing started. MikMik's built-in /{typed} doesn't start in this kind of session. Run mikmik in a terminal, and type it there."))
 }
 
 pub fn disabled_slash(typed: &str) -> Option<LocalTurn> {
@@ -273,27 +273,27 @@ const CONFIG_USAGE: &str = "Usage: /config key=value [key=value ...]\n  autoComp
 
 pub(crate) fn agents_text() -> String {
     let root = crate::runtime_env::var("CLAUDE_CONFIG_DIR").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "~/.claude".into());
-    format!("The /agents wizard has been removed.\n\nAsk Claude to create or update subagents for you (e.g. \"create a code-reviewer subagent that ...\"),\nor edit the files directly:\n  \u{2022} .claude/agents/       (this project)\n  \u{2022} {}/agents/     (all projects)\n\nDocs: https://code.claude.com/docs/en/sub-agents", root.trim_end_matches('/'))
+    format!("The /agents wizard has been removed.\n\nAsk MikMik to create or update subagents for you (e.g. \"create a code-reviewer subagent that ...\"),\nor edit the files directly:\n  \u{2022} .claude/agents/       (this project)\n  \u{2022} {}/agents/     (all projects)\n\nDocs: https://code.claude.com/docs/en/sub-agents", root.trim_end_matches('/'))
 }
 
-const MCP_NONE: &str = "No MCP servers are configured. Add one with `claude mcp add`.\nUsage: /mcp [reconnect|enable|disable [<server>|all]]. With no server name, applies to all.";
+const MCP_NONE: &str = "No MCP servers are configured. Add one with `mikmik mcp add`.\nUsage: /mcp [reconnect|enable|disable [<server>|all]]. With no server name, applies to all.";
 
 const STYLES: [(&str, &str); 5] = [
     (
         "Proactive",
-        "Claude executes immediately, minimizes interruptions, and prefers action over planning",
+        "MikMik executes immediately, minimizes interruptions, and prefers action over planning",
     ),
     (
         "Concise",
-        "Claude responds tersely, leading with results and skipping preamble and narration",
+        "MikMik responds tersely, leading with results and skipping preamble and narration",
     ),
     (
         "Explanatory",
-        "Claude explains its implementation choices and codebase patterns",
+        "MikMik explains its implementation choices and codebase patterns",
     ),
     (
         "Learning",
-        "Claude pauses and asks you to write small pieces of code for hands-on practice",
+        "MikMik pauses and asks you to write small pieces of code for hands-on practice",
     ),
     ("default", ""),
 ];
@@ -386,9 +386,9 @@ enum Contributions {
 
 fn subscriber_usage_text(using_overage: bool, usage: Option<&Value>, subscription: Option<&str>, contributions: &Contributions) -> String {
     let mut text = if using_overage {
-        "You are currently using your overages to power your Claude Code usage. We will automatically switch you back to your subscription rate limits when they reset".to_string()
+        "You are currently using your overages to power your MikMik usage. We will automatically switch you back to your subscription rate limits when they reset".to_string()
     } else {
-        "You are currently using your subscription to power your Claude Code usage".to_string()
+        "You are currently using your subscription to power your MikMik usage".to_string()
     };
     if let Some(lines) = usage.and_then(|body| rate_limit_lines(body, subscription)).or_else(crate::cloud_notices::plan_usage_elsewhere) {
         text.push_str("\n\n");
@@ -1238,12 +1238,12 @@ mod subscriber_usage_tests {
         });
         assert_eq!(
             subscriber_usage_text(false, Some(&body), Some("max"), &Contributions::Nothing),
-            "You are currently using your subscription to power your Claude Code usage\n\nCurrent session: 12% used\nCurrent week (all models): 40% used\nCurrent week (Sonnet only): 3% used"
+            "You are currently using your subscription to power your MikMik usage\n\nCurrent session: 12% used\nCurrent week (all models): 40% used\nCurrent week (Sonnet only): 3% used"
         );
         assert!(!subscriber_usage_text(false, Some(&body), Some("pro"), &Contributions::Nothing).contains("Sonnet only"));
         assert_eq!(
             subscriber_usage_text(true, None, Some("pro"), &Contributions::Nothing),
-            "You are currently using your overages to power your Claude Code usage. We will automatically switch you back to your subscription rate limits when they reset"
+            "You are currently using your overages to power your MikMik usage. We will automatically switch you back to your subscription rate limits when they reset"
         );
     }
 
@@ -1420,7 +1420,7 @@ pub fn resolve(typed: &str, args: &str, model: &str, is_default: bool, rt: &Runt
             turn
         }
         "keybindings-help" => {
-            let mut turn = LocalTurn::new("This skill can only be invoked by Claude, not directly by users. Ask Claude to use the \"keybindings-help\" skill for you.").id("keybindings_help");
+            let mut turn = LocalTurn::new("This skill can only be invoked by MikMik, not directly by users. Ask MikMik to use the \"keybindings-help\" skill for you.").id("keybindings_help");
             turn.last_prompt = Some("/keybindings-help".to_string());
             turn.user_lines = vec!["/keybindings-help".to_string()];
             turn
@@ -1639,7 +1639,7 @@ pub fn resolve(typed: &str, args: &str, model: &str, is_default: bool, rt: &Runt
             let text = if args.trim().is_empty() {
                 MCP_NONE.to_string()
             } else {
-                "No MCP servers are configured. Add one with `claude mcp add`.".to_string()
+                "No MCP servers are configured. Add one with `mikmik mcp add`.".to_string()
             };
             let mut turn = LocalTurn::new(text).id(&id).run("mcp", args);
             turn.user_lines = vec![command_line("mcp", args)];

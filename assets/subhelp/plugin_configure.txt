@@ -1,4 +1,4 @@
-Usage: claude plugin configure [options] <plugin>
+Usage: mikmik plugin configure [options] <plugin>
 
 Show a plugin's options and which are unset, or save values from stdin with
 --values-stdin

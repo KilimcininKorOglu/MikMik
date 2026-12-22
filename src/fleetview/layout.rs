@@ -150,9 +150,9 @@ pub(super) fn fold_at(orders: &[f64], cap: usize, initial: Option<usize>) -> Opt
 /// `sp` (350469667): the agents view's window title.
 pub(super) fn window_title(blocked: usize) -> String {
     if blocked > 0 {
-        format!("{blocked} awaiting input \u{b7} claude agents")
+        format!("{blocked} awaiting input \u{b7} mikmik agents")
     } else {
-        "claude agents".to_string()
+        "mikmik agents".to_string()
     }
 }
 
@@ -223,8 +223,8 @@ mod tests {
 
     #[test]
     fn titles_count_blocked_rows_and_strip_control_characters() {
-        assert_eq!(window_title(0), "claude agents");
-        assert_eq!(window_title(2), "2 awaiting input · claude agents");
+        assert_eq!(window_title(0), "mikmik agents");
+        assert_eq!(window_title(2), "2 awaiting input · mikmik agents");
         assert_eq!(title_sequence("a\tb", false), "\x1b]0;a b\x07");
         assert_eq!(title_sequence("x", true), "\x1b]0;x\x1b\\");
     }

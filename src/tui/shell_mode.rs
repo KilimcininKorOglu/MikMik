@@ -285,7 +285,7 @@ pub(super) fn item_lines(item: &ShellItem, width: u16, expanded: bool, theme: &T
             background_hint(tool_use_id, theme, lines);
         }
         Outcome::Interrupted => {
-            lines.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted · What should Claude do instead?", dim)));
+            lines.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted · What should MikMik do instead?", dim)));
         }
         Outcome::Done { stdout, stderr } => {
             let (stderr, cwd_note) = match stderr.rfind(CWD_RESET) {

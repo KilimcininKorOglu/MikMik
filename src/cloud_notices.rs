@@ -24,10 +24,10 @@ struct Settings {
 fn notice(name: &str, id: &str, get: Getter<'_>, settings: impl FnOnce() -> Settings) -> Option<String> {
     Some(match name {
         "teleport" => format!(
-            "/teleport pulls a cloud session into a terminal on your own machine, so it can't run from inside this session. To continue this session locally, run claude --teleport {id} from a checkout of this repository. On claude.ai you can also choose Open in \u{2192} Terminal from the session menu, which copies that command."
+            "/teleport pulls a cloud session into a terminal on your own machine, so it can't run from inside this session. To continue this session locally, run mikmik --teleport {id} from a checkout of this repository. On claude.ai you can also choose Open in \u{2192} Terminal from the session menu, which copies that command."
         ),
         "session" => format!(
-            "This session is already running as a cloud session: {CLAUDE_AI}/code/{id}. To continue it in your terminal, run claude --teleport {id} from a checkout of this repository."
+            "This session is already running as a cloud session: {CLAUDE_AI}/code/{id}. To continue it in your terminal, run mikmik --teleport {id} from a checkout of this repository."
         ),
         "remote-control" => format!(
             "Remote Control connects a terminal session to claude.ai, and this session is already running as a cloud session: {CLAUDE_AI}/code/{id}."
@@ -40,7 +40,7 @@ fn notice(name: &str, id: &str, get: Getter<'_>, settings: impl FnOnce() -> Sett
             if settings.managed_rules_only {
                 "Your organization manages the permission rules for this session, so permission rules in your own settings files don't apply. To change a rule, contact your admin.".to_string()
             } else {
-                "This cloud session has no permissions panel. Its rules come from its settings files: in a session with one repository, ask Claude to edit .claude/settings.json, and commit it to the repository to keep it for later sessions. Auto mode rules can't be set that way: a cloud session doesn't read them from that file or from ~/.claude/settings.json on your machine. For what each session reads, see https://code.claude.com/docs/en/settings#settings-in-cloud-sessions".to_string()
+                "This cloud session has no permissions panel. Its rules come from its settings files: in a session with one repository, ask MikMik to edit .claude/settings.json, and commit it to the repository to keep it for later sessions. Auto mode rules can't be set that way: a cloud session doesn't read them from that file or from ~/.claude/settings.json on your machine. For what each session reads, see https://code.claude.com/docs/en/settings#settings-in-cloud-sessions".to_string()
             }
         }
         _ => return None,
@@ -101,11 +101,11 @@ mod tests {
         let notice = |typed: &str| slash_notice_in(typed, &get, false, settings(true, false));
         assert_eq!(
             notice("tp").as_deref(),
-            Some("/teleport pulls a cloud session into a terminal on your own machine, so it can't run from inside this session. To continue this session locally, run claude --teleport session_01AbC from a checkout of this repository. On claude.ai you can also choose Open in \u{2192} Terminal from the session menu, which copies that command.")
+            Some("/teleport pulls a cloud session into a terminal on your own machine, so it can't run from inside this session. To continue this session locally, run mikmik --teleport session_01AbC from a checkout of this repository. On claude.ai you can also choose Open in \u{2192} Terminal from the session menu, which copies that command.")
         );
         assert_eq!(
             notice("session").as_deref(),
-            Some("This session is already running as a cloud session: https://claude.ai/code/session_01AbC. To continue it in your terminal, run claude --teleport session_01AbC from a checkout of this repository.")
+            Some("This session is already running as a cloud session: https://claude.ai/code/session_01AbC. To continue it in your terminal, run mikmik --teleport session_01AbC from a checkout of this repository.")
         );
         assert_eq!(
             notice("rc").as_deref(),

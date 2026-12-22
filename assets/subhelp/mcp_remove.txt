@@ -1,4 +1,4 @@
-Usage: claude mcp remove [options] <name>
+Usage: mikmik mcp remove [options] <name>
 
 Remove an MCP server
 

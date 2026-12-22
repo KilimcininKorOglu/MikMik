@@ -153,10 +153,10 @@ pub fn plan_nudge(window: Option<&str>) -> Option<String> {
             None
         }
         Some("max") if tier().as_deref() == Some("default_claude_max_20x") => {
-            (!extra && credits).then(|| "/usage-credits to keep using Claude Code".into())
+            (!extra && credits).then(|| "/usage-credits to keep using MikMik".into())
         }
         Some("pro" | "max") if window == Some("five_hour") && !extra && crate::account_commands::upgrade_enabled() => {
-            Some("/upgrade to keep using Claude Code".into())
+            Some("/upgrade to keep using MikMik".into())
         }
         _ => None,
     }

@@ -246,7 +246,7 @@ pub fn crash_detail(lost: &Lost, settings_file: &str, installed_service: bool, k
             ""
         };
         return format!(
-            "{STOPPED} Keep it out of the background: run `claude {command}` in a shell with {VARIABLES} and CLAUDE_CODE_OAUTH_TOKEN, from {}. In the background it may send a saved claude.ai login to the gateway in place of that token.{set_aside} {NOTHING_SENT}",
+            "{STOPPED} Keep it out of the background: run `mikmik {command}` in a shell with {VARIABLES} and CLAUDE_CODE_OAUTH_TOKEN, from {}. In the background it may send a saved claude.ai login to the gateway in place of that token.{set_aside} {NOTHING_SENT}",
             keep_out.cwd
         );
     }
@@ -258,16 +258,16 @@ pub fn crash_detail(lost: &Lost, settings_file: &str, installed_service: bool, k
             let fix = if installed_service {
                 format!("remove that setting, put {VARIABLES} {env_block} and reopen")
             } else if *daemon_lacks_it {
-                "remove that setting, run `claude daemon stop --any --keep-workers` and reopen from a gateway shell".to_string()
+                "remove that setting, run `mikmik daemon stop --any --keep-workers` and reopen from a gateway shell".to_string()
             } else {
                 "remove that setting and reopen from a gateway shell".to_string()
             };
             let moves = if installed_service { format!(" That {MOVES_OTHERS}.") } else { String::new() };
             let kept = if *prompt_kept { " Its prompt is kept on this row for that." } else { "" };
             let without = if *conversation {
-                "`claude --resume` in its folder picks up this conversation"
+                "`mikmik --resume` in its folder picks up this conversation"
             } else {
-                "start the task anew with `claude --bg \"<task>\"`"
+                "start the task anew with `mikmik --bg \"<task>\"`"
             };
             format!(
                 "{STOPPED} A setting took it off the gateway. To stay on the gateway, {fix}.{moves}{kept} The setting (ANTHROPIC_BASE_URL, *_BASE_URL or CLAUDE_CODE_USE_*) may be in this folder's settings, your own, your organization's, a plugin or --settings (which stays with this session: start a new one). To go without the gateway, use a shell without {VARIABLES}: there {without}. Sessions from a gateway shell stop rather than quietly run without one. {NOTHING_SENT}"
@@ -280,7 +280,7 @@ pub fn crash_detail(lost: &Lost, settings_file: &str, installed_service: bool, k
             "{STOPPED} Reopen from {cwd} in a shell that sets {VARIABLES_EXAMPLE}. The other way {MOVES_OTHERS}: set {VARIABLES} {env_block}. {NOTHING_SENT}"
         ),
         Lost::DaemonLacksIt => format!(
-            "{STOPPED} Run `claude daemon stop --any --keep-workers` and reopen from a shell that sets {VARIABLES}: the background service lacks the gateway. The other way {MOVES_OTHERS}: set {VARIABLES} {env_block}. {NOTHING_SENT}"
+            "{STOPPED} Run `mikmik daemon stop --any --keep-workers` and reopen from a shell that sets {VARIABLES}: the background service lacks the gateway. The other way {MOVES_OTHERS}: set {VARIABLES} {env_block}. {NOTHING_SENT}"
         ),
         Lost::SettingsUnconfirmed => format!(
             "{STOPPED} Set {VARIABLES} {env_block}, then reopen. That {MOVES_OTHERS}. The background service lacks the gateway, and your organization's managed settings couldn't be loaded. {NOTHING_SENT}"
@@ -312,7 +312,7 @@ pub fn lost_on_exit(cause: &str, dispatch: &Map<String, Value>, session_env: &BT
 }
 
 pub fn respawn_refusal(id: &str, cwd: &str, unreadable: Option<&str>, settings_file: &str, installed_service: bool) -> String {
-    let rerun = format!("run `claude respawn {id}`");
+    let rerun = format!("run `mikmik respawn {id}`");
     if let Some(code) = unreadable {
         return format!(
             "Not restarted: this session may need an LLM gateway: {} can't be read ({code}). It is still running. Fix access to that folder, then {rerun}.",
@@ -386,7 +386,7 @@ mod tests {
         );
         let aside = Lost::SettingsSetItAside { daemon_lacks_it: true, prompt_kept: false, conversation: true };
         assert!(crash_detail(&aside, file, false, None).starts_with(
-            "No LLM gateway: session stopped. A setting took it off the gateway. To stay on the gateway, remove that setting, run `claude daemon stop --any --keep-workers` and reopen from a gateway shell. The setting"
+            "No LLM gateway: session stopped. A setting took it off the gateway. To stay on the gateway, remove that setting, run `mikmik daemon stop --any --keep-workers` and reopen from a gateway shell. The setting"
         ));
         let unreadable = Lost::MarkUnreadable { code: "EACCES".into(), dir: "/c/daemon/gateway-routed".into() };
         let keep_out = KeepOut { cwd: "~/w".into(), conversation: false };
@@ -400,7 +400,7 @@ mod tests {
     fn respawn_is_refused_with_the_settings_route() {
         assert_eq!(
             respawn_refusal("abcd1234", "~/w", None, "~/.claude/settings.json", true),
-            "Not restarted: this session runs through an LLM gateway, and the installed background service doesn't see your shell's variables. It is still running. Set your gateway's variables (e.g. ANTHROPIC_BASE_URL) in ~/.claude/settings.json's env block, then run `claude respawn abcd1234`. Setting them there moves your other sessions to the gateway too, open ones and past turns included."
+            "Not restarted: this session runs through an LLM gateway, and the installed background service doesn't see your shell's variables. It is still running. Set your gateway's variables (e.g. ANTHROPIC_BASE_URL) in ~/.claude/settings.json's env block, then run `mikmik respawn abcd1234`. Setting them there moves your other sessions to the gateway too, open ones and past turns included."
         );
     }
 

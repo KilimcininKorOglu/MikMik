@@ -74,7 +74,7 @@ impl App {
         paragraph("Auto mode can't check actions in this session", accent.add_modifier(Modifier::BOLD));
         paragraph(&format!("Auto mode's safety check runs on the server. Your requests go through {host}, and the check isn't getting through."), Style::default());
         paragraph("You can stay in auto mode and approve each action that needs the check yourself.", Style::default());
-        paragraph("Or you can leave for accept edits mode, which has no safety check, and auto mode stays off. These then run without asking: file edits and commands such as rm and cp in your working folders, some tools, such as subagents and scheduled tasks, and anything allowed by rules that auto mode set aside, such as Bash(*). This turn stops, so its waiting actions don't run, but background tasks go on. Claude goes on at your next message, or sooner.", Style::default());
+        paragraph("Or you can leave for accept edits mode, which has no safety check, and auto mode stays off. These then run without asking: file edits and commands such as rm and cp in your working folders, some tools, such as subagents and scheduled tasks, and anything allowed by rules that auto mode set aside, such as Bash(*). This turn stops, so its waiting actions don't run, but background tasks go on. MikMik goes on at your next message, or sooner.", Style::default());
         paragraph(&format!("To fix this, use a Claude model and have the gateway allow the check: {PASSTHROUGH}"), Style::default());
         paragraph("enter to stay in auto mode · shift+tab to leave for accept edits mode and stop · esc to cancel", self.theme.dim_style());
         lines

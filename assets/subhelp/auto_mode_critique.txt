@@ -1,4 +1,4 @@
-Usage: claude auto-mode critique [options]
+Usage: mikmik auto-mode critique [options]
 
 Get AI feedback on your custom auto mode rules
 

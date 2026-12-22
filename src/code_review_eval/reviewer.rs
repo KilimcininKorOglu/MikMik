@@ -160,11 +160,11 @@ pub(crate) fn review(request: &ReviewRequest<'_>, run: &mut dyn FnMut(ChildReque
     let cost = out.cost_usd;
     let fail = |message: String, next: Next| ReviewFailure::new(message, cost, next);
     if !out.commands.iter().any(|command| command == "code-review") {
-        return Err(fail("This build of Claude Code has no /code-review command.".into(), Next::StopRun));
+        return Err(fail("This build of MikMik has no /code-review command.".into(), Next::StopRun));
     }
     if out.command.as_deref() == Some("custom") {
         return Err(fail(
-            "A custom /code-review, such as one in the managed settings folder, replaced Claude Code's own, so the eval can't read its findings. Rename or remove it, or ask your admin to, then run the eval again.".into(),
+            "A custom /code-review, such as one in the managed settings folder, replaced MikMik's own, so the eval can't read its findings. Rename or remove it, or ask your admin to, then run the eval again.".into(),
             Next::StopRun,
         ));
     }
@@ -172,12 +172,12 @@ pub(crate) fn review(request: &ReviewRequest<'_>, run: &mut dyn FnMut(ChildReque
         (Some(command), Some(prompt)) if command == "code_review" => prompt.clone(),
         (command, prompt) => {
             let reported = match command {
-                None => "Claude Code didn't report a command".to_string(),
-                Some(command) => format!("Claude Code reported the command {command}"),
+                None => "MikMik didn't report a command".to_string(),
+                Some(command) => format!("MikMik reported the command {command}"),
             };
             let context = if prompt.is_none() { "that context didn't start" } else { "that context started" };
             return Err(fail(
-                format!("/code-review didn't run as Claude Code's own review in a separate context, so its findings can't be read. {reported}, and {context}."),
+                format!("/code-review didn't run as MikMik's own review in a separate context, so its findings can't be read. {reported}, and {context}."),
                 Next::Retry,
             ));
         }
@@ -313,7 +313,7 @@ mod tests {
         inline.fork_prompt = None;
         assert_eq!(
             reviewing(inline, false, 1).expect_err("inline").message,
-            "/code-review didn't run as Claude Code's own review in a separate context, so its findings can't be read. Claude Code reported the command code_review, and that context didn't start."
+            "/code-review didn't run as MikMik's own review in a separate context, so its findings can't be read. MikMik reported the command code_review, and that context didn't start."
         );
         assert_eq!(reviewing(output("[]", "", Vec::new()), false, 1).expect_err("no diff").message, "The reviewer never saw the diff.");
     }

@@ -1,4 +1,4 @@
-Usage: claude design-login [options]
+Usage: mikmik design-login [options]
 
 Run the Claude Design sign-in, or report its state, as JSON lines (used by the
 VS Code extension)

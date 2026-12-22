@@ -685,7 +685,7 @@ impl StatsView {
             Ok(()) => match read(&inner.all) {
                 Load::Pending => body.push(vec![
                     Span::raw(format!("{} ", super::spinner_glyph())),
-                    Span::raw("Loading your Claude Code stats\u{2026}"),
+                    Span::raw("Loading your MikMik stats\u{2026}"),
                 ]),
                 Load::Failed(message) => {
                     hints = inner.hints(false, settings_focused);

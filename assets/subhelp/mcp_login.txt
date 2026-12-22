@@ -1,4 +1,4 @@
-Usage: claude mcp login [options] <name>
+Usage: mikmik mcp login [options] <name>
 
 Authenticate with an MCP server (HTTP, SSE, or claude.ai connector)
 

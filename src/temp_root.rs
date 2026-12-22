@@ -90,7 +90,7 @@ pub(crate) fn ensure() -> Result<PathBuf, String> {
                     format!("the volume holding {} is full ({name})", base.display())
                 };
                 format!(
-                    "Claude Code's temporary directory {} could not be created: {cause}. Free space on that volume, or set CLAUDE_CODE_TMPDIR to a directory on another one, then try again.",
+                    "MikMik's temporary directory {} could not be created: {cause}. Free space on that volume, or set CLAUDE_CODE_TMPDIR to a directory on another one, then try again.",
                     root.display()
                 )
             }

@@ -140,7 +140,7 @@ fn unreadable_notice(path: &Path, error: &std::io::Error) -> Option<String> {
     let fault = code.is_some_and(disk_fault);
     if fault {
         return Some(format!(
-            "Couldn't read {}: disk or network error. This run uses default settings and saves nothing to the file while it can't be read. Start Claude Code again when the drive works. If other files on that drive open, rename this one. Backups may be in {}.",
+            "Couldn't read {}: disk or network error. This run uses default settings and saves nothing to the file while it can't be read. Start MikMik again when the drive works. If other files on that drive open, rename this one. Backups may be in {}.",
             path.display(),
             backups_dir().display()
         ));
@@ -149,7 +149,7 @@ fn unreadable_notice(path: &Path, error: &std::io::Error) -> Option<String> {
     let owner_unreadable = meta.is_file() && Some(meta.uid()) == crate::platform::getuid() && meta.mode() & 0o400 == 0;
     owner_unreadable.then(|| {
         format!(
-            "Claude Code can't read {} because of its permissions, so this run uses default settings and doesn't save changes to the file. Run this, then start Claude Code again: chmod u+rw {}",
+            "MikMik can't read {} because of its permissions, so this run uses default settings and doesn't save changes to the file. Run this, then start MikMik again: chmod u+rw {}",
             path.display(),
             shell_quote(&path.to_string_lossy())
         )
@@ -205,7 +205,7 @@ fn load_and_report() -> Status {
     if let Status::Corrupt { path, message, backup } = &status {
         let host_owned = host_owned_folder();
         let kept = fs::read(path).and_then(|bytes| keep_corrupt_copy(path, &bytes));
-        let mut text = format!("\nClaude configuration file at {} is corrupted: {message}\n", path.display());
+        let mut text = format!("\nMikMik configuration file at {} is corrupted: {message}\n", path.display());
         match kept {
             Ok((copy, true)) => text.push_str(&format!("The corrupted file has been backed up to: {}\n", copy.display())),
             Ok((_, false)) => text.push_str("The corrupted file has already been backed up.\n"),
@@ -226,7 +226,7 @@ fn load_and_report() -> Status {
 
 fn host_owned_notice(path: &Path) -> String {
     format!(
-        "Starting with default settings. The application that started Claude Code manages {}, as CLAUDE_CODE_HOST_OWNED_CONFIG_DIR says, so nothing needs to be done: a later save overwrites {}.\n",
+        "Starting with default settings. The application that started MikMik manages {}, as CLAUDE_CODE_HOST_OWNED_CONFIG_DIR says, so nothing needs to be done: a later save overwrites {}.\n",
         path.parent().unwrap_or(path).display(),
         path.display()
     )
@@ -260,10 +260,10 @@ pub(crate) fn report_at_init(dialog: bool) {
         }
         Status::Unreadable { notice, .. } => eprintln!("\n{notice}"),
         Status::EmptyNoBackup { path } => {
-            eprintln!("Claude configuration file at {} was empty and no backup holds anything: starting with defaults.", path.display());
+            eprintln!("MikMik configuration file at {} was empty and no backup holds anything: starting with defaults.", path.display());
         }
         Status::MissingWithBackup { path, backup } => {
-            let text = format!("\nClaude configuration file not found at: {}\n{}", path.display(), restore_advice(path, backup));
+            let text = format!("\nMikMik configuration file not found at: {}\n{}", path.display(), restore_advice(path, backup));
             eprintln!("{text}");
             eprintln!("{text}");
         }
@@ -298,7 +298,7 @@ mod tests {
         assert!(!host_owned(None, "/h/.claude"));
         assert_eq!(
             host_owned_notice(Path::new("/h/.claude/.claude.json")),
-            "Starting with default settings. The application that started Claude Code manages /h/.claude, as CLAUDE_CODE_HOST_OWNED_CONFIG_DIR says, so nothing needs to be done: a later save overwrites /h/.claude/.claude.json.\n"
+            "Starting with default settings. The application that started MikMik manages /h/.claude, as CLAUDE_CODE_HOST_OWNED_CONFIG_DIR says, so nothing needs to be done: a later save overwrites /h/.claude/.claude.json.\n"
         );
         assert_eq!(crate::config::global_root_for_update("{ broken", true).unwrap(), serde_json::json!({}));
         assert!(crate::config::global_root_for_update("{ broken", false).is_err());

@@ -1,4 +1,4 @@
-Usage: claude auto-mode config [options]
+Usage: mikmik auto-mode config [options]
 
 Print the auto mode config in use as JSON: your settings where set, defaults
 otherwise

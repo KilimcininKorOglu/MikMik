@@ -176,10 +176,10 @@ pub(crate) enum Advice {
 
 pub(crate) fn advice_text(advice: &Advice) -> String {
     match advice {
-        Advice::Connected { .. } => "This service doesn't accept sign-ins from Claude Code. It's already connected through your Claude account, and its tools load as a claude.ai connector. If they're missing, restart Claude Code.".into(),
-        Advice::Connect { .. } => "This service doesn't accept sign-ins from Claude Code. Connect it on claude.ai to use it here.".into(),
-        Advice::OrganizationConnects => "This service doesn't accept sign-ins from Claude Code. Your organization connects it for you on claude.ai. If its tools are missing, ask your admin.".into(),
-        Advice::AskAdmin => "This service doesn't accept sign-ins from Claude Code. No claude.ai connector for it is available to you. Your admin can add one or give you access.".into(),
+        Advice::Connected { .. } => "This service doesn't accept sign-ins from MikMik. It's already connected through your Claude account, and its tools load as a claude.ai connector. If they're missing, restart MikMik.".into(),
+        Advice::Connect { .. } => "This service doesn't accept sign-ins from MikMik. Connect it on claude.ai to use it here.".into(),
+        Advice::OrganizationConnects => "This service doesn't accept sign-ins from MikMik. Your organization connects it for you on claude.ai. If its tools are missing, ask your admin.".into(),
+        Advice::AskAdmin => "This service doesn't accept sign-ins from MikMik. No claude.ai connector for it is available to you. Your admin can add one or give you access.".into(),
         Advice::RegisterApp(fixer) => {
             if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
                 let entry = if *fixer != Fixer::PluginAuthor {
@@ -188,18 +188,18 @@ pub(crate) fn advice_text(advice: &Advice) -> String {
                     ""
                 };
                 format!(
-                    "Claude Code couldn't register with this service. Claude Code can't suggest another way to sign in unless claude.ai offers it as a connector: Connect it there{entry}, then start a new session.\nConnectors are at {}",
+                    "MikMik couldn't register with this service. MikMik can't suggest another way to sign in unless claude.ai offers it as a connector: Connect it there{entry}, then start a new session.\nConnectors are at {}",
                     connectors_page()
                 )
             } else if *fixer == Fixer::You {
-                "This service doesn't accept sign-ins from Claude Code. To fix that, register an app with the service (redirect URL http://localhost:<port>/callback), then remove this server and add it again with the same options plus --client-id <id>, --callback-port <port> and, if the service issues a secret, --client-secret.".into()
+                "This service doesn't accept sign-ins from MikMik. To fix that, register an app with the service (redirect URL http://localhost:<port>/callback), then remove this server and add it again with the same options plus --client-id <id>, --callback-port <port> and, if the service issues a secret, --client-secret.".into()
             } else {
-                format!("This service doesn't accept sign-ins from Claude Code. {} can fix that by registering an app with the service.", fixer.label())
+                format!("This service doesn't accept sign-ins from MikMik. {} can fix that by registering an app with the service.", fixer.label())
             }
         }
         Advice::FollowServiceSetup(fixer) => {
             let who = if *fixer == Fixer::You { "Update".to_string() } else { format!("{} can update", fixer.label()) };
-            format!("This service no longer lets Claude Code register to sign in at this address (HTTP 410 Gone). {who} this server's entry by following the service's current setup instructions.")
+            format!("This service no longer lets MikMik register to sign in at this address (HTTP 410 Gone). {who} this server's entry by following the service's current setup instructions.")
         }
     }
 }
@@ -285,7 +285,7 @@ mod tests {
     fn gone_registration_advice_names_who_updates() {
         assert_eq!(
             advice_text(&Advice::FollowServiceSetup(Fixer::PluginAuthor)),
-            "This service no longer lets Claude Code register to sign in at this address (HTTP 410 Gone). The plugin's author can update this server's entry by following the service's current setup instructions."
+            "This service no longer lets MikMik register to sign in at this address (HTTP 410 Gone). The plugin's author can update this server's entry by following the service's current setup instructions."
         );
         assert!(advice_text(&Advice::FollowServiceSetup(Fixer::You)).ends_with("(HTTP 410 Gone). Update this server's entry by following the service's current setup instructions."));
     }

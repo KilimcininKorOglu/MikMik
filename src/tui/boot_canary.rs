@@ -13,8 +13,8 @@ const PENDING: &str = "fullscreenBootPending";
 const STRIKES: &str = "fullscreenBootStrikes";
 const DISABLED: &str = "fullscreenAutoDisabled";
 
-const STRIKE_NOTE: &str = "Claude Code's fullscreen renderer didn't finish starting last time on this machine, so this launch is using the classic renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.\n";
-const TRIPPED_NOTE: &str = "Claude Code's fullscreen renderer has repeatedly failed to start on this machine, so it has been turned off here. Run /tui fullscreen to try it again (this also resets after an update).\n";
+const STRIKE_NOTE: &str = "MikMik's fullscreen renderer didn't finish starting last time on this machine, so this launch is using the classic renderer. It will try fullscreen again next launch; /tui classic keeps the classic renderer.\n";
+const TRIPPED_NOTE: &str = "MikMik's fullscreen renderer has repeatedly failed to start on this machine, so it has been turned off here. Run /tui fullscreen to try it again (this also resets after an update).\n";
 const RENDER_ERROR_TAIL: &str = " It happened while the fullscreen renderer was starting, so the next launch will use the classic renderer (CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1 forces that any time).";
 
 const WATCHED: [&str; 5] = ["settings_on", "upsell_trial_on", "ant_default", "fresh_install_on", "gb_on"];
@@ -358,7 +358,7 @@ pub(super) fn render_failed() -> bool {
 
 pub fn interface_error_message(message: &str) -> String {
     let tail = if render_failed() { RENDER_ERROR_TAIL } else { "" };
-    format!("Claude Code exited after an unrecoverable interface error ({message}).{tail}")
+    format!("MikMik exited after an unrecoverable interface error ({message}).{tail}")
 }
 
 fn persist_trial() {

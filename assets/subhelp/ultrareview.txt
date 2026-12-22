@@ -1,4 +1,4 @@
-Usage: claude ultrareview [target] [options]
+Usage: mikmik ultrareview [target] [options]
 
 Run a cloud-hosted multi-agent code review of the current branch (or a PR number
 / base branch) and print the findings
@@ -15,5 +15,5 @@ Options:
   --trust-workspace    Trust the current folder for this run only, without
                        asking (for scripts and CI). Takes no value: put a PR
                        number or base branch before it. Use it only on folders
-                       you trust: the folder's git configuration and Claude Code
+                       you trust: the folder's git configuration and MikMik
                        project settings can run programs

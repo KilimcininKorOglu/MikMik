@@ -1,4 +1,4 @@
-Usage: claude import-conversations [options] <exportPath>
+Usage: mikmik import-conversations [options] <exportPath>
 
 Options:
   --cwd <dir>  Archive directory the imported sessions anchor to

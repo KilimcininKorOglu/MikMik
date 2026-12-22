@@ -415,7 +415,7 @@ pub(crate) fn drop_unchained(text: &str, keep_all: bool) -> Dropped {
         if !anchor && self_named {
             anchor = keep_all || built_in(cert.subject, cert.key_info) || verifies(cert, cert.key_info);
             if !anchor {
-                unconfirmed = Some("its own key did not sign it, or signed it in a form that Claude Code cannot check".to_string());
+                unconfirmed = Some("its own key did not sign it, or signed it in a form that MikMik cannot check".to_string());
             }
         }
         anchors.push((anchor, unconfirmed));
@@ -463,7 +463,7 @@ pub(crate) fn drop_unchained(text: &str, keep_all: bool) -> Dropped {
             let print = fingerprint(&item.der);
             let subject = serde_json::to_string(&name_text(parsed[index].subject)).unwrap_or_default();
             log.push(format!(
-                "CA certs: Dropped the certificate with SHA-256 fingerprint {print} and subject {subject}: it names itself as its issuer, but {why}, and no CA that chains to a root in the CA list signed it. If another root certificate of the same CA signed it, this one stays once this list holds that root certificate too. Only the lists for Claude Code's own connections take certificates from the NODE_EXTRA_CA_CERTS file. If you add that root and connections still fail, take it out again: while this list holds it, the variable below changes nothing. CLAUDE_CODE_DISABLE_SELF_NAMED_CERT_DROP=1 keeps every such certificate, whoever signed it, and can break connections that work without it."
+                "CA certs: Dropped the certificate with SHA-256 fingerprint {print} and subject {subject}: it names itself as its issuer, but {why}, and no CA that chains to a root in the CA list signed it. If another root certificate of the same CA signed it, this one stays once this list holds that root certificate too. Only the lists for MikMik's own connections take certificates from the NODE_EXTRA_CA_CERTS file. If you add that root and connections still fail, take it out again: while this list holds it, the variable below changes nothing. CLAUDE_CODE_DISABLE_SELF_NAMED_CERT_DROP=1 keeps every such certificate, whoever signed it, and can break connections that work without it."
             ));
             self_named.push(print);
         }
@@ -484,7 +484,7 @@ fn built_in_issuer(child: &Parsed<'_>) -> bool {
 
 pub(crate) fn self_named_notice(fingerprint: &str) -> String {
     format!(
-        "Claude Code ignored the certificate with SHA-256 fingerprint {fingerprint} in the NODE_EXTRA_CA_CERTS file: it names itself as its issuer, but Claude Code could not confirm that the certificate's own key signed it. Run Claude Code with --debug to write the certificate's subject and the cause to the debug log. If you do not know where the certificate came from, remove it from the file. If another root certificate of the same CA signed it, as when a CA renews its root with a new key, add the root that signed it to the file, if you still trust that root. If connections still fail, take that root out of the file again. Then, or if no other root signed it, set CLAUDE_CODE_DISABLE_SELF_NAMED_CERT_DROP=1, but only if you trust the ignored certificate, such as a self-signed root whose signature Claude Code cannot check or a server's own certificate. The variable keeps every certificate that Claude Code would ignore for this reason, whoever signed it, and can break connections that work without it."
+        "MikMik ignored the certificate with SHA-256 fingerprint {fingerprint} in the NODE_EXTRA_CA_CERTS file: it names itself as its issuer, but MikMik could not confirm that the certificate's own key signed it. Run MikMik with --debug to write the certificate's subject and the cause to the debug log. If you do not know where the certificate came from, remove it from the file. If another root certificate of the same CA signed it, as when a CA renews its root with a new key, add the root that signed it to the file, if you still trust that root. If connections still fail, take that root out of the file again. Then, or if no other root signed it, set CLAUDE_CODE_DISABLE_SELF_NAMED_CERT_DROP=1, but only if you trust the ignored certificate, such as a self-signed root whose signature MikMik cannot check or a server's own certificate. The variable keeps every certificate that MikMik would ignore for this reason, whoever signed it, and can break connections that work without it."
     )
 }
 
@@ -566,6 +566,6 @@ mod tests {
 
     #[test]
     fn the_notice_names_the_fingerprint_it_ignored() {
-        assert!(self_named_notice("AB:CD").starts_with("Claude Code ignored the certificate with SHA-256 fingerprint AB:CD in the NODE_EXTRA_CA_CERTS file"));
+        assert!(self_named_notice("AB:CD").starts_with("MikMik ignored the certificate with SHA-256 fingerprint AB:CD in the NODE_EXTRA_CA_CERTS file"));
     }
 }

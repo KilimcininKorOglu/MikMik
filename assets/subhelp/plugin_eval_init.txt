@@ -1,4 +1,4 @@
-Usage: claude plugin eval init [options] [name]
+Usage: mikmik plugin eval init [options] [name]
 
 Author an eval suite under the eval dir (evals/ unless --eval-dir or the
 manifest says otherwise) via an interview that sources inputs and designs

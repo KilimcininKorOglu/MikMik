@@ -16,7 +16,7 @@ const ARROWS_TO_CHOOSE: &str = "To choose Yes, use the arrow keys and Enter.";
 const TITLE: &str = "Held message from another session";
 const BODY_LABEL: &str = "Message body (this is what will be delivered):";
 const DENY: &str = "Deny \u{2014} drop it and tell the sender it was declined";
-const APPROVE: &str = "Deliver this message to Claude";
+const APPROVE: &str = "Deliver this message to MikMik";
 const NAMED_SENDERS: usize = 2;
 const POLICY_RECHECK: Duration = Duration::from_secs(1);
 
@@ -161,7 +161,7 @@ pub(super) fn lines(peer: &HeldPeer, width: usize, theme: &Theme) -> Vec<Line<'s
     let room = width.saturating_sub(4).max(1);
     let inactive = theme.dim_style();
     let plain = Style::default();
-    let mut about = indented("  ", wrap_spans(&[(format!("Another Claude session sent a message: from {}", peer.sender()), plain)], room));
+    let mut about = indented("  ", wrap_spans(&[(format!("Another MikMik session sent a message: from {}", peer.sender()), plain)], room));
     about.extend(indented("  ", wrap_spans(&[(peer.shown.cause.dialog_reason().to_string(), inactive)], room)));
     if !peer.shown.dialog_body.is_empty() {
         about.extend(indented("  ", wrap_spans(&[(BODY_LABEL.to_string(), inactive)], room)));
@@ -189,9 +189,9 @@ pub(super) fn lines(peer: &HeldPeer, width: usize, theme: &Theme) -> Vec<Line<'s
 
 fn without_review(session_class: &str) -> &'static str {
     if session_class == "bypass" {
-        "reach Claude without your review, and this session runs commands without asking."
+        "reach MikMik without your review, and this session runs commands without asking."
     } else {
-        "reach Claude without your review, and some modes edit files or run commands without asking."
+        "reach MikMik without your review, and some modes edit files or run commands without asking."
     }
 }
 
@@ -219,7 +219,7 @@ fn confirm_lines(peer: &HeldPeer, confirm: &Confirm, width: usize, theme: &Theme
     let scope = peer.shown.always.unwrap_or(Scope::Anyone);
     let title = if computer { "Always deliver in every session on this computer?" } else { "Always deliver held messages?" };
     let effect = if computer {
-        "Messages from any sender, on any computer or in the cloud, will reach Claude without your review, now and in new sessions. That includes sessions that run commands without asking.".to_string()
+        "Messages from any sender, on any computer or in the cloud, will reach MikMik without your review, now and in new sessions. That includes sessions that run commands without asking.".to_string()
     } else {
         format!("Messages will {}", without_review(peer.session_class))
     };
@@ -255,7 +255,7 @@ fn confirm_lines(peer: &HeldPeer, confirm: &Confirm, width: usize, theme: &Theme
 
 fn released_note(count: usize, reason: &str) -> String {
     let noun = if count == 1 { "message" } else { "messages" };
-    format!("Released {count} held cross-session {noun} to Claude's queue ({}).", inbound::release_reason(reason))
+    format!("Released {count} held cross-session {noun} to MikMik's queue ({}).", inbound::release_reason(reason))
 }
 
 fn expired_note() -> String {
@@ -437,7 +437,7 @@ mod tests {
         let theme = Theme::for_name("dark");
         let rows = text(&lines(&peer, 200, &theme));
         assert_eq!(rows[1], format!("  {TITLE}"));
-        assert!(rows.contains(&"  Another Claude session sent a message: from uds:/tmp/cc-socks/4242.sock [verified pid 4242] (peer claims name: worker)".to_string()));
+        assert!(rows.contains(&"  Another MikMik session sent a message: from uds:/tmp/cc-socks/4242.sock [verified pid 4242] (peer claims name: worker)".to_string()));
         assert!(rows.contains(&format!("  \u{276f} {DENY}")));
         assert!(rows.contains(&"  ctrl+x a to always deliver \u{203a}".to_string()));
 

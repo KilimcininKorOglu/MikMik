@@ -367,7 +367,7 @@ impl Bridge {
         let mismatch = persisted.as_ref().is_some_and(|persisted| persisted.to_lowercase() != account);
         let mut inner = self.lock();
         if mismatch && !inner.account_mismatch {
-            log("WARN", "The OAuth token in use resolves to a different claude.ai account than the persisted Claude Code login. Using the token-derived account for the browser bridge. If CLAUDE_CODE_OAUTH_TOKEN is set, unset it or re-mint it for this account, then /logout and /login.");
+            log("WARN", "The OAuth token in use resolves to a different claude.ai account than the persisted MikMik login. Using the token-derived account for the browser bridge. If CLAUDE_CODE_OAUTH_TOKEN is set, unset it or re-mint it for this account, then /logout and /login.");
         }
         inner.account_mismatch = mismatch;
         Some(account)

@@ -377,13 +377,13 @@ fn config_mismatch_issue(kind: InstallType, method: Option<&str>) -> Option<Issu
     if kind == InstallType::NpmLocal && method != Some("local") {
         return Some(Issue {
             issue: format!("Running from local installation but config install method is '{shown}'"),
-            fix: "Consider using native installation: `claude install`".into(),
+            fix: "Consider using native installation: `mikmik install`".into(),
         });
     }
     if kind == InstallType::Native && method != Some("native") {
         return Some(Issue {
             issue: format!("Running native installation but config install method is '{shown}'"),
-            fix: "Run `claude install` to update configuration".into(),
+            fix: "Run `mikmik install` to update configuration".into(),
         });
     }
     None
@@ -392,7 +392,7 @@ fn config_mismatch_issue(kind: InstallType, method: Option<&str>) -> Option<Issu
 fn leftover_local_issue(kind: InstallType, local_install: bool) -> Option<Issue> {
     (kind == InstallType::NpmGlobal && local_install).then(|| Issue {
         issue: "Local installation exists but not being used".into(),
-        fix: "Consider using native installation: `claude install`".into(),
+        fix: "Consider using native installation: `mikmik install`".into(),
     })
 }
 
@@ -419,7 +419,7 @@ fn install_warnings(kind: InstallType, method: Option<&str>) -> Vec<Issue> {
         if !ours && !npm_shim {
             issues.push(Issue {
                 issue: format!("{shown} was not created by the native installer (it is not a symlink into the versions/ directory), so auto-update leaves it untouched."),
-                fix: format!("If you put a launcher wrapper there on purpose, this is expected \u{2014} new versions still install under $XDG_DATA_HOME/claude/versions, your launcher decides what runs, and automatic version cleanup is disabled on this machine (the installer cannot tell which version your launcher needs, so it keeps them all). To let Claude Code manage the launcher again, remove {shown} and run `claude update`."),
+                fix: format!("If you put a launcher wrapper there on purpose, this is expected \u{2014} new versions still install under $XDG_DATA_HOME/claude/versions, your launcher decides what runs, and automatic version cleanup is disabled on this machine (the installer cannot tell which version your launcher needs, so it keeps them all). To let MikMik manage the launcher again, remove {shown} and run `mikmik update`."),
             });
         }
         let wanted = bin.display().to_string();
@@ -475,7 +475,7 @@ fn launcher_errors(kind: InstallType, method: Option<&str>) -> Vec<String> {
         }
         Err(_) => {
             if !runnable(&launcher) {
-                errors.push(format!("claude command at {shown} missing or broken (not a valid Claude binary)"));
+                errors.push(format!("claude command at {shown} missing or broken (not a valid MikMik binary)"));
             }
         }
     }
@@ -487,7 +487,7 @@ fn diagnose(exe: &str, method: Option<&str>, doctor_probes: bool) -> Diagnosis {
     let multiple = installations(exe, method == Some("native"));
     let mut warnings = install_warnings(kind, method);
     for message in launcher_errors(kind, method) {
-        warnings.push(Issue { issue: message, fix: "Run claude install to repair the installation.".into() });
+        warnings.push(Issue { issue: message, fix: "Run mikmik install to repair the installation.".into() });
     }
     if doctor_probes {
         for (issue, fix) in [crate::doctor::keychain_issue(), crate::doctor::sandbox_issue()].into_iter().flatten() {
@@ -735,7 +735,7 @@ fn node_error(error: &std::io::Error, syscall: &str, path: &Path) -> String {
     format!("Error: {code}: {text}, {syscall} '{}'", path.display())
 }
 
-const WSL_WINDOWS_NPM: &str = "\nError: Windows npm found in WSL\n\nYou're running Claude Code in WSL but using the Windows npm installation from /mnt/c/, which can't be updated.\n\nTo fix this:\n  1. Install Node.js within your Linux distribution: e.g. sudo apt install nodejs npm\n  2. Make sure Linux npm is in your PATH before the Windows version\n  3. Try updating again with 'claude update'\n\n";
+const WSL_WINDOWS_NPM: &str = "\nError: Windows npm found in WSL\n\nYou're running MikMik in WSL but using the Windows npm installation from /mnt/c/, which can't be updated.\n\nTo fix this:\n  1. Install Node.js within your Linux distribution: e.g. sudo apt install nodejs npm\n  2. Make sure Linux npm is in your PATH before the Windows version\n  3. Try updating again with 'mikmik update'\n\n";
 
 fn windows_npm_in_wsl(interop: bool, npm: Option<&str>) -> bool {
     interop && npm.is_some_and(|path| path.starts_with("/mnt/c/"))
@@ -961,7 +961,7 @@ async fn update_native(channel: String, shown: &str, policy: &Policy, style: &St
             0
         }
         Err(message) => {
-            err(&format!("{}{message}\nTry running \"claude doctor\" for diagnostics\n", fail("Failed to install native update\n", "Error: ")));
+            err(&format!("{}{message}\nTry running \"mikmik doctor\" for diagnostics\n", fail("Failed to install native update\n", "Error: ")));
             1
         }
     }
@@ -1030,12 +1030,12 @@ async fn update_package_manager(exe: &str, channel: &str, style: &Style) -> i32 
                 out(&format!("Update available: {VERSION} \u{2192} {latest}\n\nTo update, run:\n"));
                 out(&format!("{}\n", style.bold(&format!("  {command}"))));
             }
-            Some(_) => out("Claude is up to date!\n"),
+            Some(_) => out("MikMik is up to date!\n"),
         }
     };
     match manager {
         Some("homebrew") => {
-            out("Claude is managed by Homebrew.\n");
+            out("MikMik is managed by Homebrew.\n");
             let cask = homebrew_cask(exe);
             let name = cask.clone().unwrap_or_else(|| "claude-code".into());
             let latest = homebrew_version(&name, channel).await;
@@ -1047,14 +1047,14 @@ async fn update_package_manager(exe: &str, channel: &str, style: &Style) -> i32 
             }
         }
         Some("apk") => {
-            out("Claude is managed by apk.\n");
+            out("MikMik is managed by apk.\n");
             report("apk upgrade claude-code", npm_view(channel), "Couldn't check for updates (no usable answer from npm).");
         }
         Some("winget") => {
-            out("Claude is managed by winget.\n");
+            out("MikMik is managed by winget.\n");
             report("winget upgrade Anthropic.ClaudeCode", npm_view(channel), "Couldn't check for updates (no usable answer from npm).");
         }
-        _ => out("Claude is managed by a package manager.\nUse your package manager to update.\n"),
+        _ => out("MikMik is managed by a package manager.\nUse your package manager to update.\n"),
     }
     0
 }
@@ -1100,11 +1100,11 @@ fn update_npm(kind: InstallType, channel: &str, shown: &str, policy: &Policy, st
         return 0;
     }
     if target == VERSION {
-        out(&format!("{}\n", style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("Claude Code is up to date ({VERSION})")))));
+        out(&format!("{}\n", style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("MikMik is up to date ({VERSION})")))));
         return 0;
     }
     if !forced && updater::order(&target, VERSION) == Ordering::Less {
-        out(&format!("{}\n", style.yellow(&format!("You're running {VERSION}, which is newer than the {shown} channel's {target}. Skipping update. To switch back to the channel version, run claude install {target}."))));
+        out(&format!("{}\n", style.yellow(&format!("You're running {VERSION}, which is newer than the {shown} channel's {target}. Skipping update. To switch back to the channel version, run mikmik install {target}."))));
         return 0;
     }
     if forced {
@@ -1217,8 +1217,8 @@ mod tests {
         assert!(!windows_npm_in_wsl(true, Some("/mnt/d/nodejs/npm")), "only the c drive counts, as in the reference");
         assert!(!windows_npm_in_wsl(false, Some("/mnt/c/nodejs/npm")));
         assert!(!windows_npm_in_wsl(true, None));
-        assert!(WSL_WINDOWS_NPM.starts_with("\nError: Windows npm found in WSL\n\nYou're running Claude Code in WSL"));
-        assert!(WSL_WINDOWS_NPM.ends_with("3. Try updating again with 'claude update'\n\n"));
+        assert!(WSL_WINDOWS_NPM.starts_with("\nError: Windows npm found in WSL\n\nYou're running MikMik in WSL"));
+        assert!(WSL_WINDOWS_NPM.ends_with("3. Try updating again with 'mikmik update'\n\n"));
     }
 
     use super::*;
@@ -1288,14 +1288,14 @@ mod tests {
     fn config_mismatch_names_the_running_installation() {
         let local = config_mismatch_issue(InstallType::NpmLocal, Some("global")).expect("local mismatch");
         assert_eq!(local.issue, "Running from local installation but config install method is 'global'");
-        assert_eq!(local.fix, "Consider using native installation: `claude install`");
+        assert_eq!(local.fix, "Consider using native installation: `mikmik install`");
 
         let unset = config_mismatch_issue(InstallType::NpmLocal, None).expect("unset method");
         assert_eq!(unset.issue, "Running from local installation but config install method is 'not set'");
 
         let native = config_mismatch_issue(InstallType::Native, Some("global")).expect("native mismatch");
         assert_eq!(native.issue, "Running native installation but config install method is 'global'");
-        assert_eq!(native.fix, "Run `claude install` to update configuration");
+        assert_eq!(native.fix, "Run `mikmik install` to update configuration");
 
         assert!(config_mismatch_issue(InstallType::Native, Some("native")).is_none());
         assert!(config_mismatch_issue(InstallType::NpmLocal, Some("local")).is_none());
@@ -1306,7 +1306,7 @@ mod tests {
     fn leftover_local_install_warns_only_from_the_global_npm_install() {
         let warning = leftover_local_issue(InstallType::NpmGlobal, true).expect("leftover local");
         assert_eq!(warning.issue, "Local installation exists but not being used");
-        assert_eq!(warning.fix, "Consider using native installation: `claude install`");
+        assert_eq!(warning.fix, "Consider using native installation: `mikmik install`");
         assert!(leftover_local_issue(InstallType::NpmGlobal, false).is_none());
         assert!(leftover_local_issue(InstallType::NpmLocal, true).is_none());
         assert!(leftover_local_issue(InstallType::Native, true).is_none());
@@ -1346,11 +1346,11 @@ pub(crate) async fn install(rest: &[String]) -> i32 {
     let target = rest.iter().find(|arg| !arg.starts_with('-')).cloned().unwrap_or_else(|| "latest".to_string());
     out("\nChecking installation\u{2026}\n");
     if updater::installable_target(&target) {
-        out(&format!("Installing Claude Code native build {target}\u{2026}\n"));
+        out(&format!("Installing MikMik native build {target}\u{2026}\n"));
     }
     let failed = |message: &str, force_may_help: bool| {
         let hint = if force_may_help { "\n\nTry running with --force to override checks\n" } else { "" };
-        out(&format!("\u{2718} Couldn't install Claude Code\n\n{message}\n{hint}"));
+        out(&format!("\u{2718} Couldn't install MikMik\n\n{message}\n{hint}"));
         1
     };
     let version = match updater::resolve_target(&target).await {
@@ -1379,6 +1379,6 @@ fn skipped_unverified(target: &str, version: &str) -> i32 {
         Ok(true)
     })
     .is_ok();
-    out(&format!("\u{2718} Couldn't install Claude Code\n\n{}\n", crate::release_verify::skipped_message(target, version, saved)));
+    out(&format!("\u{2718} Couldn't install MikMik\n\n{}\n", crate::release_verify::skipped_message(target, version, saved)));
     1
 }

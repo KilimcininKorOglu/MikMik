@@ -1,4 +1,4 @@
-Usage: claude self-hosted-runner setup [args...]
+Usage: mikmik self-hosted-runner setup [args...]
 
 Interactive wizard: walks you from zero to a working self-hosted runner
 environment for Claude Code cloud sessions. Helps you create an environment or use
@@ -9,4 +9,4 @@ you are signed in as, and exits after 60 minutes if none arrives.
 With no args, on macOS and Linux, it first asks for the environment key, hides it,
 and saves it in a file in your home folder.
 
-Any extra args are passed to the underlying Claude Code session.
+Any extra args are passed to the underlying MikMik session.

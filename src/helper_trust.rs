@@ -49,7 +49,7 @@ fn is_home_folder(cwd: &Path) -> bool {
 
 pub fn notice(setting: &str) -> String {
     format!(
-        "Claude Code did not run the {setting} command, because the folder it started in is not trusted. If you trust that folder, run `claude` there, accept the trust prompt, then try again. If you can't, name the same command in a file and start with `claude --settings <file>`.\n"
+        "MikMik did not run the {setting} command, because the folder it started in is not trusted. If you trust that folder, run `mikmik` there, accept the trust prompt, then try again. If you can't, name the same command in a file and start with `mikmik --settings <file>`.\n"
     )
 }
 
@@ -147,6 +147,6 @@ mod tests {
 
     #[test]
     fn the_notice_names_the_setting() {
-        assert!(notice("gcpAuthRefresh").starts_with("Claude Code did not run the gcpAuthRefresh command, because the folder it started in is not trusted."));
+        assert!(notice("gcpAuthRefresh").starts_with("MikMik did not run the gcpAuthRefresh command, because the folder it started in is not trusted."));
     }
 }

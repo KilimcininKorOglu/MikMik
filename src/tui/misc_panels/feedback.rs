@@ -158,7 +158,7 @@ impl Dialog {
                     ("- Your feedback / bug description:", self.description.as_str()),
                     ("- Environment info:", environment.as_str()),
                     ("- Session transcript:", self.scope.text()),
-                    ("- Recent error messages:", "up to the last 100 since you launched Claude Code (may include file paths)"),
+                    ("- Recent error messages:", "up to the last 100 since you launched MikMik (may include file paths)"),
                 ];
                 let dim = theme.dim_style();
                 for (label, value) in details {

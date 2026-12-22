@@ -558,7 +558,7 @@ impl Approvals {
             return Ok(json!("Full-screen control is already available; it does not need to be approved again."));
         }
         if full && self.desktop.takeover.is_none() && prefers_background {
-            let prompt = "Take over the screen?\nClaude works in the background by default, so it's checking before switching to full-screen control.";
+            let prompt = "Take over the screen?\nMikMik works in the background by default, so it's checking before switching to full-screen control.";
             crate::elicitation::confirm_computer_use(session, prompt.into(), [false; 3]).await.context(DECLINED)?;
             self.update_policy(account, session)?;
             self.desktop.takeover = Some(now());

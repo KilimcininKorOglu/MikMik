@@ -154,7 +154,7 @@ pub fn run(args: &[String]) -> anyhow::Result<i32> {
         format!("Discarded the options and secrets set aside for {id}.")
     } else {
         format!(
-            "Restored the options and secrets set aside for {id}. Any plugin installed under that id can read them. What it saved in its data folder is not moved: `claude plugin list` says where that is."
+            "Restored the options and secrets set aside for {id}. Any plugin installed under that id can read them. What it saved in its data folder is not moved: `mikmik plugin list` says where that is."
         )
     };
     println!("{text}");

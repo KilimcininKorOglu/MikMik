@@ -61,7 +61,7 @@ pub(crate) fn powerup_banner() -> Option<&'static str> {
     (ONBOARDING_SHOWN.load(std::sync::atomic::Ordering::SeqCst) && powerup_arm() == "banner").then_some(POWERUP_BANNER)
 }
 
-const POWERUP_BANNER: &str = "New here? Type /powerup for a 5-minute tour \u{2014} modes, undo, @-mentions, and how to teach Claude your rules.";
+const POWERUP_BANNER: &str = "New here? Type /powerup for a 5-minute tour \u{2014} modes, undo, @-mentions, and how to teach MikMik your rules.";
 
 #[cfg(unix)]
 enum OnboardingInput {
@@ -645,7 +645,7 @@ fn plain_preview(asset: &Asset, width: u16, inset: usize) -> Vec<Line<'static>> 
         ]),
         row(&[
             (" 2 +  console.log(\"Hello, ", add),
-            ("Claude", add_word),
+            ("MikMik", add_word),
             ("!\");", add),
         ]),
         row(&[(" 3  ", num), ("}", body)]),
@@ -742,7 +742,7 @@ impl TextKind {
             ],
             TextKind::BedrockRegion => &[
                 "Where your Bedrock models are enabled.",
-                "Claude Code reads this from AWS_REGION, not ~/.aws/config — set it explicitly even if your profile has a region.",
+                "MikMik reads this from AWS_REGION, not ~/.aws/config — set it explicitly even if your profile has a region.",
             ],
             TextKind::VertexProject => &[
                 "The project where Vertex AI is enabled.",
@@ -1047,7 +1047,7 @@ impl StorageFailure {
     pub(crate) fn headline(&self) -> String {
         let store = self.store_name();
         match (self.session, self.transient) {
-            (SessionAuth::Fresh, true) => format!("Logged in for now, but Claude Code couldn't confirm your new credentials were saved to {store}."),
+            (SessionAuth::Fresh, true) => format!("Logged in for now, but MikMik couldn't confirm your new credentials were saved to {store}."),
             (SessionAuth::Fresh, false) => format!("Logged in for now, but your new credentials could not be saved to {store}."),
             (SessionAuth::Previous, _) => format!("Sign-in completed in the browser, but your new credentials could not be saved to {store} \u{2014} a previous login's credentials are still in place and will be used instead."),
             (SessionAuth::None, _) => format!("Sign-in completed in the browser, but your credentials could not be saved to {store} \u{2014} you are not logged in."),
@@ -1287,10 +1287,10 @@ fn console_profile_refusal(tokens: &crate::oauth::TokenSet, profile: Option<&cra
         } else {
             "To use a Claude subscription, sign in again and select \"Claude account with subscription\". To pay for API usage, set up a Console account at https://platform.claude.com and sign in again."
         };
-        return Some(format!("This sign-in isn't for an Anthropic Console account, so Claude Code can't use it. Nothing on this computer changed. {next}"));
+        return Some(format!("This sign-in isn't for an Anthropic Console account, so MikMik can't use it. Nothing on this computer changed. {next}"));
     }
     if !crate::oauth::inference_scope(&tokens.scopes) {
-        return Some("The organization didn't grant inference access to this sign-in, so Claude Code can't use it.".into());
+        return Some("The organization didn't grant inference access to this sign-in, so MikMik can't use it.".into());
     }
     if tokens.refresh_token.is_empty() {
         return Some("The sign-in came back without a refresh token, so it would stop working within hours. Try again.".into());
@@ -1636,7 +1636,7 @@ impl Wizard {
                     children.push(wrap("Check your internet connection and network settings.", width)
                         .into_iter().map(styled_urls).collect());
                     children.push(wrap(
-                        "Claude Code might not be available in your country. Check supported countries at https://anthropic.com/supported-countries",
+                        "MikMik might not be available in your country. Check supported countries at https://anthropic.com/supported-countries",
                         width,
                     ).into_iter().map(styled_urls).collect());
                 }
@@ -2650,12 +2650,12 @@ impl Wizard {
         let shown = path.display().to_string();
         let message = match provider {
             Provider::Bedrock if self.bedrock_method == BedrockMethod::Profile => format!(
-                "Bedrock configuration saved to {shown}. When your SSO session expires (typically 8 hours), run `aws sso login --profile {}` — Claude Code picks up refreshed credentials automatically.",
+                "Bedrock configuration saved to {shown}. When your SSO session expires (typically 8 hours), run `aws sso login --profile {}` — MikMik picks up refreshed credentials automatically.",
                 self.b_profile
             ),
             Provider::Bedrock => format!("Bedrock configuration saved to {shown}."),
             Provider::Vertex if self.vertex_method == VertexMethod::Adc => format!(
-                "Vertex AI configuration saved to {shown}. When your ADC token expires, run `gcloud auth application-default login` — Claude Code picks up refreshed credentials automatically."
+                "Vertex AI configuration saved to {shown}. When your ADC token expires, run `gcloud auth application-default login` — MikMik picks up refreshed credentials automatically."
             ),
             Provider::Vertex => format!("Vertex AI configuration saved to {shown}."),
         };
@@ -3269,7 +3269,7 @@ impl Wizard {
                     Span::raw(" "),
                     Span::styled("Press ", dim),
                     Span::styled("Enter", dim.add_modifier(Modifier::BOLD)),
-                    Span::styled(" to restart Claude Code.", dim),
+                    Span::styled(" to restart MikMik.", dim),
                 ]));
                 if self.step == Step::Saved {
                     self.style_light_provider(&mut lines, &area);
@@ -3381,12 +3381,12 @@ impl Wizard {
                 lines.push(Line::from(vec![
                     Span::raw(" "),
                     Span::styled("1.", Style::default().fg(Color::Indexed(246))),
-                    Span::raw(" Claude can make mistakes."),
+                    Span::raw(" MikMik can make mistakes."),
                 ]));
                 lines.push(Line::from(vec![
                     Span::raw("    "),
                     Span::styled(
-                        "You're responsible for Claude's actions and should always",
+                        "You're responsible for MikMik's actions and should always",
                         Style::default().fg(Color::Indexed(246)),
                     ),
                 ]));
@@ -3492,7 +3492,7 @@ impl Wizard {
                 self.intro(&mut lines, &area);
                 let width = (area.width as usize).saturating_sub(1).max(1);
                 for row in wrap(
-                    "Claude Code can be used with your Claude subscription or billed based on API usage through your Console account.",
+                    "MikMik can be used with your Claude subscription or billed based on API usage through your Console account.",
                     width,
                 ) {
                     lines.push(Line::from(vec![
@@ -3588,7 +3588,7 @@ impl Wizard {
             Step::BedrockAuth => {
                 self.wizard_section(&mut lines, &area, "Set up Amazon Bedrock", "How do you authenticate to AWS?");
                 lines.push(plain(""));
-                for row in wrap("Claude Code uses the standard AWS credential chain. Pick the method you already use with the AWS CLI.", (area.width as usize).saturating_sub(5).max(1)) {
+                for row in wrap("MikMik uses the standard AWS credential chain. Pick the method you already use with the AWS CLI.", (area.width as usize).saturating_sub(5).max(1)) {
                     let style = self.provider_dim();
                     lines.push(Line::from(vec![Span::raw("   "), Span::styled(row, style)]));
                 }
@@ -3612,7 +3612,7 @@ impl Wizard {
                     "How do you authenticate to Google Cloud?",
                 );
                 lines.push(plain(""));
-                for row in wrap("Claude Code uses the standard GCP credential chain. Pick the method you already use with gcloud or in your deployment.", (area.width as usize).saturating_sub(5).max(1)) {
+                for row in wrap("MikMik uses the standard GCP credential chain. Pick the method you already use with gcloud or in your deployment.", (area.width as usize).saturating_sub(5).max(1)) {
                     lines.push(Line::from(vec![Span::raw("   "), Span::styled(row, self.provider_dim())]));
                 }
                 lines.push(plain(""));
@@ -4149,8 +4149,8 @@ impl Wizard {
         self.wizard_section(lines, area, self.provider_title(), "Pin model versions");
         lines.push(plain(""));
         let paragraph = match provider {
-            Provider::Bedrock => "Without pinning, Claude Code uses its built-in defaults. When a new model ships, your install will try to call it even if your account has not yet enabled it — Claude Code will fail to connect to Bedrock until you enable the model or pin to one you have.",
-            Provider::Vertex => "Without pinning, Claude Code uses its built-in defaults. When a new model ships, your install will try to call it even if it is not yet available in your project — Claude Code will fail to connect to Vertex AI until you enable the model or pin to one you have.",
+            Provider::Bedrock => "Without pinning, MikMik uses its built-in defaults. When a new model ships, your install will try to call it even if your account has not yet enabled it — MikMik will fail to connect to Bedrock until you enable the model or pin to one you have.",
+            Provider::Vertex => "Without pinning, MikMik uses its built-in defaults. When a new model ships, your install will try to call it even if it is not yet available in your project — MikMik will fail to connect to Vertex AI until you enable the model or pin to one you have.",
         };
         self.wizard_para(lines, area.width, paragraph);
         lines.push(plain(""));
@@ -4185,7 +4185,7 @@ impl Wizard {
                 "pin" => "Pin the working models",
                 "pin1m" => "Pin the working models with 1M context",
                 "manual" => "Choose different models…",
-                _ => "Skip — use Claude Code defaults (auto-updates)",
+                _ => "Skip — use MikMik defaults (auto-updates)",
             };
             let style = if index == select.focus { Style::default().fg(Color::Indexed(153)) } else { Style::default() };
             lines.push(Self::select_row(Self::marker(select, index), format!("{}. ", index + 1), vec![Span::styled(label, style)]));
@@ -4601,7 +4601,7 @@ pub struct BypassGate {
 }
 
 const BYPASS_PARAGRAPHS: [&str; 3] = [
-    "In Bypass Permissions mode, Claude Code will not ask for your approval before running potentially dangerous commands.",
+    "In Bypass Permissions mode, MikMik will not ask for your approval before running potentially dangerous commands.",
     "This mode should only be used in a sandboxed container/VM that has restricted internet access and can easily be restored if damaged.",
     "By proceeding, you accept all responsibility for actions taken while running in Bypass Permissions mode.",
 ];
@@ -4779,7 +4779,7 @@ impl BypassGate {
         let area = frame.area();
         let width = area.width as usize;
         let title_style = Style::default().fg(self.accent).add_modifier(Modifier::BOLD);
-        let title_rows = wrap("WARNING: Claude Code running in Bypass Permissions mode", width.saturating_sub(4));
+        let title_rows = wrap("WARNING: MikMik running in Bypass Permissions mode", width.saturating_sub(4));
         let mut footer = vec![Span::raw("  ")];
         footer.push(Span::styled(
             crate::keybindings::confirm_guide(),
@@ -5764,7 +5764,7 @@ mod console_profile_refusal_tests {
         let refusal = console_profile_refusal(&grant, Some(&profile("claude_max")), false).unwrap();
         assert_eq!(
             refusal,
-            "This sign-in isn't for an Anthropic Console account, so Claude Code can't use it. Nothing on this computer changed. To use a Claude subscription, sign in again and select \"Claude account with subscription\". To pay for API usage, set up a Console account at https://platform.claude.com and sign in again."
+            "This sign-in isn't for an Anthropic Console account, so MikMik can't use it. Nothing on this computer changed. To use a Claude subscription, sign in again and select \"Claude account with subscription\". To pay for API usage, set up a Console account at https://platform.claude.com and sign in again."
         );
         let pinned = console_profile_refusal(&tokens(), Some(&profile("claude_enterprise")), true).unwrap();
         assert!(pinned.ends_with("This computer's settings require a Console sign-in (forceLoginMethod). Sign in again with a Console account. To get one, go to https://platform.claude.com or ask your administrator."));

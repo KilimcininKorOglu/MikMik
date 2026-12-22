@@ -71,9 +71,9 @@ pub struct BuiltinPlugin {
 pub const TERMINAL_PROGRESS: BuiltinPlugin = BuiltinPlugin {
     name: "cc-plugin-terminal-progress",
     display_name: "Terminal progress",
-    summary: "The busy bar while Claude works",
+    summary: "The busy bar while MikMik works",
     category: "interface",
-    description: "The terminal's progress bar, busy while Claude works",
+    description: "The terminal's progress bar, busy while MikMik works",
     hooks: &["ui.title"],
     calls: &[],
     text_digest: "b93d660c1fcdee54ed3a7147673310a12c14e94a2e6102ada6fddf0500843122",
@@ -82,9 +82,9 @@ pub const TERMINAL_PROGRESS: BuiltinPlugin = BuiltinPlugin {
 pub const KEEP_AWAKE: BuiltinPlugin = BuiltinPlugin {
     name: "cc-plugin-keep-awake",
     display_name: "Keep awake",
-    summary: "No sleep while Claude works",
+    summary: "No sleep while MikMik works",
     category: "background",
-    description: "Keeps this computer from going to sleep while Claude works",
+    description: "Keeps this computer from going to sleep while MikMik works",
     hooks: &["session.state"],
     calls: &["session.awake", "ui.log"],
     text_digest: "f7b4e1a81d0a40d90d0384c9b90c929e35d359f46fa77c420154470e7f624af9",

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 pub const PAPER_HERON: &str = "tengu_paper_heron";
 pub const LUCKY_CRANE: &str = "tengu_lucky_crane";
-pub const SAVED_NOTICE: &str = "Your message was too long to send to Claude in full, so it was saved to a file for Claude to read.";
+pub const SAVED_NOTICE: &str = "Your message was too long to send to MikMik in full, so it was saved to a file for MikMik to read.";
 
 const URN: f64 = 1.0 / 3.0;
 const SVS: f64 = 4.0;

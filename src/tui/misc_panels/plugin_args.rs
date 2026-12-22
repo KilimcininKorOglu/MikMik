@@ -221,7 +221,7 @@ const TAG_USAGE: &str = "Usage: /plugin tag [path] [--push] [--dry-run] [-f|--fo
 Create a {name}--v{version} git tag for the plugin at <path> (default: .).
 Validates plugin.json and any enclosing marketplace entry agree on the version.
 
-For -m/--message and --remote, use the CLI: claude plugin tag --help";
+For -m/--message and --remote, use the CLI: mikmik plugin tag --help";
 
 fn tag_text(tag: &Tag, cwd: &Path) -> String {
     if let Some(flag) = &tag.unknown_flag {

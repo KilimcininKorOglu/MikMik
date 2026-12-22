@@ -63,11 +63,11 @@ fn reason(reason: &str) -> Option<(&'static str, &'static str)> {
             "Give every certificate authority in it as a plain CERTIFICATE block (openssl x509 without -trustout).",
         ),
         "bundle_write_failed" => (
-            "the runner could not finish building the file in the _sessions folder under its --base-dir (a read of the certificate file, the check against Claude Code's deny list, or a write in that folder failed or did not complete)",
+            "the runner could not finish building the file in the _sessions folder under its --base-dir (a read of the certificate file, the check against MikMik's deny list, or a write in that folder failed or did not complete)",
             "Check that folder's permissions and free space; if those are in order, run with --log-level debug, which prints the error for a failed deny-list check or a step that did not complete.",
         ),
         "no_system_roots" => (
-            "this machine has no usable file of public certificate authorities at a standard Linux location (one the runner can read, holding a certificate that is not on Claude Code's deny list)",
+            "this machine has no usable file of public certificate authorities at a standard Linux location (one the runner can read, holding a certificate that is not on MikMik's deny list)",
             "On Linux, install or update your distribution's ca-certificates package.",
         ),
         "shared_with_other_sessions" => (
@@ -510,7 +510,7 @@ pub(in crate::runner) fn left_out_warning(bundles: &[&Bundle]) -> Option<String>
     let most = bundles.iter().map(|b| if let Bundle::Built { left_out, .. } = b { *left_out } else { 0 }).max().unwrap_or(0);
     (most > 0).then(|| {
         format!(
-            "[runner:warn] governed git: the certificate file the runner builds for Anthropic-managed git (the git mount) leaves out {most} {} because of Claude Code's deny list, from this machine's public certificate authorities or the file GIT_SSL_CAINFO names. A git given this file does not trust {} for the mount.",
+            "[runner:warn] governed git: the certificate file the runner builds for Anthropic-managed git (the git mount) leaves out {most} {} because of MikMik's deny list, from this machine's public certificate authorities or the file GIT_SSL_CAINFO names. A git given this file does not trust {} for the mount.",
             noun(most, "certificate"),
             plural(most, "it", "them")
         )

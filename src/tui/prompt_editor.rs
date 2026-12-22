@@ -137,7 +137,7 @@ pub(super) fn last_response(items: &[UiItem]) -> Option<String> {
 pub(super) fn context_block(response: &str) -> String {
     let stripped = MEMORY_TAGS.replace_all(response, "");
     let mut lines: Vec<&str> = stripped.split('\n').collect();
-    let mut out = String::from("# \u{2500}\u{2500}\u{2500} Claude's last response (for reference; removed on save) \u{2500}\u{2500}\u{2500}\n");
+    let mut out = String::from("# \u{2500}\u{2500}\u{2500} MikMik's last response (for reference; removed on save) \u{2500}\u{2500}\u{2500}\n");
     if lines.len() > CONTEXT_LINES {
         lines.drain(..lines.len() - CONTEXT_LINES);
         out.push_str("# \u{2026} (earlier output truncated)\n");
@@ -228,7 +228,7 @@ mod tests {
         let response: Vec<String> = (1..=52).map(|n| if n == 51 { String::new() } else { format!("l{n} <cc-memory id=\"x\">m</cc-memory>") }).collect();
         let block = context_block(&response.join("\n"));
         let rows: Vec<&str> = block.split('\n').collect();
-        assert_eq!(rows[0], "# \u{2500}\u{2500}\u{2500} Claude's last response (for reference; removed on save) \u{2500}\u{2500}\u{2500}");
+        assert_eq!(rows[0], "# \u{2500}\u{2500}\u{2500} MikMik's last response (for reference; removed on save) \u{2500}\u{2500}\u{2500}");
         assert_eq!(rows[1], "# \u{2026} (earlier output truncated)");
         assert_eq!(rows[2], "# l3 m");
         assert_eq!(rows[50], "#");

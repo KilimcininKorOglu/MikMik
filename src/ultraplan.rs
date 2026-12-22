@@ -11,7 +11,7 @@ const TAG: &str = "ultraplan";
 const POLL_INTERVAL: Duration = Duration::from_millis(3_000);
 const MAX_POLL_FAILURES: u32 = 5;
 const DEFAULT_TIMEOUT_SECONDS: f64 = 5_400.0;
-pub const NO_CONSENT_SURFACE: &str = "ultraplan asks before it starts a cloud session, and this session can't show that prompt. Run /ultraplan from an interactive Claude Code session.";
+pub const NO_CONSENT_SURFACE: &str = "ultraplan asks before it starts a cloud session, and this session can't show that prompt. Run /ultraplan from an interactive MikMik session.";
 const POLICY_BLOCKED: &str = "Cloud sessions are disabled by your organization's policy. Contact your organization admin to enable them.";
 
 pub const PROMPT_IDS: [&str; 3] = ["simple_plan", "visual_plan", "three_subagents_with_critique"];
@@ -46,7 +46,7 @@ pub struct Copy {
 }
 
 pub fn copy(id: &str) -> Copy {
-    let body = "Interactive planning on the web where you can edit and leave targeted comments on Claude's plan.";
+    let body = "Interactive planning on the web where you can edit and leave targeted comments on MikMik's plan.";
     if id == "three_subagents_with_critique" {
         Copy {
             time_estimate: "~10\u{2013}30 min",

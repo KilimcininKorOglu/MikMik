@@ -1022,15 +1022,15 @@ pub(crate) fn saved_catalog(name: &str, source: &Value) -> Catalog {
 
 pub(crate) fn add(arg: &str, configured: &Map<String, Value>) -> Result<Vec<String>, String> {
     let Some(list) = hosted_list() else {
-        return Err("claude.ai marketplaces are not available here \u{2014} sign in to claude.ai (claude /login) with plugin sync on, then run: claude plugin marketplace list".into());
+        return Err("claude.ai marketplaces are not available here \u{2014} sign in to claude.ai (mikmik /login) with plugin sync on, then run: mikmik plugin marketplace list".into());
     };
     let row = match lookup(&list.hosted, arg) {
         Lookup::Found(row) => row,
         Lookup::Ambiguous(names) => {
-            return Err(format!("claude.ai hosts more than one marketplace called \"{arg}\" for this account \u{2014} add it by its unique name instead: {} (claude plugin marketplace list)", names.join(", ")));
+            return Err(format!("claude.ai hosts more than one marketplace called \"{arg}\" for this account \u{2014} add it by its unique name instead: {} (mikmik plugin marketplace list)", names.join(", ")));
         }
         Lookup::Missing => {
-            return Err(format!("claude.ai hosts no marketplace named \"{arg}\" for this account \u{2014} run: claude plugin marketplace list"));
+            return Err(format!("claude.ai hosts no marketplace named \"{arg}\" for this account \u{2014} run: mikmik plugin marketplace list"));
         }
     };
     let name = row.name.clone();
@@ -1042,7 +1042,7 @@ pub(crate) fn add(arg: &str, configured: &Map<String, Value>) -> Result<Vec<Stri
     }
     let folded = dashed(&fold(&crate::unicode_norm::nfkc(&name)));
     if configured.keys().any(|known| dashed(&fold(&crate::unicode_norm::nfkc(known))) == folded) {
-        return Err(format!("A marketplace named \"{name}\" is already configured \u{2014} remove it first: claude plugin marketplace remove {name}"));
+        return Err(format!("A marketplace named \"{name}\" is already configured \u{2014} remove it first: mikmik plugin marketplace remove {name}"));
     }
     let Some(identity) = identity() else {
         return Err("Sign in to claude.ai to add a marketplace it hosts".into());
@@ -1082,7 +1082,7 @@ pub(crate) fn add(arg: &str, configured: &Map<String, Value>) -> Result<Vec<Stri
     let note = fetched.status.note().map(|note| format!(" ({note})")).unwrap_or_default();
     Ok(vec![
         format!("\u{2714} Successfully added marketplace: {} \u{2014} hosted on claude.ai, {} \u{2014} {count} {}{note}", hosted_title(&name, &row.display_name), scope_label(row.scope.as_deref()), plural(count, "plugin")),
-        format!("  Install its plugins with: claude plugin install <plugin>@{name}"),
+        format!("  Install its plugins with: mikmik plugin install <plugin>@{name}"),
     ])
 }
 
@@ -2155,9 +2155,9 @@ enum Skip {
 impl Skip {
     fn reason(self) -> &'static str {
         match self {
-            Skip::OtherSurface => "it is not offered for Claude Code",
+            Skip::OtherSurface => "it is not offered for MikMik",
             Skip::NoPin => "it has no listed commit",
-            Skip::BadUrl => "its repository address is not one Claude Code installs from",
+            Skip::BadUrl => "its repository address is not one MikMik installs from",
             Skip::BadPath => "its folder path is not valid",
         }
     }
@@ -2385,7 +2385,7 @@ pub(crate) fn not_installable_message(name: &str) -> Option<String> {
     let names = listing_names(&cache.listings, &cache.names);
     let (listing, _) = cache.listings.iter().zip(&names).find(|(_, listed)| listed.as_str() == name)?;
     let skip = listing_source(listing).err()?;
-    Some(format!("\"{name}\" is listed in the {DIRECTORY_TITLE} but cannot be installed by this version of Claude Code ({}).", skip.reason()))
+    Some(format!("\"{name}\" is listed in the {DIRECTORY_TITLE} but cannot be installed by this version of MikMik ({}).", skip.reason()))
 }
 
 struct WalkFailure {
@@ -2419,17 +2419,17 @@ fn directory_page(token: Option<&str>) -> Result<(Vec<Value>, Option<String>), W
                 format!("the request failed (HTTP {})", reply.status)
             }));
         }
-        let body: Value = serde_json::from_slice(&reply.body).map_err(|_| failed("it returned a response Claude Code could not read"))?;
+        let body: Value = serde_json::from_slice(&reply.body).map_err(|_| failed("it returned a response MikMik could not read"))?;
         let rows = match body.get("data") {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(rows)) => rows.clone(),
-            Some(_) => return Err(failed("it returned a response Claude Code could not read")),
+            Some(_) => return Err(failed("it returned a response MikMik could not read")),
         };
         next = match body.get("next_page") {
             None | Some(Value::Null) => None,
             Some(Value::String(token)) if token.is_empty() => None,
             Some(Value::String(token)) => Some(token.clone()),
-            Some(_) => return Err(failed("it returned a response Claude Code could not read")),
+            Some(_) => return Err(failed("it returned a response MikMik could not read")),
         };
         listings.extend(rows.iter().filter_map(parse_listing));
         if listings.len() >= DIRECTORY_PAGE || next.is_none() || requests >= DIRECTORY_REQUESTS_PER_PAGE {
@@ -2483,7 +2483,7 @@ pub(crate) fn refresh_directory() -> Result<(), String> {
     if let Some(cache) = usable {
         let age = parse_ms(&cache.fetched_at).map(|at| now - at);
         if age.is_some_and(|age| (0..DIRECTORY_STALE_EMPTY_MS).contains(&age)) && !listings.iter().any(installable) && cache.listings.iter().any(installable) {
-            let reason = if listings.is_empty() { "it returned an empty list" } else { "it returned no plugins this version of Claude Code can install" };
+            let reason = if listings.is_empty() { "it returned an empty list" } else { "it returned no plugins this version of MikMik can install" };
             return Err(format!("{DIRECTORY_TITLE} could not be refreshed: {reason}"));
         }
     }

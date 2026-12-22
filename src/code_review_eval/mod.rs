@@ -94,7 +94,7 @@ pub(crate) fn read_set(place: &Place) -> Result<Set, Vec<String>> {
             let notes = [(CONFIG_FILE, config_unknown(&config)), (CASES_FILE, cases_unknown(&cases_text, &cases))]
                 .into_iter()
                 .filter(|(_, keys)| !keys.is_empty())
-                .map(|(file, keys)| format!("Ignored in {file}: {keys}. Check the spelling, or update Claude Code."))
+                .map(|(file, keys)| format!("Ignored in {file}: {keys}. Check the spelling, or update MikMik."))
                 .collect();
             Ok(Set { config, cases, config_text, cases_text, notes })
         }
@@ -111,7 +111,7 @@ pub(crate) fn load_set(place: &Place) -> Result<Set, Outcome> {
                 refused(
                     "no_set",
                     &format!(
-                        "No eval set in {}. /eval-builder builds one with you, and \"claude code-review eval init\" makes an empty one.",
+                        "No eval set in {}. /eval-builder builds one with you, and \"mikmik code-review eval init\" makes an empty one.",
                         place.eval_dir.display()
                     ),
                 )
@@ -215,7 +215,7 @@ pub(crate) fn gated(
             if gate.vouched {
                 "This eval is in beta, and isn't on for this account. If you have access, sign in to that account, with telemetry on, and not through Bedrock, Vertex, or Foundry."
             } else {
-                "Claude Code can't check this account in a folder you haven't trusted. Start claude here once, accept the trust question, then run this again."
+                "MikMik can't check this account in a folder you haven't trusted. Start mikmik here once, accept the trust question, then run this again."
             },
         );
     }
@@ -227,7 +227,7 @@ pub(crate) fn gated(
         return refused(
             "untrusted",
             &format!(
-                "Reviews run Claude Code on this repo's files, and you have not trusted its top folder yet. Start claude in {} once and accept the trust question, then run this again. Nothing was started.",
+                "Reviews run MikMik on this repo's files, and you have not trusted its top folder yet. Start mikmik in {} once and accept the trust question, then run this again. Nothing was started.",
                 place.repo_dir.display()
             ),
         );
@@ -399,7 +399,7 @@ mod tests {
             }
         );
         let unvouched = fake_place(&mut ran, Gate { vouched: false, on: false }, "show", true);
-        assert!(matches!(unvouched, Outcome::Refused { code: "not_on", ref message } if message.starts_with("Claude Code can't check this account")));
+        assert!(matches!(unvouched, Outcome::Refused { code: "not_on", ref message } if message.starts_with("MikMik can't check this account")));
         assert_eq!(ending(unvouched, 0).code, 2);
     }
 

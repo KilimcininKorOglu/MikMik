@@ -110,7 +110,7 @@ pub(crate) fn outside_network(network: &str, host: &str, local: &str, remote: &s
     }
     if !super::networks::contains(local, network) {
         return Some(format!(
-            "Claude Code only signs in to {host} from inside its declared network {network} (managed settings), and this machine is connecting from {}, outside it. Sign in from the host OS on that network \u{2014} not from a container, WSL2, or a VPN whose addresses sit outside {network}.",
+            "MikMik only signs in to {host} from inside its declared network {network} (managed settings), and this machine is connecting from {}, outside it. Sign in from the host OS on that network \u{2014} not from a container, WSL2, or a VPN whose addresses sit outside {network}.",
             if local.is_empty() { "an unknown address" } else { local }
         ));
     }

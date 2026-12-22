@@ -215,7 +215,7 @@ impl App {
         *FLAG_VIEW_MODE.lock() = None;
         let text = if !self.fullscreen {
             if view_mode(&self.cwd).as_deref() == Some("focus") {
-                format!("Focus view is set by \"viewMode\": \"focus\" in settings.json \u{2014} remove it there and restart Claude Code to turn it off. {FOCUS_FULLSCREEN}")
+                format!("Focus view is set by \"viewMode\": \"focus\" in settings.json \u{2014} remove it there and restart MikMik to turn it off. {FOCUS_FULLSCREEN}")
             } else if self.brief_transcript || brief_transcript() {
                 self.brief_transcript = false;
                 if brief_transcript() {
@@ -281,7 +281,7 @@ impl App {
         let lower = text.to_lowercase();
         if text.is_empty() || STATUS_WORDS.contains(&lower.as_str()) {
             if servers.is_empty() {
-                return format!("No MCP servers are configured. Add one with `claude mcp add`.\n{USAGE}");
+                return format!("No MCP servers are configured. Add one with `mikmik mcp add`.\n{USAGE}");
             }
             let count = |test: fn(&UiServer) -> bool| servers.iter().filter(|server| test(server)).count();
             let connected = count(|server| server.status == "connected");
@@ -325,7 +325,7 @@ impl App {
         let chosen: Vec<&UiServer> = servers.iter().filter(|server| all || server.name == target).collect();
         if chosen.is_empty() {
             return if all {
-                "No MCP servers are configured. Add one with `claude mcp add`.".to_string()
+                "No MCP servers are configured. Add one with `mikmik mcp add`.".to_string()
             } else {
                 format!("There's no MCP server named \"{}\". Run `/mcp` in the terminal to see configured servers.", quoted(target))
             };

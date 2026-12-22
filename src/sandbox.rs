@@ -218,7 +218,7 @@ fn hidden_store_labels(policy: &Policy, cwd: &Path) -> Vec<&'static str> {
     let grants: Vec<_> = policy.allow_read.iter().map(|entry| expand(entry, cwd)).collect();
     let mut labels = Vec::new();
     for (index, path) in credential_store_names().enumerate() {
-        let label = LABELS.get(index).copied().unwrap_or("Claude Code sign-in tokens");
+        let label = LABELS.get(index).copied().unwrap_or("MikMik sign-in tokens");
         if labels.last() != Some(&label) && !grants.contains(&path) {
             labels.push(label);
         }
@@ -322,7 +322,7 @@ fn log_dropped_grants(mandate: bool, read_guard: bool, mandate_writes: usize, de
     } else if read_guard {
         "managed or --settings read deny"
     } else {
-        "Claude Code's own read-deny paths"
+        "MikMik's own read-deny paths"
     };
     let mut parts: Vec<String> = Vec::new();
     if mandate_writes > 0 {
@@ -959,7 +959,7 @@ static SESSION: LazyLock<std::sync::RwLock<std::sync::Arc<Policy>>> =
 pub(crate) fn log_runtime_lookup() {
     let policy = Policy::session();
     if policy.enabled && policy.backend() != Backend::None && programs::proxy_agent().is_none() {
-        crate::skills::debug_log_line("Didn't use any global install of sandbox-runtime from PATH. If Java tools can't reach the network in the sandbox, run npm i -g --prefix ~/.npm-global @anthropic-ai/sandbox-runtime, then restart Claude Code.");
+        crate::skills::debug_log_line("Didn't use any global install of sandbox-runtime from PATH. If Java tools can't reach the network in the sandbox, run npm i -g --prefix ~/.npm-global @anthropic-ai/sandbox-runtime, then restart MikMik.");
     }
 }
 
@@ -2301,7 +2301,7 @@ fn apparmor_refusal_with(switch: Option<String>, bwrap: Option<PathBuf>, trial: 
         .map(|line| String::from_utf16_lossy(&line.encode_utf16().take(80).collect::<Vec<u16>>()))
         .unwrap_or_default();
     Some(format!(
-        "Ubuntu's AppArmor restriction on user namespaces stops bubblewrap here (\"{line}\"). Add bubblewrap's AppArmor profile from https://code.claude.com/docs/en/sandboxing, or run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` (holds until reboot), then restart Claude Code"
+        "Ubuntu's AppArmor restriction on user namespaces stops bubblewrap here (\"{line}\"). Add bubblewrap's AppArmor profile from https://code.claude.com/docs/en/sandboxing, or run `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0` (holds until reboot), then restart MikMik"
     ))
 }
 
@@ -2761,7 +2761,7 @@ mod tests {
         let denied = "bwrap: setting up uid map: Permission denied\n";
         let message = apparmor_refusal_with(Some("1\n".into()), bwrap(), refused(1, denied)).expect("named");
         assert!(message.starts_with("Ubuntu's AppArmor restriction on user namespaces stops bubblewrap here (\"setting up uid map: Permission denied\"). Add bubblewrap's AppArmor profile"), "{message}");
-        assert!(message.ends_with("(holds until reboot), then restart Claude Code"));
+        assert!(message.ends_with("(holds until reboot), then restart MikMik"));
         assert!(apparmor_refusal_with(Some("0".into()), bwrap(), refused(1, denied)).is_none());
         assert!(apparmor_refusal_with(None, bwrap(), refused(1, denied)).is_none());
         assert!(apparmor_refusal_with(Some("1".into()), bwrap(), refused(0, "")).is_none());

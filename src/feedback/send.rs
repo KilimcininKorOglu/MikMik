@@ -178,7 +178,7 @@ fn unavailable(mode: gate::Mode) -> Option<String> {
         gate::Mode::Disabled { reason } => Some(reason),
         gate::Mode::Bundle { cause: "no_creds", .. } => Some(format!("/feedback requires Anthropic credentials (OAuth or API key). Report issues at {ISSUE}")),
         gate::Mode::Bundle { cause: "provider" | "gateway", label, .. } => Some(format!("/feedback is not available when using {}. Report issues at {ISSUE}", label.unwrap_or("an API gateway"))),
-        gate::Mode::Bundle { cause: "hybrid_organization", .. } => Some("/feedback cannot send a report: this conversation or this Claude Code process ran under an organization sign-in (not a claude.ai login), or Claude Code could not check that. In the terminal, /feedback saves the report in a local file.".into()),
+        gate::Mode::Bundle { cause: "hybrid_organization", .. } => Some("/feedback cannot send a report: this conversation or this MikMik process ran under an organization sign-in (not a claude.ai login), or MikMik could not check that. In the terminal, /feedback saves the report in a local file.".into()),
         gate::Mode::Bundle { .. } => None,
     }
 }

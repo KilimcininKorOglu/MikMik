@@ -161,7 +161,7 @@ pub(crate) fn stream_options(options: &StreamOptions) -> Result<bool, &'static s
 
 pub(crate) fn watch_artifact_refusal(cloud_or_ssh: bool, interactive: bool) -> Option<String> {
     if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
-        return Some("Error: --watch-artifact isn't supported yet from remote sessions \u{2014} run it in Claude Code on your own machine".to_string());
+        return Some("Error: --watch-artifact isn't supported yet from remote sessions \u{2014} run it in MikMik on your own machine".to_string());
     }
     if !interactive {
         return Some("Error: --watch-artifact requires an interactive session (not print mode, --sdk-url, --init-only, or redirected output)".to_string());
@@ -180,7 +180,7 @@ pub(crate) async fn client_data_url_refusal(flag: Option<&str>) -> Option<String
     let from_env = crate::runtime_env::var("CLAUDE_CODE_CLIENT_DATA_URL").ok().filter(|value| !value.is_empty());
     let url = flag.map(str::to_string).or(from_env)?;
     let wrap = |reason: String| {
-        format!("Error: --client-data-url: {reason}. Claude Code does not start without the configuration it was given; to start without it, remove the flag, or remove CLAUDE_CODE_CLIENT_DATA_URL from your environment or settings.")
+        format!("Error: --client-data-url: {reason}. MikMik does not start without the configuration it was given; to start without it, remove the flag, or remove CLAUDE_CODE_CLIENT_DATA_URL from your environment or settings.")
     };
     let parsed = reqwest::Url::parse(&url).ok();
     let acceptable = parsed.as_ref().is_some_and(|parsed| {
@@ -190,7 +190,7 @@ pub(crate) async fn client_data_url_refusal(flag: Option<&str>) -> Option<String
         return Some(wrap("the URL must be the https://downloads.claude.ai/ address Anthropic gave you, exactly as given".to_string()));
     }
     if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
-        return Some(wrap("it cannot be used in a cloud, remote-environment or ssh session, which runs Claude Code on another machine".to_string()));
+        return Some(wrap("it cannot be used in a cloud, remote-environment or ssh session, which runs MikMik on another machine".to_string()));
     }
     let client = crate::cloud::http_client();
     let fetched = tokio::time::timeout(std::time::Duration::from_secs(10), client.get(&url).send()).await;
@@ -204,7 +204,7 @@ pub(crate) async fn client_data_url_refusal(flag: Option<&str>) -> Option<String
         // The signed document itself is not applied by this build.
         Ok(Ok(_)) => return None,
     };
-    Some(wrap(format!("Claude Code could not fetch the document from downloads.claude.ai ({kind}); check that your network or proxy allows https://downloads.claude.ai")))
+    Some(wrap(format!("MikMik could not fetch the document from downloads.claude.ai ({kind}); check that your network or proxy allows https://downloads.claude.ai")))
 }
 
 #[cfg(windows)]

@@ -21,11 +21,11 @@ fn tui() -> bool {
 }
 
 fn invocation() -> &'static str {
-    if tui() { "/ultrareview" } else { "claude ultrareview" }
+    if tui() { "/ultrareview" } else { "mikmik ultrareview" }
 }
 
 fn launch_invocation() -> &'static str {
-    if tui() { "/code-review ultra" } else { "claude ultrareview" }
+    if tui() { "/code-review ultra" } else { "mikmik ultrareview" }
 }
 
 fn client_platform() -> &'static str {
@@ -885,7 +885,7 @@ fn empty_diff(cwd: &Path, merge_sha: &str, base: &str, base_ref: &str, wanted: &
         _ => String::new(),
     };
     let first = if first_commit && !tui() {
-        " To review this first commit whole, run /ultrareview in an interactive Claude Code session, which asks before it spends anything."
+        " To review this first commit whole, run /ultrareview in an interactive MikMik session, which asks before it spends anything."
     } else {
         ""
     };
@@ -924,7 +924,7 @@ async fn pr_scope(
         ));
     };
     if is_github(&remote.host) && remote.owner.eq_ignore_ascii_case("anthropics") && remote.name.eq_ignore_ascii_case("anthropic") {
-        let place = if e.starts_with('/') { "" } else { " in Claude Code" };
+        let place = if e.starts_with('/') { "" } else { " in MikMik" };
         return Err(format!(
             "{e} doesn't support pull requests in this repository. Run /code-review {number}{place} for a local review instead."
         ));
@@ -1581,7 +1581,7 @@ async fn create_session(token: &str, org: &str, title: &str, events: Vec<Value>,
     }
     match data.get("id").and_then(Value::as_str) {
         Some(id) if !id.is_empty() && !id.starts_with('-') => Ok(id.to_string()),
-        Some(id) if !id.is_empty() => Err("The server returned a session id that this version of Claude Code cannot use. A session may have been created: look for it at https://claude.ai/code. If this happens again, update Claude Code.".into()),
+        Some(id) if !id.is_empty() => Err("The server returned a session id that this version of MikMik cannot use. A session may have been created: look for it at https://claude.ai/code. If this happens again, update MikMik.".into()),
         _ => Err("Server returned a malformed session response (no session id)".into()),
     }
 }

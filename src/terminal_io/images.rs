@@ -290,14 +290,14 @@ pub fn iterm_through_tmux(sequence: &str, row: u32, column: u32) -> Result<Strin
     Ok(out)
 }
 
-pub const TMUX_NEEDS_PASSTHROUGH: &str = "images inside tmux need tmux 3.3 or later with allow-passthrough and focus-events on: run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach tmux again, then restart Claude Code";
-pub const TMUX_TOO_OLD: &str = "images inside tmux need tmux 3.3 or later, with kitty 0.28 or later, Ghostty, or iTerm2 3.5 or later as the terminal outside it: update tmux, then end every tmux session so the new version runs (`tmux kill-server` ends them all, and Claude Code with them), start tmux again, run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach again, then start Claude Code";
-pub const TMUX_WRONG_OUTER: &str = "images inside tmux need kitty 0.28 or later, Ghostty, or iTerm2 3.5 or later as the terminal outside tmux: attach tmux from one of those, run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach again, then restart Claude Code";
-pub const TMUX_UNKNOWN_OUTER: &str = "tmux does not know which terminal is outside it, so Claude Code draws no images here: attach tmux from kitty 0.28 or later, Ghostty, or iTerm2 3.5 or later, run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach again, then restart Claude Code";
-pub const TMUX_NO_REPLY: &str = "tmux did not say whether it passes images through; restart Claude Code to ask again";
-pub const TERMINAL_NO_VERSION: &str = "the terminal did not answer Claude Code's version query, so tmux was not asked whether it passes images through; restart Claude Code to ask again";
-pub const TMUX_NO_PANE: &str = "TMUX_PANE is not set (as in a tmux popup), so Claude Code cannot ask tmux about this pane; run Claude Code in a tmux pane to draw images";
-pub const TMUX_NOT_TMUX: &str = "TMUX is set, but the terminal did not answer as tmux; if this is not a tmux pane, unset TMUX and restart Claude Code";
+pub const TMUX_NEEDS_PASSTHROUGH: &str = "images inside tmux need tmux 3.3 or later with allow-passthrough and focus-events on: run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach tmux again, then restart MikMik";
+pub const TMUX_TOO_OLD: &str = "images inside tmux need tmux 3.3 or later, with kitty 0.28 or later, Ghostty, or iTerm2 3.5 or later as the terminal outside it: update tmux, then end every tmux session so the new version runs (`tmux kill-server` ends them all, and MikMik with them), start tmux again, run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach again, then start MikMik";
+pub const TMUX_WRONG_OUTER: &str = "images inside tmux need kitty 0.28 or later, Ghostty, or iTerm2 3.5 or later as the terminal outside tmux: attach tmux from one of those, run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach again, then restart MikMik";
+pub const TMUX_UNKNOWN_OUTER: &str = "tmux does not know which terminal is outside it, so MikMik draws no images here: attach tmux from kitty 0.28 or later, Ghostty, or iTerm2 3.5 or later, run `tmux set -g allow-passthrough on` and `tmux set -g focus-events on`, detach and attach again, then restart MikMik";
+pub const TMUX_NO_REPLY: &str = "tmux did not say whether it passes images through; restart MikMik to ask again";
+pub const TERMINAL_NO_VERSION: &str = "the terminal did not answer MikMik's version query, so tmux was not asked whether it passes images through; restart MikMik to ask again";
+pub const TMUX_NO_PANE: &str = "TMUX_PANE is not set (as in a tmux popup), so MikMik cannot ask tmux about this pane; run MikMik in a tmux pane to draw images";
+pub const TMUX_NOT_TMUX: &str = "TMUX is set, but the terminal did not answer as tmux; if this is not a tmux pane, unset TMUX and restart MikMik";
 
 const PANE_FORMAT: &str = "#{client_termtype}\t#{allow-passthrough}\t#{focus-events}\t#{pane_top}\t#{pane_left}\t#{status}\t#{status-position}\t#{window_bigger}";
 
@@ -410,9 +410,9 @@ pub fn tmux_verdict(pane: Option<&TmuxPane>, version_name: Option<&str>, has_pan
     let iterm_problem = if !iterm {
         None
     } else if pane.passthrough == Passthrough::All {
-        Some("iTerm2 pictures need `tmux set -g allow-passthrough on`, not `all`; then restart Claude Code")
+        Some("iTerm2 pictures need `tmux set -g allow-passthrough on`, not `all`; then restart MikMik")
     } else if !pane.is_placed {
-        Some("the tmux window is bigger than this terminal, so Claude Code cannot tell where on screen to draw iTerm2 pictures; make the window fit, then restart Claude Code")
+        Some("the tmux window is bigger than this terminal, so MikMik cannot tell where on screen to draw iTerm2 pictures; make the window fit, then restart MikMik")
     } else {
         None
     };

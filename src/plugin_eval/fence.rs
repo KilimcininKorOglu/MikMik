@@ -348,7 +348,7 @@ pub(crate) fn disallow_refusal(rejected: &[String]) -> String {
     let names: Vec<String> = rejected.iter().map(|name| quote_name(name)).collect();
     let why = if rejected.len() == 1 { "it is not a built-in tool" } else { "they are not built-in tools" };
     format!(
-        "{} cannot be disallowed: {why} that this version of Claude Code can remove. Use bare names such as Agent or TaskStop; patterns such as Bash(rm:*) and MCP tools are not accepted.",
+        "{} cannot be disallowed: {why} that this version of MikMik can remove. Use bare names such as Agent or TaskStop; patterns such as Bash(rm:*) and MCP tools are not accepted.",
         names.join(", ")
     )
 }
@@ -2136,7 +2136,7 @@ pub(crate) fn write_shell_sandbox_settings(
     };
     if deny_roots.iter().any(|dir| has_glob_char(dir)) {
         return Err(Refusal::new(
-            "the home, Claude config, temp, plugin-parent or case-parent directory on this machine has a glob character (* ? [ ]) in its path (as written or where it really points), so the Bash sandbox cannot exclude it \u{2014} a Bash-granting evaluation cannot run here",
+            "the home, MikMik config, temp, plugin-parent or case-parent directory on this machine has a glob character (* ? [ ]) in its path (as written or where it really points), so the Bash sandbox cannot exclude it \u{2014} a Bash-granting evaluation cannot run here",
             "eval shell grant refused: glob char in a sandbox deny root",
         ));
     }
@@ -2884,7 +2884,7 @@ mod tests {
         assert_eq!(parsed.rejected, strings(&["Bash(rm:*)", "mcp__x__y"]));
         assert_eq!(
             disallow_refusal(&strings(&["Bash(rm:*)"])),
-            "\"Bash(rm:*)\" cannot be disallowed: it is not a built-in tool that this version of Claude Code can remove. Use bare names such as Agent or TaskStop; patterns such as Bash(rm:*) and MCP tools are not accepted."
+            "\"Bash(rm:*)\" cannot be disallowed: it is not a built-in tool that this version of MikMik can remove. Use bare names such as Agent or TaskStop; patterns such as Bash(rm:*) and MCP tools are not accepted."
         );
         assert!(disallow_refusal(&strings(&["a", "b"])).starts_with("\"a\", \"b\" cannot be disallowed: they are not built-in tools"));
     }

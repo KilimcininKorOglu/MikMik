@@ -159,7 +159,7 @@ impl Api {
         if status == 409 && error_type(&data).as_deref() == Some("bridge_folder_already_served") {
             return Err(BridgeError {
                 message: error_message(&data).unwrap_or_else(|| {
-                    "This folder is already served by another Claude Code on this device. Stop it first.".into()
+                    "This folder is already served by another MikMik on this device. Stop it first.".into()
                 }),
                 status,
                 error_type: error_type(&data),

@@ -513,7 +513,7 @@ impl Health {
         put(format!("# HELP {o}_initializing_sessions Sessions currently in the init phase (handleSession entry to child system/init)."));
         put(format!("# TYPE {o}_initializing_sessions gauge"));
         put(format!("{o}_initializing_sessions {}", state.initializing_sessions));
-        put(format!("# HELP {o}_ready_idle_sessions Those of {o}_initializing_sessions whose Claude Code has reported that it is loaded with nothing to run, and has started no work and written no message since."));
+        put(format!("# HELP {o}_ready_idle_sessions Those of {o}_initializing_sessions whose MikMik has reported that it is loaded with nothing to run, and has started no work and written no message since."));
         put(format!("# TYPE {o}_ready_idle_sessions gauge"));
         put(format!("{o}_ready_idle_sessions {}", state.ready_idle_sessions));
         put(format!("# HELP {o}_session_init_errors_total Sessions that exited as failed before the child reached init (checkout hook / git prep / token issue / pre-init child crash)."));

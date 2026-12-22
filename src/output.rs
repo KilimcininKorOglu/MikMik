@@ -2206,7 +2206,7 @@ fn mark_unchecked_actions(value: &mut Value) -> Option<String> {
         .join(", ");
     let retry = if unchecked.iter().any(|(_, _, no_check)| *no_check) { "" } else { "try again or " };
     let message = format!(
-        "Auto mode could not check some actions Claude tried, so they did not run: {tools}. To run them, {retry}use another permission mode. [auto_mode_unchecked]"
+        "Auto mode could not check some actions MikMik tried, so they did not run: {tools}. To run them, {retry}use another permission mode. [auto_mode_unchecked]"
     );
     map.insert("is_error".into(), json!(true));
     let mut errors = map.get("errors").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -2300,7 +2300,7 @@ fn full_disk_report(format: OutputFormat, losses: &FullDiskLosses, session_id: &
         what.push(format!("changes this run made to {file}"));
     }
     let why = if disk_code == "EDQUOT" { "your disk quota is used up (EDQUOT)".to_string() } else { format!("the disk is full ({disk_code})") };
-    let mut words = vec![format!("Error: Claude Code could not save {} because {why}.", english_list(&what, "and"))];
+    let mut words = vec![format!("Error: MikMik could not save {} because {why}.", english_list(&what, "and"))];
     if losses.transcript.is_some() {
         let whose = if others { format!("session {}", english_list(&sessions, "or")) } else { "this session".to_string() };
         words.push(format!("If you resume {whose}, part of the conversation may be missing."));
@@ -2344,7 +2344,7 @@ mod full_disk_exit_tests {
         let losses = FullDiskLosses { stdout: None, transcript: Some(("ENOSPC", vec![file])), config: None };
         let (code, stderr, line) = full_disk_report(OutputFormat::StreamJson, &losses, SESSION, cwd, 0).expect("a loss");
         assert_eq!(code, 0);
-        assert_eq!(stderr, "Error: Claude Code could not save all of this session's transcript under /home/u/.claude/projects/-work-repo because the disk is full (ENOSPC). If you resume this session, part of the conversation may be missing. Free up space on that disk before the next run.");
+        assert_eq!(stderr, "Error: MikMik could not save all of this session's transcript under /home/u/.claude/projects/-work-repo because the disk is full (ENOSPC). If you resume this session, part of the conversation may be missing. Free up space on that disk before the next run.");
         let line = line.expect("the stream owes the message");
         assert_eq!(line["subtype"], "session_writes_lost");
         assert_eq!(line["error_code"], "ENOSPC");
@@ -2361,7 +2361,7 @@ mod full_disk_exit_tests {
         let (code, stderr, line) = full_disk_report(OutputFormat::Text, &losses, SESSION, cwd, 0).expect("a loss");
         assert_eq!(code, 1);
         assert!(line.is_none());
-        assert_eq!(stderr, format!("Error: Claude Code could not save all of this run's transcript under {dir} because your disk quota is used up (EDQUOT). If you resume session {EARLIER} or {SESSION}, part of the conversation may be missing. Free up space, or ask for a larger quota, before the next run."));
+        assert_eq!(stderr, format!("Error: MikMik could not save all of this run's transcript under {dir} because your disk quota is used up (EDQUOT). If you resume session {EARLIER} or {SESSION}, part of the conversation may be missing. Free up space, or ask for a larger quota, before the next run."));
     }
 
     #[test]
@@ -2370,7 +2370,7 @@ mod full_disk_exit_tests {
         let losses = FullDiskLosses { stdout: None, transcript: None, config: Some(("ENOSPC", "/home/u/.claude.json".into())) };
         let (code, stderr, line) = full_disk_report(OutputFormat::StreamJson, &losses, SESSION, cwd, 0).expect("a loss");
         assert_eq!(code, 0);
-        assert_eq!(stderr, "Error: Claude Code could not save changes this run made to /home/u/.claude.json because the disk is full (ENOSPC). Free up space on that disk before the next run.");
+        assert_eq!(stderr, "Error: MikMik could not save changes this run made to /home/u/.claude.json because the disk is full (ENOSPC). Free up space on that disk before the next run.");
         let line = line.expect("the stream owes the message");
         assert_eq!(line["lost"], json!(["global_config"]));
         assert!(line.get("transcript_session_ids").is_none());
@@ -2384,7 +2384,7 @@ mod full_disk_exit_tests {
         let (code, stderr, line) = full_disk_report(OutputFormat::StreamJson, &losses, SESSION, cwd, 0).expect("a loss");
         assert_eq!(code, 1);
         assert!(line.is_none());
-        assert_eq!(stderr, "Error: Claude Code could not save all of the output sent to a file, all of this session's transcript under /work/repo, and changes this run made to /home/u/.claude.json because your disk quota is used up (EDQUOT). If you resume this session, part of the conversation may be missing. Free up space, or ask for a larger quota, before the next run.");
+        assert_eq!(stderr, "Error: MikMik could not save all of the output sent to a file, all of this session's transcript under /work/repo, and changes this run made to /home/u/.claude.json because your disk quota is used up (EDQUOT). If you resume this session, part of the conversation may be missing. Free up space, or ask for a larger quota, before the next run.");
         assert_eq!(full_disk_report(OutputFormat::Text, &FullDiskLosses { stdout: None, transcript: None, config: None }, SESSION, cwd, 0), None);
     }
 
@@ -4281,7 +4281,7 @@ mod result_variant_tests {
         let message = mark_unchecked_actions(&mut event).unwrap();
         assert_eq!(
             message,
-            "Auto mode could not check some actions Claude tried, so they did not run: Bash (2 calls), Write. To run them, try again or use another permission mode. [auto_mode_unchecked]"
+            "Auto mode could not check some actions MikMik tried, so they did not run: Bash (2 calls), Write. To run them, try again or use another permission mode. [auto_mode_unchecked]"
         );
         assert_eq!(event["is_error"], true);
         assert_eq!(event["errors"], json!([message]));

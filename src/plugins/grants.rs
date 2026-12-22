@@ -11,7 +11,7 @@ const CAN: &str = " (can approve or rewrite)";
 const UNCHECKED: &str = " (couldn't be checked, so it may approve or rewrite)";
 const NO_APPROVAL: &str = " (no approval found in its script)";
 const BLOCKED: &str = " (blocked by your organization's settings)";
-const DETAILS_POINTER: &str = "To see all this plugin's permissions, pass its name to `claude plugin details`.";
+const DETAILS_POINTER: &str = "To see all this plugin's permissions, pass its name to `mikmik plugin details`.";
 const UNREADABLE: &str = "Couldn't check this plugin's permissions. If you don't trust it, ";
 const PART_UNREAD: &str = "part of this plugin couldn't be read";
 
@@ -266,7 +266,7 @@ mod tests {
         ], "only the hooks that run before a call is decided count; PostToolUse is not one");
         let text = notice_text("guard@acme", &grants).unwrap();
         assert!(text.starts_with("guard: PreToolUse hook, every call matching Bash (can approve or rewrite)\nguard: PermissionRequest hook, every call (no approval found in its script)\n"));
-        assert!(text.ends_with("To see all this plugin's permissions, pass its name to `claude plugin details`. To turn this plugin off, run `claude plugin disable guard@acme`."), "{text}");
+        assert!(text.ends_with("To see all this plugin's permissions, pass its name to `mikmik plugin details`. To turn this plugin off, run `mikmik plugin disable guard@acme`."), "{text}");
         let _ = std::fs::remove_dir_all(root);
     }
 

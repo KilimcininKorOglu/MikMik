@@ -11,8 +11,8 @@ use super::notifications::{Notification, Priority, Tone};
 use super::App;
 
 const OPTIONS: [(bool, &str, &str); 2] = [
-    (true, "Enabled", "Claude will think before responding"),
-    (false, "Disabled", "Claude will respond without extended thinking"),
+    (true, "Enabled", "MikMik will think before responding"),
+    (false, "Disabled", "MikMik will respond without extended thinking"),
 ];
 
 const WARNING: &str = "Changing thinking mode mid-conversation will increase latency and may reduce quality. For best results, set this at the start of a session.";

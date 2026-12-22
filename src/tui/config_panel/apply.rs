@@ -439,7 +439,7 @@ impl App {
             field.label = match field.id.as_ref() {
                 "defaultToAgentsView" => "Open agents view by default".into(),
                 "inputNeededNotifEnabled" => "Push when actions required".into(),
-                "agentPushNotifEnabled" => "Push when Claude decides".into(),
+                "agentPushNotifEnabled" => "Push when MikMik decides".into(),
                 "notifChannel" => "Local notifications".into(),
                 _ => field.label,
             };

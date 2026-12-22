@@ -338,14 +338,14 @@ async fn scope_order_and_rejected_project_detail() {
         let output = stdout.split_once("BEGIN\n").unwrap().1.split_once("END\n").unwrap().0;
         assert_eq!(output, concat!(
             "Checking MCP server health…\n\n",
-            "y: /usr/bin/true - - Not checked (folder not trusted; run `claude` here)\n",
-            "b: /usr/bin/true - - Not checked (folder not trusted; run `claude` here)\n",
-            "c: /usr/bin/true - ⏸ Pending approval (run `claude` to approve)\n",
+            "y: /usr/bin/true - - Not checked (folder not trusted; run `mikmik` here)\n",
+            "b: /usr/bin/true - - Not checked (folder not trusted; run `mikmik` here)\n",
+            "c: /usr/bin/true - ⏸ Pending approval (run `mikmik` to approve)\n",
             "z: /usr/bin/true - ✘ Failed to connect — CONNECTION_CLOSED: Connection closed\n",
             "a: /usr/bin/true - ✘ Failed to connect — CONNECTION_CLOSED: Connection closed\n",
             "x:\n  Scope: Project config (shared via .mcp.json)\n",
             "  Status: ✘ Rejected (see disabledMcpjsonServers in settings)\n",
-            "  Type: stdio\n  Command: /usr/bin/true\n\nTo remove this server, run: claude mcp remove x -s project\n"
+            "  Type: stdio\n  Command: /usr/bin/true\n\nTo remove this server, run: mikmik mcp remove x -s project\n"
         ));
         return;
     }

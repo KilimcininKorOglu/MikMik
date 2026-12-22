@@ -218,11 +218,11 @@ async fn callback_connection(mut socket: tokio::net::TcpStream, state: &str) -> 
             Some(description) => format!("XAA IdP: {error} \u{2014} {description}"),
             None => format!("XAA IdP: {error}"),
         };
-        ("400 Bad Request", failed("Close this tab and try again from Claude Code.", Some(&detail)), Callback::Failed(message))
+        ("400 Bad Request", failed("Close this tab and try again from MikMik.", Some(&detail)), Callback::Failed(message))
     } else if query_value(&url, "state").as_deref() != Some(state) {
         ("400 Bad Request", failed("State mismatch. Close this tab and try again.", None), Callback::Failed("XAA IdP: state mismatch (possible CSRF)".into()))
     } else if let Some(code) = query_value(&url, "code").filter(|code| !code.is_empty()) {
-        let page = super::callback_page(true, "Sign-in complete", "You can close this tab and return to Claude Code.", None);
+        let page = super::callback_page(true, "Sign-in complete", "You can close this tab and return to MikMik.", None);
         ("200 OK", Some(page), Callback::Code { code, iss: query_value(&url, "iss") })
     } else {
         ("400 Bad Request", failed("No authorization code received. Close this tab and try again.", None), Callback::Failed("XAA IdP: callback missing code".into()))
@@ -553,7 +553,7 @@ async fn exchange(server: &str, server_url: &str, client_id: &str, client_secret
     };
     if let (Some(pinned), true) = (pinned, candidates.is_empty()) {
         return Err(anyhow!(
-            "XAA: authorization server changed: signed in with {}, server now names [{}]. If this move is expected, run `claude mcp remove` for this server and add it again with its client secret.",
+            "XAA: authorization server changed: signed in with {}, server now names [{}]. If this move is expected, run `mikmik mcp remove` for this server and add it again with its client secret.",
             shown(pinned),
             servers.iter().map(|url| shown(url)).collect::<Vec<_>>().join(", ")
         ));
@@ -639,7 +639,7 @@ pub async fn perform(server: &str, config: &ServerConfig, hooks: &FlowHooks, can
         return Err(anyhow!("XAA: oauth.xaa must be set"));
     }
     let Some(idp) = idp_config() else {
-        return Err(anyhow!("XAA: no IdP connection configured. Run 'claude mcp xaa setup --issuer <url> --client-id <id> --client-secret' to configure."));
+        return Err(anyhow!("XAA: no IdP connection configured. Run 'mikmik mcp xaa setup --issuer <url> --client-id <id> --client-secret' to configure."));
     };
     let Some(client_id) = super::configured_client_id(config) else {
         return Err(anyhow!("XAA: server '{server}' needs an AS client_id. Re-add with --client-id."));

@@ -6,7 +6,7 @@ use super::options::Gh;
 pub(super) mod trust;
 
 const GITHUB: &str = "github.com";
-const DEBUG_LOG: &str = "Claude Code's debug log for the session may say more (claude-code-debug.txt; the operator guide says where it lies and how long it is kept)";
+const DEBUG_LOG: &str = "MikMik's debug log for the session may say more (claude-code-debug.txt; the operator guide says where it lies and how long it is kept)";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ToolConfig {
@@ -421,7 +421,7 @@ pub(super) fn offer_line(id: &str, decision: &str, o: &Offering) -> Option<(bool
         "on" => Some((
             !by_default,
             format!(
-                "[runner:session] built-in gh: {id}: offered ({}). Where the session's PATH holds no gh, Claude Code writes its built-in `gh api` and sends its requests for github.com through Anthropic; git is untouched. Look for this session's next \"built-in gh:\" line: it says whether Claude Code set it up.",
+                "[runner:session] built-in gh: {id}: offered ({}). Where the session's PATH holds no gh, MikMik writes its built-in `gh api` and sends its requests for github.com through Anthropic; git is untouched. Look for this session's next \"built-in gh:\" line: it says whether MikMik set it up.",
                 if by_default { "by default" } else { "--use-anthropic-gh" }
             ),
         )),
@@ -436,17 +436,17 @@ const WORDS: [&str; 10] = ["set_up", "gh_installed", "path_search_failed", "esse
 
 fn words_for(word: &str) -> String {
     match word {
-        "set_up" => "set up: the session's gh is Claude Code's built-in `gh api`".into(),
+        "set_up" => "set up: the session's gh is MikMik's built-in `gh api`".into(),
         "gh_installed" => "not set up: a gh is installed on the session's PATH, and is left alone".into(),
         "path_search_failed" => format!("not set up: the search of the session's PATH for an installed gh failed or took too long. {DEBUG_LOG}"),
         "essential_traffic_only" => "not set up: the session's settings disable nonessential traffic (CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC in a settings file, or in your organization's server-managed settings)".into(),
         "third_party_provider" => "not set up: the session's model provider is not Anthropic's own API (CLAUDE_CODE_USE_BEDROCK, another provider's switch or a gateway), and the built-in gh sends its requests to Anthropic".into(),
         "relay_leaves_github_out" => "not set up: this environment's selective relay does not carry GitHub's API host, which the built-in gh needs".into(),
-        "github_tools_denied" => "not set up: the session's settings restrict Claude's GitHub tools, and it is offered by default only (--use-anthropic-gh true sets it up all the same)".into(),
-        "offer_set_aside" => "not set up: the session's own environment or settings made Claude Code turn the offer down (CLAUDE_CODE_CHILD_SESSION, or a variable of its GitHub proxy, from the server or a settings file)".into(),
-        "still_trying" => "not set up yet: the first try failed, usually because Anthropic's certificate for the built-in gh's connection could not be fetched from api.anthropic.com. Claude Code keeps trying while the session runs, and what it then says comes here as a later report".into(),
-        "failed" => format!("not set up: Claude Code began to set it up and stopped. {DEBUG_LOG}"),
-        _ => format!("Claude Code reported a result that this runner does not recognize, most likely because Claude Code is newer than the runner (update the runner to read it). {DEBUG_LOG}"),
+        "github_tools_denied" => "not set up: the session's settings restrict MikMik's GitHub tools, and it is offered by default only (--use-anthropic-gh true sets it up all the same)".into(),
+        "offer_set_aside" => "not set up: the session's own environment or settings made MikMik turn the offer down (CLAUDE_CODE_CHILD_SESSION, or a variable of its GitHub proxy, from the server or a settings file)".into(),
+        "still_trying" => "not set up yet: the first try failed, usually because Anthropic's certificate for the built-in gh's connection could not be fetched from api.anthropic.com. MikMik keeps trying while the session runs, and what it then says comes here as a later report".into(),
+        "failed" => format!("not set up: MikMik began to set it up and stopped. {DEBUG_LOG}"),
+        _ => format!("MikMik reported a result that this runner does not recognize, most likely because MikMik is newer than the runner (update the runner to read it). {DEBUG_LOG}"),
     }
 }
 
@@ -480,8 +480,8 @@ impl Reports {
 
     pub fn words_at_end(&self) -> Option<String> {
         match &self.first {
-            None => Some(format!("Claude Code ended without saying whether it set up the built-in gh. {DEBUG_LOG}")),
-            Some(first) if first == "still_trying" && self.later.is_empty() => Some(format!("not set up: Claude Code ended while it was still trying to set it up. {DEBUG_LOG}")),
+            None => Some(format!("MikMik ended without saying whether it set up the built-in gh. {DEBUG_LOG}")),
+            Some(first) if first == "still_trying" && self.later.is_empty() => Some(format!("not set up: MikMik ended while it was still trying to set it up. {DEBUG_LOG}")),
             Some(_) => None,
         }
     }
@@ -589,15 +589,15 @@ mod tests {
         let mut reports = Reports::default();
         assert_eq!(reports.words_for("ordinary stderr"), None);
         assert!(reports.words_for("[built-in gh] still_trying").unwrap().starts_with("not set up yet: the first try failed"));
-        assert_eq!(reports.words_for("[built-in gh] set_up").unwrap(), "later report, on an output that the session's own commands can also write to: set up: the session's gh is Claude Code's built-in `gh api`");
+        assert_eq!(reports.words_for("[built-in gh] set_up").unwrap(), "later report, on an output that the session's own commands can also write to: set up: the session's gh is MikMik's built-in `gh api`");
         assert_eq!(reports.words_for("[built-in gh] set_up"), None);
         assert_eq!(reports.words_at_end(), None);
         let mut fresh = Reports::default();
-        assert!(fresh.words_at_end().unwrap().starts_with("Claude Code ended without saying"));
-        assert!(fresh.words_for("[built-in gh] brand_new").unwrap().starts_with("Claude Code reported a result that this runner does not recognize"));
+        assert!(fresh.words_at_end().unwrap().starts_with("MikMik ended without saying"));
+        assert!(fresh.words_for("[built-in gh] brand_new").unwrap().starts_with("MikMik reported a result that this runner does not recognize"));
         let (shown, line) = report_line("cse_1", &words_for("github_tools_denied"), Gh::Default);
         assert!(!shown);
-        assert_eq!(line, "[runner:session] built-in gh: cse_1: not set up: the session's settings restrict Claude's GitHub tools, and it is offered by default only (--use-anthropic-gh true sets it up all the same)");
-        assert_eq!(report_line("cse_1", &words_for("set_up"), Gh::Default).1, "[runner:session] built-in gh: cse_1: set up: the session's gh is Claude Code's built-in `gh api` (--use-anthropic-gh false turns it off)");
+        assert_eq!(line, "[runner:session] built-in gh: cse_1: not set up: the session's settings restrict MikMik's GitHub tools, and it is offered by default only (--use-anthropic-gh true sets it up all the same)");
+        assert_eq!(report_line("cse_1", &words_for("set_up"), Gh::Default).1, "[runner:session] built-in gh: cse_1: set up: the session's gh is MikMik's built-in `gh api` (--use-anthropic-gh false turns it off)");
     }
 }

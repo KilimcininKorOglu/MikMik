@@ -21,7 +21,7 @@ pub(super) const INPUT_GRACE: Duration = Duration::from_millis(250);
 
 const NON_BLOCKING: [&str; 5] = ["lsp_recommendation", "plugin_hint", "left_arrow_confirm", "ide_onboarding", "transcript_share"];
 
-pub(super) const SUGGESTION_CUE: &str = "Claude has a suggestion for you. It shows once you send or clear what you're typing.";
+pub(super) const SUGGESTION_CUE: &str = "MikMik has a suggestion for you. It shows once you send or clear what you're typing.";
 
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -42,13 +42,13 @@ impl View<'_> {
             ]));
             return lines;
         }
-        lines.push(Line::from(vec![Span::raw(" "), Span::styled("Use Claude Code's terminal setup?", bold)]));
+        lines.push(Line::from(vec![Span::raw(" "), Span::styled("Use MikMik's terminal setup?", bold)]));
         lines.push(plain(""));
         if self.offer.apple {
             lines.extend(rows("Recommended for your terminal:"));
             lines.extend(rows(&self.offer.recommended));
         } else {
-            lines.extend(rows("This changes your terminal's settings, outside Claude Code too:"));
+            lines.extend(rows("This changes your terminal's settings, outside MikMik too:"));
             for bullet in &self.offer.bullets {
                 lines.push(Line::from(vec![Span::raw(" "), Span::raw("\u{25CF}"), Span::raw(format!(" {bullet}"))]));
             }

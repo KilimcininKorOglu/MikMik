@@ -27,7 +27,7 @@ impl Outcome {
             Outcome::OwnerUnknown => "left in place, the user id could not be read",
             Outcome::Changed => "left in place, it or the folder above it changed while it was checked; the next session tries again",
             Outcome::InUse => "left in place, an installed plugin uses it or the install list could not be read",
-            Outcome::Relocated => "left in place, because it is in the plugins folder that CLAUDE_CODE_PLUGIN_CACHE_DIR names, and Claude Code does not remove it from there; delete it yourself if you no longer need it",
+            Outcome::Relocated => "left in place, because it is in the plugins folder that CLAUDE_CODE_PLUGIN_CACHE_DIR names, and MikMik does not remove it from there; delete it yourself if you no longer need it",
             Outcome::NotEmpty => "left in place, it is not empty",
             Outcome::Failed => "could not read it; the next session tries again",
             Outcome::Absent => "nothing to remove",

@@ -389,8 +389,8 @@ mod tests {
         assert_eq!(stated_range(&dir.join("app"), "app@acme", "core@acme").as_deref(), Some("^2.0.0"));
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(
-            unsatisfied_text("Dependency", "core@acme", &["^2.0.0".into()], Some("1.4.0"), Some(Some("claude plugin update core@acme".into()))),
-            "Dependency \"core@acme\" is installed at 1.4.0, which does not satisfy: ^2.0.0. To look for a version in range, run `claude plugin update core@acme`"
+            unsatisfied_text("Dependency", "core@acme", &["^2.0.0".into()], Some("1.4.0"), Some(Some("mikmik plugin update core@acme".into()))),
+            "Dependency \"core@acme\" is installed at 1.4.0, which does not satisfy: ^2.0.0. To look for a version in range, run `mikmik plugin update core@acme`"
         );
         assert_eq!(
             unsatisfied_text("Dependency", "core@acme", &["^2.0.0".into()], None, None),

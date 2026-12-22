@@ -8,7 +8,7 @@ use crate::terminal_io::screen_reader::{spoken, Status, HIDDEN};
 
 pub(crate) const TITLE: &str = "Power-ups";
 pub(crate) const INTRO: &str =
-    "Each power-up teaches one thing Claude Code can do that most people miss. Open one, read it, try it, mark it done.";
+    "Each power-up teaches one thing MikMik can do that most people miss. Open one, read it, try it, mark it done.";
 pub(crate) const DONE_INTRO: &str = "All powered up. Now go build something.";
 pub(crate) const CLOSED: &str = "Power-ups closed";
 const NOT_DONE: &str = "not done:";
@@ -46,14 +46,14 @@ pub(crate) const LESSONS: [Lesson; 10] = [
         title: "Talk to your codebase",
         tagline: "@ files, line refs",
         body: &[
-            Para(&[Text("Type "), Key("@"), Text(" anywhere in your prompt to find and attach a file. Claude reads it before answering.")]),
+            Para(&[Text("Type "), Key("@"), Text(" anywhere in your prompt to find and attach a file. MikMik reads it before answering.")]),
             Demo(&[
                 "> what does [suggestion:@]\n#type a file name\u{2026}",
                 "> what does [suggestion:@src/auth.ts]\n  [suggestion:\u{276F} src/auth.ts]\n#   src/auth.test.ts",
                 "> what does [suggestion:@src/auth.ts] do?\n#\u{25D0} Reading src/auth.ts\u{2026}",
                 "> what does [suggestion:@src/auth.ts] do?\nExports validateToken() which\nchecks JWT expiry and signature.",
             ]),
-            Para(&[Text("Reference specific lines with "), Cmd("src/app.ts:42"), Text(" and Claude jumps straight there. Works in both directions: Claude cites files the same way, so you can open them in your editor.")]),
+            Para(&[Text("Reference specific lines with "), Cmd("src/app.ts:42"), Text(" and MikMik jumps straight there. Works in both directions: MikMik cites files the same way, so you can open them in your editor.")]),
             Dim(&[Text("Also try: "), Cmd("@src/"), Text(" to attach a whole directory.")]),
         ],
     },
@@ -68,7 +68,7 @@ pub(crate) const LESSONS: [Lesson; 10] = [
         title: "Undo anything",
         tagline: "/rewind, Esc-Esc",
         body: &[
-            Para(&[Text("Claude checkpoints your files before every edit. Press "), Key("Esc Esc"), Text(" to open "), Cmd("/rewind"), Text(" and go back to any earlier point: code, conversation, or both.")]),
+            Para(&[Text("MikMik checkpoints your files before every edit. Press "), Key("Esc Esc"), Text(" to open "), Cmd("/rewind"), Text(" and go back to any earlier point: code, conversation, or both.")]),
             Demo(&[
                 "[success:\u{2713}] Updated regex in parser.ts\n#[error:8 tests failing]",
                 "#press Esc Esc\nRewind to:\n  [suggestion:\u{276F} before parser.ts edit]",
@@ -83,23 +83,23 @@ pub(crate) const LESSONS: [Lesson; 10] = [
         title: "Run in the background",
         tagline: "tasks, /tasks",
         body: &[
-            Para(&[Text("Long builds and test suites do not have to block you. Add "), Key("&"), Text(" to any bash command and it runs in the background \u{2014} you keep chatting, Claude notifies you when it finishes.")]),
+            Para(&[Text("Long builds and test suites do not have to block you. Add "), Key("&"), Text(" to any bash command and it runs in the background \u{2014} you keep chatting, MikMik notifies you when it finishes.")]),
             Demo(&[
                 "> run the test suite [claude:&]\n#task started in background",
                 "> now fix the lint in app.ts\n#\u{25D0} Editing app.ts\u{2026}\n#[warning:\u{25D0}] bun test \u{b7} 12s",
                 "> now fix the lint in app.ts\n[success:\u{2713}] Removed unused import\n#[warning:\u{25D0}] bun test \u{b7} 28s",
                 "> now fix the lint in app.ts\n[success:\u{2713}] Removed unused import\n#[success:\u{2713}] bun test \u{b7} 284 pass",
             ]),
-            Para(&[Text("Run "), Cmd("/tasks"), Text(" to see what's running. Claude can read the output and react to failures.")]),
+            Para(&[Text("Run "), Cmd("/tasks"), Text(" to see what's running. MikMik can read the output and react to failures.")]),
             Dim(&[Text("Subagents show up there too.")]),
         ],
     },
     Lesson {
         id: "memory",
-        title: "Teach Claude your rules",
+        title: "Teach MikMik your rules",
         tagline: "CLAUDE.md, /memory",
         body: &[
-            Para(&[Text("Drop a "), Cmd("CLAUDE.md"), Text(" file in your repo and Claude reads it at the start of every session. Put your conventions there: test commands, style rules, do-not-touch directories.")]),
+            Para(&[Text("Drop a "), Cmd("CLAUDE.md"), Text(" file in your repo and MikMik reads it at the start of every session. Put your conventions there: test commands, style rules, do-not-touch directories.")]),
             Demo(&[
                 "#\u{2500} CLAUDE.md \u{2500}\n#Run tests with: [suggestion:bun test]\n#Never edit src/legacy/",
                 "> add tests for the cache\n#\u{25D0} reading CLAUDE.md\u{2026}",
@@ -114,14 +114,14 @@ pub(crate) const LESSONS: [Lesson; 10] = [
         title: "Extend with tools",
         tagline: "MCP, /mcp",
         body: &[
-            Para(&[Text("MCP servers give Claude new tools: read your Slack, query your database, control your browser. Run "), Cmd("/mcp"), Text(" to browse and connect servers.")]),
+            Para(&[Text("MCP servers give MikMik new tools: read your Slack, query your database, control your browser. Run "), Cmd("/mcp"), Text(" to browse and connect servers.")]),
             Demo(&[
                 "> [suggestion:/mcp]\nConnected servers:\n  [success:\u{2713}] slack    [success:\u{2713}] github",
                 "> anything urgent in #eng?\n#\u{25D0} [suggestion:slack] \u{b7} reading channel\u{2026}",
                 "Boris posted about the merge\nfreeze. Also 3 PRs await\nyour review on github.",
             ]),
-            Para(&[Text("Once connected, ask Claude to \"check my calendar\" or \"search our Notion\".")]),
-            Dim(&[Text("From your shell, run "), Cmd("claude mcp add my-server -- node ./my-server.js"), Text(" to add one.")]),
+            Para(&[Text("Once connected, ask MikMik to \"check my calendar\" or \"search our Notion\".")]),
+            Dim(&[Text("From your shell, run "), Cmd("mikmik mcp add my-server -- node ./my-server.js"), Text(" to add one.")]),
         ],
     },
     Lesson {
@@ -136,7 +136,7 @@ pub(crate) const LESSONS: [Lesson; 10] = [
                 "[success:\u{2713}] deployed\n#[suggestion:staging.app.com]\n#PostToolUse hook ran prettier",
             ]),
             Para(&[Text("Hooks run your scripts on events: before a tool call, after a response, on session start. Use them to enforce rules or add context. Run "), Cmd("/hooks"), Text(" to see what runs when.")]),
-            Dim(&[Text("Run "), Cmd("/install-github-app"), Text(" to let Claude review PRs when tagged.")]),
+            Dim(&[Text("Run "), Cmd("/install-github-app"), Text(" to let MikMik review PRs when tagged.")]),
         ],
     },
     Lesson {
@@ -144,14 +144,14 @@ pub(crate) const LESSONS: [Lesson; 10] = [
         title: "Multiply yourself",
         tagline: "subagents",
         body: &[
-            Para(&[Text("Claude can run subagents to work in parallel. Try \"use subagents to search these 5 directories\".")]),
+            Para(&[Text("MikMik can run subagents to work in parallel. Try \"use subagents to search these 5 directories\".")]),
             Demo(&[
                 "> find any error handling bugs\n#\u{25D0} Running 3 subagents\u{2026}",
                 "#[warning:\u{25D0}] agent-1 \u{b7} scanning api\n#[warning:\u{25D0}] agent-2 \u{b7} scanning utils\n#[warning:\u{25D0}] agent-3 \u{b7} scanning cli",
                 "#[success:\u{2713}] agent-1 \u{b7} found reject\n#[warning:\u{25D0}] agent-2 \u{b7} scanning utils\n#[success:\u{2713}] agent-3 \u{b7} no issues",
                 "Found 2 issues:\n  [suggestion:api/fetch.ts:42] unhandled\n  [suggestion:utils/retry.ts:18] swallowed",
             ]),
-            Dim(&[Text("Subagents run in isolated context. For true parallel sessions on separate branches, launch with "), Cmd("claude --worktree"), Text(".")]),
+            Dim(&[Text("Subagents run in isolated context. For true parallel sessions on separate branches, launch with "), Cmd("mikmik --worktree"), Text(".")]),
         ],
     },
     Lesson {
@@ -181,7 +181,7 @@ pub(crate) const LESSONS: [Lesson; 10] = [
                 "> why is the list page slow?\n#[claude:\u{25D0} thinking deeply\u{2026}]",
                 "Three hypotheses, ranked:\n 1. N+1 query in loader\n 2. missing index on users",
             ]),
-            Para(&[Cmd("/effort"), Text(" controls how long Claude thinks before answering. "), Key("high"), Text(" for tricky bugs, "), Key("low"), Text(" when you just need a quick edit.")]),
+            Para(&[Cmd("/effort"), Text(" controls how long MikMik thinks before answering. "), Key("high"), Text(" for tricky bugs, "), Key("low"), Text(" when you just need a quick edit.")]),
             Dim(&[Text("Also: "), Cmd("/fast"), Text(" gives faster output from the same model.")]),
         ],
     },
@@ -389,7 +389,7 @@ impl Dialog {
 
     fn modes_lines(&self, width: usize, accent: Color, theme: &Theme) -> Vec<Line<'static>> {
         let dim = theme.dim_style();
-        let mut out = runs_rows(&[Text("Press "), Key("shift+tab"), Text(" to cycle permission modes. Each mode changes how much Claude asks before acting:")], width, accent, theme, false);
+        let mut out = runs_rows(&[Text("Press "), Key("shift+tab"), Text(" to cycle permission modes. Each mode changes how much MikMik asks before acting:")], width, accent, theme, false);
         out.push(Line::default());
         let (label, symbol, color) = MODES[self.mode];
         let symbol = if symbol.is_empty() { "  ".to_string() } else { format!("{symbol} ") };
@@ -403,7 +403,7 @@ impl Dialog {
             ("default", "success", " \u{2014} ask before every edit"),
             ("accept edits", "autoAccept", " \u{2014} edit freely, ask for commands"),
             ("plan", "planMode", " \u{2014} research and propose, never touch files"),
-            ("auto", "warning", " \u{2014} Claude decides what is safe"),
+            ("auto", "warning", " \u{2014} MikMik decides what is safe"),
         ];
         for (name, color, rest) in modes {
             out.push(Line::from(vec![
@@ -420,7 +420,7 @@ impl Dialog {
             Run::Text("auto"),
             Text(" for long unattended tasks. Run "),
             Cmd("/permissions"),
-            Text(" to pre-allow specific commands so Claude stops asking about them."),
+            Text(" to pre-allow specific commands so MikMik stops asking about them."),
         ];
         // The two mode names carry their mode colours inside the dim paragraph.
         let mut spans: Vec<(String, Style)> = Vec::new();

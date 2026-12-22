@@ -38,8 +38,8 @@ pub(super) fn sudo_npm_install(record: Option<&Value>, checks_disabled: bool, se
         return None;
     }
     let segments = vec![
-        segment("Claude Code can't auto-update", Some(Tone::Warning), false),
-        segment(" \u{b7} run `claude doctor`", None, true),
+        segment("MikMik can't auto-update", Some(Tone::Warning), false),
+        segment(" \u{b7} run `mikmik doctor`", None, true),
     ];
     Some(Notification::segments(SUDO_NPM_INSTALL, segments, Priority::High).timeout(Duration::from_secs(15)))
 }
@@ -54,7 +54,7 @@ const KEPT_AWAKE: &str = "kept-awake";
 
 fn kept_awake(held_ms: u64) -> Notification {
     let held = super::bash_footer::duration_text(held_ms, true);
-    Notification::text(KEPT_AWAKE, format!("Claude Code kept this computer awake for {held} while it worked \u{b7} /config to turn off"), None, Priority::Low)
+    Notification::text(KEPT_AWAKE, format!("MikMik kept this computer awake for {held} while it worked \u{b7} /config to turn off"), None, Priority::Low)
 }
 
 /// Once a session, after a long working stretch held the computer awake
@@ -179,7 +179,7 @@ mod tests {
         let failed = record("npm-global", "failed", "no_permissions");
         let note = sudo_npm_install(Some(&failed), false, 0).expect("the notice");
         assert_eq!(note.key, "sudo-npm-install");
-        assert_eq!(note.plain(), "Claude Code can't auto-update \u{b7} run `claude doctor`");
+        assert_eq!(note.plain(), "MikMik can't auto-update \u{b7} run `mikmik doctor`");
         assert_eq!(note.segments[0].tone, Some(Tone::Warning));
         assert!(note.segments[1].dim);
         assert_eq!(note.priority, Priority::High);
@@ -220,9 +220,9 @@ mod tests {
     fn the_kept_awake_notice_names_the_held_time_and_how_to_turn_it_off() {
         let note = kept_awake(725_000);
         assert_eq!(note.key, "kept-awake");
-        assert_eq!(note.plain(), "Claude Code kept this computer awake for 12m 5s while it worked \u{b7} /config to turn off");
+        assert_eq!(note.plain(), "MikMik kept this computer awake for 12m 5s while it worked \u{b7} /config to turn off");
         assert!(!note.is_warning());
-        assert_eq!(kept_awake(3_600_000).plain(), "Claude Code kept this computer awake for 1h while it worked \u{b7} /config to turn off");
+        assert_eq!(kept_awake(3_600_000).plain(), "MikMik kept this computer awake for 1h while it worked \u{b7} /config to turn off");
     }
 
     #[test]

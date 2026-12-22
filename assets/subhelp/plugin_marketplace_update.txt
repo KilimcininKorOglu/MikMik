@@ -1,4 +1,4 @@
-Usage: claude plugin marketplace update [options] [name]
+Usage: mikmik plugin marketplace update [options] [name]
 
 Update marketplace(s) from their source - updates all if no name specified
 

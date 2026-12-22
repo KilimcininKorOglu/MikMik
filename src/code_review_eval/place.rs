@@ -185,7 +185,7 @@ pub(crate) fn read_set_file(place: &Place, name: &str) -> SetFile {
         Err(error) => SetFile::Unread {
             missing: error.missing,
             error: if error.missing {
-                format!("{name}: not found in {shown}. Run \"claude code-review eval init\" to create it")
+                format!("{name}: not found in {shown}. Run \"mikmik code-review eval init\" to create it")
             } else {
                 format!("{name}: could not be read in {shown} {}", error.because())
             },

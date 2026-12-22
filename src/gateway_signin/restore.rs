@@ -85,7 +85,7 @@ pub(crate) async fn checked(record: &serde_json::Value, tell: bool, strict: bool
     }
     if let Some(entry) = record.pointer(&format!("/gatewayAllowlistEntries/{}", storage::escape(&host))).and_then(|entry| entry.as_str()) {
         if !super::host::current_entry_ids().iter().any(|current| current == entry) {
-            let text = format!("Not connected to Cloud gateway {host}: the saved sign-in has ended. Run /login. If that is refused, update Claude Code, or ask your administrator which version to use.");
+            let text = format!("Not connected to Cloud gateway {host}: the saved sign-in has ended. Run /login. If that is refused, update MikMik, or ask your administrator which version to use.");
             say(&text);
             super::log("WARN", &text);
             return None;

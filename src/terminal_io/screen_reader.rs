@@ -35,7 +35,7 @@ pub fn refusal(flag: bool, sources: &[(String, Value)]) -> Option<String> {
     if !asked || flag || trusted_request(sources) {
         return None;
     }
-    let how = "start Claude Code with --ax-screen-reader";
+    let how = "start MikMik with --ax-screen-reader";
     if !crate::config::setting_source_enabled("userSettings") {
         return Some(format!("Screen reader mode is off: project settings can't turn it on. To turn it on, {how}."));
     }
@@ -610,7 +610,7 @@ const LABEL_TAG: u8 = 0xC3;
 const LABEL_CAP: usize = 4096;
 static LABELS: parking_lot::Mutex<Vec<String>> = parking_lot::Mutex::new(Vec::new());
 
-pub const CLAUDE: &str = "claude:";
+pub const CLAUDE: &str = "mikmik:";
 pub const YOU: &str = "you:";
 pub const ERROR: &str = "error:";
 pub const HIDDEN: &str = "";
@@ -988,7 +988,7 @@ mod tests {
         buffer.set_string(0, 2, ">", tag(super::HIDDEN));
         buffer.set_string(2, 2, "Yes", Style::default());
         buffer.set_string(1, 3, "v 3 more", tag(&super::more(3, true)));
-        assert_eq!(super::window_rows(&buffer), rows(&["claude: Hello", "you: hi", "Yes", " 3 more below"]));
+        assert_eq!(super::window_rows(&buffer), rows(&["mikmik: Hello", "you: hi", "Yes", " 3 more below"]));
         assert_eq!(super::Status::of_icon("\u{2714}").map(super::Status::label), Some("done:"));
         assert_eq!(super::Status::of_icon("\u{25ef}").map(super::Status::label), Some("pending:"));
     }

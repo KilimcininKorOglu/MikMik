@@ -399,7 +399,7 @@ pub(crate) fn private_dir(config_home: &Path, work_tree: &Path, git_dir: &Path, 
         return Err(Placement::Placement("the configuration home (CLAUDE_CONFIG_DIR) is not an absolute path".into()));
     }
     if SETTINGS_HOME.iter().any(|name| crate::runtime_env::var_os(name) != crate::config::launch_env_os(name)) {
-        return Err(Placement::Placement("where your own settings are found (CLAUDE_CONFIG_DIR, the HOME it defaults from, or the cowork settings switch) changed after Claude Code started: set it in the shell, not a settings file, and restart".into()));
+        return Err(Placement::Placement("where your own settings are found (CLAUDE_CONFIG_DIR, the HOME it defaults from, or the cowork settings switch) changed after MikMik started: set it in the shell, not a settings file, and restart".into()));
     }
     let root = crate::platform::canonicalize(&config_home).unwrap_or_else(|_| config_home.clone()).join("seed-admin");
     if [root.clone(), config_home.join("seed-admin")].iter().any(|dir| layout::inside(work_tree, dir) || layout::inside(enclosing, dir) || layout::inside(git_dir, dir)) {

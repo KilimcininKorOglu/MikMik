@@ -280,13 +280,13 @@ impl Notices {
                     _ => format!("Held a message from {sender}"),
                 };
                 if cause.is_none() && frame.get("hold_id").is_some() {
-                    return Some(format!("{lead}. It will be delivered when Claude has worked through the messages ahead of it."));
+                    return Some(format!("{lead}. It will be delivered when MikMik has worked through the messages ahead of it."));
                 }
                 Some(format!("{lead}. {}", why_held(cause.unwrap_or(""), how_to_accept)))
             }
             "released" => uuid
                 .is_none_or(|uuid| self.shown_as_held.remove(uuid))
-                .then(|| format!("Released the held message from {sender} to Claude.")),
+                .then(|| format!("Released the held message from {sender} to MikMik.")),
             "dropped" => {
                 if let Some(uuid) = uuid {
                     self.shown_as_held.remove(uuid);
@@ -339,24 +339,24 @@ fn how_to_accept() -> String {
 fn why_held(cause: &str, how_to_accept: fn() -> String) -> String {
     let parity = |lead: &str| {
         format!(
-            "{lead} It will be dropped if it waits too long (5 minutes by default).\nTo deliver messages without review, {}. Claude may then act on messages before you have read them.\nTo make later messages wait longer instead, set \"dialogExpiry\" to \"10m\" or \"never\" in that file.",
+            "{lead} It will be dropped if it waits too long (5 minutes by default).\nTo deliver messages without review, {}. MikMik may then act on messages before you have read them.\nTo make later messages wait longer instead, set \"dialogExpiry\" to \"10m\" or \"never\" in that file.",
             how_to_accept()
         )
     };
     match cause {
-        "mode-mismatch" => parity("This session or the sender bypasses permission prompts and the other does not, so Claude hasn't seen it."),
-        "no-mode-asserted" => parity("This session bypasses permission prompts and the sender did not state its permission mode, so Claude hasn't seen it."),
+        "mode-mismatch" => parity("This session or the sender bypasses permission prompts and the other does not, so MikMik hasn't seen it."),
+        "no-mode-asserted" => parity("This session bypasses permission prompts and the sender did not state its permission mode, so MikMik hasn't seen it."),
         "explicit-setting" => format!(
-            "Your \"crossSessionInbound\" setting is \"hold\", so Claude hasn't seen it.\nTo deliver messages without review, {}. Claude may then act on messages before you have read them.",
+            "Your \"crossSessionInbound\" setting is \"hold\", so MikMik hasn't seen it.\nTo deliver messages without review, {}. MikMik may then act on messages before you have read them.",
             how_to_accept()
         ),
         "repo-setting" => format!(
-            "This project sets \"crossSessionInbound\" to \"hold\" in .claude/settings.json or .claude/settings.local.json, so Claude hasn't seen it. A project can be stricter than your own setting.\nTo deliver messages without review, remove that setting there and {}. Claude may then act on messages before you have read them.",
+            "This project sets \"crossSessionInbound\" to \"hold\" in .claude/settings.json or .claude/settings.local.json, so MikMik hasn't seen it. A project can be stricter than your own setting.\nTo deliver messages without review, remove that setting there and {}. MikMik may then act on messages before you have read them.",
             how_to_accept()
         ),
-        "managed-setting" => "Your organization set \"crossSessionInbound\" to \"hold\", so Claude hasn't seen it. Ask your admin to change that setting.".to_string(),
-        "invalid-setting" => "Your user settings, this project's settings, or --settings has an unrecognized \"crossSessionInbound\" value, so Claude hasn't seen it.\nSet that value to \"accept\", \"hold\", or \"refuse\".".to_string(),
-        _ => "Claude hasn't seen it. The \"crossSessionInbound\" setting controls which messages are held.".to_string(),
+        "managed-setting" => "Your organization set \"crossSessionInbound\" to \"hold\", so MikMik hasn't seen it. Ask your admin to change that setting.".to_string(),
+        "invalid-setting" => "Your user settings, this project's settings, or --settings has an unrecognized \"crossSessionInbound\" value, so MikMik hasn't seen it.\nSet that value to \"accept\", \"hold\", or \"refuse\".".to_string(),
+        _ => "MikMik hasn't seen it. The \"crossSessionInbound\" setting controls which messages are held.".to_string(),
     }
 }
 
@@ -742,7 +742,7 @@ mod tests {
         let mut notices = Notices::default();
         assert_eq!(
             notices.notice_for(&frame, accept_here).map(|text| text.replace('\n', " ")).as_deref(),
-            Some("Held a message from uds:/tmp/cc-socks/42.sock (calls itself @build-worker). This session or the sender bypasses permission prompts and the other does not, so Claude hasn't seen it. It will be dropped if it waits too long (5 minutes by default). To deliver messages without review, set \"crossSessionInbound\" to \"accept\" in /home/me/.claude/settings.json (all your sessions on this computer). Claude may then act on messages before you have read them. To make later messages wait longer instead, set \"dialogExpiry\" to \"10m\" or \"never\" in that file.")
+            Some("Held a message from uds:/tmp/cc-socks/42.sock (calls itself @build-worker). This session or the sender bypasses permission prompts and the other does not, so MikMik hasn't seen it. It will be dropped if it waits too long (5 minutes by default). To deliver messages without review, set \"crossSessionInbound\" to \"accept\" in /home/me/.claude/settings.json (all your sessions on this computer). MikMik may then act on messages before you have read them. To make later messages wait longer instead, set \"dialogExpiry\" to \"10m\" or \"never\" in that file.")
         );
         let later = now + Duration::from_secs(100);
         watch.observe(held("m-1", HoldCause::ModeMismatch), later, FIVE_MINUTES, "prompting");
@@ -776,8 +776,8 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "Held a message from uds:/tmp/cc-socks/42.sock (calls itself @build-worker). Your organization set \"crossSessionInbound\" to \"hold\", so Claude hasn't seen it. Ask your admin to change that setting.",
-                "Released the held message from uds:/tmp/cc-socks/42.sock (calls itself @build-worker) to Claude.",
+                "Held a message from uds:/tmp/cc-socks/42.sock (calls itself @build-worker). Your organization set \"crossSessionInbound\" to \"hold\", so MikMik hasn't seen it. Ask your admin to change that setting.",
+                "Released the held message from uds:/tmp/cc-socks/42.sock (calls itself @build-worker) to MikMik.",
             ]
         );
         watch.observe(held("m-3", HoldCause::ModeUnknown), now, FIVE_MINUTES, "bypass");

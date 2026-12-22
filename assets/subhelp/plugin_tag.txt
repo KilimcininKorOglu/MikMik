@@ -1,4 +1,4 @@
-Usage: claude plugin tag [options] [path]
+Usage: mikmik plugin tag [options] [path]
 
 Create a {name}--v{version} git tag for a plugin release, validating that
 plugin.json and any enclosing marketplace entry agree

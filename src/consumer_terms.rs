@@ -46,11 +46,11 @@ pub async fn print_notice() -> bool {
             (None, _) => true,
         };
         if !due || crate::runtime_env::var("CLAUDE_CODE_CONFIG_PROBE").is_ok_and(|value| !value.is_empty()) { return true; }
-        println!("\nAn update to our Consumer Terms and Privacy Policy will take effect on October 8, 2025. Run `claude` to review the updated terms.\n");
+        println!("\nAn update to our Consumer Terms and Privacy Policy will take effect on October 8, 2025. Run `mikmik` to review the updated terms.\n");
         crate::account_commands::mark_grove_notice_viewed().await;
         true
     } else {
-        println!("\n[ACTION REQUIRED] An update to our Consumer Terms and Privacy Policy has taken effect on October 8, 2025. You must run `claude` to review the updated terms.\n");
+        println!("\n[ACTION REQUIRED] An update to our Consumer Terms and Privacy Policy has taken effect on October 8, 2025. You must run `mikmik` to review the updated terms.\n");
         false
     }
 }

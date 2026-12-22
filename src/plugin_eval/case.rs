@@ -521,7 +521,7 @@ pub(crate) fn validate(case: &Map<String, Value>) -> Result<CaseDef, String> {
     };
     if major > SCHEMA_MAJOR {
         return Err(format!(
-            "schema_version \"{version}\" requires a newer Claude Code (this binary supports up to {SCHEMA_MAJOR}.x)"
+            "schema_version \"{version}\" requires a newer MikMik (this binary supports up to {SCHEMA_MAJOR}.x)"
         ));
     }
     let mut issues = Issues::default();
@@ -1224,7 +1224,7 @@ mod tests {
         );
         assert_eq!(
             validate(&object("schema_version: \"2.0\"\nname: x")).unwrap_err(),
-            "schema_version \"2.0\" requires a newer Claude Code (this binary supports up to 1.x)"
+            "schema_version \"2.0\" requires a newer MikMik (this binary supports up to 1.x)"
         );
     }
 

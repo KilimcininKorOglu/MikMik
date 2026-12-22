@@ -1,4 +1,4 @@
-Usage: claude mcp logout [options] <name>
+Usage: mikmik mcp logout [options] <name>
 
 Clear stored OAuth credentials for an MCP server
 

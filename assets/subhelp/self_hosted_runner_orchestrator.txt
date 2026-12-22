@@ -1,4 +1,4 @@
-Usage: claude self-hosted-runner orchestrator [options]
+Usage: mikmik self-hosted-runner orchestrator [options]
 
 Polls the spawn-hints queue (server returns immediately) and runs ${hooks-dir}/spawn-runner once per
 hint. The hook must submit work asynchronously (kubectl create job, EC2

@@ -531,7 +531,7 @@ pub(super) fn key(app: &mut App, key: KeyEvent) -> Option<bool> {
             let result = armed.map(|limits| {
                 let (_, phrase) = wait_copy(limits.resets_at, reset_passed(limits.resets_at));
                 format!(
-                    "Claude Code will continue automatically {phrase}. Keep this session open; it may still pause for permission prompts. Press esc to cancel the wait."
+                    "MikMik will continue automatically {phrase}. Keep this session open; it may still pause for permission prompts. Press esc to cancel the wait."
                 )
             });
             finish(app, result);

@@ -120,7 +120,7 @@ async fn compare(checkout: &Path, pushed: &str, last: &str) -> Option<&'static s
     while let Some(record) = fields.next() {
         let Some(name) = fields.next() else { return Some(UNKNOWN) };
         if name.split(['/', '\\']).any(acted_on) {
-            return Some(", which differs from its source in a file that Claude Code or git acts on by itself (in .claude, .mcp.json or the like)");
+            return Some(", which differs from its source in a file that MikMik or git acts on by itself (in .claude, .mcp.json or the like)");
         }
         let mut parts = record.split_whitespace();
         let (Some(mode), Some(blob), Some(status)) = (parts.nth(1), parts.nth(1), parts.next()) else { return Some(UNKNOWN) };

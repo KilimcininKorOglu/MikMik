@@ -268,7 +268,7 @@ fn tree() -> Cmd {
         "run",
         "Review every case, score the comments, and print the results. Each review is a paid model run. Exits 0 when every case is scored and saved, 1 on an unknown option or argument, else 2 (130 after Ctrl+C)",
     )
-    .option("--model <model>", "The model for /code-review and the judge (default: your model in Claude Code)")
+    .option("--model <model>", "The model for /code-review and the judge (default: your model in MikMik)")
     .option("--sample <n>", "Review this many cases, 6 or more, half of them healthy PRs: the same ones while the set stays the same")
     .option("--continue", "If the last run stopped early, go on with it: review only the cases that it did not finish")
     .option(
@@ -576,7 +576,7 @@ fn command_usage(lineage: &[&Cmd]) -> String {
         usage.push("[command]".into());
     }
     usage.extend(cmd.args.iter().map(|a| a.placeholder.clone()));
-    let mut words = vec!["claude".to_string()];
+    let mut words = vec!["mikmik".to_string()];
     words.extend(lineage.iter().map(|c| c.name.clone()));
     words.push(usage.join(" "));
     words.join(" ")
@@ -742,13 +742,13 @@ mod tests {
     #[test]
     fn help_goes_to_stdout_when_asked_and_to_stderr_when_a_command_is_missing() {
         let Parsed::Exit { code: 1, stderr, .. } = parse_words("eval") else { panic!("bare eval") };
-        assert!(stderr.starts_with("Usage: claude code-review eval [options] [command]\n\nTest code review on this repo's past bugs: run a reviewer on each case of an\neval set and score its comments. /eval-builder builds the set with you\n\nOptions:\n  -h, --help"));
+        assert!(stderr.starts_with("Usage: mikmik code-review eval [options] [command]\n\nTest code review on this repo's past bugs: run a reviewer on each case of an\neval set and score its comments. /eval-builder builds the set with you\n\nOptions:\n  -h, --help"));
         assert!(stderr.contains("\nCommands:\n  export [options]"));
         assert!(!stderr.contains("find"));
         let Parsed::Exit { code: 0, stdout, .. } = parse_words("eval help run") else { panic!("help run") };
-        assert!(stdout.starts_with("Usage: claude code-review eval run [options]\n"));
+        assert!(stdout.starts_with("Usage: mikmik code-review eval run [options]\n"));
         let Parsed::Exit { code: 0, stdout, .. } = parse_words("eval show --bogus -h") else { panic!("-h") };
-        assert!(stdout.starts_with("Usage: claude code-review eval show [options] [names...]\n"));
+        assert!(stdout.starts_with("Usage: mikmik code-review eval show [options] [names...]\n"));
     }
 
     #[test]

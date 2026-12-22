@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use crate::hooks::{HookEvent, HookRunner};
 use crate::tools::Runtime;
 
-const TITLE: &str = "Claude Code";
+const TITLE: &str = "MikMik";
 
 pub(crate) const DIALOG_IDLE: Duration = Duration::from_millis(6000);
 
@@ -121,7 +121,7 @@ pub(crate) fn auth_success(rt: &Arc<Runtime>) {
 }
 
 pub(crate) fn auth_success_notice() -> Notification {
-    Notification::new("Claude Code login successful", "auth_success")
+    Notification::new("MikMik login successful", "auth_success")
 }
 
 pub(crate) fn auth_storage_failure(rt: &Arc<Runtime>, transient: bool) {
@@ -130,18 +130,18 @@ pub(crate) fn auth_storage_failure(rt: &Arc<Runtime>, transient: bool) {
 
 pub(crate) fn auth_storage_failure_notice(transient: bool) -> Notification {
     let message = if transient {
-        "Claude Code login needs attention: credentials may not have been saved"
+        "MikMik login needs attention: credentials may not have been saved"
     } else {
-        "Claude Code login needs attention: credentials could not be saved"
+        "MikMik login needs attention: credentials could not be saved"
     };
     Notification::new(message, "auth_storage_failure")
 }
 
 pub(crate) fn permission_dialog(tool: &str) -> Notification {
     let text = match tool {
-        "EnterPlanMode" => "Claude Code wants to enter plan mode",
-        "ExitPlanMode" => "Claude Code needs your approval for the plan",
-        _ => "Claude needs your permission",
+        "EnterPlanMode" => "MikMik wants to enter plan mode",
+        "ExitPlanMode" => "MikMik needs your approval for the plan",
+        _ => "MikMik needs your permission",
     };
     Notification::new(text, "permission_prompt")
 }
@@ -151,7 +151,7 @@ pub(crate) fn auto_mode_notice() -> Notification {
 }
 
 pub(crate) fn idle_prompt() -> Notification {
-    Notification::new("Claude is waiting for your input", "idle_prompt")
+    Notification::new("MikMik is waiting for your input", "idle_prompt")
 }
 
 async fn deliver(hooks: &HookRunner, session: Map<String, Value>, notification: &Notification) -> &'static str {
@@ -235,7 +235,7 @@ pub(crate) fn permission_hook_timer(rt: &Arc<Runtime>, tool: &str) -> Option<tok
     let (guard, cancelled) = tokio::sync::oneshot::channel::<()>();
     let hooks = rt.hooks.clone();
     let session = session_fields(rt);
-    let notification = Notification::new(format!("Claude needs your permission to use {}", display_tool_name(tool)), "permission_prompt");
+    let notification = Notification::new(format!("MikMik needs your permission to use {}", display_tool_name(tool)), "permission_prompt");
     tokio::spawn(async move {
         tokio::select! {
             _ = tokio::time::sleep(DIALOG_IDLE) => run_hook(&hooks, session, &notification).await,
@@ -823,13 +823,13 @@ mod tests {
     #[test]
     fn dialog_waits_for_quiet_checked_on_its_interval() {
         let start = Instant::now();
-        let mut cue = DialogCue::shown(Notification::new("Claude needs your permission", "permission_prompt"), start);
+        let mut cue = DialogCue::shown(Notification::new("MikMik needs your permission", "permission_prompt"), start);
         assert!(cue.poll(start + Duration::from_millis(5999), start).is_none());
         let typed = start + Duration::from_secs(3);
         assert!(cue.poll(start + DIALOG_IDLE, typed).is_none());
         assert!(cue.poll(start + Duration::from_secs(11), typed).is_none());
         let sent = cue.poll(start + Duration::from_secs(12), typed).expect("due after 9 s of quiet");
-        assert_eq!((sent.message.as_str(), sent.notification_type), ("Claude needs your permission", "permission_prompt"));
+        assert_eq!((sent.message.as_str(), sent.notification_type), ("MikMik needs your permission", "permission_prompt"));
         assert!(cue.poll(start + Duration::from_secs(24), typed).is_none());
     }
 

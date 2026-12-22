@@ -559,7 +559,7 @@ pub fn on_closed(epoch: u64, close: Option<(u16, String)>) {
         }
         if close.as_ref().is_some_and(|(code, reason)| *code == SUPERSEDED_CODE && reason == SUPERSEDED_REASON) {
             crate::skills::debug_log_line(
-                "MCP server \"ide\": Another Claude Code session connected to the IDE. Not reconnecting until /ide or /mcp reconnect ide.",
+                "MCP server \"ide\": Another MikMik session connected to the IDE. Not reconnecting until /ide or /mcp reconnect ide.",
             );
             state.status = Status::Failed;
             state.superseded = true;

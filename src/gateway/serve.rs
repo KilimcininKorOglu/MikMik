@@ -507,7 +507,7 @@ fn startup_lines(config: &Js, tls: bool, hostname: &str, port: u16, managed: boo
     }
     let destinations = config.get("telemetry").get("forward_to").as_arr().cloned().unwrap_or_default();
     let signals: Vec<&str> = ["metrics", "logs", "traces"].into_iter().filter(|signal| destinations.iter().any(|destination| destination.get(signal).truthy())).collect();
-    log("info", &format!("claude gateway listening on {}://{hostname}:{port}", if tls { "https" } else { "http" }));
+    log("info", &format!("mikmik gateway listening on {}://{hostname}:{port}", if tls { "https" } else { "http" }));
     let listen = config.get("listen");
     if let Some(url) = listen.get("public_url").as_str() {
         log("info", &format!("public_url {url}"));
@@ -1788,7 +1788,7 @@ mod tests {
         assert!(logged(&format!("\"evt\":\"auth.denied\",\"request_id\":\"{id}\",\"reason\":\"missing_token\",\"path\":\"/v1/models\"")));
         let missing = client.get(format!("{base}/nothing")).bearer_auth(token("u1", "u1@example.com", &[])).send().await.unwrap();
         assert_eq!((missing.status().as_u16(), missing.text().await.unwrap()), (404, "not found".to_string()));
-        assert!(logged(&format!("info claude gateway listening on http://127.0.0.1:{}", running.port)));
+        assert!(logged(&format!("info mikmik gateway listening on http://127.0.0.1:{}", running.port)));
         assert!(logged("info upstreams 1: anthropic(anthropic)"));
         assert!(logged("info managed settings: not configured"));
         assert!(logged("info upstream requests: at most 256 at once per process (set BUN_CONFIG_MAX_HTTP_REQUESTS to change)"));

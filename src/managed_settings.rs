@@ -1371,7 +1371,7 @@ pub(crate) fn admin_tier_value(key: &str) -> Option<Value> {
 }
 
 pub(crate) const UNLOADED_HOOKS_NOTICE: &str =
-    "Some checks your organization set up (hooks) did not load, so they are not running in this session. Ask your admin to look at Claude Code's managed settings.";
+    "Some checks your organization set up (hooks) did not load, so they are not running in this session. Ask your admin to look at MikMik's managed settings.";
 
 pub(crate) fn unloaded_hooks() -> usize {
     let policy = resolve();
@@ -1517,11 +1517,11 @@ fn document_link_warnings(folder: &Path) -> Vec<(String, String)> {
             let warning = match link {
                 Link::Inside => return None,
                 Link::Outside => format!("{named} that leads outside {}.", folder.display()),
-                Link::Unverified => format!("{named}, and Claude Code couldn't tell whether the link leads outside {}.", folder.display()),
+                Link::Unverified => format!("{named}, and MikMik couldn't tell whether the link leads outside {}.", folder.display()),
             };
             let read = std::fs::read(&path).is_ok();
             Some((
-                if read { format!("{warning} Claude Code still reads it.") } else { warning },
+                if read { format!("{warning} MikMik still reads it.") } else { warning },
                 "Suggested fix: Ask your administrator to replace the link with the file or folder it points to.".to_string(),
             ))
         })
@@ -1648,7 +1648,7 @@ pub(crate) fn gateway_refusal() -> Option<&'static str> {
     if policy.as_ref().is_some_and(|doc| doc.contains_key("allowedProviders"))
         || all_tiers().iter().any(|doc| doc.contains_key("allowedProviders"))
     {
-        return Some("This machine's managed settings restrict which API providers Claude Code may use (allowedProviders), so it cannot run the Cloud gateway server, whose upstreams are configured outside that policy.\n\nTo continue: run `claude gateway` on a host without an allowedProviders policy, or ask your administrator.");
+        return Some("This machine's managed settings restrict which API providers MikMik may use (allowedProviders), so it cannot run the Cloud gateway server, whose upstreams are configured outside that policy.\n\nTo continue: run `mikmik gateway` on a host without an allowedProviders policy, or ask your administrator.");
     }
     let read = read_tiers();
     let machine = compose(None, read.mdm.as_ref(), read.file.settings.as_ref(), None);
@@ -1656,7 +1656,7 @@ pub(crate) fn gateway_refusal() -> Option<&'static str> {
         return Some("Unable to read whether this machine's managed settings require a sign-in to Anthropic (enforceAnthropicSignIn), so the Cloud gateway server will not start here. Contact your administrator.");
     }
     if machine.admin.as_ref().is_some_and(|doc| is_true(doc, "enforceAnthropicSignIn")) {
-        return Some("This machine's managed settings require a sign-in to Anthropic for each Claude Code session (enforceAnthropicSignIn), so it cannot run the Cloud gateway server, whose upstreams are configured outside that policy.\n\nTo continue: run `claude gateway` on a host without an enforceAnthropicSignIn policy, or ask your administrator.");
+        return Some("This machine's managed settings require a sign-in to Anthropic for each MikMik session (enforceAnthropicSignIn), so it cannot run the Cloud gateway server, whose upstreams are configured outside that policy.\n\nTo continue: run `mikmik gateway` on a host without an enforceAnthropicSignIn policy, or ask your administrator.");
     }
     None
 }
@@ -2049,7 +2049,7 @@ impl Ineligible {
             Ineligible::ThirdPartyProvider => "not available on Bedrock/Vertex/third-party providers",
             Ineligible::CustomBaseUrl => "not available with a custom ANTHROPIC_BASE_URL",
             Ineligible::SandboxedEntrypoint => "not available in sandboxed sessions",
-            Ineligible::UnpinnedGateway => "gateway auth is unpinned; run `claude auth login` to pin",
+            Ineligible::UnpinnedGateway => "gateway auth is unpinned; run `mikmik auth login` to pin",
             Ineligible::UnsupportedSubscription => "requires an Enterprise or Team subscription",
             Ineligible::NoAuth => "no usable credentials for the settings fetch",
         }
@@ -3074,9 +3074,9 @@ pub(crate) fn doctor_connectivity_refusal() -> Option<String> {
     })?;
     let name = name.to_uppercase();
     Some(if name == "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" {
-        format!("- Not tested: your organization's settings set {name}, which this run of claude doctor did not apply, and this test does not run when it is set")
+        format!("- Not tested: your organization's settings set {name}, which this run of mikmik doctor did not apply, and this test does not run when it is set")
     } else {
-        format!("- Not tested: your organization's settings set {name} to a value that this run of claude doctor did not apply, so a test in this run might not match your sessions")
+        format!("- Not tested: your organization's settings set {name} to a value that this run of mikmik doctor did not apply, so a test in this run might not match your sessions")
     })
 }
 
@@ -3176,8 +3176,8 @@ pub(crate) fn desktop_notice(said: Option<DesktopSaid>) -> Option<DesktopNotice>
 }
 
 const REQUIRED_UNAVAILABLE: &str = "Your organization requires remote managed settings to load, but they could not be loaded.";
-const SIGN_IN_REMEDY: &str = "Run `claude auth login` to re-authenticate, check your network connection, or contact your administrator.";
-const EDGE_BLOCKED_REMEDY: &str = "Claude Code's request was blocked before it reached Anthropic's API, so signing in to Claude again won't help. A VPN, proxy or firewall, a network or region limit, or a problem at Anthropic may be the cause. Check your VPN or network, try again in a few minutes, or contact your administrator.";
+const SIGN_IN_REMEDY: &str = "Run `mikmik auth login` to re-authenticate, check your network connection, or contact your administrator.";
+const EDGE_BLOCKED_REMEDY: &str = "MikMik's request was blocked before it reached Anthropic's API, so signing in to MikMik again won't help. A VPN, proxy or firewall, a network or region limit, or a problem at Anthropic may be the cause. Check your VPN or network, try again in a few minutes, or contact your administrator.";
 
 fn settings_requests_skip_proxy_with(set: impl Fn(&str) -> bool, gate: bool) -> bool {
     !(set("https_proxy") || set("HTTPS_PROXY")) && gate
@@ -3198,7 +3198,7 @@ pub(crate) fn settings_request_client(builder: reqwest::ClientBuilder) -> reqwes
 fn all_proxy_note_with(set: impl Fn(&str) -> bool, gate: bool) -> &'static str {
     let any_proxy = ["https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY"].iter().any(|name| set(name));
     if (set("ALL_PROXY") || set("all_proxy")) && !any_proxy && settings_requests_skip_proxy_with(&set, gate) {
-        " Claude Code does not use ALL_PROXY to load your organization's settings. If your network needs a proxy, set HTTPS_PROXY to the proxy's http:// or https:// URL. Then start Claude Code again."
+        " MikMik does not use ALL_PROXY to load your organization's settings. If your network needs a proxy, set HTTPS_PROXY to the proxy's http:// or https:// URL. Then start MikMik again."
     } else {
         ""
     }
@@ -3323,7 +3323,7 @@ fn required_refresh_message(failure: Failure, api_key_only: bool, desktop_headle
     } else if failure.code == Some("ip_not_in_allowed_range") {
         "Your organization doesn't allow this network. Connect from a network it allows, or contact your administrator."
     } else if organization_refusal(failure.code, failure.denial) {
-        "This account or API key may not have access to the organization. Contact your administrator. To sign in with a different account, run `claude auth login`."
+        "This account or API key may not have access to the organization. Contact your administrator. To sign in with a different account, run `mikmik auth login`."
     } else if plain_refusal {
         "Check your network connection or contact your administrator."
     } else {
@@ -4077,7 +4077,7 @@ mod tests {
         assert!(settings_requests_skip_proxy_with(env(&["ALL_PROXY"]), true));
         assert!(!settings_requests_skip_proxy_with(env(&["ALL_PROXY", "HTTPS_PROXY"]), true));
         assert!(!settings_requests_skip_proxy_with(env(&["ALL_PROXY"]), false));
-        assert!(all_proxy_note_with(env(&["all_proxy"]), true).starts_with(" Claude Code does not use ALL_PROXY to load your organization's settings."));
+        assert!(all_proxy_note_with(env(&["all_proxy"]), true).starts_with(" MikMik does not use ALL_PROXY to load your organization's settings."));
         assert_eq!(all_proxy_note_with(env(&["ALL_PROXY", "HTTP_PROXY"]), true), "");
         assert_eq!(all_proxy_note_with(env(&["ALL_PROXY"]), false), "");
         assert_eq!(all_proxy_note_with(env(&[]), true), "");
@@ -4341,7 +4341,7 @@ mod tests {
             warnings,
             vec![(
                 format!(
-                    "{}: managed-settings.json is reached through a link that leads outside {}. Claude Code still reads it.",
+                    "{}: managed-settings.json is reached through a link that leads outside {}. MikMik still reads it.",
                     folder.join("managed-settings.json").display(),
                     folder.display()
                 ),
@@ -4492,7 +4492,7 @@ mod tests {
         );
         assert_eq!(
             refused(json!({"error": {"type": "permission_error", "message": "Organization access has been revoked for this key"}})),
-            format!("{lead} This account or API key may not have access to the organization. Contact your administrator. To sign in with a different account, run `claude auth login`.")
+            format!("{lead} This account or API key may not have access to the organization. Contact your administrator. To sign in with a different account, run `mikmik auth login`.")
         );
         assert_eq!(
             refused(json!({"error": {"type": "permission_error", "code": "something_new"}})),

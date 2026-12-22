@@ -1138,7 +1138,7 @@ pub(crate) async fn post(hook: &HookCommand, body: &str, timeout: Duration) -> R
         for (name, value) in declared {
             let trimmed = name.trim();
             if trimmed.eq_ignore_ascii_case("content-length") || trimmed.eq_ignore_ascii_case("transfer-encoding") {
-                crate::skills::debug_log_line(&format!("Hooks: HTTP hook header {trimmed} ignored: Claude Code works out the request's length from its body"));
+                crate::skills::debug_log_line(&format!("Hooks: HTTP hook header {trimmed} ignored: MikMik works out the request's length from its body"));
                 continue;
             }
             let value = header_value(value.as_str().unwrap_or_default(), &allowed, &policy_allowed);

@@ -526,9 +526,9 @@ fn a_required_gateway_that_cannot_be_reached_points_to_the_network_and_its_certi
         managed::exit(url, &other(false), false, true).message,
         "Couldn't load settings from Cloud gateway https://gw.corp.example. Check your connection, and join your organization's network if the gateway needs it. If it still fails, try again in a few minutes."
     );
-    assert_eq!(managed::exit(url, &other(false), false, false).message, "Couldn't load settings from Cloud gateway https://gw.corp.example. Check your network connection, or run `claude auth login` to re-authenticate.");
+    assert_eq!(managed::exit(url, &other(false), false, false).message, "Couldn't load settings from Cloud gateway https://gw.corp.example. Check your network connection, or run `mikmik auth login` to re-authenticate.");
     let ended = managed::exit(url, &managed::Failure::Unauthorized, false, true);
     assert_eq!((ended.ended_session, ended.reason), (true, "gateway_signin_required"));
-    assert_eq!(ended.message, "Cloud gateway https://gw.corp.example no longer accepts this session. Start `claude` and sign in again with /login.");
+    assert_eq!(ended.message, "Cloud gateway https://gw.corp.example no longer accepts this session. Start `mikmik` and sign in again with /login.");
     assert_eq!(managed::exit(url, &managed::Failure::Forbidden, true, true).reason, "gateway_access_denied");
 }

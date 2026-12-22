@@ -215,7 +215,7 @@ fn shell_command(exe: &str, launch: &Launch) -> Result<String, String> {
         return Ok(format!("{exe} {args}"));
     }
     if exe.contains(['\'', '\\', '!', '$', '\n']) {
-        return Err(format!("Deep-link launch unsupported: the claude binary path \"{exe}\" contains a single quote, backslash, exclamation mark, dollar sign, or newline, which cannot be portably quoted for every login shell. Reinstall claude to a path without these characters to use deep links with iTerm2 or Terminal.app."));
+        return Err(format!("Deep-link launch unsupported: the mikmik binary path \"{exe}\" contains a single quote, backslash, exclamation mark, dollar sign, or newline, which cannot be portably quoted for every login shell. Reinstall mikmik to a path without these characters to use deep links with iTerm2 or Terminal.app."));
     }
     Ok(format!("'{exe}' {args}"))
 }

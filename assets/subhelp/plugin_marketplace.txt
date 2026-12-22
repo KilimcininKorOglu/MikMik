@@ -1,6 +1,6 @@
-Usage: claude plugin marketplace [options] [command]
+Usage: mikmik plugin marketplace [options] [command]
 
-Manage Claude Code marketplaces
+Manage MikMik marketplaces
 
 Options:
   -h, --help                  Display help for command

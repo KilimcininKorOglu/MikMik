@@ -383,7 +383,7 @@ pub fn list_marketplaces(args: &[String]) -> Result<i32> {
         lines.extend([
             marks.row(DIRECTORY),
             format!("    Source: Built in ({DIRECTORY_TITLE}) \u{2014} off"),
-            format!("    Turn it back on: claude plugin marketplace add {DIRECTORY}"),
+            format!("    Turn it back on: mikmik plugin marketplace add {DIRECTORY}"),
             String::new(),
         ]);
     }
@@ -426,7 +426,7 @@ pub fn list_marketplaces(args: &[String]) -> Result<i32> {
     }
     for row in hosted_rows {
         lines.push(marks.row(&format!("{} \u{2014} hosted on claude.ai, {} \u{b7} not added", hosted::hosted_title(&row.name, &row.display_name), hosted::scope_label(row.scope.as_deref()))));
-        lines.push(format!("    Add: claude plugin marketplace add --claudeai {}", row.name));
+        lines.push(format!("    Add: mikmik plugin marketplace add --claudeai {}", row.name));
         lines.push(String::new());
     }
     for display in browse_only {
@@ -664,10 +664,10 @@ pub(crate) fn manifest_field_note(manifest: &Value) -> Option<String> {
     }
     let fields = ignored.iter().map(|field| format!("\"{field}\"")).collect::<Vec<_>>().join(" and ");
     let verb = if ignored.len() == 1 { "is" } else { "are" };
-    Some(format!("{fields} in plugin.json {verb} malformed and ignored. Earlier versions of Claude Code refused this plugin"))
+    Some(format!("{fields} in plugin.json {verb} malformed and ignored. Earlier versions of MikMik refused this plugin"))
 }
 
-pub(crate) const MANIFEST_FIELD_GUIDANCE: &str = "If you did not expect this plugin to run, disable it from /plugin, unless your organization requires it. If you maintain it, run `claude plugin validate <path>` to see the fault";
+pub(crate) const MANIFEST_FIELD_GUIDANCE: &str = "If you did not expect this plugin to run, disable it from /plugin, unless your organization requires it. If you maintain it, run `mikmik plugin validate <path>` to see the fault";
 
 fn row_error(row: &mut Map<String, Value>, message: String, detail: Value) {
     row.insert("errors".into(), json!([message]));
@@ -998,7 +998,7 @@ pub(crate) fn listing(explicit: Option<&str>, sources: Option<&str>, bare: bool)
                     } else if manifest.is_none() {
                         row_error(&mut row, format!("Marketplace {market} failed to load: cache-miss"), json!({"type":"marketplace-load-failed", "marketplace":market}));
                     } else if name_refused(market, manifest) {
-                        row_error(&mut row, format!("Claude Code refuses the marketplace name \"{market}\": it looks like one of Anthropic's own"), json!({"type":"marketplace-load-failed", "marketplace":market, "nameRefused": true}));
+                        row_error(&mut row, format!("MikMik refuses the marketplace name \"{market}\": it looks like one of Anthropic's own"), json!({"type":"marketplace-load-failed", "marketplace":market, "nameRefused": true}));
                     } else if plugin.is_none() {
                         row_error(&mut row, format!("Plugin {name} not found in marketplace {market}"), json!({"type":"plugin-not-found", "plugin":name, "marketplace":market}));
                     } else if let Some(Err(error)) = &folder_result {
@@ -1183,7 +1183,7 @@ pub fn list_plugins(args: &[String], explicit: Option<&str>, sources: Option<&st
     } else {
         let mut lines: Vec<String> = Vec::new();
         if rows.is_empty() && builtins.is_empty() && sections.iter().all(Section::is_empty) {
-            lines.push("No plugins installed. Use `claude plugin install` to install a plugin.".into());
+            lines.push("No plugins installed. Use `mikmik plugin install` to install a plugin.".into());
         }
         if !rows.is_empty() {
             lines.extend(["Installed plugins:".into(), String::new()]);
@@ -1688,11 +1688,11 @@ mod tests {
     fn the_ignored_field_note_names_each_field_and_agrees_in_number() {
         assert_eq!(
             manifest_field_note(&json!({"name": "p", "homepage": 7})).as_deref(),
-            Some("\"homepage\" in plugin.json is malformed and ignored. Earlier versions of Claude Code refused this plugin")
+            Some("\"homepage\" in plugin.json is malformed and ignored. Earlier versions of MikMik refused this plugin")
         );
         assert_eq!(
             manifest_field_note(&json!({"name": "p", "author": "Ada", "homepage": "nope", "keywords": [1]})).as_deref(),
-            Some("\"author\" and \"homepage\" and \"keywords\" in plugin.json are malformed and ignored. Earlier versions of Claude Code refused this plugin")
+            Some("\"author\" and \"homepage\" and \"keywords\" in plugin.json are malformed and ignored. Earlier versions of MikMik refused this plugin")
         );
         assert_eq!(manifest_field_note(&json!({"name": "p", "description": "fine"})), None);
     }
@@ -1712,7 +1712,7 @@ mod tests {
         assert_eq!(plugin_mcp_servers(&root), Some(json!({"tools": {"command": "run-tools", "args": []}})));
         assert_eq!(
             manifest_field_note(&manifest).as_deref(),
-            Some("\"author\" and \"homepage\" and \"keywords\" in plugin.json are malformed and ignored. Earlier versions of Claude Code refused this plugin")
+            Some("\"author\" and \"homepage\" and \"keywords\" in plugin.json are malformed and ignored. Earlier versions of MikMik refused this plugin")
         );
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -1810,11 +1810,11 @@ mod tests {
             }],
         };
         let rows = skills_dir_section(load, cwd).json_rows();
-        let exempt = format!("It needs Claude Code >=999.0.0, this is {}. It loads anyway, because it's read from a local folder", config::VERSION);
+        let exempt = format!("It needs MikMik >=999.0.0, this is {}. It loads anyway, because it's read from a local folder", config::VERSION);
         assert_eq!(rows[0]["enabled"], json!(true));
         assert_eq!(rows[0]["notes"], json!(["monitor (m) was not armed", exempt]));
         assert_eq!(rows[0]["noteDetails"][1], json!({"type": "engine-range-exempt", "plugin": "future"}));
-        assert_eq!(rows[1]["notes"], json!(["Its Claude Code range isn't text, so it's ignored"]));
+        assert_eq!(rows[1]["notes"], json!(["Its MikMik range isn't text, so it's ignored"]));
         assert_eq!(rows[1]["noteDetails"], json!([{"type": "engine-range-invalid", "plugin": "garbled"}]));
         assert_eq!(rows[2].get("notes"), None);
     }

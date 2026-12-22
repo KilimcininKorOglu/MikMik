@@ -272,7 +272,7 @@ pub(super) fn media_removed(kind: &str, non_interactive: bool) -> String {
     format!("API Error: {what} in the conversation could not be processed and was removed. {advice}")
 }
 
-pub(super) const PDF_UNSUPPORTED: &str = "API Error: this model does not accept PDF documents, so a PDF in the conversation was removed. Ask Claude to read specific pages of the file instead (they are sent as images), or switch to a model that reads PDFs.";
+pub(super) const PDF_UNSUPPORTED: &str = "API Error: this model does not accept PDF documents, so a PDF in the conversation was removed. Ask MikMik to read specific pages of the file instead (they are sent as images), or switch to a model that reads PDFs.";
 
 fn names(text: &str, needle: &str) -> bool {
     let mut from = 0;
@@ -534,9 +534,9 @@ pub(crate) fn override_text(failure: &Failure) -> Option<Override> {
     if lower.contains("credit balance is too low") {
         if let (Some(tried), true) = (failure.fallback.as_deref(), failure.first_party) {
             let text = if failure.non_interactive {
-                format!("Failed to authenticate: your claude.ai login expired. Claude Code tried {tried} instead, but it doesn't have enough credit. Run `claude auth login` to sign in again, or add funds: {BILLING_URL}")
+                format!("Failed to authenticate: your claude.ai login expired. MikMik tried {tried} instead, but it doesn't have enough credit. Run `mikmik auth login` to sign in again, or add funds: {BILLING_URL}")
             } else {
-                format!("Login expired \u{b7} Claude Code tried {tried} instead, but it doesn't have enough credit \u{b7} Or add funds: {BILLING_URL}")
+                format!("Login expired \u{b7} MikMik tried {tried} instead, but it doesn't have enough credit \u{b7} Or add funds: {BILLING_URL}")
             };
             return Some(Override::new(text, "authentication_failed"));
         }
@@ -850,7 +850,7 @@ fn unconfirmed_profile_text(found: &Unconfirmed, id: &str, failed: &str, choose:
     } else {
         format!(" {} a different model.", if global.is_empty() && allow.is_empty() { "Choose" } else { "Or choose" })
     };
-    format!("Claude Code couldn't confirm that your account has this {prefix}.* profile.{global}{allow}{tail}")
+    format!("MikMik couldn't confirm that your account has this {prefix}.* profile.{global}{allow}{tail}")
 }
 
 pub(crate) fn suggested_replacement(model: &str, id_for: &dyn Fn(&crate::model_catalog::Entry) -> String, retired: &dyn Fn(&str) -> bool) -> Option<String> {
@@ -1433,14 +1433,14 @@ mod tests {
         assert_eq!(
             (over.text.as_str(), over.kind),
             (
-                "Failed to authenticate: your claude.ai login expired. Claude Code tried your saved Claude Console API key instead, but it doesn't have enough credit. Run `claude auth login` to sign in again, or add funds: https://platform.claude.com/settings/billing",
+                "Failed to authenticate: your claude.ai login expired. MikMik tried your saved Claude Console API key instead, but it doesn't have enough credit. Run `mikmik auth login` to sign in again, or add funds: https://platform.claude.com/settings/billing",
                 "authentication_failed"
             )
         );
         silent.non_interactive = false;
         assert_eq!(
             override_text(&silent).unwrap().text,
-            "Login expired \u{b7} Claude Code tried your saved Claude Console API key instead, but it doesn't have enough credit \u{b7} Or add funds: https://platform.claude.com/settings/billing"
+            "Login expired \u{b7} MikMik tried your saved Claude Console API key instead, but it doesn't have enough credit \u{b7} Or add funds: https://platform.claude.com/settings/billing"
         );
         silent.first_party = false;
         assert_eq!(override_text(&silent).unwrap().text, "Credit balance is too low");
@@ -1479,12 +1479,12 @@ mod tests {
         let eu = "eu.anthropic.claude-sonnet-4-5-20250929-v1:0";
         assert_eq!(
             bedrock_failure(&format!("{eu}[1m]"), Some("/model"), None, "eu", None, None),
-            "API Error (eu.anthropic.claude-sonnet-4-5-20250929-v1:0): 400 The provided model identifier is invalid. Claude Code couldn't confirm that your account has this eu.* profile. If it has global.* profiles, run /model global.anthropic.claude-sonnet-4-5-20250929-v1:0[1m], or set ANTHROPIC_BEDROCK_REGION_PREFIX=global and start a new session (this skips IDs you set yourself, including with /model). Otherwise allow bedrock:ListInferenceProfiles so a new session can check this ID. Run /model to pick a different model."
+            "API Error (eu.anthropic.claude-sonnet-4-5-20250929-v1:0): 400 The provided model identifier is invalid. MikMik couldn't confirm that your account has this eu.* profile. If it has global.* profiles, run /model global.anthropic.claude-sonnet-4-5-20250929-v1:0[1m], or set ANTHROPIC_BEDROCK_REGION_PREFIX=global and start a new session (this skips IDs you set yourself, including with /model). Otherwise allow bedrock:ListInferenceProfiles so a new session can check this ID. Run /model to pick a different model."
         );
         let global = "global.anthropic.claude-opus-4-8-v1";
         assert_eq!(
             bedrock_failure(global, None, None, "us", None, None),
-            "API Error (global.anthropic.claude-opus-4-8-v1): 400 The provided model identifier is invalid. Claude Code couldn't confirm that your account has this global.* profile. Allow bedrock:ListInferenceProfiles so a new session can check this ID. Choose a different model."
+            "API Error (global.anthropic.claude-opus-4-8-v1): 400 The provided model identifier is invalid. MikMik couldn't confirm that your account has this global.* profile. Allow bedrock:ListInferenceProfiles so a new session can check this ID. Choose a different model."
         );
         assert_eq!(
             bedrock_failure("haiku", Some("--model"), None, "us", None, None),
@@ -1517,15 +1517,15 @@ mod tests {
         );
         assert_eq!(
             bedrock_failure(&format!("{eu}[1m]"), Some("/model"), None, "us", Some(("claude-opus-4-8", true, false)), None),
-            "API Error (eu.anthropic.claude-sonnet-4-5-20250929-v1:0): 400 The provided model identifier is invalid. Claude Code couldn't confirm that your account has this eu.* profile. If it has global.* profiles, put global.anthropic.claude-sonnet-4-5-20250929-v1:0[1m] wherever this model is set. Otherwise allow bedrock:ListInferenceProfiles so a new session can check this ID. Or choose a different model."
+            "API Error (eu.anthropic.claude-sonnet-4-5-20250929-v1:0): 400 The provided model identifier is invalid. MikMik couldn't confirm that your account has this eu.* profile. If it has global.* profiles, put global.anthropic.claude-sonnet-4-5-20250929-v1:0[1m] wherever this model is set. Otherwise allow bedrock:ListInferenceProfiles so a new session can check this ID. Or choose a different model."
         );
         assert_eq!(
             bedrock_failure(eu, Some("/model"), Some(&[]), "us", None, None),
-            "API Error (eu.anthropic.claude-sonnet-4-5-20250929-v1:0): 400 The provided model identifier is invalid. Claude Code couldn't confirm that your account has this eu.* profile. If it has global.* profiles, run /model global.anthropic.claude-sonnet-4-5-20250929-v1:0, or set ANTHROPIC_BEDROCK_REGION_PREFIX=global and start a new session (this skips IDs you set yourself, including with /model). Run /model to pick a different model."
+            "API Error (eu.anthropic.claude-sonnet-4-5-20250929-v1:0): 400 The provided model identifier is invalid. MikMik couldn't confirm that your account has this eu.* profile. If it has global.* profiles, run /model global.anthropic.claude-sonnet-4-5-20250929-v1:0, or set ANTHROPIC_BEDROCK_REGION_PREFIX=global and start a new session (this skips IDs you set yourself, including with /model). Run /model to pick a different model."
         );
         assert_eq!(
             bedrock_failure("eu.anthropic.claude-opus-4-7-v1", Some("/model"), None, "us", Some(("eu.anthropic.claude-opus-4-8-v1[1m]", true, true)), None),
-            "API Error (eu.anthropic.claude-opus-4-8-v1): 400 The provided model identifier is invalid. Claude Code couldn't confirm that your account has this eu.* profile. If it has global.* profiles, run /model global.anthropic.claude-opus-4-8-v1[1m], or set ANTHROPIC_BEDROCK_REGION_PREFIX=global and start a new session (this skips IDs you set yourself, including with /model). Otherwise allow bedrock:ListInferenceProfiles so a new session can check this ID. Run /model to pick a different model."
+            "API Error (eu.anthropic.claude-opus-4-8-v1): 400 The provided model identifier is invalid. MikMik couldn't confirm that your account has this eu.* profile. If it has global.* profiles, run /model global.anthropic.claude-opus-4-8-v1[1m], or set ANTHROPIC_BEDROCK_REGION_PREFIX=global and start a new session (this skips IDs you set yourself, including with /model). Otherwise allow bedrock:ListInferenceProfiles so a new session can check this ID. Run /model to pick a different model."
         );
         let context = BedrockContext { wire: &|name: &str| name.to_string(), session_model: None, main_thread: true, stepped_from_session: false, profiles: None, region_prefix: "us", suggestion: None };
         assert_eq!(

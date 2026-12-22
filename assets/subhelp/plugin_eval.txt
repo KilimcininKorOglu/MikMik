@@ -1,4 +1,4 @@
-Usage: claude plugin eval [options] [command] [target]
+Usage: mikmik plugin eval [options] [command] [target]
 
 Run eval cases (<eval dir>/**/case.yaml or prompt.md + graders/*.md; the eval
 dir is evals/ unless --eval-dir or the manifest says otherwise) against a plugin
@@ -29,10 +29,10 @@ Options:
                                syntax
   --case <glob>                Filter cases by name glob
   -j, --concurrency <n>        Run up to <n> agent runs at once (1-8; default
-                               1). Each run is a full claude child on your own
+                               1). Each run is a full mikmik child on your own
                                credential, so they share one rate limit; results
                                and the report keep case order
-  --disallow-tools <tools...>  Built-in tools to keep from Claude in every case,
+  --disallow-tools <tools...>  Built-in tools to keep from MikMik in every case,
                                even if granted (e.g. Agent TaskStop)
   --eval-dir <dir>             Directory name (below the plugin) that holds the
                                eval cases; results go to <plugin>/<dir>/results/

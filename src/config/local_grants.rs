@@ -335,7 +335,7 @@ fn worded(head: &str, moved: &[String], cwd: &Path) -> String {
     if !moved.is_empty() {
         let settings: Vec<String> = moved.iter().map(|key| format!("projects[{key}].hasTrustDialogAccepted")).collect();
         return format!(
-            "{head}this session has moved and still reads its project settings from the folder that it was launched in, so both folders must be trusted. Run Claude Code interactively in {} once and accept the trust dialog, or set {} to true in {}.",
+            "{head}this session has moved and still reads its project settings from the folder that it was launched in, so both folders must be trusted. Run MikMik interactively in {} once and accept the trust dialog, or set {} to true in {}.",
             moved.join(" and "),
             settings.join(" and "),
             config.display()
@@ -343,7 +343,7 @@ fn worded(head: &str, moved: &[String], cwd: &Path) -> String {
     }
     let key = escape_invisible(&serde_json::to_string(&super::trust_key(cwd)).unwrap_or_default());
     format!(
-        "{head}this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects[{key}].hasTrustDialogAccepted: true in {}.",
+        "{head}this workspace has not been trusted. Run MikMik interactively here once and accept the trust dialog, or set projects[{key}].hasTrustDialogAccepted: true in {}.",
         config.display()
     )
 }
@@ -501,7 +501,7 @@ mod tests {
     fn the_notice_names_every_file_and_the_trust_key() {
         let dir = scratch();
         let line = notice("permissions.allow", 3, &[".claude/settings.json", ".claude/settings.local.json"], dir.path());
-        assert!(line.starts_with("Ignoring 3 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects[\""), "{line}");
+        assert!(line.starts_with("Ignoring 3 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run MikMik interactively here once and accept the trust dialog, or set projects[\""), "{line}");
         assert!(line.ends_with(&format!("\"].hasTrustDialogAccepted: true in {}.", super::super::global_config_path().display())), "{line}");
         assert_eq!(escape_invisible("a\u{2028}b\u{200B}c\u{85}"), "a\\u2028b\\u200bc\\u0085");
     }
@@ -605,7 +605,7 @@ mod tests {
             let quoted = |folder: &str| serde_json::to_string(&crate::config::config_key_text(&root.join(folder))).unwrap();
             let (moved, launch) = (quoted("moved"), quoted("launch"));
             let expected = format!(
-                "Ignoring 1 permissions.allow entry from .claude/settings.json: this session has moved and still reads its project settings from the folder that it was launched in, so both folders must be trusted. Run Claude Code interactively in {moved} and {launch} once and accept the trust dialog, or set projects[{moved}].hasTrustDialogAccepted and projects[{launch}].hasTrustDialogAccepted to true in {}.",
+                "Ignoring 1 permissions.allow entry from .claude/settings.json: this session has moved and still reads its project settings from the folder that it was launched in, so both folders must be trusted. Run MikMik interactively in {moved} and {launch} once and accept the trust dialog, or set projects[{moved}].hasTrustDialogAccepted and projects[{launch}].hasTrustDialogAccepted to true in {}.",
                 config.join(".claude.json").display()
             );
             assert!(stderr.lines().any(|line| line == expected), "{expected}\n---\n{stderr}");

@@ -1,4 +1,4 @@
-Usage: claude plugin list [options]
+Usage: mikmik plugin list [options]
 
 List installed plugins
 

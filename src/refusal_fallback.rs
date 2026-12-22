@@ -657,7 +657,7 @@ pub(crate) fn refusal_error(refusing: &str, refusal: &Refusal, message_id: Optio
             None => format!("{name}'s safeguards flagged this message ({AUP}). This sometimes happens with safe, normal conversations."),
         });
         let which = if session.is_some() { "your last" } else { "this" };
-        format!("API Error: {flagged} Claude Code can't respond to {which} message with {name}.\n\n{next}\n\n{more}")
+        format!("API Error: {flagged} MikMik can't respond to {which} message with {name}.\n\n{next}\n\n{more}")
     } else if category == Some("cyber") && first_party_family() {
         let more = with_verification(if print || !feedback_available() {
             format!("Learn more: {CYBER_ARTICLE}")

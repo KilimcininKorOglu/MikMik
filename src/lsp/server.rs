@@ -89,7 +89,7 @@ fn quoted_path(path: &str) -> String {
     format!("\u{201c}{head}\u{2026}\u{201d}")
 }
 
-const ROOT_MOVED_ADVICE: &str = "This session wasn't given the current folder, so the server may not work for files there. If you trust that folder, start Claude Code in it, or start with --add-dir and its path.";
+const ROOT_MOVED_ADVICE: &str = "This session wasn't given the current folder, so the server may not work for files there. If you trust that folder, start MikMik in it, or start with --add-dir and its path.";
 
 fn root_moved_text(name: &str, root: &str, cwd: &str) -> String {
     format!(
@@ -158,7 +158,7 @@ pub(crate) fn start_failure_text(name: &str, command: &str, error: &str, timed_o
         Some("ENOENT") if base == command => format!("{lead}: {program} wasn't found. Check that it's installed and on your PATH. {DISABLE}"),
         Some("ENOENT") => format!("{lead}: {program} wasn't found. Check that it's installed at the path the plugin gives. {DISABLE}"),
         Some("EACCES" | "EPERM") => format!("{lead}: {program} can't be run. Check that the file is executable and that you have permission to run it. {DISABLE}"),
-        _ if print => format!("{lead}. Start claude --debug in a terminal and have Claude work on a file that server handles. The debug log may have the reason."),
+        _ if print => format!("{lead}. Start mikmik --debug in a terminal and have MikMik work on a file that server handles. The debug log may have the reason."),
         _ => format!("{lead}. The Errors tab in /plugin may have the reason."),
     }
 }
@@ -588,7 +588,7 @@ mod tests {
         assert_eq!(heard_by(Some("stream-json"), false, false), Heard::Stream);
         assert_eq!(heard_by(Some("stream-json"), false, true), Heard::Nowhere);
         assert_eq!(heard_by(Some("json"), false, false), Heard::Nowhere);
-        let text = "Language server \"heard-rs\" couldn't start. Start claude --debug in a terminal and have Claude work on a file that server handles. The debug log may have the reason.";
+        let text = "Language server \"heard-rs\" couldn't start. Start mikmik --debug in a terminal and have MikMik work on a file that server handles. The debug log may have the reason.";
         STREAM_NOTICES.lock().push(("lsp-server-start-failed:heard-rs".into(), text.into()));
         let lines = take_stream_notices("s1");
         let line = lines.iter().find(|line| line["key"] == "lsp-server-start-failed:heard-rs").expect("the stream owes the notice");
@@ -625,7 +625,7 @@ mod tests {
         assert_eq!(start_failure_text("rs", "/x/ra", "LSP server crashed during startup", None, false), "Language server \"rs\" couldn't start. The Errors tab in /plugin may have the reason.");
         assert_eq!(
             start_failure_text("a\"b", "/x/ra", "boom", None, true),
-            "Language server \"a\u{201d}b\" couldn't start. Start claude --debug in a terminal and have Claude work on a file that server handles. The debug log may have the reason."
+            "Language server \"a\u{201d}b\" couldn't start. Start mikmik --debug in a terminal and have MikMik work on a file that server handles. The debug log may have the reason."
         );
     }
 
@@ -682,11 +682,11 @@ mod tests {
     fn a_moved_root_is_told_with_both_folders() {
         assert_eq!(
             root_moved_text("pyright", "/work/repo", "/elsewhere/sub"),
-            "Language server \"pyright\" started in \u{201c}/work/repo\u{201d}, not \u{201c}/elsewhere/sub\u{201d}: This session wasn't given the current folder, so the server may not work for files there. If you trust that folder, start Claude Code in it, or start with --add-dir and its path."
+            "Language server \"pyright\" started in \u{201c}/work/repo\u{201d}, not \u{201c}/elsewhere/sub\u{201d}: This session wasn't given the current folder, so the server may not work for files there. If you trust that folder, start MikMik in it, or start with --add-dir and its path."
         );
         assert_eq!(
             root_moved_stream_text("pyright"),
-            "Language server \"pyright\" started somewhere other than the session's current folder: This session wasn't given the current folder, so the server may not work for files there. If you trust that folder, start Claude Code in it, or start with --add-dir and its path."
+            "Language server \"pyright\" started somewhere other than the session's current folder: This session wasn't given the current folder, so the server may not work for files there. If you trust that folder, start MikMik in it, or start with --add-dir and its path."
         );
         let long = format!("/{}", "d".repeat(400));
         let shown = quoted_path(&long);

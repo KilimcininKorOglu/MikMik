@@ -207,7 +207,7 @@ fn settled_contains(event_id: &str) -> bool {
 fn close_reason(code: u16, reason: Option<&str>) -> String {
     match code {
         4090 => match reason {
-            Some("superseded_by_worker") => "another connection took over this session (usually another device or Claude Code session) \u{2014} this device is standing down (code 4090)".into(),
+            Some("superseded_by_worker") => "another connection took over this session (usually another device or MikMik session) \u{2014} this device is standing down (code 4090)".into(),
             Some("session_not_active") => "this session was ended or archived from another device or app (code 4090)".into(),
             Some("session_not_found") => "the server no longer reports this session \u{2014} it may have been deleted from another device or app (code 4090)".into(),
             Some("epoch_stale") => "the session worker registration went stale \u{2014} no active worker holds it (code 4090)".into(),

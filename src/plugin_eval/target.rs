@@ -1148,7 +1148,7 @@ fn command_path(dir: &Path) -> String {
 pub(crate) fn only_scanned_hint(scope: &Path, plugin: &Path, eval_dir: &EvalDir) -> String {
     let arg = shell_word(&command_path(plugin));
     format!(
-        "Only {} was scanned; run `claude plugin eval {arg}{}` to scan the whole plugin.\n",
+        "Only {} was scanned; run `mikmik plugin eval {arg}{}` to scan the whole plugin.\n",
         scope.display(),
         eval_dir.flag_suffix()
     )

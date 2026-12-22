@@ -1,4 +1,4 @@
-Usage: claude mcp add-from-claude-desktop [options]
+Usage: mikmik mcp add-from-claude-desktop [options]
 
 Import MCP servers from Claude Desktop (Mac and WSL only)
 

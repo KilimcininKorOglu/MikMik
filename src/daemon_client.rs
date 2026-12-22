@@ -2019,7 +2019,7 @@ impl Spawned {
                 Some(line) => format!(" \u{2014} {line}"),
                 None => format!(" (nothing on stderr within {seconds}s)"),
             };
-            return format!("launcher `{launcher}` ran but Claude Code never started{detail}");
+            return format!("launcher `{launcher}` ran but MikMik never started{detail}");
         }
         let exit = if self.sibling { None } else { self.exited() };
         let Some(exit) = exit else {
@@ -2634,7 +2634,7 @@ impl Drop for Lease {
     }
 }
 
-pub(crate) const SESSIONS_STOP_NOTICE: &str = "Background sessions still running will stop in about a minute. Run 'claude agents' to keep them.";
+pub(crate) const SESSIONS_STOP_NOTICE: &str = "Background sessions still running will stop in about a minute. Run 'mikmik agents' to keep them.";
 
 static EXITING: AtomicBool = AtomicBool::new(false);
 static EXIT_HOLDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -2813,7 +2813,7 @@ pub fn reply_with_ensure(short: &str, text: &str, next_turn: bool) -> Value {
                 return ping;
             }
             if ping.get("op").and_then(Value::as_str) != Some("ping") || ping.get("version").and_then(Value::as_str) != Some(crate::VERSION) {
-                return json!({"ok": false, "error": "its background service runs a different Claude Code version", "code": "ESKEW"});
+                return json!({"ok": false, "error": "its background service runs a different MikMik version", "code": "ESKEW"});
             }
         }
         let response = reply(short, text, next_turn);
@@ -3217,6 +3217,6 @@ mod tests {
         assert_eq!(exit_notice(Some(&json!({"ok": true, "op": "ping"})), None, true), None);
         assert_eq!(exit_notice(Some(&json!({"ok": false, "code": "ETIMEOUT"})), None, true), None, "a slow service is up");
         assert_eq!(exit_notice(None, Some(&StoodDown { via_service: false }), true), Some(SESSIONS_STOP_NOTICE));
-        assert_eq!(SESSIONS_STOP_NOTICE, "Background sessions still running will stop in about a minute. Run 'claude agents' to keep them.");
+        assert_eq!(SESSIONS_STOP_NOTICE, "Background sessions still running will stop in about a minute. Run 'mikmik agents' to keep them.");
     }
 }

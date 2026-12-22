@@ -1203,7 +1203,7 @@ impl Workflows {
         }
         out.push(Line::default());
         let (declaration, enter) = if self.entries.is_empty() {
-            for text in ["No dynamic workflows yet", "Ask Claude to run a workflow and it shows here"] {
+            for text in ["No dynamic workflows yet", "Ask MikMik to run a workflow and it shows here"] {
                 out.push(Line::from(vec![Span::raw("  "), Span::styled(text, dim)]));
             }
             (super::hints::Declaration::empty_list(), None)

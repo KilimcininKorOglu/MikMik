@@ -268,11 +268,11 @@ pub(crate) fn init(
         let _ = match name {
             Some(name) => writeln!(
                 err,
-                "The authoring interview needs an interactive terminal. Run `claude plugin eval init` in a terminal, or drop --interactive to write a blank template for `{name}` instead."
+                "The authoring interview needs an interactive terminal. Run `mikmik plugin eval init` in a terminal, or drop --interactive to write a blank template for `{name}` instead."
             ),
             None => writeln!(
                 err,
-                "The authoring interview needs an interactive terminal. Run `claude plugin eval init` in a terminal, or drop --interactive and pass a case name (e.g. `claude plugin eval init my-case`) to write a blank template instead."
+                "The authoring interview needs an interactive terminal. Run `mikmik plugin eval init` in a terminal, or drop --interactive and pass a case name (e.g. `mikmik plugin eval init my-case`) to write a blank template instead."
             ),
         };
         return 1;
@@ -304,7 +304,7 @@ pub(crate) fn init(
         let _ = err.write_all(if options.bare {
             "A case name is required for --bare. Run without --bare for the interview, which writes one case per input.\n".as_bytes()
         } else if terminal.child_session {
-            "A case name is required here: this looks like a command run by a Claude Code session, but that could not be confirmed (its session marker may be inherited), so the interview was not handed to the session and there is no terminal to hold one. Pass a name to write a blank template, or run `claude plugin eval init` yourself in a terminal for the interview.\n".as_bytes()
+            "A case name is required here: this looks like a command run by a MikMik session, but that could not be confirmed (its session marker may be inherited), so the interview was not handed to the session and there is no terminal to hold one. Pass a name to write a blank template, or run `mikmik plugin eval init` yourself in a terminal for the interview.\n".as_bytes()
         } else {
             "The interview needs an interactive terminal. Pass a name to write a blank template.\n".as_bytes()
         });
@@ -325,7 +325,7 @@ pub(crate) fn init(
         note(
             err,
             &format!(
-                "Error: {} is not a plugin or skill folder \u{2014} run `claude plugin eval init` from the plugin's root folder, or pass --eval-dir to scaffold here on purpose.",
+                "Error: {} is not a plugin or skill folder \u{2014} run `mikmik plugin eval init` from the plugin's root folder, or pass --eval-dir to scaffold here on purpose.",
                 trust::display_path(&root_text)
             ),
         );
@@ -483,14 +483,14 @@ mod tests {
         let forced = InitOptions { force_interactive: true, ..Default::default() };
         assert_eq!(
             run(Some("x"), forced.clone(), NO_TTY),
-            (1, String::new(), "The authoring interview needs an interactive terminal. Run `claude plugin eval init` in a terminal, or drop --interactive to write a blank template for `x` instead.\n".into())
+            (1, String::new(), "The authoring interview needs an interactive terminal. Run `mikmik plugin eval init` in a terminal, or drop --interactive to write a blank template for `x` instead.\n".into())
         );
         assert_eq!(
             run(None, InitOptions { bare: true, ..Default::default() }, NO_TTY),
             (1, String::new(), "A case name is required for --bare. Run without --bare for the interview, which writes one case per input.\n".into())
         );
         assert_eq!(run(None, InitOptions::default(), NO_TTY).2, "The interview needs an interactive terminal. Pass a name to write a blank template.\n");
-        assert!(run(None, InitOptions::default(), InitTerminal { child_session: true, ..NO_TTY }).2.starts_with("A case name is required here: this looks like a command run by a Claude Code session"));
+        assert!(run(None, InitOptions::default(), InitTerminal { child_session: true, ..NO_TTY }).2.starts_with("A case name is required here: this looks like a command run by a MikMik session"));
         assert_eq!(
             run(Some("../up"), InitOptions::default(), NO_TTY).2,
             "Error: case name \"../up\" won't work \u{2014} use letters, digits, '.', '_', '-' only (no '/', no '..')\n"

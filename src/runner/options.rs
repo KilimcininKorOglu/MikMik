@@ -552,7 +552,7 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
                 positive_seconds(flag, "SELF_HOSTED_RUNNER_SESSION_STOP_GRACE_MS", &mut options, args.get(index).map(String::as_str))?;
             }
             "--sigkill-timeout-sec" => {
-                return Err("--sigkill-timeout-sec was renamed to --session-stop-grace-sec. It controls how long to wait for the Claude process to exit cleanly after a session ends, before force-killing it. The post-session hook runs after this.".into());
+                return Err("--sigkill-timeout-sec was renamed to --session-stop-grace-sec. It controls how long to wait for the MikMik process to exit cleanly after a session ends, before force-killing it. The post-session hook runs after this.".into());
             }
             "--post-session-hook-timeout-sec" => {
                 index += 1;
@@ -778,7 +778,7 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
             }
         }
         if options.nested_model_allow.is_none() {
-            return Err("--nested-model-access needs a list of models: set --nested-model-allow <models> or SELF_HOSTED_RUNNER_NESTED_MODEL_ALLOW to the comma-separated ids that a nested Claude Code may use, for example <model-id>,<prefix>*. Name every model that it uses: its main model, its small model for side tasks, and any subagent, fallback or advisor model. The runner forwards calls only to listed models, because it does not apply managed settings' model restrictions or ask before a model billed to usage credits.".into());
+            return Err("--nested-model-access needs a list of models: set --nested-model-allow <models> or SELF_HOSTED_RUNNER_NESTED_MODEL_ALLOW to the comma-separated ids that a nested MikMik may use, for example <model-id>,<prefix>*. Name every model that it uses: its main model, its small model for side tasks, and any subagent, fallback or advisor model. The runner forwards calls only to listed models, because it does not apply managed settings' model restrictions or ask before a model billed to usage credits.".into());
         }
     }
     let ssh_hosts: BTreeSet<String> = options.git_ssh_rewrite_hosts.iter().map(|h| h.to_lowercase()).collect();
@@ -788,7 +788,7 @@ pub fn parse(args: &[String]) -> Result<Options, String> {
         }
     }
     if options.diff_finds_nested_repository && options.capacity > 1 {
-        return Err("--diff-finds-nested-repository requires --capacity 1. Turn the option off (the flag, or SELF_HOSTED_RUNNER_DIFF_FINDS_NESTED_REPOSITORY), or run every runner in this environment at --capacity 1. Why: another session's process, run by the same Unix user at the same time, could rewrite the checked copy of the repository's git settings after the check. In Claude Code's tests no rewritten setting made the git commands it runs under that copy start a program, but those tests cover one git version on Linux, so the runner also keeps other sessions out.".into());
+        return Err("--diff-finds-nested-repository requires --capacity 1. Turn the option off (the flag, or SELF_HOSTED_RUNNER_DIFF_FINDS_NESTED_REPOSITORY), or run every runner in this environment at --capacity 1. Why: another session's process, run by the same Unix user at the same time, could rewrite the checked copy of the repository's git settings after the check. In MikMik's tests no rewritten setting made the git commands it runs under that copy start a program, but those tests cover one git version on Linux, so the runner also keeps other sessions out.".into());
     }
     Ok(options)
 }

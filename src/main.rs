@@ -343,7 +343,7 @@ const ALLOWED_BETAS: [&str; 1] = ["context-1m-2025-08-07"];
 #[derive(Parser)]
 #[command(
     name = "claude",
-    about = "Claude Code - starts an interactive session by default, use -p/--print for non-interactive output",
+    about = "MikMik - starts an interactive session by default, use -p/--print for non-interactive output",
     disable_version_flag = true,
     disable_help_flag = true,
     disable_help_subcommand = true,
@@ -1268,9 +1268,9 @@ const STRICT_COMMAND_POSITIONALS: &[(&str, usize)] = &[
 ];
 
 const IMPORT_UNAVAILABLE: &str =
-    "`claude import` is not yet available in this build. Run `claude` and use /mcp or edit ~/.claude/settings.json directly.";
+    "`mikmik import` is not yet available in this build. Run `mikmik` and use /mcp or edit ~/.claude/settings.json directly.";
 const IMPORT_USAGE: &str =
-    "Usage: claude import [codex|gemini|cursor] [--dry-run] [--yes[=<digest>]]\n\nStarts an interactive session and runs /import.";
+    "Usage: mikmik import [codex|gemini|cursor] [--dry-run] [--yes[=<digest>]]\n\nStarts an interactive session and runs /import.";
 
 fn import_available() -> bool {
     config::growthbook_feature("tengu_import") == Some(Value::Bool(true))
@@ -2666,19 +2666,19 @@ async fn main_async(worktree_nonce: Option<String>) {
         // A piped stdout is refused; a terminal falls through to the agent
         // view, which the subcommand arm opens.
         ["agents"] if !std::io::stdout().is_terminal() => Some((
-            "'claude agents' requires an interactive terminal (output is piped or redirected) — use 'claude agents --json' for a machine-readable list.\n",
+            "'mikmik agents' requires an interactive terminal (output is piped or redirected) — use 'mikmik agents --json' for a machine-readable list.\n",
             1,
             true,
         )),
-        ["attach"] => Some(("Usage: claude attach <id|name>\n", 1, true)),
-        ["logs"] => Some(("Usage: claude logs <id|name>\n", 1, true)),
-        ["respawn"] => Some(("usage: claude respawn <id>|--all\n", 1, true)),
+        ["attach"] => Some(("Usage: mikmik attach <id|name>\n", 1, true)),
+        ["logs"] => Some(("Usage: mikmik logs <id|name>\n", 1, true)),
+        ["respawn"] => Some(("usage: mikmik respawn <id>|--all\n", 1, true)),
         ["rm"] => Some((
-            "Usage: claude rm <id> [--discard-unpushed <commit>@<worktree-id>] [--force-remove-worktree <worktree-id>]\n",
+            "Usage: mikmik rm <id> [--discard-unpushed <commit>@<worktree-id>] [--force-remove-worktree <worktree-id>]\n",
             1,
             true,
         )),
-        ["stop"] | ["kill"] => Some(("Usage: claude stop <id>\n", 1, true)),
+        ["stop"] | ["kill"] => Some(("Usage: mikmik stop <id>\n", 1, true)),
         ["gateway"] => Some((
             "error: required option '--config <path>' not specified\n",
             1,
@@ -2894,7 +2894,7 @@ async fn main_async(worktree_nonce: Option<String>) {
                     path.push(arg.clone());
                     next += 1;
                 }
-                eprintln!("--desktop can't be combined with `claude {}`.", path.join(" "));
+                eprintln!("--desktop can't be combined with `mikmik {}`.", path.join(" "));
                 std::process::exit(1);
             }
         }
@@ -2988,7 +2988,7 @@ async fn main_async(worktree_nonce: Option<String>) {
             if word.eq_ignore_ascii_case("login") || word.eq_ignore_ascii_case("logout") {
                 let command = word.to_ascii_lowercase();
                 console::cli_error!(
-                    "\u{2718} unknown command \"{word}\"\n  \u{2514} Did you mean claude auth {command}?\n\nRun claude --help to list commands, or claude -p \"{word}\" to send as a prompt."
+                    "\u{2718} unknown command \"{word}\"\n  \u{2514} Did you mean mikmik auth {command}?\n\nRun mikmik --help to list commands, or mikmik -p \"{word}\" to send as a prompt."
                 );
                 std::process::exit(1);
             }
@@ -2996,7 +2996,7 @@ async fn main_async(worktree_nonce: Option<String>) {
     }
     // The root action drops a first word `code` and says how to start.
     if command_index.is_none() && cli.prompt.first().map(String::as_str) == Some("code") {
-        eprintln!("Tip: you can start Claude Code with just `claude`");
+        eprintln!("Tip: you can start MikMik with just `mikmik`");
         cli.prompt.clear();
     }
     if let Some(Command::Agents { rest }) = &mut cli.command {
@@ -3939,7 +3939,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     if let Err(message) = sandbox::scrub::start(&cwd) {
         #[cfg(not(unix))]
         if let Some(mut child) = code_mode_probe { let _ = child.kill().await; }
-        eprintln!("Claude Code could not start: {message}");
+        eprintln!("MikMik could not start: {message}");
         return Ok(1);
     }
     // `/terminal-setup` keeps the screen-reader mode of this load: later
@@ -3962,7 +3962,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         && config::settings_value(&cwd, "disableAgentView").and_then(|value| value.as_bool()) != Some(true)
     {
         if !std::io::stdout().is_terminal() {
-            eprintln!("'claude agents' requires an interactive terminal (output is piped or redirected) — use 'claude agents --json' for a machine-readable list.");
+            eprintln!("'mikmik agents' requires an interactive terminal (output is piped or redirected) — use 'mikmik agents --json' for a machine-readable list.");
             return Ok(1);
         }
         let args = agentview::parse_args(&[]).map_err(anyhow::Error::msg)?;
@@ -4045,7 +4045,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         && (is_print || config::project_trusted(&cwd))
         && config::trust_asked_again(&cwd)
     {
-        console::yellow_warning("An earlier Yes doesn't cover this folder, so its allow rules, project plugins and agent hooks are off. If you trust it, run claude here once and accept the trust prompt.");
+        console::yellow_warning("An earlier Yes doesn't cover this folder, so its allow rules, project plugins and agent hooks are off. If you trust it, run mikmik here once and accept the trust prompt.");
     }
     if is_print && !matches!(cli.output_format.as_deref(), Some("json" | "stream-json")) {
         oauth::warn_sign_in_ending(settings.api_key_helper.is_some());
@@ -4350,8 +4350,8 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         if cli.print {
             eprintln!(
                 "--bg and --print conflict: --print never starts the interactive session that \
-                 `claude agents` attaches to, so the job would be unattachable. The prompt is \
-                 the positional \u{2014} drop --print: `claude --bg '<task>'`."
+                 `mikmik agents` attaches to, so the job would be unattachable. The prompt is \
+                 the positional \u{2014} drop --print: `mikmik --bg '<task>'`."
             );
             return Ok(1);
         }
@@ -4386,7 +4386,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             bg::start(&line, &cwd).await?
         };
         if code == 0 && rewritten.moved_worktree {
-            eprintln!("note: no pull request was checked out, because its number or link wasn't typed right after -w. To check one out: claude -w '#7' --bg");
+            eprintln!("note: no pull request was checked out, because its number or link wasn't typed right after -w. To check one out: mikmik -w '#7' --bg");
         }
         return Ok(code);
     }
@@ -4686,9 +4686,9 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
                 });
             if !valid_id {
                 if id.is_empty() {
-                    eprintln!("Error: --resume requires a valid session ID or session title when used with --print. Usage: claude -p --resume <session-id|title>");
+                    eprintln!("Error: --resume requires a valid session ID or session title when used with --print. Usage: mikmik -p --resume <session-id|title>");
                 } else {
-                    eprintln!("Error: --resume requires a valid session ID or session title when used with --print. Usage: claude -p --resume <session-id|title>. Provided value \"{id}\" is not a UUID and does not match any session title.");
+                    eprintln!("Error: --resume requires a valid session ID or session title when used with --print. Usage: mikmik -p --resume <session-id|title>. Provided value \"{id}\" is not a UUID and does not match any session title.");
                 }
                 console::exit_cause("resume_target_not_found");
                 return Ok(1);
@@ -4920,7 +4920,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     if teleported.is_none() && cli.continue_session && cli.resume.is_none() && !cli.fork_session {
         if let Some(id) = background_continuation(&cwd) {
             eprintln!(
-                "Your most recent conversation is running in the background (session {id}). Use `claude agents` to find and attach to it, or `claude --resume` to pick another session."
+                "Your most recent conversation is running in the background (session {id}). Use `mikmik agents` to find and attach to it, or `mikmik --resume` to pick another session."
             );
             console::exit_cause("session_held_by_background");
             return Ok(1);
@@ -10324,7 +10324,7 @@ async fn run_plugin(rest: &[String], settings: Option<&str>, sources: Option<&st
         // again without it, and `test` is an unknown command.
         "test" => {
             if plugin_validate::hooks_modules_offered() {
-                eprintln!("claude plugin test: not run from this spelling. Use `claude plugin test [dir]`, with no options before `plugin`");
+                eprintln!("mikmik plugin test: not run from this spelling. Use `mikmik plugin test [dir]`, with no options before `plugin`");
                 return Ok(1);
             }
             let surface = OptionSurface::parse(subcommand_help("plugin").unwrap_or(""));
@@ -10439,12 +10439,12 @@ fn remote_control_prefix_refusal(prefix: &[String]) -> Option<String> {
     }
     let (verb, pronoun) = if dropped.len() == 1 { ("is", "it") } else { ("are", "them") };
     let flags = dropped.join("`, `--");
-    let mut message = format!("Error: `--{flags}` before `remote-control` {verb} not carried over to the sessions Remote Control starts, so Remote Control refuses to start rather than drop {pronoun} — remove {pronoun}, and give Remote Control's own options after the verb (see `claude remote-control --help`).");
+    let mut message = format!("Error: `--{flags}` before `remote-control` {verb} not carried over to the sessions Remote Control starts, so Remote Control refuses to start rather than drop {pronoun} — remove {pronoun}, and give Remote Control's own options after the verb (see `mikmik remote-control --help`).");
     if dropped.contains(&"permission-mode") {
-        message.push_str(" Set the permission mode with `claude remote-control --permission-mode <mode>`.");
+        message.push_str(" Set the permission mode with `mikmik remote-control --permission-mode <mode>`.");
     }
     if dropped.contains(&"settings") {
-        message.push_str(" Pass settings with `claude remote-control --settings <file>`.");
+        message.push_str(" Pass settings with `mikmik remote-control --settings <file>`.");
     }
     Some(message)
 }
@@ -10459,7 +10459,7 @@ mod remote_control_command_tests {
         assert!(remote_control_prefix_refusal(&prefix[..2]).is_none());
         let refusal = remote_control_prefix_refusal(&prefix).unwrap();
         assert!(refusal.starts_with("Error: `--settings`, `--setting-sources` before `remote-control` are not carried over"));
-        assert!(refusal.ends_with("Pass settings with `claude remote-control --settings <file>`."));
+        assert!(refusal.ends_with("Pass settings with `mikmik remote-control --settings <file>`."));
     }
 
     #[test]
@@ -10494,7 +10494,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             policy_limits::start(false).await;
             let settings = config::load_settings(&cwd, settings, sources, bare);
             let facts = cmd_update::doctor_facts();
-            println!("Claude Code doctor\n");
+            println!("MikMik doctor\n");
             println!("Running: {} ({MIKMIK_VERSION})", facts.installation_type);
             println!("Commit: {}", doctor::commit());
             println!("Platform: {}-{}", crate::platform::node_platform(), crate::platform::node_arch());
@@ -10556,7 +10556,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             let _ = config::seed_feature_cache();
             // Any non-empty value hides the pointer to `/doctor`.
             if !crate::env_registry::js_truthy("DISABLE_DOCTOR_COMMAND") {
-                println!("\nFor a full setup checkup that can also fix issues, run /doctor in a Claude Code session on this machine.");
+                println!("\nFor a full setup checkup that can also fix issues, run /doctor in a MikMik session on this machine.");
             }
             Ok(0)
         }
@@ -10578,7 +10578,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
                     return Ok(fleetview::run(&args));
                 }
                 eprintln!(
-                    "'claude agents' requires an interactive terminal (output is piped or redirected) — use 'claude agents --json' for a machine-readable list."
+                    "'mikmik agents' requires an interactive terminal (output is piped or redirected) — use 'mikmik agents --json' for a machine-readable list."
                 );
                 return Ok(1);
             }
@@ -10682,7 +10682,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
                             println!("{line}");
                         }
                         if !logged_in {
-                            println!("Not logged in. Run claude auth login to authenticate.");
+                            println!("Not logged in. Run mikmik auth login to authenticate.");
                         }
                         oauth::hold_exit_until_deadline(true, None);
                         settle_held_refresh().await;
@@ -10753,7 +10753,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             match rest.first() {
                 Some(id) => Ok(bg::logs(id, extras)),
                 None => {
-                    eprintln!("Usage: claude logs <id|name>");
+                    eprintln!("Usage: mikmik logs <id|name>");
                     Ok(1)
                 }
             }
@@ -10763,7 +10763,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             match rest.first() {
                 Some(id) => Ok(bg::attach(id, extras)),
                 None => {
-                    eprintln!("Usage: claude attach <id|name>");
+                    eprintln!("Usage: mikmik attach <id|name>");
                     Ok(1)
                 }
             }
@@ -10859,7 +10859,7 @@ fn run_auto_mode(rest: &[String], settings: Option<&str>, sources: Option<&str>)
         Some("reset") => auto_mode_reset(args.iter().any(|arg| arg == "-y" || arg == "--yes"), settings),
         Some("critique") if !auto_mode_custom_rules(settings, sources).iter().flatten().any(|rule| rule != AUTO_MODE_SPLICE) => {
             println!(
-                "No custom auto mode rules found.\n\nAdd rules to your settings file under autoMode.{{allow, soft_deny, hard_deny, environment}}.\nRun `claude auto-mode defaults` to see the default rules for reference."
+                "No custom auto mode rules found.\n\nAdd rules to your settings file under autoMode.{{allow, soft_deny, hard_deny, environment}}.\nRun `mikmik auto-mode defaults` to see the default rules for reference."
             );
             Ok(0)
         }
@@ -10952,7 +10952,7 @@ fn fail_resume(message: &str, cause: &str, startup_reason: Option<&str>, output_
 #[test]
 fn a_print_resume_of_an_ended_conversation_reports_the_reference_result() {
     // 2.1.346, `-p --resume <ended> --output-format=stream-json` (local/em/o_resume.json).
-    let reference = r#"{"type":"result","subtype":"error_during_execution","duration_ms":0,"duration_api_ms":0,"is_error":true,"num_turns":0,"stop_reason":null,"session_id":"S","total_cost_usd":0,"usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0,"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"modelUsage":{},"permission_denials":[],"uuid":"U","errors":["Claude ended this conversation. Start a new session to continue."],"result_index":0}"#;
+    let reference = r#"{"type":"result","subtype":"error_during_execution","duration_ms":0,"duration_api_ms":0,"is_error":true,"num_turns":0,"stop_reason":null,"session_id":"S","total_cost_usd":0,"usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0,"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"modelUsage":{},"permission_denials":[],"uuid":"U","errors":["MikMik ended this conversation. Start a new session to continue."],"result_index":0}"#;
     let mut made = resume_refusal_result("S", compact::ended::RESUME_REFUSAL, None);
     made["uuid"] = json!("U");
     assert_eq!(made.to_string(), reference);
@@ -11102,7 +11102,7 @@ fn auto_mode_reset(yes: bool, settings: Option<&str>) -> Result<i32> {
     let plural = |count: usize, one: &str, many: &str| if count == 1 { one.to_string() } else { many.to_string() };
     if !dropped.is_empty() && yes {
         console::cli_error!(
-            "Not resetting: {shown} also contains {} this version of Claude Code can't read \u{2014} {} \u{2014} and saving the file would delete {} too. Fix or remove {} first, or run the command without --yes to review and confirm.",
+            "Not resetting: {shown} also contains {} this version of MikMik can't read \u{2014} {} \u{2014} and saving the file would delete {} too. Fix or remove {} first, or run the command without --yes to review and confirm.",
             format_args!("{} {}", dropped.len(), plural(dropped.len(), "entry", "entries")),
             shown_entries.join(", "),
             if dropped.len() == 1 { "it" } else { "them" },
@@ -11124,7 +11124,7 @@ fn auto_mode_reset(yes: bool, settings: Option<&str>) -> Result<i32> {
     }
     if !dropped.is_empty() {
         println!(
-            "Saving will also delete {} {} this version of Claude Code can't read, because the whole file is rewritten:",
+            "Saving will also delete {} {} this version of MikMik can't read, because the whole file is rewritten:",
             dropped.len(),
             plural(dropped.len(), "entry", "entries"),
         );
@@ -11151,7 +11151,7 @@ fn auto_mode_reset(yes: bool, settings: Option<&str>) -> Result<i32> {
         return Ok(1);
     }
     println!("Auto mode configuration reset to defaults \u{2014} autoMode section removed from {shown}.");
-    println!("Run `claude auto-mode config` to see the effective rules.");
+    println!("Run `mikmik auto-mode config` to see the effective rules.");
     auto_mode_other_sources_note(settings);
     Ok(0)
 }
@@ -11243,14 +11243,14 @@ fn has_command_help(rest: &[String], surface: &OptionSurface) -> bool {
 fn cloud_value_refusal(detail: &str, print_flag: bool, non_interactive: bool) -> Option<String> {
     let trimmed = detail.trim();
     if uuid::Uuid::parse_str(trimmed).is_ok() {
-        return Some(format!("Error: \"{trimmed}\" is not a cloud session ID.\nFor a session on this computer, run `claude --resume {trimmed}`. For a cloud session, pass its ID (session_... or cse_...) or its claude.ai/code URL."));
+        return Some(format!("Error: \"{trimmed}\" is not a cloud session ID.\nFor a session on this computer, run `mikmik --resume {trimmed}`. For a cloud session, pass its ID (session_... or cse_...) or its claude.ai/code URL."));
     }
     if !non_interactive || cloud::parse_session_ref(detail).is_some() && print_flag {
         return None;
     }
     Some(if print_flag {
         if detail.is_empty() {
-            "Error: --cloud cannot be combined with --print.\nStarting a new cloud session with --cloud is interactive only: drop --print, or drop --cloud to run locally. To message an existing cloud session instead, pass its ID: `claude -p \"message\" --cloud <session-id>` (find IDs at claude.ai/code).".to_string()
+            "Error: --cloud cannot be combined with --print.\nStarting a new cloud session with --cloud is interactive only: drop --print, or drop --cloud to run locally. To message an existing cloud session instead, pass its ID: `mikmik -p \"message\" --cloud <session-id>` (find IDs at claude.ai/code).".to_string()
         } else {
             format!("Error: --cloud \"{detail}\" is not a cloud session ID or URL.\nWith --print, --cloud sends the prompt to an existing cloud session: pass its ID (session_... or cse_...) or its claude.ai/code URL. To start a new cloud session from a description instead, drop --print.")
         }
@@ -11402,7 +11402,7 @@ async fn auth_login(args: &[String]) -> Result<i32> {
         }
         let advice = oauth::organization_sign_in_advice(&oauth::organization_sign_in_blockers());
         let organization = crate::org_state::live_hybrid_organizations().into_iter().next();
-        eprintln!("Claude Code can't start the sign-in to your organization's gateway: {}", oauth::organization_gateway_refusal(organization.as_deref(), &advice));
+        eprintln!("MikMik can't start the sign-in to your organization's gateway: {}", oauth::organization_gateway_refusal(organization.as_deref(), &advice));
         return Ok(1);
     }
     if console && claudeai {
@@ -11417,11 +11417,11 @@ async fn auth_login(args: &[String]) -> Result<i32> {
         if let Some(target) = crate::gateway_signin::selection::target() {
             use std::io::IsTerminal as _;
             if std::io::stdin().is_terminal() {
-                eprintln!("This command is run by the VS Code extension, not by hand. To sign in from a terminal, run /login in Claude Code.");
+                eprintln!("This command is run by the VS Code extension, not by hand. To sign in from a terminal, run /login in MikMik.");
                 return Ok(1);
             }
             if config::env_flag("CLAUDE_CODE_CHILD_SESSION") == Some(true) || crate::runtime_env::var_os("CLAUDECODE").is_some_and(|value| !value.is_empty()) {
-                eprintln!("Cloud gateway sign-in needs a person to answer its questions, so it cannot run inside a Claude Code session. Sign in from the Claude Code panel in VS Code, or run /login in Claude Code.");
+                eprintln!("Cloud gateway sign-in needs a person to answer its questions, so it cannot run inside a MikMik session. Sign in from the MikMik panel in VS Code, or run /login in MikMik.");
                 return Ok(1);
             }
             let abort = async {
@@ -11884,11 +11884,11 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
             }
             // Commander accepts an empty argument; the action refuses it.
             if name.is_empty() {
-                console::cli_error!("{}Usage: claude mcp add <name> <command> [args...]", cli_mark_or(CliGlyph::Cross, "Missing a server name.\n", "Error: "));
+                console::cli_error!("{}Usage: mikmik mcp add <name> <command> [args...]", cli_mark_or(CliGlyph::Cross, "Missing a server name.\n", "Error: "));
                 return Ok(1);
             }
             if command_or_url.is_empty() {
-                console::cli_error!("{}Usage: claude mcp add <name> <command> [args...]", cli_mark_or(CliGlyph::Cross, "Missing a command after the server name.\n", "Error: "));
+                console::cli_error!("{}Usage: mikmik mcp add <name> <command> [args...]", cli_mark_or(CliGlyph::Cross, "Missing a command after the server name.\n", "Error: "));
                 return Ok(1);
             }
             let scope = scope.unwrap_or_else(|| "local".into());
@@ -11920,7 +11920,7 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
                     missing.push("--client-secret");
                 }
                 if config::skills_settings(&cwd).get("xaaIdp").is_none_or(Value::is_null) {
-                    missing.push("'claude mcp xaa setup' (settings.xaaIdp not configured)");
+                    missing.push("'mikmik mcp xaa setup' (settings.xaaIdp not configured)");
                 }
                 if !missing.is_empty() {
                     console::cli_error!("{}", cli_mark_or(CliGlyph::Cross, &format!("--xaa needs: {}", missing.join(", ")), "Error: "));
@@ -11960,8 +11960,8 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
                     let warning = format!("The command \"{shown}\" looks like a URL, but is treated as a stdio server because --transport wasn't set.\n");
                     eprint!("\n{}", cli_mark_or(CliGlyph::Warning, &warning, "Warning: "));
                     if shell_safe_name(&name) {
-                        eprintln!("If this is an HTTP server, use: claude mcp add --transport http {name} {shown}");
-                        eprintln!("If this is an SSE server, use: claude mcp add --transport sse {name} {shown}");
+                        eprintln!("If this is an HTTP server, use: mikmik mcp add --transport http {name} {shown}");
+                        eprintln!("If this is an SSE server, use: mikmik mcp add --transport sse {name} {shown}");
                     } else {
                         eprintln!("If this is a remote server, re-run with --transport http (or sse).");
                     }
@@ -12144,7 +12144,7 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
                     }
                 }
                 let message = mcp_not_found(&name, &names);
-                const APPROVAL: &str = ".mcp.json servers are awaiting approval — run `claude` in this directory to review them.";
+                const APPROVAL: &str = ".mcp.json servers are awaiting approval — run `mikmik` in this directory to review them.";
                 if pending && names.is_empty() {
                     console::cli_error!("No MCP server named \"{name}\". {APPROVAL}");
                 } else if pending {
@@ -12239,7 +12239,7 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
             } else if scope == "enterprise" {
                 println!("\nTo remove this server, edit {}", mcp::enterprise_config_path().display());
             } else if scope != "dynamic" {
-                println!("\nTo remove this server, run: claude mcp remove {name} -s {scope}");
+                println!("\nTo remove this server, run: mikmik mcp remove {name} -s {scope}");
             }
             Ok(0)
         }
@@ -12249,7 +12249,7 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
                 eprintln!("{}", cli_mark(CliGlyph::Warning, mcp::policy::LOCAL_SERVERS_BLOCKED));
             }
             if loaded.servers.is_empty() {
-                println!("No MCP servers configured. Use `claude mcp add` to add a server.");
+                println!("No MCP servers configured. Use `mikmik mcp add` to add a server.");
                 for line in mcp::diagnostics_lines(&cwd) {
                     println!("{line}");
                 }
@@ -12330,7 +12330,7 @@ async fn run_mcp(action: McpCommand) -> Result<i32> {
                             if shell_safe_name(&name) {
                                 eprintln!("\nTo remove from a specific scope, use:");
                                 for scope in several {
-                                    eprintln!("  claude mcp remove {name} -s {scope}");
+                                    eprintln!("  mikmik mcp remove {name} -s {scope}");
                                 }
                             } else {
                                 eprintln!("\nSpecify a scope with -s to remove from a specific one.");
@@ -12654,17 +12654,17 @@ fn mcp_not_found(name: &str, configured: &[String]) -> String {
         .filter(|(distance, _)| *distance <= 2)
         .min();
     if let Some((_, candidate)) = closest {
-        return format!("No MCP server named \"{name}\". Did you mean \"{candidate}\"? Run `claude mcp list` to see all.");
+        return format!("No MCP server named \"{name}\". Did you mean \"{candidate}\"? Run `mikmik mcp list` to see all.");
     }
     if configured.is_empty() {
-        return format!("No MCP server named \"{name}\". Run `claude mcp add` to add one.");
+        return format!("No MCP server named \"{name}\". Run `mikmik mcp add` to add one.");
     }
     const SHOWN: usize = 8;
     let mut names: Vec<_> = configured.iter().map(String::as_str).collect();
     let more = if names.len() > SHOWN {
         names.select_nth_unstable(SHOWN);
         names.truncate(SHOWN);
-        format!(" (and {} more \u{2014} run `claude mcp list` to see all)", configured.len() - SHOWN)
+        format!(" (and {} more \u{2014} run `mikmik mcp list` to see all)", configured.len() - SHOWN)
     } else {
         String::new()
     };
@@ -12764,13 +12764,13 @@ mod subcommand_edge_tests {
         let names = args(&["linear", "github"]);
         assert_eq!(
             mcp_not_found("githb", &names),
-            "No MCP server named \"githb\". Did you mean \"github\"? Run `claude mcp list` to see all."
+            "No MCP server named \"githb\". Did you mean \"github\"? Run `mikmik mcp list` to see all."
         );
         assert!(mcp_not_found("abc", &args(&["acc", "aac"])).contains("Did you mean \"aac\"?"));
         let many: Vec<String> = (0..10).rev().map(|n| format!("server-{n:02}")).collect();
         assert_eq!(
             mcp_not_found("zzzzzzzz", &many),
-            "No MCP server named \"zzzzzzzz\". Configured servers: server-00, server-01, server-02, server-03, server-04, server-05, server-06, server-07 (and 2 more \u{2014} run `claude mcp list` to see all)"
+            "No MCP server named \"zzzzzzzz\". Configured servers: server-00, server-01, server-02, server-03, server-04, server-05, server-06, server-07 (and 2 more \u{2014} run `mikmik mcp list` to see all)"
         );
     }
 

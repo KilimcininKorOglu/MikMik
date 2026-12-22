@@ -1,6 +1,6 @@
-Usage: claude import [options] [source]
+Usage: mikmik import [options] [source]
 
-Import config from another AI coding agent into Claude Code
+Import config from another AI coding agent into MikMik
 
 Arguments:
   source      Which agent to import from (codex, gemini, cursor)

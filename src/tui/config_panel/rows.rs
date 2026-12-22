@@ -286,7 +286,7 @@ impl App {
         if crate::sleep_inhibitor::offers_setting() {
             let key = crate::sleep_inhibitor::SETTING;
             rows.push(noticed(
-                boolean(key, "Keep computer awake while Claude works (plugged in)", ub(key).unwrap_or(true)),
+                boolean(key, "Keep computer awake while MikMik works (plugged in)", ub(key).unwrap_or(true)),
                 notice(key),
             ));
         }
@@ -428,7 +428,7 @@ impl App {
                     ));
                 }
                 rows.push(noticed(
-                    boolean("agentPushNotifEnabled", "Push when Claude decides", pushed("agentPushNotifEnabled")),
+                    boolean("agentPushNotifEnabled", "Push when MikMik decides", pushed("agentPushNotifEnabled")),
                     notice("agentPushNotifEnabled"),
                 ));
             }
@@ -517,7 +517,7 @@ impl App {
             ));
         }
         if let Some(mode) = crate::mcp::policy::computer_use::config_mode(global, subscription.as_deref()) {
-            rows.push(link("computerUseMode", "How Claude uses the apps you allow", mode));
+            rows.push(link("computerUseMode", "How MikMik uses the apps you allow", mode));
         }
         rows.push(boolean(
             "chrome",
@@ -662,11 +662,11 @@ impl App {
         let style_ids = ["default", "Proactive", "Concise", "Explanatory", "Learning"];
         let style_labels = ["Default", "Proactive", "Concise", "Explanatory", "Learning"];
         let style_descs = [
-            "Claude completes coding tasks efficiently and provides concise responses",
-            "Claude executes immediately, minimizes interruptions, and prefers action over planning",
-            "Claude responds tersely, leading with results and skipping preamble and narration",
-            "Claude explains its implementation choices and codebase patterns",
-            "Claude pauses and asks you to write small pieces of code for hands-on practice",
+            "MikMik completes coding tasks efficiently and provides concise responses",
+            "MikMik executes immediately, minimizes interruptions, and prefers action over planning",
+            "MikMik responds tersely, leading with results and skipping preamble and narration",
+            "MikMik explains its implementation choices and codebase patterns",
+            "MikMik pauses and asks you to write small pieces of code for hands-on practice",
         ];
         let custom_styles = if self.rt.bare { Vec::new() } else { crate::output_style::discover(&self.cwd) };
         let mut style_choices: Vec<Choice> = style_ids.iter().enumerate().map(|(index, id)| {
@@ -775,7 +775,7 @@ impl App {
                     const MODES: [&str; 4] = ["default", "accept", "hold", "refuse"];
                     Some(DialogSpec::Pick {
                         title: "Messages from your other sessions".into(),
-                        desc: Some("With accept, messages from any sender reach Claude without your review, also in sessions that run commands without asking.".into()),
+                        desc: Some("With accept, messages from any sender reach MikMik without your review, also in sessions that run commands without asking.".into()),
                         body: Vec::new(),
                         choices: MODES.iter().map(|id| choice(id, id, None)).collect(),
                         current: indexed(&MODES, us("crossSessionInbound")),
@@ -816,7 +816,7 @@ impl App {
                 "autoCompactWindow" => self.compact_window_picker(),
                 "outputStyle" => Some(DialogSpec::Style {
                     title: "Output style".into(),
-                    desc: "This changes how Claude Code communicates with you".into(),
+                    desc: "This changes how MikMik communicates with you".into(),
                     choices: style_choices.clone(),
                     current: style_current,
                 }),
@@ -1052,9 +1052,9 @@ impl App {
         };
         if super::push_toggles() {
             if super::input_needed_push() {
-                fields.push(toggle("inputNeededNotifEnabled", "Notify when Claude needs you", flag("inputNeededNotifEnabled")));
+                fields.push(toggle("inputNeededNotifEnabled", "Notify when MikMik needs you", flag("inputNeededNotifEnabled")));
             }
-            fields.push(toggle("agentPushNotifEnabled", "Notify when Claude is done", flag("agentPushNotifEnabled")));
+            fields.push(toggle("agentPushNotifEnabled", "Notify when MikMik is done", flag("agentPushNotifEnabled")));
         }
         fields
     }
@@ -1129,9 +1129,9 @@ fn always_deliver_row_spec(
         }
     };
     let risk = if session_class == "bypass" {
-        "reach Claude without your review, and this session runs commands without asking."
+        "reach MikMik without your review, and this session runs commands without asking."
     } else {
-        "reach Claude without your review, and some modes edit files or run commands without asking."
+        "reach MikMik without your review, and some modes edit files or run commands without asking."
     };
     let desc = format!(
         "When on, messages that this session would hold {risk} \"Your sessions\" includes any program running as you on this computer. \"Anyone\" is any sender that reaches this session."
@@ -1167,7 +1167,7 @@ fn external_includes_body(includes: &[(std::path::PathBuf, std::path::PathBuf)])
         body.push((lines.join(" "), true));
     }
     body.push((
-        "Important: Only use Claude Code with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security".into(),
+        "Important: Only use MikMik with files you trust. Accessing untrusted files may pose security risks https://code.claude.com/docs/en/security".into(),
         true,
     ));
     body
@@ -1254,7 +1254,7 @@ fn diff_tool_row_value(ide_connected: bool, stored: Option<&str>) -> Option<&'st
 
 const REMOTE_RECEIPTS_OPTIONS: [&str; 3] = ["on", "always", "off"];
 const REMOTE_RECEIPTS_ALWAYS_NOTICE: &str =
-    "No limit on how often delivery notices, local ones too, wake Claude: two sessions can keep waking each other";
+    "No limit on how often delivery notices, local ones too, wake MikMik: two sessions can keep waking each other";
 
 fn remote_message_receipts_row_spec(
     cross_session_on: bool,

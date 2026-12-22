@@ -1487,7 +1487,7 @@ impl App {
         }
         for (owner, count) in on_disk {
             eprintln!(
-                "{} from other sessions {} queued; resuming the conversation delivers {}: claude --resume {owner}",
+                "{} from other sessions {} queued; resuming the conversation delivers {}: mikmik --resume {owner}",
                 plural(count, "message"),
                 if count == 1 { "is" } else { "are" },
                 if count == 1 { "it" } else { "them" },
@@ -1552,7 +1552,7 @@ fn take_peer(session: &mut crate::session::Session, message: &mut crate::peer::P
         return Ok(Taken::Ours);
     }
     Ok(Taken::Elsewhere(Some(format!(
-        "A queued message from another session stays with the conversation that accepted it; resuming it delivers the message: claude --resume {owner}"
+        "A queued message from another session stays with the conversation that accepted it; resuming it delivers the message: mikmik --resume {owner}"
     ))))
 }
 
@@ -1777,7 +1777,7 @@ fn record_scheduled_decision(dir: &std::path::Path, prompt: &str, claimed_by: Op
 
 fn queued_refusal(queued: usize) -> String {
     format!(
-        "Cannot background \u{2014} {queued} queued {} can't move to the background. Run /background again once Claude has read {}.",
+        "Cannot background \u{2014} {queued} queued {} can't move to the background. Run /background again once MikMik has read {}.",
         if queued == 1 { "message" } else { "messages" },
         if queued == 1 { "it" } else { "them" },
     )

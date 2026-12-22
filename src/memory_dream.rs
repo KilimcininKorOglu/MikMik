@@ -120,7 +120,7 @@ pub fn last_dreamt(cwd: &Path, bare: bool) -> f64 {
     memory_dir(cwd, bare).map_or(0.0, |dir| last_consolidated(Path::new(&dir)))
 }
 
-pub const RAISE_REFUSED: &str = "can't be turned on here; use a session started outside Claude Code";
+pub const RAISE_REFUSED: &str = "can't be turned on here; use a session started outside MikMik";
 
 fn raise_allowed_in(get: crate::env_registry::Getter<'_>, teammate: bool, stdin_tty: bool, stdout_tty: bool) -> bool {
     let background = get("CLAUDE_CODE_SESSION_KIND").is_some();
@@ -480,7 +480,7 @@ mod tests {
         assert_eq!(off.description(), "off while auto-memory is off");
         let refused = row(true, false, false, Some(0.0), false, NOW);
         assert_eq!((refused.status, refused.dim, refused.toggleable), ("off", true, false));
-        assert_eq!(refused.description(), "off \u{b7} can't be turned on here; use a session started outside Claude Code");
+        assert_eq!(refused.description(), "off \u{b7} can't be turned on here; use a session started outside MikMik");
         let on_here = row(true, true, false, Some(0.0), false, NOW);
         assert_eq!((on_here.status, on_here.dim, on_here.toggleable), ("on", false, true), "turning it off still works");
         assert_eq!(row(true, false, false, Some(0.0), true, NOW).status, "off");

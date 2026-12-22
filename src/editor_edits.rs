@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 use crate::config;
 use crate::console;
 
-const IN_SESSION: &str = "This setting cannot be changed from an editor started inside a Claude Code session. Start the editor outside the session and try again.";
+const IN_SESSION: &str = "This setting cannot be changed from an editor started inside a MikMik session. Start the editor outside the session and try again.";
 
 struct EditCommand {
     name: &'static str,
@@ -63,7 +63,7 @@ pub fn run(
     config::init_global_config();
     if std::io::stdin().is_terminal() {
         return refuse(&format!(
-            "claude {name} reads one JSON edit from stdin; it is run by the VS Code extension, not by hand"
+            "mikmik {name} reads one JSON edit from stdin; it is run by the VS Code extension, not by hand"
         ));
     }
     if crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION") {
@@ -71,7 +71,7 @@ pub fn run(
     }
     let text = if name == "edit-hook" { read_stdin_text(command.limit) } else { read_stdin_bytes(command.limit) };
     let Some(edit) = text.as_deref().and_then(parse_json) else {
-        return refuse(&format!("claude {name}: stdin is not a JSON edit"));
+        return refuse(&format!("mikmik {name}: stdin is not a JSON edit"));
     };
     let ctx = if name == "edit-sandbox-settings" {
         Ctx::sandbox(flag_settings, setting_sources)

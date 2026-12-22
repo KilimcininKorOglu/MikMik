@@ -108,7 +108,7 @@ pub(crate) fn outcome(attachment: &Value) -> Option<HookRow> {
         )),
         "hook_stopped_continuation" if !matches!(event, "Stop" | "SubagentStop") => {
             let message = field("message").trim().to_string();
-            Some(row(format!("{hook} hook stopped Claude"), true, message.clone(), message, pre_tool))
+            Some(row(format!("{hook} hook stopped MikMik"), true, message.clone(), message, pre_tool))
         }
         "hook_deferred_tool" => {
             let reason = "Resume with -p --resume to continue.".to_string();
@@ -179,12 +179,12 @@ mod tests {
 
         let stopped = outcome(&json!({"type": "hook_stopped_continuation", "hookName": "PostToolUse", "hookEvent": "PostToolUse", "message": "Build broke"})).unwrap();
         let lines = super::lines(&stopped, 80, false, &theme);
-        assert_eq!(text(&lines)[1..], ["\u{2237} PostToolUse hook stopped Claude", "  Build broke"]);
+        assert_eq!(text(&lines)[1..], ["\u{2237} PostToolUse hook stopped MikMik", "  Build broke"]);
         assert_eq!(lines[1].spans[0].style.fg, Some(theme.warning));
 
         let under = outcome(&json!({"type": "hook_stopped_continuation", "hookName": "PreToolUse:Bash", "hookEvent": "PreToolUse", "message": "No"})).unwrap();
         let lines = super::lines(&under, 80, false, &theme);
-        assert_eq!(text(&lines), vec!["  \u{23bf} \u{a0}PreToolUse:Bash hook stopped Claude", "     No"]);
+        assert_eq!(text(&lines), vec!["  \u{23bf} \u{a0}PreToolUse:Bash hook stopped MikMik", "     No"]);
         assert_eq!(lines[0].spans[1].style.fg, Some(theme.warning));
 
         let timed = outcome(&json!({"type": "hook_cancelled", "hookName": "UserPromptSubmit", "hookEvent": "UserPromptSubmit", "command": "slow.sh", "timedOut": true, "timeoutMs": 500})).unwrap();

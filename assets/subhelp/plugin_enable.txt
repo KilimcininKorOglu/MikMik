@@ -1,4 +1,4 @@
-Usage: claude plugin enable [options] <plugin>
+Usage: mikmik plugin enable [options] <plugin>
 
 Enable a disabled plugin
 

@@ -741,7 +741,7 @@ fn settings_load_warning(scope: &str, cwd: &Path) -> Option<String> {
         }
     };
     Some(format!(
-        "{} does not load ({why}), so Claude Code ignores the whole file, including anything this command wrote there. Fix the file, then run this command again if its change is missing. If a newer Claude Code wrote the file, update Claude Code instead.",
+        "{} does not load ({why}), so MikMik ignores the whole file, including anything this command wrote there. Fix the file, then run this command again if its change is missing. If a newer MikMik wrote the file, update MikMik instead.",
         crate::flags::display_text(&path.display().to_string(), 300)
     ))
 }
@@ -989,7 +989,7 @@ pub(crate) fn error_code(message: &str) -> &'static str {
     } else if matches(r"(?i)(?-u:\b)40[13](?-u:\b)|EACCES|EPERM|permission denied|unauthorized") {
         "error_permission"
     } else if matches(r"(?i)blocked by your organization'?s policy|required by your organization")
-        || matches(r"(?i)(?:the command|it|nothing) was not run|nothing was run|command that installs it was not run|is ignored inside a Claude Code session|Command-sourced plugins are disabled|not supported on Windows yet")
+        || matches(r"(?i)(?:the command|it|nothing) was not run|nothing was run|command that installs it was not run|is ignored inside a MikMik session|Command-sourced plugins are disabled|not supported on Windows yet")
     {
         "error_policy"
     } else if matches(r"(?i)invalid|malformed|schema|validation|parse error") {
@@ -1361,7 +1361,7 @@ const RESERVED_FOR: [(&str, &str); 11] = [
     ("builtin", "built-in plugins"),
     ("skills-dir", "plugins auto-loaded from .claude/skills/"),
     ("synced", "plugins synced from your claude.ai account"),
-    ("claude-plugin-test", "plugins loaded by claude plugin test"),
+    ("claude-plugin-test", "plugins loaded by mikmik plugin test"),
     ("npm", "plugins installed from an npm registry (`<package>@npm`); remove this marketplace and add it again under another name"),
     ("pip", "plugins installed from a Python package index (reserved; not yet available)"),
     ("uv", "plugins installed from a Python package index through uv (reserved; not yet available)"),
@@ -2018,7 +2018,7 @@ fn clone_failure_hint(url: &str, stderr: &str) -> Option<String> {
             Some(host) if host == "github.com" => "your credential helper is configured (e.g., gh auth login)".to_string(),
             host => format!("your git credential helper has valid credentials for {} (e.g., a personal access token)", host.as_deref().unwrap_or("this host")),
         };
-        format!("HTTPS authentication failed. Please ensure {helper}. Claude Code runs this clone with terminal prompts and askpass programs turned off and tells credential helpers not to prompt, so git needs a credential it can get without asking you, such as one a credential helper already holds.")
+        format!("HTTPS authentication failed. Please ensure {helper}. MikMik runs this clone with terminal prompts and askpass programs turned off and tells credential helpers not to prompt, so git needs a credential it can get without asking you, such as one a credential helper already holds.")
     } else if stderr.contains("timed out") || stderr.contains("timeout") || stderr.contains("Could not resolve host") {
         "Network error or timeout while cloning repository. Please check your internet connection and try again.".to_string()
     } else {
@@ -2559,7 +2559,7 @@ fn reserved_add_refusal(name: &str) -> Option<String> {
     let reserved_name = || format!("\"{name}\" is a reserved marketplace name.");
     if claudeai_prefixed(name) {
         return Some(format!(
-            "Cannot add marketplace {quoted}: names starting with \"{CLAUDEAI_PREFIX}\" are reserved for marketplaces hosted on claude.ai (claude plugin marketplace add --claudeai <name>)."
+            "Cannot add marketplace {quoted}: names starting with \"{CLAUDEAI_PREFIX}\" are reserved for marketplaces hosted on claude.ai (mikmik plugin marketplace add --claudeai <name>)."
         ));
     }
     if spells_reserved(name, DIRECTORY) {
@@ -2787,7 +2787,7 @@ fn ignored_reserved_notice(name: &str, built_in: bool, reserved: &str, other_spe
     let typeable = !name.ends_with('.')
         && name.chars().next().is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@' | '-'));
-    let remove = typeable.then(|| format!("claude plugin marketplace remove {name}"));
+    let remove = typeable.then(|| format!("mikmik plugin marketplace remove {name}"));
     if other_spelling {
         return match remove {
             None => format!("known_marketplaces.json has an entry under another spelling of \"{reserved}\", a reserved marketplace name, so it is ignored. Remove that entry from known_marketplaces.json; its name is not exactly the reserved name it appears to be."),
@@ -2801,7 +2801,7 @@ fn ignored_reserved_notice(name: &str, built_in: bool, reserved: &str, other_spe
         };
     }
     if name == DIRECTORY {
-        return format!("known_marketplaces.json has an entry named \"{DIRECTORY}\" that is not the built-in {DIRECTORY_TITLE}, so it is ignored. Remove it with: claude plugin marketplace remove {DIRECTORY}");
+        return format!("known_marketplaces.json has an entry named \"{DIRECTORY}\" that is not the built-in {DIRECTORY_TITLE}, so it is ignored. Remove it with: mikmik plugin marketplace remove {DIRECTORY}");
     }
     match remove {
         None => format!("known_marketplaces.json has an entry under another spelling of \"{DIRECTORY}\", the name reserved for the built-in {DIRECTORY_TITLE}, so it is ignored. Remove that entry from known_marketplaces.json."),
@@ -2875,7 +2875,7 @@ fn marketplace_remove(args: &[String]) -> Result<i32> {
             (DirectoryState::Off, None) => hosted::keep_directory_choice(false),
             _ => return refused(format!("Marketplace '{DIRECTORY}' not found")),
         }
-        println!("{TICK} {DIRECTORY_TITLE} is off. Plugins you installed from it stay installed and keep updating. Turn it back on: claude plugin marketplace add {DIRECTORY}");
+        println!("{TICK} {DIRECTORY_TITLE} is off. Plugins you installed from it stay installed and keep updating. Turn it back on: mikmik plugin marketplace add {DIRECTORY}");
         return Ok(0);
     }
     let hosted_source = (!known.contains_key(&name)).then(|| hosted::registry().get(&name).map(|entry| entry["source"].clone())).flatten();
@@ -3013,7 +3013,7 @@ fn marketplace_update(args: &[String]) -> Result<i32> {
     take_cowork(&opts);
     let json_mode = opts.flag("json");
     if json_mode && opts.pos.is_empty() {
-        eprintln!("{CROSS} --json needs a marketplace name, for example: claude plugin marketplace update <name> --json");
+        eprintln!("{CROSS} --json needs a marketplace name, for example: mikmik plugin marketplace update <name> --json");
         return Ok(1);
     }
     let (known_before, mut known) = load_object(&known_path())?;
@@ -4331,7 +4331,7 @@ pub(crate) fn refresh_for_missing_plugin(name: &str) -> Option<String> {
     })
 }
 
-const UNKNOWN_MARKETPLACE: &str = ". No marketplace by that name has been added. Check the name. If it's right, ask whoever shared the plugin for the marketplace's source (a GitHub repository, git URL, or path), run `claude plugin marketplace add <source>`, then run the install again.";
+const UNKNOWN_MARKETPLACE: &str = ". No marketplace by that name has been added. Check the name. If it's right, ask whoever shared the plugin for the marketplace's source (a GitHub repository, git URL, or path), run `mikmik plugin marketplace add <source>`, then run the install again.";
 
 fn not_found_failure(name: &str, market: &str, refresh: Option<std::result::Result<(), String>>) -> (String, &'static str) {
     use crate::claudeai_plugins::{directory_state, not_installable_message};
@@ -4344,7 +4344,7 @@ fn not_found_failure(name: &str, market: &str, refresh: Option<std::result::Resu
                 return (format!("Plugin \"{name}\" not found: the {DIRECTORY_TITLE} isn't available in this session"), "directory_not_in_session");
             }
             DirectoryState::Off => {
-                return (format!("Could not look up \"{name}\": the {DIRECTORY_TITLE} is off. Turn it on: claude plugin marketplace add {DIRECTORY}"), "directory_off");
+                return (format!("Could not look up \"{name}\": the {DIRECTORY_TITLE} is off. Turn it on: mikmik plugin marketplace add {DIRECTORY}"), "directory_off");
             }
             DirectoryState::On => {
                 if let Some(message) = not_installable_message(name) {
@@ -4359,7 +4359,7 @@ fn not_found_failure(name: &str, market: &str, refresh: Option<std::result::Resu
     } else if matches!(refresh, Some(Ok(()))) {
         String::new()
     } else {
-        format!(". Your local copy may be out of date \u{2014} try `claude plugin marketplace update {market}`.")
+        format!(". Your local copy may be out of date \u{2014} try `mikmik plugin marketplace update {market}`.")
     };
     (format!("Plugin \"{name}\" not found in marketplace \"{market}\"{stale}"), "not_found")
 }
@@ -4656,7 +4656,7 @@ fn run_hint(command: &str, id: &str, extra: Option<&str>, tail: Option<&str>, fa
     }
     let extra = extra.map(|extra| format!(" {extra}")).unwrap_or_default();
     let tail = tail.map(|tail| format!(" {tail}")).unwrap_or_default();
-    format!("run `claude {command} {id}{extra}`{tail}")
+    format!("run `mikmik {command} {id}{extra}`{tail}")
 }
 
 fn check_command_consent(id: &str, source: &Value) -> std::result::Result<(), String> {
@@ -5316,14 +5316,14 @@ fn answer_shown(yes: bool, matched: Option<bool>, disclosure: &str) -> ShownAnsw
         }
         if !terminal {
             let flag = if yes { "-y/--yes" } else { "--accept-command" };
-            println!("{flag} is ignored inside a Claude Code session: run this in your own terminal to accept the command shown above.");
+            println!("{flag} is ignored inside a MikMik session: run this in your own terminal to accept the command shown above.");
             return ShownAnswer::Unconfirmed;
         }
     }
     if !terminal {
         println!("{}", match (matched, session) {
             (Some(false), _) => "--accept-command does not name the command shown above (it may have changed since it was shown), so it was not run. Show it to the person again before accepting it.",
-            (_, true) => "Not an interactive terminal, so the command was only displayed, not accepted. Run this in your own terminal (outside the Claude Code session) to confirm the command shown above.",
+            (_, true) => "Not an interactive terminal, so the command was only displayed, not accepted. Run this in your own terminal (outside the MikMik session) to confirm the command shown above.",
             (_, false) => "Not an interactive terminal, so the command was only displayed, not accepted. Re-run in a terminal to confirm it, or pass -y/--yes to accept the command shown above.",
         });
         return ShownAnswer::Unconfirmed;
@@ -5587,7 +5587,7 @@ fn install(args: &[String]) -> Result<i32> {
     install_parsed(&opts, arg)
 }
 
-const FROM_SOURCE_USAGE: &str = "claude plugin install <plugin> --marketplace <source>";
+const FROM_SOURCE_USAGE: &str = "mikmik plugin install <plugin> --marketplace <source>";
 pub(crate) const ID_PART_RULE: &str = "Each part of a plugin id (plugin@marketplace) may use only the letters a-z and A-Z, digits, \".\", \"_\" and \"-\", and must start with a letter or digit.";
 
 pub(crate) fn id_part(text: &str) -> bool {
@@ -5890,7 +5890,7 @@ fn install_parsed(opts: &Opts, arg: String) -> Result<i32> {
                                 let enable = if !off {
                                     String::new()
                                 } else if regex::Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.@-]*$").expect("valid regex").is_match(&id) {
-                                    format!(". {} is disabled in your settings \u{2014} enable it with: claude plugin enable {id}", shown_id(&id))
+                                    format!(". {} is disabled in your settings \u{2014} enable it with: mikmik plugin enable {id}", shown_id(&id))
                                 } else {
                                     format!(". {} is disabled in your settings \u{2014} enable it in /plugin", shown_id(&id))
                                 };
@@ -5984,7 +5984,7 @@ fn bundle_note(unreadable: &[String], remote_count: usize) -> String {
     if remote_count > 0 {
         let noun = if remote_count == 1 { "server is" } else { "servers are" };
         parts.push(format!(
-            "{remote_count} bundled {noun} fetched from a URL at session start and can only be configured in Claude Code (/plugin \u{2192} Installed \u{2192} Configure)"
+            "{remote_count} bundled {noun} fetched from a URL at session start and can only be configured in MikMik (/plugin \u{2192} Installed \u{2192} Configure)"
         ));
     }
     let joined = parts.join("; ");
@@ -6095,7 +6095,7 @@ fn config_step(id: &str, pairs: &[&str]) -> std::result::Result<(String, Option<
     }
     let Some(plugin) = find_installed(id) else {
         if given {
-            return Err(format!("--config was given but plugin \"{id}\" failed to load after install \u{2014} run `claude plugin list` to see why."));
+            return Err(format!("--config was given but plugin \"{id}\" failed to load after install \u{2014} run `mikmik plugin list` to see why."));
         }
         return Ok((String::new(), None));
     };
@@ -6145,7 +6145,7 @@ fn config_step(id: &str, pairs: &[&str]) -> std::result::Result<(String, Option<
                 .count();
             let required_note = if required > 0 { format!(" ({required} required)") } else { String::new() };
             lines.push(format!(
-                "{} userConfig {} not yet set{required_note} \u{2014} run /plugin configure {id} in Claude Code, or pass --config KEY=VALUE.",
+                "{} userConfig {} not yet set{required_note} \u{2014} run /plugin configure {id} in MikMik, or pass --config KEY=VALUE.",
                 unset.len(),
                 if unset.len() == 1 { "option" } else { "options" },
             ));
@@ -7370,7 +7370,7 @@ mod failure_code_tests {
         assert_eq!(dependents("base@m", &loaded).map(|plugin| plugin.id.as_str()).collect::<Vec<_>>(), ["mid@m"]);
         assert_eq!(disable_chain("base@m", &loaded), ["top@m", "mid@m"]);
         assert_eq!(dependency_closure("top@m", &loaded), (vec!["mid@m".to_string(), "base@m".to_string()], vec!["gone@m".to_string()]));
-        assert_eq!(cli_command("plugin disable", "mid@m").as_deref(), Some("claude plugin disable mid@m"));
+        assert_eq!(cli_command("plugin disable", "mid@m").as_deref(), Some("mikmik plugin disable mid@m"));
         assert_eq!(cli_command("plugin disable", "bad name@m"), None);
     }
 
@@ -7466,7 +7466,7 @@ mod failure_code_tests {
     #[test]
     fn clone_failure_hints_name_the_real_git_host() {
         let https = clone_failure_hint("https://gitlab.example.com/a/b.git", "fatal: could not read Username for 'https://gitlab.example.com': terminal prompts disabled\n").unwrap();
-        assert!(https.starts_with("HTTPS authentication failed. Please ensure your git credential helper has valid credentials for gitlab.example.com (e.g., a personal access token). Claude Code runs this clone with terminal prompts and askpass programs turned off"), "{https}");
+        assert!(https.starts_with("HTTPS authentication failed. Please ensure your git credential helper has valid credentials for gitlab.example.com (e.g., a personal access token). MikMik runs this clone with terminal prompts and askpass programs turned off"), "{https}");
         assert!(https.ends_with("\n\nOriginal error: fatal: could not read Username for 'https://gitlab.example.com': terminal prompts disabled"), "{https}");
         let github = clone_failure_hint("https://WWW.GitHub.com/a/b", "remote: HTTP Basic: Access denied\nfatal: Authentication failed").unwrap();
         assert!(github.starts_with("HTTPS authentication failed. Please ensure your credential helper is configured (e.g., gh auth login)."), "{github}");
@@ -8418,7 +8418,7 @@ PATH="$FIXTURE_GIT_PATH" exec git "$@""#),
                 assert!(output.status.success(), "{output:?}");
                 let text = String::from_utf8(output.stdout).unwrap();
                 assert_eq!(text.matches("every call matching Edit (can approve or rewrite)").count(), usize::from(mode != "json"), "{text}");
-                assert_eq!(text.contains("claude plugin details"), mode != "json");
+                assert_eq!(text.contains("mikmik plugin details"), mode != "json");
             }
             return;
         };
@@ -8870,7 +8870,7 @@ fn prune(args: &[String]) -> Result<i32> {
         }
         if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
             let suffix = if scope == "user" { String::new() } else { format!(" --scope {scope}") };
-            println!("Not a TTY — run `claude plugin prune{suffix} -y` to remove.");
+            println!("Not a TTY — run `mikmik plugin prune{suffix} -y` to remove.");
             return Ok(0);
         }
         let settings = read_settings_state()?;
@@ -9450,7 +9450,7 @@ fn cli_command(verb: &str, id: &str) -> Option<String> {
     let mut chars = id.chars();
     let safe = chars.next().is_some_and(|ch| ch.is_ascii_alphanumeric() || ch == '_')
         && chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '.' | '@' | '-'));
-    safe.then(|| format!("claude {verb} {id}"))
+    safe.then(|| format!("mikmik {verb} {id}"))
 }
 
 fn disable_all(opts: &Opts, arg: &str) -> Result<i32> {
@@ -9666,7 +9666,7 @@ fn options_left_warning(id: &str, left: &OptionsLeft, data_kept: bool) -> String
     };
     let mut sentences = Vec::new();
     if left.secrets {
-        let keep = if data_kept { " (`claude plugin uninstall --keep-data` keeps its data)" } else { "" };
+        let keep = if data_kept { " (`mikmik plugin uninstall --keep-data` keeps its data)" } else { "" };
         sentences.push(format!("To remove the secrets, make sure your keychain is unlocked, then reinstall the plugin and uninstall it again{keep}."));
         sentences.push("If you don't trust the plugin or can't reinstall it, revoke the secrets with their provider instead.".to_string());
     }
@@ -9802,7 +9802,7 @@ fn uninstall_core(arg: &str, scope: &str, keep: bool, prune: bool) -> Result<std
             if !orphans.is_empty() {
                 let names: Vec<&str> = orphans.iter().map(|(id, _)| plugin_name(id)).collect();
                 let suffix = if scope == "user" { String::new() } else { format!(" --scope {scope}") };
-                message.push_str(&format!("\n{} no longer needed: {}. Run `claude plugin prune{suffix}` to remove.", plural(orphans.len(), "auto-installed dependency", "auto-installed dependencies"), names.join(", ")));
+                message.push_str(&format!("\n{} no longer needed: {}. Run `mikmik plugin prune{suffix}` to remove.", plural(orphans.len(), "auto-installed dependency", "auto-installed dependencies"), names.join(", ")));
             }
         }
     }
@@ -9820,8 +9820,8 @@ fn saved_kept_note(name: &str, data_folder: bool) -> String {
 fn no_backing(id: &str, verb: &str) -> Option<String> {
     let (_, market) = id.rsplit_once('@')?;
     Some(match market {
-        "inline" => format!("This plugin is loaded via --plugin-dir for this session with no marketplace backing \u{2014} it cannot be {verb}. Drop the --plugin-dir flag to stop loading it, or `claude plugin disable` to turn it off."),
-        "synced" => format!("This plugin is synced from your claude.ai account with no marketplace backing \u{2014} it cannot be {verb} here. Manage it on claude.ai, or `claude plugin disable` to turn it off on this machine."),
+        "inline" => format!("This plugin is loaded via --plugin-dir for this session with no marketplace backing \u{2014} it cannot be {verb}. Drop the --plugin-dir flag to stop loading it, or `mikmik plugin disable` to turn it off."),
+        "synced" => format!("This plugin is synced from your claude.ai account with no marketplace backing \u{2014} it cannot be {verb} here. Manage it on claude.ai, or `mikmik plugin disable` to turn it off on this machine."),
         "skills-dir" => {
             let folder = config::config_dir().join("skills");
             let shown = match crate::platform::home_dir().and_then(|home| folder.strip_prefix(home).ok().map(Path::to_path_buf)) {
@@ -9829,7 +9829,7 @@ fn no_backing(id: &str, verb: &str) -> Option<String> {
                 Some(rest) => format!("~/{}", rest.display()),
                 None => folder.display().to_string(),
             };
-            format!("This plugin is loaded from {shown}/ with no marketplace backing \u{2014} it cannot be {verb}. Delete the directory to remove it; `claude plugin disable` to turn it off; edits there take effect after /reload-plugins.")
+            format!("This plugin is loaded from {shown}/ with no marketplace backing \u{2014} it cannot be {verb}. Delete the directory to remove it; `mikmik plugin disable` to turn it off; edits there take effect after /reload-plugins.")
         }
         _ => return None,
     })
@@ -9843,10 +9843,10 @@ mod no_backing_tests {
     fn a_plugin_without_a_marketplace_says_why_it_cannot_be_updated() {
         assert_eq!(
             no_backing("dev@inline", "updated").unwrap(),
-            "This plugin is loaded via --plugin-dir for this session with no marketplace backing \u{2014} it cannot be updated. Drop the --plugin-dir flag to stop loading it, or `claude plugin disable` to turn it off."
+            "This plugin is loaded via --plugin-dir for this session with no marketplace backing \u{2014} it cannot be updated. Drop the --plugin-dir flag to stop loading it, or `mikmik plugin disable` to turn it off."
         );
         assert!(no_backing("mine@synced", "uninstalled").unwrap().contains("it cannot be uninstalled here. Manage it on claude.ai"));
-        assert!(no_backing("notes@skills-dir", "installed").unwrap().ends_with("it cannot be installed. Delete the directory to remove it; `claude plugin disable` to turn it off; edits there take effect after /reload-plugins."));
+        assert!(no_backing("notes@skills-dir", "installed").unwrap().ends_with("it cannot be installed. Delete the directory to remove it; `mikmik plugin disable` to turn it off; edits there take effect after /reload-plugins."));
         assert_eq!(no_backing("lint@market", "updated"), None);
         assert_eq!(no_backing("lint", "updated"), None);
         assert!(QUIET_UPDATE_FAILURES.contains(&"directory_loaded"), "printed without the Failed to update prefix");
@@ -11398,9 +11398,9 @@ mod package_source_tests {
 const CHARS_PER_TOKEN: f64 = 4.0;
 const COMPONENT_READ_LIMIT: u64 = 1_048_576;
 const DIRECTORY_MARKETPLACE: &str = "anthropic-plugin-directory";
-const NOT_FOUND_HINT: &str = "Run `claude plugin list` to see installed plugins, or pass --plugin-dir <path> to load one from disk.";
+const NOT_FOUND_HINT: &str = "Run `mikmik plugin list` to see installed plugins, or pass --plugin-dir <path> to load one from disk.";
 const BUILTIN_HINT: &str =
-    "Built-in plugins don't appear in `claude plugin list`. To see the ones available in a session, run /plugin in Claude Code and open the Installed tab.";
+    "Built-in plugins don't appear in `mikmik plugin list`. To see the ones available in a session, run /plugin in MikMik and open the Installed tab.";
 const STDIN_LIMIT: usize = 262_144;
 const OPTION_VALUE_LIMIT: usize = 65_536;
 
@@ -11889,7 +11889,7 @@ pub(crate) async fn details_command(args: &[String]) -> Result<i32> {
         None if is_session_marketplace(&plugin.market) => Value::Null,
         None if plugin.market == DIRECTORY_MARKETPLACE => {
             println!(
-                "{CROSS} Details for \"{}\" are not available: the {DIRECTORY_TITLE}'s catalog is not on this machine (it is off, blocked, unavailable, or not downloaded yet). Run /reload-plugins, or: claude plugin marketplace update {DIRECTORY_MARKETPLACE}",
+                "{CROSS} Details for \"{}\" are not available: the {DIRECTORY_TITLE}'s catalog is not on this machine (it is off, blocked, unavailable, or not downloaded yet). Run /reload-plugins, or: mikmik plugin marketplace update {DIRECTORY_MARKETPLACE}",
                 short_text(&plugin.name)
             );
             return Ok(1);
@@ -12383,7 +12383,7 @@ fn secret_values(declared: &Map<String, Value>, given: &std::collections::BTreeM
 }
 
 fn configure_stdin(plugin: &InstalledPlugin, declared: &Map<String, Value>, display: &str, json_mode: bool) -> Result<i32> {
-    const EXAMPLE: &str = "Example: claude plugin configure <plugin> --values-stdin < values.json";
+    const EXAMPLE: &str = "Example: mikmik plugin configure <plugin> --values-stdin < values.json";
     if std::io::stdin().is_terminal() {
         crate::console::cli_error!("No option values were piped in. {EXAMPLE}");
         return Ok(1);
@@ -12443,7 +12443,7 @@ fn configure_stdin(plugin: &InstalledPlugin, declared: &Map<String, Value>, disp
             }))?
         );
     } else {
-        println!("Configuration saved. Restart Claude Code to apply it.");
+        println!("Configuration saved. Restart MikMik to apply it.");
     }
     Ok(0)
 }
@@ -12457,7 +12457,7 @@ pub(crate) fn configure(args: &[String]) -> Result<i32> {
     let id = opts.pos.first().cloned().unwrap_or_default();
     let Some(plugin) = find_installed(&id) else {
         crate::console::cli_error!(
-            "No installed plugin has the id \"{}\". Use its full id (name@marketplace), as `claude plugin list` shows it.",
+            "No installed plugin has the id \"{}\". Use its full id (name@marketplace), as `mikmik plugin list` shows it.",
             clean_text(&id)
         );
         return Ok(1);
@@ -12513,7 +12513,7 @@ pub(crate) fn configure(args: &[String]) -> Result<i32> {
             lines.push(format!("  \u{276f} {key}{title} ({})", states.join(", ")));
         }
         lines.push(String::new());
-        lines.push("Set values with /plugin configure <plugin> in Claude Code, or pipe a JSON object to `claude plugin configure <plugin> --values-stdin`.".to_string());
+        lines.push("Set values with /plugin configure <plugin> in MikMik, or pipe a JSON object to `mikmik plugin configure <plugin> --values-stdin`.".to_string());
     }
     for line in lines {
         println!("{line}");
@@ -12650,7 +12650,7 @@ mod catalog_and_configure_tests {
         let entry = json!({"source": {"source": "github", "repo": "someone/else"}});
         assert_eq!(
             reserved_entry_notice("claude.plugins.official", &entry).as_deref(),
-            Some("known_marketplaces.json has an entry named \"claude.plugins.official\", another spelling of the reserved marketplace name \"claude-plugins-official\", so it is ignored. Remove it with: claude plugin marketplace remove claude.plugins.official")
+            Some("known_marketplaces.json has an entry named \"claude.plugins.official\", another spelling of the reserved marketplace name \"claude-plugins-official\", so it is ignored. Remove it with: mikmik plugin marketplace remove claude.plugins.official")
         );
         assert_eq!(reserved_entry_notice("claude_plugins_official", &entry), None);
         assert_eq!(
@@ -12724,7 +12724,7 @@ mod catalog_and_configure_tests {
             "--config key \"nope\" isn't declared in this plugin's userConfig or by its bundled MCP servers. Known keys: token, mode, level, loud, db.url, db.pool, cache.url, cache.ttl."
         );
         let note = bundle_note(&["remote.mcpb".to_string()], 1);
-        assert_eq!(note, " (The bundled remote.mcpb could not be read, so its keys are unknown \u{2014} re-run with --debug-file <path> to log why; 1 bundled server is fetched from a URL at session start and can only be configured in Claude Code (/plugin \u{2192} Installed \u{2192} Configure).)");
+        assert_eq!(note, " (The bundled remote.mcpb could not be read, so its keys are unknown \u{2014} re-run with --debug-file <path> to log why; 1 bundled server is fetched from a URL at session start and can only be configured in MikMik (/plugin \u{2192} Installed \u{2192} Configure).)");
         assert_eq!(
             split_config_pairs(&["pool=4"], None, &bundles, &note, true).unwrap_err(),
             format!("--config key \"pool\" must name its server, because a bundled MCP server whose keys are unknown may declare it too; use db.pool.{note}")
@@ -12937,7 +12937,7 @@ mod settings_load_warning_tests {
         let file = cwd.join(".claude").join("settings.json");
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         assert_eq!(settings_load_warning("project", &cwd), None);
-        let tail = "so Claude Code ignores the whole file, including anything this command wrote there. Fix the file, then run this command again if its change is missing. If a newer Claude Code wrote the file, update Claude Code instead.";
+        let tail = "so MikMik ignores the whole file, including anything this command wrote there. Fix the file, then run this command again if its change is missing. If a newer MikMik wrote the file, update MikMik instead.";
         let shown = crate::flags::display_text(&file.display().to_string(), 300);
         for (text, why) in [
             (r#"{"includeCoAuthoredBy":"yes"}"#, Some(r#"its "includeCoAuthoredBy" is not valid"#)),
@@ -13489,7 +13489,7 @@ mod listing_and_uninstall_warning_tests {
         );
         let kept = options_left_warning("lint@m", &OptionsLeft { options: true, secrets: true }, true);
         assert!(kept.starts_with("Saved secrets and options for \"lint@m\""));
-        assert!(kept.contains("uninstall it again (`claude plugin uninstall --keep-data` keeps its data)."), "{kept}");
+        assert!(kept.contains("uninstall it again (`mikmik plugin uninstall --keep-data` keeps its data)."), "{kept}");
         assert!(kept.contains("revoke the secrets with their provider instead. To remove the options,"));
     }
 

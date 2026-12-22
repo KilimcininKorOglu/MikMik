@@ -52,14 +52,14 @@ pub(super) fn dropped_lines(
     let count = dropped.len();
     let noun = if count == 1 { "tool" } else { "tools" };
     let cause = if count == 1 { "its input schema" } else { "their input schemas" };
-    let message = format!("Claude wasn't given {count} {noun} because the Anthropic API would reject {cause}. Once the server is fixed, choose Reconnect.");
+    let message = format!("MikMik wasn't given {count} {noun} because the Anthropic API would reject {cause}. Once the server is fixed, choose Reconnect.");
     // The lines the message takes, and the one below it; none fit when the table is too narrow.
     let needed: Option<i64> = (width >= ISSUE_LABEL + TABLE_MIN)
         .then(|| misc_panels_wrap(&message, width - ISSUE_LABEL).len() as i64 + 1);
     let mut out = Vec::new();
     let compact = needed.is_none_or(|needed| rows < needed);
     if compact {
-        let text = format!("Issue:  {count} {noun} not given to Claude because of {cause}");
+        let text = format!("Issue:  {count} {noun} not given to MikMik because of {cause}");
         let shown = option_list::truncate(&text, width);
         let (label, rest) = if shown.starts_with("Issue:") { shown.split_at(6) } else { (shown.as_str(), "") };
         out.push(Line::from(vec![Span::raw("  "), Span::styled(label.to_string(), bold), Span::styled(rest.to_string(), dim)]));
@@ -379,10 +379,10 @@ pub(super) fn start_authentication(name: &str, status: &str, tool_count: usize) 
                 Ok(match crate::mcp::status_of(&name).as_deref() {
                     Some("connected") if reconnected => format!("Authentication successful. Reconnected to {quoted}."),
                     Some("connected") => format!("Authentication successful. Connected to {quoted}."),
-                    Some("needs-auth") => format!("Got new credentials, but {quoted} rejected them on reconnect. Try re-authenticating, or restart Claude Code if it persists."),
+                    Some("needs-auth") => format!("Got new credentials, but {quoted} rejected them on reconnect. Try re-authenticating, or restart MikMik if it persists."),
                     _ => match crate::mcp::server_detail(std::path::Path::new("/"), &name).issue {
                         Some(detail) => format!("Got new credentials, but reconnecting to {quoted} failed: {}", shown_error(&detail)),
-                        None => format!("Got new credentials, but reconnecting to {quoted} failed. Restart Claude Code to retry."),
+                        None => format!("Got new credentials, but reconnecting to {quoted} failed. Restart MikMik to retry."),
                     },
                 })
             }
@@ -662,7 +662,7 @@ mod tests {
         assert_eq!(full.len(), 5);
         assert_eq!(full[2], "  \u{201c}t0\u{201d}: \u{201c}bad\u{201d}");
         assert_eq!(full[4], "  \u{2026} +5 tools");
-        assert_eq!(text(dropped_lines(&many, 96, 2, bold, dim)), vec!["  Issue:  7 tools not given to Claude because of their input schemas"]);
+        assert_eq!(text(dropped_lines(&many, 96, 2, bold, dim)), vec!["  Issue:  7 tools not given to MikMik because of their input schemas"]);
         assert_eq!(dropped_lines(&many, 96, 4, bold, dim).len(), 2);
     }
 

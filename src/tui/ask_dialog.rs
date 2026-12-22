@@ -915,7 +915,7 @@ pub(super) fn transcript_lines(
                 .iter()
                 .map(|(q, a)| format!("· {q} → {}", answer_text(a)))
                 .collect();
-            ("Answered Claude's questions:", items)
+            ("Answered MikMik's questions:", items)
         }
         None => {
             let items = questions()
@@ -934,7 +934,7 @@ pub(super) fn transcript_lines(
                     format!("· {text} ({})", labels.join(" / "))
                 })
                 .collect();
-            ("Declined to answer Claude's questions:", items)
+            ("Declined to answer MikMik's questions:", items)
         }
     };
     if super::panel::lists_read_by_number() {
@@ -1691,7 +1691,7 @@ Size:   Not answered
             rows,
             [
                 "",
-                "⏺ Answered Claude's questions:",
+                "⏺ Answered MikMik's questions:",
                 "  ⎿ \u{a0}· Which color do you want? → Red",
                 "     · Which size do you want? → Small",
             ]
@@ -1703,7 +1703,7 @@ Size:   Not answered
             plain(&lines),
             [
                 "",
-                "⏺ Declined to answer Claude's questions:",
+                "⏺ Declined to answer MikMik's questions:",
                 "  ⎿ \u{a0}· Which color do you want? (Red / Blue)",
                 "     · Which size do you want? (Small / Large)",
             ]

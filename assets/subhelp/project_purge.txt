@@ -1,6 +1,6 @@
-Usage: claude project purge [options] [path]
+Usage: mikmik project purge [options] [path]
 
-`claude project purge` is now `claude purge`. Delete a project's Claude Code
+`mikmik project purge` is now `mikmik purge`. Delete a project's MikMik
 data (transcripts, tasks, file history, and its entry in ~/.claude.json) from
 this computer only
 

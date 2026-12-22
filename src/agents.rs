@@ -2181,7 +2181,7 @@ mod custom_agent_tests {
         std::fs::remove_dir_all(&root).unwrap();
         assert_eq!(listed, ["Re-viewer", "solo"]);
         let lead = format!(
-            "Using another 'reviewer' agent. The agent file of that name in {} was not used, because that folder is not trusted. If you trust this file: Run Claude Code in that folder once and accept the trust dialog, or set projects[",
+            "Using another 'reviewer' agent. The agent file of that name in {} was not used, because that folder is not trusted. If you trust this file: Run MikMik in that folder once and accept the trust dialog, or set projects[",
             root.display(),
         );
         assert!(notice.starts_with(&lead), "{notice}");

@@ -676,7 +676,7 @@ fn env_default_rules() -> bool {
         && crate::model::access::env_default().is_some()
 }
 
-const UNKNOWN_FAMILY: &str = "not a model this version of Claude Code recognizes";
+const UNKNOWN_FAMILY: &str = "not a model this version of MikMik recognizes";
 const NOT_ALLOWED: &str = "not allowed by this account's model settings";
 const RETIRED: &str = "retired";
 

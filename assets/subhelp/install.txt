@@ -1,6 +1,6 @@
-Usage: claude install [options] [target]
+Usage: mikmik install [options] [target]
 
-Install the Claude Code native build. Use [target] to pick a version (stable,
+Install the MikMik native build. Use [target] to pick a version (stable,
 latest, or a version number)
 
 Options:

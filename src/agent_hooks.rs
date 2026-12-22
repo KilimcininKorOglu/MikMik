@@ -327,11 +327,11 @@ fn definition_trusted(agent: &AgentDef) -> bool {
 
 fn trust_advice(agent: &AgentDef) -> String {
     if crate::argv_fast::ignoring_persisted_trust() {
-        return "No workspace trust record counts in this process, because CLAUDE_CODE_IGNORE_PERSISTED_TRUST is set or it was started with --ignore-persisted-trust (by a self-hosted runner under --trust-workspace false or for a session without the project setting source; by the VS Code extension, or a redirected `claude import`, for a folder you have not trusted, where a terminal would ask). Move the definition to the user or managed agents folder instead.".to_string();
+        return "No workspace trust record counts in this process, because CLAUDE_CODE_IGNORE_PERSISTED_TRUST is set or it was started with --ignore-persisted-trust (by a self-hosted runner under --trust-workspace false or for a session without the project setting source; by the VS Code extension, or a redirected `mikmik import`, for a folder you have not trusted, where a terminal would ask). Move the definition to the user or managed agents folder instead.".to_string();
     }
     match definition_folder(agent).or_else(|| std::env::current_dir().ok()) {
         Some(folder) => format!(
-            "Run Claude Code in that folder once and accept the trust dialog, or set projects[{}].hasTrustDialogAccepted: true in {}.",
+            "Run MikMik in that folder once and accept the trust dialog, or set projects[{}].hasTrustDialogAccepted: true in {}.",
             escape_format_chars(&Value::String(crate::config::trust_key(&folder)).to_string()),
             crate::config::global_config_path().display(),
         ),

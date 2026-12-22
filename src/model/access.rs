@@ -1114,7 +1114,7 @@ pub fn default_refusal(model: &str, moment: Moment) -> Option<String> {
     let denied = denied_by(model, &settings);
     let name = shown(strip_1m(model));
     if !denied && unlisted(model, &settings) {
-        let lead = if moment == Moment::Start { "Claude Code can't start" } else { "Can't switch to the default model" };
+        let lead = if moment == Moment::Start { "MikMik can't start" } else { "Can't switch to the default model" };
         return Some(format!(
             "{lead}: your organization allows only the models listed in \"availableModels\", and none of them can be used as the default model ({name} isn't listed). Ask your administrator to update \"availableModels\"."
         ));
@@ -1123,7 +1123,7 @@ pub fn default_refusal(model: &str, moment: Moment) -> Option<String> {
         return None;
     }
     let lead = if moment == Moment::Start {
-        format!("Claude Code can't start: your organization's managed settings block the default model ({name}) in \"deniedModels\"")
+        format!("MikMik can't start: your organization's managed settings block the default model ({name}) in \"deniedModels\"")
     } else {
         format!("Can't switch to the default model: your organization's managed settings block it ({name}) in \"deniedModels\"")
     };

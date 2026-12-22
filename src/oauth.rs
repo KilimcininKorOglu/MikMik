@@ -150,10 +150,10 @@ pub(crate) fn organization_sign_in_blockers() -> Vec<&'static str> {
 pub(crate) fn organization_sign_in_advice(blockers: &[&str]) -> String {
     let variables: Vec<String> = blockers.iter().filter(|name| name.starts_with("CLAUDE_")).map(|name| format!("`{name}`")).collect();
     let mut advice = if variables.is_empty() {
-        "`claude auth login` and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console".to_string()
+        "`mikmik auth login` and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console".to_string()
     } else {
         format!(
-            "`claude auth login` without {} set, and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console",
+            "`mikmik auth login` without {} set, and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console",
             variables.join(" or ")
         )
     };
@@ -169,7 +169,7 @@ pub(crate) fn organization_sign_in_advice(blockers: &[&str]) -> String {
 pub(crate) fn organization_gateway_refusal(organization: Option<&str>, advice: &str) -> String {
     match organization {
         None => format!("you are not signed in to your organization \u{b7} Run {advice}"),
-        Some(_) => "Claude Code could not get your organization's settings \u{b7} Check your network and try again, or run /status in Claude Code for details".into(),
+        Some(_) => "MikMik could not get your organization's settings \u{b7} Check your network and try again, or run /status in MikMik for details".into(),
     }
 }
 
@@ -177,7 +177,7 @@ pub(crate) fn organization_gateway_misuse(other_option: bool, terminal: bool, in
     if other_option {
         Some("--organization-gateway can't be used with another sign-in option.")
     } else if !terminal || in_session {
-        Some("This sign-in waits for you to press Enter, then opens your browser. Run this command yourself in a terminal, without piping or redirecting it, or run /login inside Claude Code.")
+        Some("This sign-in waits for you to press Enter, then opens your browser. Run this command yourself in a terminal, without piping or redirecting it, or run /login inside MikMik.")
     } else {
         None
     }
@@ -1005,7 +1005,7 @@ impl std::fmt::Display for StorageLockFailed {
         if self.code == Some("ELOCKED") {
             write!(
                 f,
-                "{} is blocking the save (ELOCKED). Try again in a minute. If it keeps happening, stop Claude Code everywhere it uses your config directory (other sessions, background agents, editors, the desktop app, and other computers) and delete the lock",
+                "{} is blocking the save (ELOCKED). Try again in a minute. If it keeps happening, stop MikMik everywhere it uses your config directory (other sessions, background agents, editors, the desktop app, and other computers) and delete the lock",
                 self.lock.display()
             )
         } else {
@@ -1053,9 +1053,9 @@ pub(crate) fn login_not_saved_text(fault: Option<SaveFault>, transient: bool, ke
     let fault = fault.filter(|fault| !fault.code.is_empty() && fault.code.len() <= 64 && fault.code.starts_with(|c: char| c.is_ascii_uppercase()) && fault.code.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_'));
     let Some(fault) = fault else {
         return if transient && keychain {
-            glt("If your Mac's keychain is locked, unlock it (for example, run `security unlock-keychain`). Make sure Claude Code can write to its config directory (~/.claude by default) and its credential store".into(), Some(UNCONFIRMED))
+            glt("If your Mac's keychain is locked, unlock it (for example, run `security unlock-keychain`). Make sure MikMik can write to its config directory (~/.claude by default) and its credential store".into(), Some(UNCONFIRMED))
         } else {
-            glt("Make sure Claude Code can write to its config directory (~/.claude by default) and its credential store".into(), lead)
+            glt("Make sure MikMik can write to its config directory (~/.claude by default) and its credential store".into(), lead)
         };
     };
     if config_dir.is_empty() {
@@ -1069,7 +1069,7 @@ pub(crate) fn login_not_saved_text(fault: Option<SaveFault>, transient: bool, ke
     let join = |name: &str| std::path::Path::new(config_dir).join(name).display().to_string();
     if fault.at == "lock" {
         let next = if code == "ELOCKED" {
-            "Try again in a minute. If it keeps happening, stop Claude Code everywhere it uses your config directory (other sessions, background agents, editors, the desktop app, and other computers) and delete the lock"
+            "Try again in a minute. If it keeps happening, stop MikMik everywhere it uses your config directory (other sessions, background agents, editors, the desktop app, and other computers) and delete the lock"
         } else {
             "Delete it"
         };
@@ -1081,7 +1081,7 @@ pub(crate) fn login_not_saved_text(fault: Option<SaveFault>, transient: bool, ke
     } else {
         "Check the drive it's on and that no other program has it open".to_string()
     };
-    glt(format!("Claude Code can't write to {target} ({code}). {remedy}"), lead)
+    glt(format!("MikMik can't write to {target} ({code}). {remedy}"), lead)
 }
 
 fn save_folder_named() -> String {
@@ -1270,7 +1270,7 @@ pub(crate) fn save_sign_in_tokens(tokens: &TokenSet, profile: Option<&Profile>) 
     .map_err(|error| error.downcast_ref::<CredentialReadFailed>().is_some() || error.downcast_ref::<KeychainLocked>().is_some())
 }
 
-pub(crate) const ENDED_LOGIN_KEPT: &str = "Couldn't remove your expired login, so this sign-in didn't go through. Try again. If that fails, make sure your disk has space, your config files (~/.claude and ~/.claude.json by default) are writable and, on a Mac, your keychain is unlocked. Then restart Claude Code and sign in again.";
+pub(crate) const ENDED_LOGIN_KEPT: &str = "Couldn't remove your expired login, so this sign-in didn't go through. Try again. If that fails, make sure your disk has space, your config files (~/.claude and ~/.claude.json by default) are writable and, on a Mac, your keychain is unlocked. Then restart MikMik and sign in again.";
 
 pub(crate) const DEPARTING_LOGIN_NOTICE: &str = "Sign in again to take your previous account or API key off the config file.";
 
@@ -1466,7 +1466,7 @@ pub(crate) fn store_api_key(key: &str) -> Result<()> {
             let lines: Vec<&str> = text.trim().split('\n').map(str::trim).collect();
             let detail = lines.join("; ");
             let detail = if detail.is_empty() { String::new() } else { format!(" ({detail})") };
-            bail!("Failed to save API key to macOS Keychain{detail}. Run `claude doctor` to diagnose keychain access.");
+            bail!("Failed to save API key to macOS Keychain{detail}. Run `mikmik doctor` to diagnose keychain access.");
         }
     }
     let fingerprint = config::key_fingerprint(key.trim());
@@ -1643,7 +1643,7 @@ pub(crate) fn on_hold_url(uri: Option<&str>) -> String {
 }
 
 pub(crate) fn on_hold_message(url: &str) -> String {
-    format!("Your account is on hold and can't sign in to Claude Code. View details or appeal: {url}")
+    format!("Your account is on hold and can't sign in to MikMik. View details or appeal: {url}")
 }
 
 pub(crate) const CONSOLE_PROFILE_CLIENT: &str = "41077d10-94b8-4194-be48-d251e9eb21b4";
@@ -1775,7 +1775,7 @@ pub(crate) fn console_profile_target(key_approved: bool, api_key_helper: bool) -
         let text = |pointer: &str| existing.pointer(pointer).and_then(Value::as_str);
         if text("/base_url").is_some_and(|url| !url.is_empty() && reqwest::Url::parse(url).ok().and_then(|url| url.host_str().map(str::to_string)).as_deref() != Some("api.anthropic.com")) {
             return Err(ProfileRefusal::new(
-                "This profile is bound to a different Anthropic deployment, so Claude Code will not replace it here. Sign out of it with the tool that created it, then try again.",
+                "This profile is bound to a different Anthropic deployment, so MikMik will not replace it here. Sign out of it with the tool that created it, then try again.",
                 "other_deployment_profile",
             ));
         }
@@ -1789,20 +1789,20 @@ pub(crate) fn console_profile_target(key_approved: bool, api_key_helper: bool) -
             Some("user_oauth") => {}
             _ => {
                 return Err(ProfileRefusal::new(
-                    "Claude Code cannot read the existing sign-in on this machine, so it will not overwrite it. Check the permissions on your Anthropic config directory, then try again.",
+                    "MikMik cannot read the existing sign-in on this machine, so it will not overwrite it. Check the permissions on your Anthropic config directory, then try again.",
                     "unreadable_profile",
                 ))
             }
         }
         if text("/authentication/client_id") != Some(CONSOLE_PROFILE_CLIENT) {
             return Err(ProfileRefusal::new(
-                "This machine already has a sign-in from another tool that Claude Code cannot replace. Sign out with that tool, then try again.",
+                "This machine already has a sign-in from another tool that MikMik cannot replace. Sign out with that tool, then try again.",
                 "foreign_profile",
             ));
         }
         if text("/authentication/credentials_path").is_some_and(|path| !path.is_empty()) {
             return Err(ProfileRefusal::new(
-                "This profile keeps its sign-in somewhere custom, so Claude Code cannot replace it. Sign out of it with the tool that created it, then try again.",
+                "This profile keeps its sign-in somewhere custom, so MikMik cannot replace it. Sign out of it with the tool that created it, then try again.",
                 "custom_credentials_path",
             ));
         }
@@ -2547,7 +2547,7 @@ pub fn login_ended_by_time_limit() -> bool {
 
 pub fn dead_login_advice() -> String {
     let next = if crate::env_registry::env_bool("DISABLE_LOGIN_COMMAND") {
-        "Run /exit, sign in to the same account with `claude auth login`, then attach to this session again."
+        "Run /exit, sign in to the same account with `mikmik auth login`, then attach to this session again."
     } else {
         "Run /login with the same account, then send your message again."
     };
@@ -2867,7 +2867,7 @@ pub fn signed_in() -> bool {
         || custom_headers_have_auth()
 }
 
-pub(crate) const LEFT_ON_FILE: &str = "Your account or API key may still be in the config file. Run claude auth logout.";
+pub(crate) const LEFT_ON_FILE: &str = "Your account or API key may still be in the config file. Run mikmik auth logout.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct LeftOnFile {
@@ -3015,12 +3015,12 @@ fn expiry_warning_text(end: i64, now: i64) -> Option<String> {
     }
     let (earliest, latest, days) = end_window(end, now);
     Some(if left <= 0 {
-        format!("Warning: this sign-in may have ended between {earliest} and {latest}. If requests are refused, run claude auth login, or use claude setup-token for unattended jobs.\n")
+        format!("Warning: this sign-in may have ended between {earliest} and {latest}. If requests are refused, run mikmik auth login, or use mikmik setup-token for unattended jobs.\n")
     } else if days < 1 {
-        format!("Warning: this sign-in can end at any time from now until {latest}. Renewing it does not move that date. Run claude auth login now, or use claude setup-token for unattended jobs.\n")
+        format!("Warning: this sign-in can end at any time from now until {latest}. Renewing it does not move that date. Run mikmik auth login now, or use mikmik setup-token for unattended jobs.\n")
     } else {
         format!(
-            "Warning: this sign-in ends between {earliest} and {latest} (in {days} {} at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+            "Warning: this sign-in ends between {earliest} and {latest} (in {days} {} at the earliest). Renewing it does not move those dates. Run mikmik auth login before then, or use mikmik setup-token for unattended jobs.\n",
             if days == 1 { "day" } else { "days" }
         )
     })
@@ -3068,7 +3068,7 @@ fn console_organization(name: Option<&str>) -> String {
 
 fn ant_profile_warning_text(organization: &str) -> String {
     format!(
-        "Warning: the claude.ai login on this machine has ended. This run uses the sign-in from ant auth login instead, and its usage is billed to {organization}. Run claude auth login to sign in again. To keep using the sign-in from ant auth login without this warning, run claude auth logout. That removes the ended login and the other credentials Claude Code has saved, such as MCP server logins and plugin secrets.\n"
+        "Warning: the claude.ai login on this machine has ended. This run uses the sign-in from ant auth login instead, and its usage is billed to {organization}. Run mikmik auth login to sign in again. To keep using the sign-in from ant auth login without this warning, run mikmik auth logout. That removes the ended login and the other credentials MikMik has saved, such as MCP server logins and plugin secrets.\n"
     )
 }
 
@@ -3163,7 +3163,7 @@ pub(crate) fn api_key_source(helper: bool) -> &'static str {
 
 fn token_source_remedy(source: &str) -> String {
     match source {
-        "claude.ai" => "claude /logout to sign out of claude.ai.".into(),
+        "claude.ai" => "mikmik /logout to sign out of claude.ai.".into(),
         "profile" => "Run `ant auth logout`, or remove the active profile under ~/.config/anthropic/configs/.".into(),
         "apiKeyHelper" => "Unset the apiKeyHelper setting.".into(),
         "CCR_OAUTH_TOKEN_FILE" => "This token is injected by the CCR host; check the host session.".into(),
@@ -3174,7 +3174,7 @@ fn token_source_remedy(source: &str) -> String {
 
 pub(crate) fn api_auth_reason(prefix: &str, suffix: &str) -> String {
     if env_value("ANTHROPIC_UNIX_SOCKET").is_some() && env_value("CLAUDE_CODE_OAUTH_TOKEN").is_none() {
-        return format!("{prefix} ANTHROPIC_UNIX_SOCKET is set without CLAUDE_CODE_OAUTH_TOKEN, so requests on the socket carry no claude.ai login (on a claude ssh remote: the local machine is API-key-authed).");
+        return format!("{prefix} ANTHROPIC_UNIX_SOCKET is set without CLAUDE_CODE_OAUTH_TOKEN, so requests on the socket carry no claude.ai login (on a mikmik ssh remote: the local machine is API-key-authed).");
     }
     let helper = crate::config::merged_setting("apiKeyHelper").is_some_and(|value| value.as_str().is_some_and(|text| !text.is_empty()));
     match api_key_source(helper) {
@@ -3186,7 +3186,7 @@ pub(crate) fn api_auth_reason(prefix: &str, suffix: &str) -> String {
         return format!("{prefix} ANTHROPIC_AUTH_TOKEN is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it) {suffix}");
     }
     if crate::runtime_env::var("ANTHROPIC_PROFILE").map_or(true, |name| name.trim().is_empty()) && profile_token(helper).is_some() {
-        return format!("{prefix} Run `claude auth login` {suffix}");
+        return format!("{prefix} Run `mikmik auth login` {suffix}");
     }
     let source = token_source(helper);
     let remedy = token_source_remedy(source);
@@ -3250,7 +3250,7 @@ fn both_auth_text(key_source: &str, token: &str, profile: Option<Option<String>>
     let drop_key = match key_source {
         "ANTHROPIC_API_KEY" => format!("Unset ANTHROPIC_API_KEY, or {CUSTOM_KEY_SETTING}."),
         "apiKeyHelper" => "Unset the apiKeyHelper setting.".to_string(),
-        _ => "claude /logout".to_string(),
+        _ => "mikmik /logout".to_string(),
     };
     BothAuthNotice {
         headline: format!("Both {token} and {key_source} set \u{b7} auth may not work as expected"),
@@ -3304,7 +3304,7 @@ mod tests {
         std::fs::write(&file, "[]").unwrap();
         assert_eq!(left_on_file(&file), Some(LeftOnFile { key: true }));
         let error = anyhow::Error::from(LeftOnFile { key: false });
-        assert_eq!(error.to_string(), "Your account or API key may still be in the config file. Run claude auth logout.");
+        assert_eq!(error.to_string(), "Your account or API key may still be in the config file. Run mikmik auth logout.");
         assert!(error.downcast_ref::<LeftOnFile>().is_some());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -3341,13 +3341,13 @@ mod tests {
         let plain = organization_sign_in_advice(&[]);
         assert_eq!(
             organization_gateway_refusal(None, &plain),
-            "you are not signed in to your organization \u{b7} Run `claude auth login` and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console"
+            "you are not signed in to your organization \u{b7} Run `mikmik auth login` and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console"
         );
         assert_eq!(
             organization_sign_in_advice(&["forceLoginMethod", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_CUSTOM_OAUTH_URL"]),
-            "`claude auth login` without `CLAUDE_CODE_OAUTH_REFRESH_TOKEN` or `CLAUDE_CODE_CUSTOM_OAUTH_URL` set, and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console, and keep `CLAUDE_CODE_CUSTOM_OAUTH_URL` unset for the session too (first remove the forceLoginMethod or forceLoginGatewayUrl setting that requires a different sign-in method, or ask your administrator)"
+            "`mikmik auth login` without `CLAUDE_CODE_OAUTH_REFRESH_TOKEN` or `CLAUDE_CODE_CUSTOM_OAUTH_URL` set, and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console, and keep `CLAUDE_CODE_CUSTOM_OAUTH_URL` unset for the session too (first remove the forceLoginMethod or forceLoginGatewayUrl setting that requires a different sign-in method, or ask your administrator)"
         );
-        assert!(organization_gateway_refusal(Some("org"), &plain).starts_with("Claude Code could not get your organization's settings"));
+        assert!(organization_gateway_refusal(Some("org"), &plain).starts_with("MikMik could not get your organization's settings"));
         assert_eq!(organization_gateway_misuse(true, true, false), Some("--organization-gateway can't be used with another sign-in option."));
         assert!(organization_gateway_misuse(false, false, false).is_some_and(|text| text.starts_with("This sign-in waits for you to press Enter")));
         assert!(organization_gateway_misuse(false, true, true).is_some());
@@ -3368,7 +3368,7 @@ mod tests {
             both.detail,
             vec![
                 "\u{b7} to use claude.ai: Unset ANTHROPIC_API_KEY, or turn off \"Use custom API key\" in /config.".to_string(),
-                "\u{b7} to use ANTHROPIC_API_KEY: claude /logout to sign out of claude.ai.".to_string(),
+                "\u{b7} to use ANTHROPIC_API_KEY: mikmik /logout to sign out of claude.ai.".to_string(),
             ]
         );
     }
@@ -3733,11 +3733,11 @@ mod tests {
         let file = |code| Some(SaveFault { at: "file", code });
         assert_eq!(
             login_not_saved_text(None, true, true, "/c", true),
-            "Couldn't confirm that your login was saved. If your Mac's keychain is locked, unlock it (for example, run `security unlock-keychain`). Make sure Claude Code can write to its config directory (~/.claude by default) and its credential store, then log in again."
+            "Couldn't confirm that your login was saved. If your Mac's keychain is locked, unlock it (for example, run `security unlock-keychain`). Make sure MikMik can write to its config directory (~/.claude by default) and its credential store, then log in again."
         );
         assert_eq!(
             login_not_saved_text(None, false, true, "/c", true),
-            "Couldn't save your login. Make sure Claude Code can write to its config directory (~/.claude by default) and its credential store, then log in again."
+            "Couldn't save your login. Make sure MikMik can write to its config directory (~/.claude by default) and its credential store, then log in again."
         );
         assert_eq!(
             login_not_saved_text(file("ENOSPC"), false, true, "/c", false),
@@ -3750,15 +3750,15 @@ mod tests {
         let sep = std::path::MAIN_SEPARATOR;
         assert_eq!(
             login_not_saved_text(file("EACCES"), false, true, "/c", true),
-            format!("Couldn't save your login. Claude Code can't write to /c{sep}.credentials.json (EACCES). Make sure it's a file you own and can write to, and that nothing else blocks it (a sandbox, security software, another program, a read-only or immutable flag, or its drive), then log in again.")
+            format!("Couldn't save your login. MikMik can't write to /c{sep}.credentials.json (EACCES). Make sure it's a file you own and can write to, and that nothing else blocks it (a sandbox, security software, another program, a read-only or immutable flag, or its drive), then log in again.")
         );
         assert_eq!(
             login_not_saved_text(Some(SaveFault { at: "folder", code: "EIO" }), false, true, "/c", true),
-            "Couldn't save your login. Claude Code can't write to /c (EIO). Check the drive it's on and that no other program has it open, then log in again."
+            "Couldn't save your login. MikMik can't write to /c (EIO). Check the drive it's on and that no other program has it open, then log in again."
         );
         assert_eq!(
             login_not_saved_text(Some(SaveFault { at: "lock", code: "ELOCKED" }), false, true, "/c", true),
-            format!("Couldn't save your login. /c{sep}.storage-write.lock is blocking the save (ELOCKED). Try again in a minute. If it keeps happening, stop Claude Code everywhere it uses your config directory (other sessions, background agents, editors, the desktop app, and other computers) and delete the lock, then log in again.")
+            format!("Couldn't save your login. /c{sep}.storage-write.lock is blocking the save (ELOCKED). Try again in a minute. If it keeps happening, stop MikMik everywhere it uses your config directory (other sessions, background agents, editors, the desktop app, and other computers) and delete the lock, then log in again.")
         );
         assert_eq!(
             login_not_saved_text(Some(SaveFault { at: "lock", code: "EACCES" }), false, true, "/c", true),
@@ -3805,16 +3805,16 @@ mod tests {
         let end = 1_796_860_800_000;
         assert_eq!(
             expiry_warning_text(end, 1_796_472_000_000).as_deref(),
-            Some("Warning: this sign-in ends between 2026-12-07 and 2026-12-10 (in 2 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n")
+            Some("Warning: this sign-in ends between 2026-12-07 and 2026-12-10 (in 2 days at the earliest). Renewing it does not move those dates. Run mikmik auth login before then, or use mikmik setup-token for unattended jobs.\n")
         );
         assert!(expiry_warning_text(end, 1_796_598_000_000).unwrap().contains("(in 1 day at the earliest)"));
         assert_eq!(
             expiry_warning_text(end, 1_796_605_200_000).as_deref(),
-            Some("Warning: this sign-in can end at any time from now until 2026-12-10. Renewing it does not move that date. Run claude auth login now, or use claude setup-token for unattended jobs.\n")
+            Some("Warning: this sign-in can end at any time from now until 2026-12-10. Renewing it does not move that date. Run mikmik auth login now, or use mikmik setup-token for unattended jobs.\n")
         );
         assert_eq!(
             expiry_warning_text(end, 1_796_860_801_000).as_deref(),
-            Some("Warning: this sign-in may have ended between 2026-12-07 and 2026-12-10. If requests are refused, run claude auth login, or use claude setup-token for unattended jobs.\n")
+            Some("Warning: this sign-in may have ended between 2026-12-07 and 2026-12-10. If requests are refused, run mikmik auth login, or use mikmik setup-token for unattended jobs.\n")
         );
         assert_eq!(expiry_warning_text(end, 1_795_910_400_000), None);
         assert_eq!(sign_in_end_line_text(end, 1_795_910_400_000), "Sign-in ends: between 2026-12-07 and 2026-12-10 (2026-12-10T00:00:00.000Z)");
@@ -3850,7 +3850,7 @@ mod tests {
     fn the_ant_profile_warning_names_the_billed_console_organization() {
         assert_eq!(
             ant_profile_warning_text(&console_organization(Some("Acme  \"Corp\""))),
-            "Warning: the claude.ai login on this machine has ended. This run uses the sign-in from ant auth login instead, and its usage is billed to \u{201c}Acme 'Corp'\u{201d} (Claude Console). Run claude auth login to sign in again. To keep using the sign-in from ant auth login without this warning, run claude auth logout. That removes the ended login and the other credentials Claude Code has saved, such as MCP server logins and plugin secrets.\n"
+            "Warning: the claude.ai login on this machine has ended. This run uses the sign-in from ant auth login instead, and its usage is billed to \u{201c}Acme 'Corp'\u{201d} (Claude Console). Run mikmik auth login to sign in again. To keep using the sign-in from ant auth login without this warning, run mikmik auth logout. That removes the ended login and the other credentials MikMik has saved, such as MCP server logins and plugin secrets.\n"
         );
         assert_eq!(console_organization(Some(" \u{b7} ")), "your Claude Console organization");
         assert_eq!(console_organization(None), "your Claude Console organization");

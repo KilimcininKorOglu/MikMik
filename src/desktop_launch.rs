@@ -6,7 +6,7 @@ use crate::config;
 #[cfg_attr(any(target_os = "linux", windows), allow(dead_code))]
 const DESKTOP_APP: &str = "/Applications/Claude.app";
 const MINIMUM_DESKTOP: (u64, u64, u64) = (1, 1, 9669);
-const PICK_HINT: &str = "Run `claude --resume` to pick a session, then /desktop inside it.";
+const PICK_HINT: &str = "Run `mikmik --resume` to pick a session, then /desktop inside it.";
 const COMBINABLE: &[&str] = &["desktop", "continue", "resume", "debug", "debugToStderr", "debugFile", "verbose"];
 
 pub struct Request<'a> {
@@ -464,7 +464,7 @@ fn newest_session(cwd: &Path) -> Result<(String, PathBuf), String> {
         if let Some(next) = &transcript.continued_in {
             if let Some((_, provable)) = holder(next) {
                 return Err(if *provable {
-                    format!("Your most recent conversation is running in the background (session {next}). Use `claude agents` to find and attach to it, or `claude --resume` to pick another session.")
+                    format!("Your most recent conversation is running in the background (session {next}). Use `mikmik agents` to find and attach to it, or `mikmik --resume` to pick another session.")
                 } else {
                     format!("Your most recent conversation moved to a background session ({next}) registered from another machine or container, so this one can't tell whether it is still running. Use `claude --resume` to pick a session.")
                 });
@@ -481,7 +481,7 @@ fn newest_session(cwd: &Path) -> Result<(String, PathBuf), String> {
         }
         return Ok((session.id, session.path));
     }
-    Err("No session in this directory to continue. Run `claude --desktop` to start a new one in Claude Desktop.".into())
+    Err("No session in this directory to continue. Run `mikmik --desktop` to start a new one in Claude Desktop.".into())
 }
 
 fn transcript_path(id: &str, cwd: &Path) -> Option<PathBuf> {
@@ -520,9 +520,9 @@ fn holder_refusal(session_id: &str) -> Option<String> {
         .filter(|job| crate::bg::session_in_background(session_id).as_deref() == Some(job.as_str()));
     Some(match job {
         Some(job) => format!(
-            "That session is running in the background ({job}). Run `claude attach {job}` to open it, or `claude stop {job}` first to resume it here."
+            "That session is running in the background ({job}). Run `mikmik attach {job}` to open it, or `mikmik stop {job}` first to resume it here."
         ),
-        None => "That session is running in the background. Run `claude agents` to find it and open it, or stop it there first to resume it here.".into(),
+        None => "That session is running in the background. Run `mikmik agents` to find it and open it, or stop it there first to resume it here.".into(),
     })
 }
 
@@ -900,7 +900,7 @@ fn console_pin_refusal(source: &str, file: Option<&str>) -> String {
         return format!("{SIGN_IN} Managed settings set forceLoginMethod to console, so signing in gives an Anthropic Console account, not a Claude account. Ask your administrator to change it.");
     }
     let place = file.map_or_else(|| "your settings".to_string(), shown);
-    format!("{SIGN_IN} forceLoginMethod is set to console in {place}, so signing in gives an Anthropic Console account, not a Claude account. Remove that setting, then run `claude auth login` to sign in with a Claude account.")
+    format!("{SIGN_IN} forceLoginMethod is set to console in {place}, so signing in gives an Anthropic Console account, not a Claude account. Remove that setting, then run `mikmik auth login` to sign in with a Claude account.")
 }
 
 fn settings_file(source: &str, cwd: &Path) -> Option<String> {
@@ -937,7 +937,7 @@ fn sign_in_refusal(cwd: &Path) -> Option<String> {
     if let Some(route) = route_refusal(SIGN_IN, "--desktop", provider, mantle) {
         let restored = crate::gateway_signin::restore::last().restored_from_store;
         return Some(if restored && pinned.as_deref().is_none_or(|method| method == "claudeai") {
-            format!("{route} Run `claude auth login` to sign in with a Claude account, which replaces your Cloud gateway sign-in.")
+            format!("{route} Run `mikmik auth login` to sign in with a Claude account, which replaces your Cloud gateway sign-in.")
         } else {
             route
         });
@@ -950,7 +950,7 @@ fn sign_in_refusal(cwd: &Path) -> Option<String> {
     if !claude_ai_auth_possible(api_key_helper()) {
         return Some(crate::oauth::api_auth_reason(SIGN_IN, "to use --desktop."));
     }
-    Some(format!("{SIGN_IN} Run `claude auth login` to sign in."))
+    Some(format!("{SIGN_IN} Run `mikmik auth login` to sign in."))
 }
 
 fn api_account_refusal(continue_session: bool, resume: &str) -> String {
@@ -961,7 +961,7 @@ fn api_account_refusal(continue_session: bool, resume: &str) -> String {
     } else {
         "--resume".to_string()
     };
-    format!("API account sessions go through /desktop. Run `claude {command}`, then /desktop.")
+    format!("API account sessions go through /desktop. Run `mikmik {command}`, then /desktop.")
 }
 
 fn shown(text: &str) -> String {
@@ -1050,7 +1050,7 @@ pub fn run(request: &Request) -> i32 {
     }
     let restricted = [
         ("CLAUDE_CODE_RESTRICTED", "a restricted session: CLAUDE_CODE_RESTRICTED"),
-        ("CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG", "a session that restricts your own Claude Code files: CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG"),
+        ("CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG", "a session that restricts your own MikMik files: CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG"),
         ("CLAUDE_CODE_SAFE_MODE", "safe mode: CLAUDE_CODE_SAFE_MODE"),
         ("CLAUDE_CODE_SIMPLE", "bare mode: CLAUDE_CODE_SIMPLE"),
     ]
@@ -1060,10 +1060,10 @@ pub fn run(request: &Request) -> i32 {
         return refuse(&format!("--desktop can't open the Claude Desktop app from {what} wouldn't apply to the session the app starts."));
     }
     if !request.prompt.is_empty() {
-        return refuse("--desktop doesn't take a prompt yet. Run `claude --desktop`, then type it in the app.");
+        return refuse("--desktop doesn't take a prompt yet. Run `mikmik --desktop`, then type it in the app.");
     }
     if request.piped_stdin {
-        return refuse("--desktop doesn't take piped or redirected input yet. Run `claude --desktop` on its own, then type in the app.");
+        return refuse("--desktop doesn't take piped or redirected input yet. Run `mikmik --desktop` on its own, then type in the app.");
     }
     if !available() {
         return refuse("--desktop isn't available here. Run it on macOS, Windows, or in a terminal on a Linux desktop (not WSL, Docker, or SSH).");
@@ -1175,7 +1175,7 @@ mod tests {
         );
         assert_eq!(
             console_pin_refusal("projectSettings", Some("/work/.claude/settings.json")),
-            "--desktop requires signing in with a Claude account. forceLoginMethod is set to console in /work/.claude/settings.json, so signing in gives an Anthropic Console account, not a Claude account. Remove that setting, then run `claude auth login` to sign in with a Claude account."
+            "--desktop requires signing in with a Claude account. forceLoginMethod is set to console in /work/.claude/settings.json, so signing in gives an Anthropic Console account, not a Claude account. Remove that setting, then run `mikmik auth login` to sign in with a Claude account."
         );
         assert!(console_pin_refusal("pluginSettings", None).contains("set to console in your settings,"));
         let (work, expected) = if cfg!(windows) { (r"C:\work", r"C:\work\.claude\settings.json") } else { ("/work", "/work/.claude/settings.json") };
@@ -1185,11 +1185,11 @@ mod tests {
 
     #[test]
     fn an_api_account_continues_through_slash_desktop() {
-        assert_eq!(api_account_refusal(true, ""), "API account sessions go through /desktop. Run `claude --continue`, then /desktop.");
+        assert_eq!(api_account_refusal(true, ""), "API account sessions go through /desktop. Run `mikmik --continue`, then /desktop.");
         let id = "0b7c43a4-58a1-4f43-9d8f-9b6e2a7c1d20";
-        assert_eq!(api_account_refusal(false, id), format!("API account sessions go through /desktop. Run `claude --resume {id}`, then /desktop."));
-        assert_eq!(api_account_refusal(false, "my-session"), "API account sessions go through /desktop. Run `claude --resume`, then /desktop.");
-        assert_eq!(api_account_refusal(false, ""), "API account sessions go through /desktop. Run `claude --resume`, then /desktop.");
+        assert_eq!(api_account_refusal(false, id), format!("API account sessions go through /desktop. Run `mikmik --resume {id}`, then /desktop."));
+        assert_eq!(api_account_refusal(false, "my-session"), "API account sessions go through /desktop. Run `mikmik --resume`, then /desktop.");
+        assert_eq!(api_account_refusal(false, ""), "API account sessions go through /desktop. Run `mikmik --resume`, then /desktop.");
     }
 
     #[test]

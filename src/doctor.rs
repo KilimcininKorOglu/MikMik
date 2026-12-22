@@ -101,7 +101,7 @@ pub(crate) fn keychain_issue() -> Option<(String, String)> {
     if detail.contains("returned 100001") {
         return Some((
             format!("{issue} A login stored in the Keychain can't be renewed here."),
-            "In a sandbox, run `claude` outside it, or set CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token`. Unlocking the Keychain won't help.".into(),
+            "In a sandbox, run `mikmik` outside it, or set CLAUDE_CODE_OAUTH_TOKEN from `mikmik setup-token`. Unlocking the Keychain won't help.".into(),
         ));
     }
     Some((
@@ -159,7 +159,7 @@ fn refusal(settings: &LoadedSettings) -> Option<Vec<String>> {
         return Some(vec![NOT_FIRST_PARTY.into()]);
     }
     if crate::managed_settings::policy_unreadable() {
-        return Some(vec!["- Not tested: a managed settings source did not load, so Claude Code sends no test request".into()]);
+        return Some(vec!["- Not tested: a managed settings source did not load, so MikMik sends no test request".into()]);
     }
     if let Some(line) = crate::managed_settings::doctor_connectivity_refusal() {
         return Some(vec![line]);
@@ -183,7 +183,7 @@ fn refusal(settings: &LoadedSettings) -> Option<Vec<String>> {
     }
     if !folder.is_empty() {
         return Some(vec![format!(
-            "- Not tested: this folder's settings set {}, which this run of claude doctor may not apply, so a test might not match your sessions",
+            "- Not tested: this folder's settings set {}, which this run of mikmik doctor may not apply, so a test might not match your sessions",
             folder.join(", ")
         )]);
     }
@@ -201,7 +201,7 @@ fn refusal(settings: &LoadedSettings) -> Option<Vec<String>> {
         && extra.get("proxyAuthHelper").is_some()
         && proxy_for(&reqwest::Url::parse("https://api.anthropic.com").ok()?).is_some()
     {
-        return Some(vec!["- Not tested: claude doctor does not run the proxyAuthHelper, so its requests would lack the proxy's credential".into()]);
+        return Some(vec!["- Not tested: mikmik doctor does not run the proxyAuthHelper, so its requests would lack the proxy's credential".into()]);
     }
     if crate::runtime_env::var_os("ANTHROPIC_BASE_URL").is_none() && crate::wif::profile_base_url().is_some() {
         return Some(vec!["- Not tested: a workload identity profile sets its own base_url, which this test does not use".into()]);
@@ -380,7 +380,7 @@ pub(crate) async fn remote_control() -> Vec<String> {
     let flags_off_by = crate::cloud::remote_control_flags_off_by();
     let by_plan = crate::cloud::remote_control_by_plan();
     let reason = route_reason()
-        .or_else(|| (!signed_in || stored.is_none()).then(|| "Remote Control requires a claude.ai subscription. Run `claude auth login` to sign in with your claude.ai account.".to_string()))
+        .or_else(|| (!signed_in || stored.is_none()).then(|| "Remote Control requires a claude.ai subscription. Run `mikmik auth login` to sign in with your claude.ai account.".to_string()))
         .or_else(|| crate::cloud::api_key_in_use().map(|reason| format!("Remote Control requires claude.ai subscription auth. {reason} to use Remote Control.")))
         .or_else(|| (!by_plan).then(crate::cloud::bridge_flags_disabled));
     let checks = [

@@ -251,7 +251,7 @@ fn arecord_records() -> bool {
 
 pub fn recording_availability() -> Result<Recorder, String> {
     if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
-        return Err("Voice mode needs a microphone, and there's no audio device here.\n\nRun Claude Code on your computer to use voice mode.".into());
+        return Err("Voice mode needs a microphone, and there's no audio device here.\n\nRun MikMik on your computer to use voice mode.".into());
     }
     if arecord_records() {
         return Ok(Recorder::Arecord);
@@ -261,7 +261,7 @@ pub fn recording_availability() -> Result<Recorder, String> {
         return Ok(Recorder::Rec);
     }
     if crate::platform::platform() == crate::platform::Platform::Wsl {
-        return Err("Voice mode could not find a working audio recorder in WSL.\n\nWSL2 with WSLg provides audio via PulseAudio \u{2014} install SoX with its PulseAudio backend (sudo apt install sox libsox-fmt-pulse) so Claude Code can record through it.\n\nIf WSLg is not available (for example WSL1), run Claude Code in native Windows instead.".into());
+        return Err("Voice mode could not find a working audio recorder in WSL.\n\nWSL2 with WSLg provides audio via PulseAudio \u{2014} install SoX with its PulseAudio backend (sudo apt install sox libsox-fmt-pulse) so MikMik can record through it.\n\nIf WSLg is not available (for example WSL1), run MikMik in native Windows instead.".into());
     }
     if !sox {
         return Err(match sox_install_command() {
@@ -269,7 +269,7 @@ pub fn recording_availability() -> Result<Recorder, String> {
             None => "Voice mode needs SoX to record. Install it:\n  macOS: brew install sox\n  Ubuntu/Debian: sudo apt-get install sox\n  Fedora: sudo dnf install sox".into(),
         });
     }
-    Err("Voice mode needs a microphone, and SoX couldn't open one.\n\nRemote servers usually have no microphone. Run Claude Code on a computer with a microphone.".into())
+    Err("Voice mode needs a microphone, and SoX couldn't open one.\n\nRemote servers usually have no microphone. Run MikMik on a computer with a microphone.".into())
 }
 
 fn recorder_command(recorder: Recorder) -> (&'static str, &'static [&'static str]) {
@@ -355,7 +355,7 @@ const NEEDS_CLAUDE_AI: &str = "Voice mode needs a Claude.ai account. Run /login 
 pub fn decide(args: &str, gate: &VoiceGate) -> VoiceDecision {
     if !gate.listed {
         let text = if gate.org_sign_in {
-            "Voice mode needs a claude.ai login, and Claude Code does not use one under an organization sign-in. To use voice mode, run /login and choose the account or organization that has your Claude subscription (individual, Team, or Enterprise). That login replaces the organization sign-in.".to_string()
+            "Voice mode needs a claude.ai login, and MikMik does not use one under an organization sign-in. To use voice mode, run /login and choose the account or organization that has your Claude subscription (individual, Team, or Enterprise). That login replaces the organization sign-in.".to_string()
         } else if !gate.signed_in {
             NEEDS_CLAUDE_AI.to_string()
         } else {
@@ -374,7 +374,7 @@ pub fn decide(args: &str, gate: &VoiceGate) -> VoiceDecision {
     if let Some((source, value)) = gate.lock.as_ref().filter(|(source, value)| source != "userSettings" && *value == off) {
         let held = match source.as_str() {
             "policySettings" => "enterprise managed settings. Ask your admin to change this.".to_string(),
-            "flagSettings" => "settings passed when Claude Code started. Restart Claude Code with different settings to change this.".to_string(),
+            "flagSettings" => "settings passed when MikMik started. Restart MikMik with different settings to change this.".to_string(),
             source => {
                 let file = if source == "projectSettings" { "settings.json" } else { "settings.local.json" };
                 format!("{} in this project. Edit that file to change this.", Path::new(".claude").join(file).display())
@@ -1024,8 +1024,8 @@ pub fn empty_transcript_error(had_audio_signal: bool, connected: bool) -> String
             _ => None,
         };
         return match device {
-            Some(device) => format!("No audio detected from microphone. Open {device} to pick your microphone, and check that Claude Code or your terminal app has microphone access."),
-            None => "No audio detected from microphone. Check that the correct input device is selected and that Claude Code has microphone access.".into(),
+            Some(device) => format!("No audio detected from microphone. Open {device} to pick your microphone, and check that MikMik or your terminal app has microphone access."),
+            None => "No audio detected from microphone. Check that the correct input device is selected and that MikMik has microphone access.".into(),
         };
     }
     if !connected {

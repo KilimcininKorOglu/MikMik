@@ -11,7 +11,7 @@ use tokio::io::AsyncWriteExt;
 const DRIVER: &str = include_str!("../assets/plugin-module-check.cjs");
 const TYPE_ROOT: &str = ".claude-plugin/types";
 const REPORT: &str = "claude-plugin-validate-types ";
-const USAGE: &str = "claude plugin validate: --module takes a hooks module, the mod's folder and at most a memory limit in bytes";
+const USAGE: &str = "mikmik plugin validate: --module takes a hooks module, the mod's folder and at most a memory limit in bytes";
 const MEMORY: u64 = 2_147_483_648;
 const MAX_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 const MAX_FILES: usize = 1_000;
@@ -37,7 +37,7 @@ pub(crate) fn run(args: &[String]) -> i32 {
     };
     let (root, name, entry, source) = match admission(entry, root) {
         Ok(entry) => entry,
-        Err(error) => { eprintln!("claude plugin validate: {error}"); return 1; }
+        Err(error) => { eprintln!("mikmik plugin validate: {error}"); return 1; }
     };
     let output = match compile(&root, &name, entry, source, limit) {
         Ok(value) => value,

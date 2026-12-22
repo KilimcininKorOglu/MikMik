@@ -164,7 +164,7 @@ async fn a_resumed_session_starts_at_the_branch_it_pushed_unless_that_branch_cha
     let started = start(&session, &Checkout { source: &api_source, path: &api, canonical: &api, hook: false, worktree: false, depth: None }, &log, &stop).await;
     assert_eq!(git(&api, &["symbolic-ref", "HEAD"]), "refs/heads/claude/risky");
     assert_eq!(git(&api, &["rev-parse", "HEAD"]), first);
-    let why = ", which differs from its source in a file that Claude Code or git acts on by itself (in .claude, .mcp.json or the like). If that branch is still on the remote, this checkout may lack its commits, and its next push may be refused";
+    let why = ", which differs from its source in a file that MikMik or git acts on by itself (in .claude, .mcp.json or the like). If that branch is still on the remote, this checkout may lack its commits, and its next push may be refused";
     assert_eq!(started.notice.as_deref(), Some(format!("This session does not start at its pushed branch{why}.").as_str()));
     assert!(log.lines().contains(&format!("[runner:warn] cse_2 does not start at its pushed branch in acme/api{why}")), "{:?}", log.lines());
     let _ = std::fs::remove_dir_all(&root);

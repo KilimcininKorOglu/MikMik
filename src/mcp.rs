@@ -167,7 +167,7 @@ pub(crate) fn project_mcp_skipped_warnings(cwd: &Path) -> Vec<(String, String)> 
         .map(|file| {
             let file = file.display().to_string();
             let shown: String = file.chars().filter(|ch| !ch.is_control()).collect();
-            let message = format!("{} is not used: it is in a connector-downloads folder, where Claude Code saves files from claude.ai connectors.", shown.trim());
+            let message = format!("{} is not used: it is in a connector-downloads folder, where MikMik saves files from claude.ai connectors.", shown.trim());
             (file, message)
         })
         .collect()
@@ -232,9 +232,9 @@ impl ConfigError {
     }
 }
 
-const ENTERPRISE_UNUSABLE: &str = "only your organization's managed MCP servers can load until it is fixed or removed and Claude Code is restarted";
+const ENTERPRISE_UNUSABLE: &str = "only your organization's managed MCP servers can load until it is fixed or removed and MikMik is restarted";
 
-const SERVERS_KEY_MESSAGE: &str = "Missing \"mcpServers\" \u{2014} found \"servers\" instead. Claude Code reads MCP servers from the \"mcpServers\" key.";
+const SERVERS_KEY_MESSAGE: &str = "Missing \"mcpServers\" \u{2014} found \"servers\" instead. MikMik reads MCP servers from the \"mcpServers\" key.";
 
 fn json_type(value: &Value) -> &'static str {
     match value {
@@ -528,7 +528,7 @@ fn diagnostics_text(scopes: &[ScopeWarnings], conflicts: &[(String, Vec<(&'stati
             lines.push(match diagnostic_shell_argument(name) {
                 Some(argument) => format!(
                     "\u{2514} Keep the correct endpoint and remove the others: {}",
-                    endpoints.iter().map(|(scope, _)| format!("`claude mcp remove {argument} -s {scope}`")).collect::<Vec<_>>().join(" or ")
+                    endpoints.iter().map(|(scope, _)| format!("`mikmik mcp remove {argument} -s {scope}`")).collect::<Vec<_>>().join(" or ")
                 ),
                 None => "\u{2514} Keep the correct endpoint and remove the others from the MCP configuration.".to_string(),
             });
@@ -592,7 +592,7 @@ fn insert_servers(
                         "Skipped \u{2014} MCP server \"{name}\" declares type \"sdk\", which only an SDK host application can register. Remove \"{name}\" from your MCP config: in-process SDK servers are registered by the host application at startup, not read from configuration files"
                     )),
                     "claudeai-proxy" if crate::config::growthbook_feature("tengu_snug_platypus") != Some(Value::Bool(true)) => Some(format!(
-                        "Skipped \u{2014} MCP server \"{name}\" declares type \"claudeai-proxy\", which only claude.ai connectors use. Remove \"{name}\" from your MCP config: connect the service at claude.ai/customize/connectors and it appears in Claude Code automatically, or add it here with type \"http\""
+                        "Skipped \u{2014} MCP server \"{name}\" declares type \"claudeai-proxy\", which only claude.ai connectors use. Remove \"{name}\" from your MCP config: connect the service at claude.ai/customize/connectors and it appears in MikMik automatically, or add it here with type \"http\""
                     )),
                     _ => None,
                 };
@@ -1061,7 +1061,7 @@ fn holds_allowed_tools(plugin_source: Option<&str>, left_out: &[(String, String)
         None => "a skill or agent".to_string(),
     };
     crate::skills::debug_log_line(&format!(
-        "Not applying the allowed-tools or permission mode of {owner} until Claude Code exits: a hook there calls MCP server \"{server}\", which was left out as a duplicate of \"{duplicate}\", so the hook may not run. Remove \"{duplicate}\", or ask whoever provides it to, then restart."
+        "Not applying the allowed-tools or permission mode of {owner} until MikMik exits: a hook there calls MCP server \"{server}\", which was left out as a duplicate of \"{duplicate}\", so the hook may not run. Remove \"{duplicate}\", or ask whoever provides it to, then restart."
     ));
     true
 }
@@ -1579,7 +1579,7 @@ impl EnterpriseLoader {
         if could_write(path) {
             if !self.late_file_ignore_logged {
                 self.late_file_ignore_logged = true;
-                crate::skills::debug_log_line("managed-mcp.json was added after Claude Code started, but the account running it could have written the file, or (on a Mac) the file or a folder on the way to it is not on the startup disk, so it is ignored; a restart applies it");
+                crate::skills::debug_log_line("managed-mcp.json was added after MikMik started, but the account running it could have written the file, or (on a Mac) the file or a folder on the way to it is not on the startup disk, so it is ignored; a restart applies it");
             }
             return false;
         }
@@ -1724,7 +1724,7 @@ pub(crate) fn reset_choices_disclosure(cwd: &Path) -> Vec<String> {
         lines.push(phrase(&rejected, "remains rejected by other settings and will not prompt.", "remain rejected by other settings and will not prompt."));
     }
     if pending > 0 {
-        lines.push("You will be prompted for approval next time you start Claude Code.".into());
+        lines.push("You will be prompted for approval next time you start MikMik.".into());
     }
     lines
 }
@@ -2959,11 +2959,11 @@ pub(crate) fn remove_not_found(name: &str, not_found: String) -> String {
     let page = crate::mcp_login::connectors::connectors_page();
     if name.starts_with("claude.ai ") {
         return format!(
-            "Names that start with \"claude.ai \" are claude.ai connectors, which Claude Code can't remove. To stop using one here, turn it off in /mcp. To remove it from your account, go to {page}."
+            "Names that start with \"claude.ai \" are claude.ai connectors, which MikMik can't remove. To stop using one here, turn it off in /mcp. To remove it from your account, go to {page}."
         );
     }
     if crate::tools::remote_trigger::claude_ai_subscriber() {
-        return format!("{not_found}\nIf it's a claude.ai connector, Claude Code can't remove it. Turn it off in /mcp, or remove it from your account at {page}.");
+        return format!("{not_found}\nIf it's a claude.ai connector, MikMik can't remove it. Turn it off in /mcp, or remove it from your account at {page}.");
     }
     not_found
 }
@@ -2994,7 +2994,7 @@ mod cli_message_tests {
     #[test]
     fn a_claude_ai_name_is_a_connector_that_remove_cannot_reach() {
         let said = remove_not_found("claude.ai Foo", "No MCP server named \"claude.ai Foo\".".into());
-        assert!(said.starts_with("Names that start with \"claude.ai \" are claude.ai connectors, which Claude Code can't remove. To stop using one here, turn it off in /mcp. To remove it from your account, go to "));
+        assert!(said.starts_with("Names that start with \"claude.ai \" are claude.ai connectors, which MikMik can't remove. To stop using one here, turn it off in /mcp. To remove it from your account, go to "));
         assert!(said.ends_with("/customize/connectors."));
     }
 }
@@ -9523,7 +9523,7 @@ pub(crate) async fn check_server(server: &str, config: &ServerConfig, scope: pol
     }
     let refusal = refusal_as(server, config, scope);
     if matches!(refusal, Some(policy::Refusal::ProjectApproval)) {
-        return ServerHealth { status: "\u{23F8} Pending approval (run `claude` to approve)".to_string(), issue: None };
+        return ServerHealth { status: "\u{23F8} Pending approval (run `mikmik` to approve)".to_string(), issue: None };
     }
     if disabled_for_project(server) {
         return ServerHealth { status: "\u{2298} Disabled for this project (re-enable via /mcp)".to_string(), issue: None };
@@ -9534,7 +9534,7 @@ pub(crate) async fn check_server(server: &str, config: &ServerConfig, scope: pol
     if scope == policy::Scope::User && config.transport_name() == "stdio"
         && !std::env::current_dir().is_ok_and(|cwd| crate::config::persisted_project_trust(&cwd))
     {
-        return ServerHealth { status: "- Not checked (folder not trusted; run `claude` here)".into(), issue: None };
+        return ServerHealth { status: "- Not checked (folder not trusted; run `mikmik` here)".into(), issue: None };
     }
     let run = async {
         let mut client = match handshaken_client(server, config, false).await {
@@ -9748,7 +9748,7 @@ mod enterprise_config_tests {
         assert_eq!(notes(&broken), ["MCP config is not a valid JSON"]);
         assert_eq!(broken.errors[0].text(), "MCP config is not a valid JSON (line 1, column 2)");
         let renamed = read("renamed", Some(r#"{"servers":{}}"#));
-        assert_eq!(notes(&renamed), ["mcpServers: Missing \"mcpServers\" \u{2014} found \"servers\" instead. Claude Code reads MCP servers from the \"mcpServers\" key."]);
+        assert_eq!(notes(&renamed), ["mcpServers: Missing \"mcpServers\" \u{2014} found \"servers\" instead. MikMik reads MCP servers from the \"mcpServers\" key."]);
         let shapeless = read("shapeless", Some(r#"{"other":{}}"#));
         assert_eq!(notes(&shapeless), ["mcpServers: Invalid input: expected record, received undefined"]);
         assert_eq!(notes(&read("null", Some("null"))), ["MCP config is not a valid JSON"]);
@@ -9806,7 +9806,7 @@ mod mcpjson_choice_tests {
             [
                 "1 server (a) is still approved by other settings and will connect automatically without prompting.",
                 "1 server (b) remains rejected by other settings and will not prompt.",
-                "You will be prompted for approval next time you start Claude Code.",
+                "You will be prompted for approval next time you start MikMik.",
             ]
         );
     }
@@ -9865,7 +9865,7 @@ mod mcpjson_choice_tests {
         assert_eq!(servers["shared"]["command"], "near");
         assert!(servers.get("planted").is_none());
         let planted = root.join("repo").join("connector-downloads").join(".mcp.json").display().to_string();
-        assert_eq!(warnings, [(planted.clone(), format!("{planted} is not used: it is in a connector-downloads folder, where Claude Code saves files from claude.ai connectors."))]);
+        assert_eq!(warnings, [(planted.clone(), format!("{planted} is not used: it is in a connector-downloads folder, where MikMik saves files from claude.ai connectors."))]);
     }
 
     #[test]

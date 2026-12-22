@@ -11,8 +11,8 @@ use crate::console;
 const DESIGN_CLIENT_ID: &str = "59637612-477b-4836-a601-b0589eda7704";
 pub(crate) const DESIGN_SCOPES: [&str; 2] = ["user:design:read", "user:design:write"];
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
-const BY_HAND: &str = "claude design-login --json is run by the VS Code extension, not by hand; use /design-login in a session";
-const IN_SESSION: &str = "Claude Design cannot be signed in from inside a Claude Code session. Start the editor outside the session and try again.";
+const BY_HAND: &str = "mikmik design-login --json is run by the VS Code extension, not by hand; use /design-login in a session";
+const IN_SESSION: &str = "Claude Design cannot be signed in from inside a MikMik session. Start the editor outside the session and try again.";
 const UNCONFIGURED: &str = "The Claude Design sign-in is not configured in this build.";
 
 pub fn stored_credential() -> Option<Value> {

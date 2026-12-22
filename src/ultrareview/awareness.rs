@@ -233,11 +233,11 @@ pub fn ultra_unavailable_reason() -> Option<String> {
             crate::oauth::api_auth_reason("ultra (cloud review) requires claude.ai account auth.", "to use ultra.")
         ),
         Some("no_profile_scope") if crate::runtime_env::var("CLAUDE_CODE_OAUTH_TOKEN").is_ok_and(|token| !token.is_empty()) => format!(
-            "ultra (cloud review) requires a full-scope login token. Unset the CLAUDE_CODE_OAUTH_TOKEN environment variable. Then run `claude auth login` to use it; see {DOCS}."
+            "ultra (cloud review) requires a full-scope login token. Unset the CLAUDE_CODE_OAUTH_TOKEN environment variable. Then run `mikmik auth login` to use it; see {DOCS}."
         ),
-        Some("no_profile_scope") => format!("ultra (cloud review) requires a full-scope login token \u{2014} run `claude auth login` to use it; see {DOCS}."),
+        Some("no_profile_scope") => format!("ultra (cloud review) requires a full-scope login token \u{2014} run `mikmik auth login` to use it; see {DOCS}."),
         Some("not_in_rollout") => format!(
-            "ultra (cloud review) isn't enabled for your account yet \u{2014} run `claude auth login` to refresh your entitlements; see {DOCS}."
+            "ultra (cloud review) isn't enabled for your account yet \u{2014} run `mikmik auth login` to refresh your entitlements; see {DOCS}."
         ),
         _ => format!("ultra (cloud review) requires a claude.ai account \u{2014} sign in to claude.ai to use it; see {DOCS}."),
     })

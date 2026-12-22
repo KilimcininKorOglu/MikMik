@@ -9,8 +9,8 @@ pub(crate) const ANSWER_GRACE_MS: u64 = 250;
 const TOO_QUICK: &str = "That answer arrived too quickly after the question to count. Please answer again.";
 const MAX_REASKS: u32 = 5;
 const OPENING: &str = "Ultrareview runs git in this folder to collect your changes:";
-const GRANT: &str = "This folder's git settings can make git run other programs. Trusting the folder also applies to Claude Code: sessions started here can read, edit, and execute files, and this folder's project settings (hooks, MCP servers, permission rules, helper commands) apply to them.";
-const COMMAND: &str = "claude ultrareview";
+const GRANT: &str = "This folder's git settings can make git run other programs. Trusting the folder also applies to MikMik: sessions started here can read, edit, and execute files, and this folder's project settings (hooks, MCP servers, permission rules, helper commands) apply to them.";
+const COMMAND: &str = "mikmik ultrareview";
 const APPLY_NOTE: &str = "These will apply without asking. Only proceed if you trust this configuration.";
 const SECURITY_GUIDE: &str = "Security guide: https://code.claude.com/docs/en/security";
 const LIST_ROWS: usize = 3;
@@ -229,7 +229,7 @@ fn is_home(dir: &Path) -> bool {
 }
 
 fn too_small(screen: &Screen, shown: &str, home: bool) -> String {
-    let tail = if home { "." } else { ", or run `claude` there once to review the trust dialog." };
+    let tail = if home { "." } else { ", or run `mikmik` there once to review the trust dialog." };
     if screen.assumed {
         format!("Error: Workspace not trusted. This terminal did not report its size, so the warnings for {shown} can't be fitted to the screen. Run `{COMMAND}` again in a normal terminal window{tail}")
     } else {
@@ -255,9 +255,9 @@ pub(crate) fn offer(cwd: &Path, can_ask: bool) -> Trust {
         " Or, in a script or CI job, pass `--trust-workspace` to trust the folder for this run only."
     };
     let refusal = if home {
-        format!("Error: Workspace not trusted. {shown} is your home directory, and for security home-directory trust is never saved, so running `claude` here first won't help. Run `{COMMAND}` from a project directory instead (run `claude` there once to accept the trust dialog).{remedy}")
+        format!("Error: Workspace not trusted. {shown} is your home directory, and for security home-directory trust is never saved, so running `mikmik` here first won't help. Run `{COMMAND}` from a project directory instead (run `mikmik` there once to accept the trust dialog).{remedy}")
     } else {
-        format!("Error: Workspace not trusted. Please run `claude` in {shown} first to review and accept the workspace trust dialog.{remedy}")
+        format!("Error: Workspace not trusted. Please run `mikmik` in {shown} first to review and accept the workspace trust dialog.{remedy}")
     };
     if !can_ask {
         return Trust::Refused(refusal);
@@ -274,7 +274,7 @@ pub(crate) fn offer(cwd: &Path, can_ask: bool) -> Trust {
     let mut tail = Vec::new();
     if !home {
         if let Some(repository) = facts.repository.as_deref() {
-            tail.push(format!("This folder is part of the repository at {repository}; trusting it trusts that whole repository, including when you run `claude` there."));
+            tail.push(format!("This folder is part of the repository at {repository}; trusting it trusts that whole repository, including when you run `mikmik` there."));
         }
     } else {
         tail.push("This is your home directory, so trust lasts for this run only and is not saved.".to_string());

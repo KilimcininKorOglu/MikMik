@@ -641,7 +641,7 @@ fn masked(id: &str) -> String {
     }
 }
 
-const NOT_SUPPORTED: &str = "Not supported in this version of Claude Code";
+const NOT_SUPPORTED: &str = "Not supported in this version of MikMik";
 
 fn unsupported_notice(catalog: &Catalog, row: &Value) -> String {
     let Some(min) = text(row, "min_claude_code_version") else { return NOT_SUPPORTED.into() };
@@ -649,7 +649,7 @@ fn unsupported_notice(catalog: &Catalog, row: &Value) -> String {
         return NOT_SUPPORTED.into();
     }
     if first_party_api() || describable(catalog, row) {
-        format!("Requires Claude Code v{min} or later")
+        format!("Requires MikMik v{min} or later")
     } else {
         NOT_SUPPORTED.into()
     }
@@ -1221,7 +1221,7 @@ mod tests {
                 text("opus", "opus", "", false),
                 text("claude-opus-9", "Opus 9", "Opus 9, from the catalog", false),
                 text("claude-sonnet-9", "Sonnet 9", "Ask your < admin>", true),
-                text("claude-haiku-9", "Haiku 9", "Requires Claude Code v99.0.0 or later", true),
+                text("claude-haiku-9", "Haiku 9", "Requires MikMik v99.0.0 or later", true),
             ]
         );
     }

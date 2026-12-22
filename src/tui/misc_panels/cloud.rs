@@ -42,7 +42,7 @@ pub(super) fn brief(app: &mut App) {
     }
 }
 
-const DAEMON_TITLE: &str = "Claude daemon";
+const DAEMON_TITLE: &str = "MikMik daemon";
 const DAEMON_ON_DEMAND: &str = "not installed (runs on demand)";
 
 pub(super) fn daemon(app: &mut App) {

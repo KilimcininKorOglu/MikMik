@@ -18,9 +18,9 @@ pub const PROFILE_UNAVAILABLE: &str = "Nothing was sent: this session's profile 
 
 pub fn workspace_untrusted_stop(folder: &str, resume: bool) -> String {
     if resume {
-        format!("{WORKSPACE_UNTRUSTED_STOP} A Yes given earlier doesn't count here. If you trust {folder}, run `claude --resume` there, accept the trust prompt and pick this conversation.")
+        format!("{WORKSPACE_UNTRUSTED_STOP} A Yes given earlier doesn't count here. If you trust {folder}, run `mikmik --resume` there, accept the trust prompt and pick this conversation.")
     } else {
-        format!("{WORKSPACE_UNTRUSTED_STOP} A Yes given earlier doesn't count here. If you trust {folder}, run `claude` there once and accept the trust prompt, then reopen this session.")
+        format!("{WORKSPACE_UNTRUSTED_STOP} A Yes given earlier doesn't count here. If you trust {folder}, run `mikmik` there once and accept the trust prompt, then reopen this session.")
     }
 }
 

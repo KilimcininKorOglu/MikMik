@@ -72,7 +72,7 @@ pub(crate) fn panel_text(path: &Path, push: bool, dry_run: bool, force: bool) ->
             lines.push(marks.tick(&format!("Created tag {}", plan.tag)));
             lines.push(if pushed { marks.tick("Pushed to origin") } else { format!("  Push with: {push_line}") });
             lines.push(String::new());
-            lines.push("For -m/--message and --remote, use: claude plugin tag --help".into());
+            lines.push("For -m/--message and --remote, use: mikmik plugin tag --help".into());
         }
         Err(error) => lines.push(Marks::now().cross(&error)),
     }
@@ -190,7 +190,7 @@ fn plan(path: &Path, cwd: &Path, force: bool, lines: &mut Vec<String>) -> Result
                 .map(|entry| format!(" or in the marketplace entry at {} plugins[{}].", relative(cwd, &entry.path), entry.index))
                 .unwrap_or_else(|| ".".into());
             return Err(format!(
-                "No version to tag. Set \"version\" in {}{place} Tags are only used for dependency version constraints and for finding an older version that fits this Claude Code, which require an explicit semver \u{2014} the git-SHA fallback does not need a tag.",
+                "No version to tag. Set \"version\" in {}{place} Tags are only used for dependency version constraints and for finding an older version that fits this MikMik, which require an explicit semver \u{2014} the git-SHA fallback does not need a tag.",
                 relative(cwd, &manifest_path)
             ));
         }

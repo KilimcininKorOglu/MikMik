@@ -56,13 +56,13 @@ const FORK_REFLECTION: &str = r#"You are running as a background fork of the mai
 
 pub const TOOL_RESULT: &str = "Claude has ended this chat.";
 
-pub const FINAL_MESSAGE: &str = "Claude ended the conversation. To continue, please start a new session.";
+pub const FINAL_MESSAGE: &str = "MikMik ended the conversation. To continue, please start a new session.";
 
 const DEFERRED_HINT: &str = "EndConversation (deferred tool): for sustained user abuse directed at the assistant, after a warning, or when the user requests it. Load the full guidance via ToolSearch(\"select:EndConversation\") before using it.";
 
-pub const INTERACTIVE_REFUSAL: &str = "Claude ended this conversation. Start a new session (or /clear) to continue.";
+pub const INTERACTIVE_REFUSAL: &str = "MikMik ended this conversation. Start a new session (or /clear) to continue.";
 
-pub const RESUME_REFUSAL: &str = "Claude ended this conversation. Start a new session to continue.";
+pub const RESUME_REFUSAL: &str = "MikMik ended this conversation. Start a new session to continue.";
 
 pub const EXIT_REASON: &str = "conversation_ended_by_model";
 
@@ -521,11 +521,11 @@ mod tests {
         write_print_end(&mut out, &|name| (name == "CLAUDE_CODE_EXIT_CAUSE_ON_STDERR").then(|| "1".to_string()));
         assert_eq!(
             String::from_utf8(out).unwrap(),
-            "Claude ended the conversation. To continue, please start a new session.\n\ncli_exit_cause=conversation_ended_by_model\n"
+            "MikMik ended the conversation. To continue, please start a new session.\n\ncli_exit_cause=conversation_ended_by_model\n"
         );
         let mut out = Vec::new();
         write_print_end(&mut out, &|_| None);
-        assert_eq!(String::from_utf8(out).unwrap(), "Claude ended the conversation. To continue, please start a new session.\n");
+        assert_eq!(String::from_utf8(out).unwrap(), "MikMik ended the conversation. To continue, please start a new session.\n");
     }
 
     #[test]

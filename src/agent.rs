@@ -1724,7 +1724,7 @@ fn restart_hint_for_job(status: &mut api::ApiStatusError, saved: bool, job: &str
         return;
     }
     if saved {
-        status.text.push_str("\n\nAfter updating, restart this background session from another terminal (may end running work):\nclaude respawn ");
+        status.text.push_str("\n\nAfter updating, restart this background session from another terminal (may end running work):\nmikmik respawn ");
         status.text.push_str(job);
     } else {
         status.text.push_str("\n\nThis background session isn't being saved, so a restart could lose messages. After updating, start a new session in another terminal.");
@@ -17840,7 +17840,7 @@ mod fallback_chain_tests {
                 error.names.code = Some("claude_code_version_too_old".into());
             }
             super::restart_hint_for_job(&mut error, saved, "1234abcd");
-            assert_eq!(error.text.ends_with("claude respawn 1234abcd"), outdated && saved);
+            assert_eq!(error.text.ends_with("mikmik respawn 1234abcd"), outdated && saved);
         }
     }
 

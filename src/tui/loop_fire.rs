@@ -227,7 +227,7 @@ impl App {
     }
 
     fn mark_loop_fire(&mut self, idle: bool, now: DateTime<Local>, fire: &mut ScheduledFire) -> Option<String> {
-        let lead = format!("Claude resuming /loop wakeup ({})", stamp(now));
+        let lead = format!("MikMik resuming /loop wakeup ({})", stamp(now));
         let plan = if idle { plan(&session_rows(&self.rt)) } else { Plan::None };
         let mut trailing = vec![
             ("taskId", json!(fire.task)),
@@ -392,15 +392,15 @@ mod tests {
         assert_eq!(left, ["typed"]);
         assert_eq!(app.loop_fires.len(), 1);
         let lines = app.item_lines(&app.items, false, false, 80, None, None);
-        let at = lines.iter().position(|line| line.to_string().starts_with("\u{2237} Claude resuming /loop wakeup (")).expect("fire row");
+        let at = lines.iter().position(|line| line.to_string().starts_with("\u{2237} MikMik resuming /loop wakeup (")).expect("fire row");
         assert!(lines[at - 1].to_string().is_empty());
         let dim = app.theme.dim_style();
         assert_eq!(lines[at].spans[1].style, dim.add_modifier(ratatui::style::Modifier::ITALIC));
         assert!(matches!(app.items.last(), Some(UiItem::FireMarker(Fire { loop_kind: true, folds: false, .. }))));
         app.items.push(UiItem::System("quiet tick".into()));
-        app.items.push(UiItem::FireMarker(Fire { text: "Claude resuming /loop wakeup (Dec 10 4:07pm) \u{b7} 1 no-op tick since Dec 10 4:05pm".into(), loop_kind: true, folds: true }));
+        app.items.push(UiItem::FireMarker(Fire { text: "MikMik resuming /loop wakeup (Dec 10 4:07pm) \u{b7} 1 no-op tick since Dec 10 4:05pm".into(), loop_kind: true, folds: true }));
         let shown: Vec<String> = app.item_lines(&app.items, false, false, 80, None, None).iter().map(|line| line.to_string()).collect();
-        let fires = |lines: &[String]| lines.iter().filter(|line| line.contains("Claude resuming /loop wakeup (")).count();
+        let fires = |lines: &[String]| lines.iter().filter(|line| line.contains("MikMik resuming /loop wakeup (")).count();
         assert!(!shown.iter().any(|line| line.contains("quiet tick")));
         assert_eq!(fires(&shown), 1);
         assert!(shown.iter().any(|line| line.ends_with("1 no-op tick since Dec 10 4:05pm")));

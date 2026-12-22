@@ -1,6 +1,6 @@
-Usage: claude doctor [options]
+Usage: mikmik doctor [options]
 
-Check the health of your Claude Code installation. Reads settings files in the
+Check the health of your MikMik installation. Reads settings files in the
 current directory without a trust prompt.
 
 Options:

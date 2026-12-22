@@ -1310,14 +1310,14 @@ fn write_handle_with(id: &str, styled: bool, note: Option<&str>, name: Option<&s
             println!("  {command:<26}{description}");
         }
     };
-    row("claude agents", "list sessions");
-    row(&format!("claude attach {id}"), "open in this terminal");
-    row(&format!("claude logs {id}"), "show recent output");
-    row(&format!("claude stop {id}"), "stop this session");
+    row("mikmik agents", "list sessions");
+    row(&format!("mikmik attach {id}"), "open in this terminal");
+    row(&format!("mikmik logs {id}"), "show recent output");
+    row(&format!("mikmik stop {id}"), "stop this session");
 }
 
 fn untrusted_message(cwd: &str) -> String {
-    format!("Workspace not trusted. Run `claude` in {cwd} once and accept the trust prompt, then retry.")
+    format!("Workspace not trusted. Run `mikmik` in {cwd} once and accept the trust prompt, then retry.")
 }
 
 fn reply_error(reply: &Value) -> String {
@@ -1441,10 +1441,10 @@ pub(crate) fn resume_plan(target: Option<&str>, restricted: bool, own_options: b
 pub(crate) fn copy_note(reason: CopyReason, original: Option<&str>, short: &str) -> String {
     let original = original.unwrap_or_default();
     match reason {
-        CopyReason::Running => format!("note: session {original} is already running in the background, so this started a copy as {short}. `claude attach {original}` opens the original."),
-        CopyReason::OpenElsewhere => format!("note: session {original} is open in another Claude Code process, so this started a copy as {short}. The original conversation is unchanged."),
+        CopyReason::Running => format!("note: session {original} is already running in the background, so this started a copy as {short}. `mikmik attach {original}` opens the original."),
+        CopyReason::OpenElsewhere => format!("note: session {original} is open in another MikMik process, so this started a copy as {short}. The original conversation is unchanged."),
         CopyReason::HandleTaken => format!("note: another background session already uses the id {original}, so this started a copy as {short}."),
-        CopyReason::Unresolved => format!("note: started a copy of that conversation as {short}. To continue a session under its own id, pass its full session id (lowercase, as `claude agents --json` prints it) to --resume."),
+        CopyReason::Unresolved => format!("note: started a copy of that conversation as {short}. To continue a session under its own id, pass its full session id (lowercase, as `mikmik agents --json` prints it) to --resume."),
         CopyReason::Unverified => format!("note: could not check whether session {original} is running, so this started a copy as {short}."),
         CopyReason::Unreadable => format!("note: could not read the saved state of background session {original}, so this started a copy as {short}."),
         CopyReason::OwnOptions => format!("note: background session {original} keeps its own saved options, so the flags you passed started a copy as {short}. Without flags, the same command continues {original} itself."),
@@ -1707,7 +1707,7 @@ fn launch_with(prompt: &str, cwd: &Path, flags: &[String], template: LaunchTempl
         Sent::Refused(reply) => failed(format!("Couldn't start the session \u{2014} {}", reply_error(&reply))),
         // It may yet start: its job is kept for `claude agents` to show.
         Sent::Unconfirmed(reply) => {
-            Ok(LaunchOutcome::Unconfirmed(id.clone(), format!("Couldn't confirm the session started ({}) \u{2014} check `claude agents` for {id}", reply_error(&reply))))
+            Ok(LaunchOutcome::Unconfirmed(id.clone(), format!("Couldn't confirm the session started ({}) \u{2014} check `mikmik agents` for {id}", reply_error(&reply))))
         }
     }
 }
@@ -2785,7 +2785,7 @@ fn start_background(handoff: &Handoff, fork: Option<ForkPlan>, exchange: Option<
                 match settled {
                     Some(_serial) => fail(message),
                     None => Err(HandoffError::Unconfirmed {
-                        message: format!("{message} \u{2014} check `claude agents` for {short}, or resume this conversation with `claude --resume {source_id}`"),
+                        message: format!("{message} \u{2014} check `mikmik agents` for {short}, or resume this conversation with `mikmik --resume {source_id}`"),
                         short,
                         session_id,
                     }),
@@ -2793,7 +2793,7 @@ fn start_background(handoff: &Handoff, fork: Option<ForkPlan>, exchange: Option<
             }
             WorkerStart::Ambiguous { detail } => Err(HandoffError::Unconfirmed {
                 message: format!(
-                    "Couldn't confirm the background session started ({detail}) \u{2014} check `claude agents` for {short}, or resume this conversation with `claude --resume {source_id}`"
+                    "Couldn't confirm the background session started ({detail}) \u{2014} check `mikmik agents` for {short}, or resume this conversation with `mikmik --resume {source_id}`"
                 ),
                 short,
                 session_id,
@@ -2807,7 +2807,7 @@ fn start_background(handoff: &Handoff, fork: Option<ForkPlan>, exchange: Option<
         Sent::AlreadyRunning | Sent::Refused(_) if fork_ran(&short, &project.join(format!("{session_id}.jsonl")), &session_id) => {
             Err(HandoffError::Unconfirmed {
                 message: format!(
-                    "Couldn't confirm the background session started \u{2014} check `claude agents` for {short}, or resume this conversation with `claude --resume {source_id}`"
+                    "Couldn't confirm the background session started \u{2014} check `mikmik agents` for {short}, or resume this conversation with `mikmik --resume {source_id}`"
                 ),
                 short,
                 session_id,
@@ -2818,7 +2818,7 @@ fn start_background(handoff: &Handoff, fork: Option<ForkPlan>, exchange: Option<
         Sent::Refused(reply) => fail(format!("Couldn't background \u{2014} {}", reply_error(&reply))),
         Sent::Unconfirmed(reply) => Err(HandoffError::Unconfirmed {
             message: format!(
-                "Couldn't confirm the background session started ({}) \u{2014} check `claude agents` for {short}, or resume this conversation with `claude --resume {source_id}`",
+                "Couldn't confirm the background session started ({}) \u{2014} check `mikmik agents` for {short}, or resume this conversation with `mikmik --resume {source_id}`",
                 reply_error(&reply)
             ),
             short,
@@ -3095,8 +3095,8 @@ fn held_refusal(title: Option<&str>, job: Option<&str>, handoff: &HeldOpen, can_
         HeldOpen::OpenFailed { detail, prompt_sent: false } => format!(" It could not be opened here: {detail}."),
     };
     let (at, run) = match job {
-        Some(job) => (format!(" ({job})"), format!("Run `claude attach {job}` to open it, or `claude stop {job}` first to resume it here.")),
-        None => (String::new(), "Run `claude agents` to find it and open it, or stop it there first to resume it here.".into()),
+        Some(job) => (format!(" ({job})"), format!("Run `mikmik attach {job}` to open it, or `mikmik stop {job}` first to resume it here.")),
+        None => (String::new(), "Run `mikmik agents` to find it and open it, or stop it there first to resume it here.".into()),
     };
     let fork = if can_fork { " Add --fork-session to branch off a copy instead." } else { "" };
     format!("{} is running in the background{at}.{outcome} {run}{fork}", named.as_deref().unwrap_or("That session"))
@@ -3243,7 +3243,7 @@ fn resume_conflict(id: &str, holders: &[crate::agentview::Holder]) -> Option<&'s
     Some(if holder.interactive {
         RUNNING_IN_ANOTHER_TERMINAL
     } else {
-        "This conversation is already open in another running Claude session \u{2014} use that one, or close it and try again"
+        "This conversation is already open in another running MikMik session \u{2014} use that one, or close it and try again"
     })
 }
 
@@ -3867,12 +3867,12 @@ fn resolve(arg: &str, usage: &str, extras: bool, names: bool) -> Option<Resolved
         // Text that could still be the start of an id is never read as a name.
         "Text that can be the start of an id is not read as a name. Use more of the name.\n"
     };
-    eprint!("No session matching '{arg}'. Run 'claude agents' to list running sessions.\n{hint}");
+    eprint!("No session matching '{arg}'. Run 'mikmik agents' to list running sessions.\n{hint}");
     None
 }
 
 pub fn logs(arg: &str, extras: bool) -> i32 {
-    let Some(Resolved { id, name_lines, .. }) = resolve(arg, "claude logs <id|name>", extras, true) else {
+    let Some(Resolved { id, name_lines, .. }) = resolve(arg, "mikmik logs <id|name>", extras, true) else {
         return 1;
     };
     let tail = match crate::daemon_client::snapshot_tail(&id, 500) {
@@ -4006,7 +4006,7 @@ fn restart_message(msg: &str) -> Option<String> {
     let lower = msg.to_lowercase();
     Some(if respawning {
         if msg.contains("updated Claude Code") || lower.contains("upgrad") {
-            "Agent is updating to the new Claude Code\u{2026}".into()
+            "Agent is updating to the new MikMik\u{2026}".into()
         } else if msg.contains("stalled") {
             "Session not responding \u{2014} restarting it\u{2026}".into()
         } else if msg.contains("legacy") {
@@ -4104,7 +4104,7 @@ pub(crate) fn prepare_attach(arg: &str, extras: bool, from_view: bool)
     -> Result<Option<impl FnOnce() -> Result<i32, String>>, String>
 {
     use crate::daemon_client as daemon;
-    let Some(job) = resolve(arg, "claude attach <id|name>", extras, true) else {
+    let Some(job) = resolve(arg, "mikmik attach <id|name>", extras, true) else {
         return Ok(None);
     };
     match daemon::ensure_up_or_stand_down(true, from_view) {
@@ -4156,7 +4156,7 @@ fn attach_ready(Resolved { id, by_name, .. }: Resolved, from_view: bool, prepare
             }
         }
         if by_name {
-            return Err(format!("The background service has no process for session {id}.\nA name opens only a running session. Use the id: `claude attach {id}`"));
+            return Err(format!("The background service has no process for session {id}.\nA name opens only a running session. Use the id: `mikmik attach {id}`"));
         }
         let state = read_state(&id);
         let failed = state.as_ref().is_some_and(|state| state_str(state, "state") == "failed" && !exec_job(Some(state)));
@@ -4269,7 +4269,7 @@ fn attach_ready(Resolved { id, by_name, .. }: Resolved, from_view: bool, prepare
         let state = read_state(&id);
         let detail = state.as_ref().and_then(failed_detail);
         let message = if detail == Some(daemon::HOST_DIED_DETAIL) {
-            format!("Session {id}'s terminal host died \u{2014} run `claude attach {id}` again to restart it on a fresh host.")
+            format!("Session {id}'s terminal host died \u{2014} run `mikmik attach {id}` again to restart it on a fresh host.")
         } else {
             let suffix = detail
                 .filter(|detail| !detail.is_empty())
@@ -4288,13 +4288,13 @@ fn attach_ready(Resolved { id, by_name, .. }: Resolved, from_view: bool, prepare
         if exec {
             "This command's terminal host process died \u{2014} its output is gone and the command was not run again.".to_string()
         } else {
-            format!("This session's terminal host process died (the conversation is saved) \u{2014} run `claude attach {id}` again to restart it on a fresh host.")
+            format!("This session's terminal host process died (the conversation is saved) \u{2014} run `mikmik attach {id}` again to restart it on a fresh host.")
         }
     } else if silent {
         if exec {
-            format!("{} \u{2014} `claude stop {id}` stops it (it runs a shell command, which is not run again for you).", daemon::NOT_RESPONDING)
+            format!("{} \u{2014} `mikmik stop {id}` stops it (it runs a shell command, which is not run again for you).", daemon::NOT_RESPONDING)
         } else {
-            format!("{} \u{2014} `claude stop {id}`, then `claude attach {id}` restarts it (the conversation is saved).", daemon::NOT_RESPONDING)
+            format!("{} \u{2014} `mikmik stop {id}`, then `mikmik attach {id}` restarts it (the conversation is saved).", daemon::NOT_RESPONDING)
         }
     } else if msg.contains("ERESPAWNING") {
         "Job is respawning after an upgrade \u{2014} try attach again in a moment.".to_string()
@@ -4307,7 +4307,7 @@ fn attach_ready(Resolved { id, by_name, .. }: Resolved, from_view: bool, prepare
 }
 
 pub fn stop(arg: &str) -> i32 {
-    let Some(Resolved { id, .. }) = resolve(arg, "claude stop <id>", false, false) else {
+    let Some(Resolved { id, .. }) = resolve(arg, "mikmik stop <id>", false, false) else {
         return 1;
     };
     match stop_job(&id) {
@@ -4507,13 +4507,13 @@ fn bulk_respawn_refusal(state: &Map<String, Value>) -> Option<&'static str> {
 fn respawn_one(id: &str, bulk: bool) -> std::result::Result<(), String> {
     use crate::daemon_client as daemon;
     if crate::bg_rv::job_id() == Some(id) {
-        return Err(format!("{id}: can't be restarted from inside itself. Run claude respawn {id} in another terminal"));
+        return Err(format!("{id}: can't be restarted from inside itself. Run mikmik respawn {id} in another terminal"));
     }
     let _serial = lock_wake(id)?;
     let state = read_state(id).ok_or("Can't respawn \u{2014} that job's saved state is missing")?;
     if bulk {
         if let Some(reason) = bulk_respawn_refusal(&state) {
-            eprintln!("{id}: {reason}. To restart it anyway, run claude respawn {id}");
+            eprintln!("{id}: {reason}. To restart it anyway, run mikmik respawn {id}");
             return Ok(());
         }
     }
@@ -4549,11 +4549,11 @@ fn respawn_one(id: &str, bulk: bool) -> std::result::Result<(), String> {
 pub fn respawn(arg: &str) -> i32 {
     use crate::daemon_client as daemon;
     if arg.starts_with('-') && arg != "--all" {
-        eprintln!("unknown option '{arg}'\nUsage: claude respawn <id>|--all");
+        eprintln!("unknown option '{arg}'\nUsage: mikmik respawn <id>|--all");
         return 1;
     }
     if arg.is_empty() {
-        eprintln!("usage: claude respawn <id>|--all");
+        eprintln!("usage: mikmik respawn <id>|--all");
         return 1;
     }
     let hex = |name: &String| name.len() == 8 && is_hex(name);
@@ -4626,7 +4626,7 @@ pub fn respawn(arg: &str) -> i32 {
     0
 }
 
-pub(crate) const OAUTH_TOKEN_UNREACHABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN wouldn't reach a background session, which would use another sign-in, such as your saved login. Keep working in this terminal, or start Claude Code without that variable";
+pub(crate) const OAUTH_TOKEN_UNREACHABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN wouldn't reach a background session, which would use another sign-in, such as your saved login. Keep working in this terminal, or start MikMik without that variable";
 
 fn token_verdict(held: Option<bool>, saved_login_takes_over: impl FnOnce() -> bool) -> Option<&'static str> {
     if held.unwrap_or_else(|| !saved_login_takes_over()) { None } else { Some(OAUTH_TOKEN_UNREACHABLE) }
@@ -4650,9 +4650,9 @@ fn token_check_wanted(gate: &TokenCheckGate<'_>) -> bool {
     elsewhere && gate.pin_env_oauth && gate.steady_anchor && gate.first_party && !gate.remote_session && !gate.host_routed
 }
 
-pub(crate) const BARE_KEY_NOT_CARRIED: &str = "a background session started from here isn't --bare, so it can't use this session's API key, which nobody approved. Run it in this terminal. A new one started with claude --bare --bg gets the key only if the background service has it or isn't running yet";
+pub(crate) const BARE_KEY_NOT_CARRIED: &str = "a background session started from here isn't --bare, so it can't use this session's API key, which nobody approved. Run it in this terminal. A new one started with mikmik --bare --bg gets the key only if the background service has it or isn't running yet";
 
-pub(crate) const SERVICE_LACKS_CREDENTIAL: &str = "the background service doesn't have this session's API key, token or workload identity, so run it in this terminal. Or, unless the service was set up with claude daemon install, run claude daemon stop --any, which stops every project's background sessions, and try again from here; other background sessions may then use this key, token or identity instead of their own sign-in";
+pub(crate) const SERVICE_LACKS_CREDENTIAL: &str = "the background service doesn't have this session's API key, token or workload identity, so run it in this terminal. Or, unless the service was set up with mikmik daemon install, run mikmik daemon stop --any, which stops every project's background sessions, and try again from here; other background sessions may then use this key, token or identity instead of their own sign-in";
 
 const PIN_VARIABLES: [(&str, &[&str]); 4] = [
     ("env-key", &["ANTHROPIC_API_KEY"]),
@@ -4791,7 +4791,7 @@ fn own_pin() -> Option<String> {
 
 pub(crate) const SESSION_PROFILE_HELD: &str = "Nothing was sent: this session's profile isn't here, changed organization, or is overruled by settings. Sign in to that profile again, or stop this session first and reopen it as you started it.";
 
-pub(crate) const SESSION_PROFILE_ADDRESS_HELD: &str = "Nothing was sent: ANTHROPIC_BASE_URL (see /status) was changed from what Claude Code started with. It usually comes from the \"env\" block of a settings file. Remove it there, then exit and run claude --resume. If you resume before removing it, this session and its sign-in may go to the new address.";
+pub(crate) const SESSION_PROFILE_ADDRESS_HELD: &str = "Nothing was sent: ANTHROPIC_BASE_URL (see /status) was changed from what MikMik started with. It usually comes from the \"env\" block of a settings file. Remove it there, then exit and run mikmik --resume. If you resume before removing it, this session and its sign-in may go to the new address.";
 
 const UNNAMED_ORGANIZATION: &str = "unnamed";
 
@@ -4975,7 +4975,7 @@ fn unnamed_profile_pin(pin: &str) -> String {
     }
 }
 
-pub(crate) const SESSION_ENVIRONMENT_HELD: &str = "Nothing was sent: this background session can't use its API key, token or workload identity here. To go on, stop it, then run claude --resume in a terminal that has it.";
+pub(crate) const SESSION_ENVIRONMENT_HELD: &str = "Nothing was sent: this background session can't use its API key, token or workload identity here. To go on, stop it, then run mikmik --resume in a terminal that has it.";
 
 static ENVIRONMENT_HOLD_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -5302,7 +5302,7 @@ fn oauth_token_refusal() -> Option<&'static str> {
     })
 }
 
-const RM_USAGE: &str = "Usage: claude rm <id> [--discard-unpushed <commit>@<worktree-id>] [--force-remove-worktree <worktree-id>]\n";
+const RM_USAGE: &str = "Usage: mikmik rm <id> [--discard-unpushed <commit>@<worktree-id>] [--force-remove-worktree <worktree-id>]\n";
 
 pub fn remove_cli(args: &[String]) -> i32 {
     let parsed = match parse_rm_args(args) {
@@ -5379,13 +5379,13 @@ fn parse_rm_args(args: &[String]) -> std::result::Result<RmArgs, String> {
             let parts: Vec<&str> = text.split('@').collect();
             let commit_ok = parts.first().is_some_and(|sha| sha.len() == 40 && sha.bytes().all(|byte| byte.is_ascii_hexdigit()));
             if parts.len() != 2 || !commit_ok || !worktree_id_shape(parts[1]) {
-                return Err("option '--discard-unpushed' takes the <commit>@<worktree-id> value shown by a previous 'claude rm <id>' refusal\n".into());
+                return Err("option '--discard-unpushed' takes the <commit>@<worktree-id> value shown by a previous 'mikmik rm <id>' refusal\n".into());
             }
             discard = Some((parts[0].to_string(), parts[1].to_string()));
         } else if arg == "--force-remove-worktree" || arg.starts_with("--force-remove-worktree=") {
             let text = value(&mut index, "--force-remove-worktree").to_lowercase();
             if !worktree_id_shape(&text) {
-                return Err("option '--force-remove-worktree' takes the <worktree-id> value shown by a previous 'claude rm <id>' refusal\n".into());
+                return Err("option '--force-remove-worktree' takes the <worktree-id> value shown by a previous 'mikmik rm <id>' refusal\n".into());
             }
         } else if arg.starts_with('-') {
             return Err(format!("unknown option '{arg}'\n"));
@@ -5445,7 +5445,7 @@ struct KeptText {
 }
 
 fn kept_text(reason: &KeptReason, id: &str) -> KeptText {
-    let again = format!("run 'claude rm {id}' again");
+    let again = format!("run 'mikmik rm {id}' again");
     let text = |row: String, what: String, why: Option<String>, cli_next: String| KeptText {
         row,
         cli: [why.map_or_else(|| what.clone(), |why| format!("{what} {why}")), cli_next],
@@ -5455,7 +5455,7 @@ fn kept_text(reason: &KeptReason, id: &str) -> KeptText {
             "worktree has uncommitted changes \u{2014} ctrl+x again discards them".into(),
             "The worktree has uncommitted changes.".into(),
             Some("Deleting it would lose them.".into()),
-            format!("commit or stash them and {again}, or remove the session from 'claude agents' (ctrl+x twice) to discard them"),
+            format!("commit or stash them and {again}, or remove the session from 'mikmik agents' (ctrl+x twice) to discard them"),
         ),
         KeptReason::Unpushed { unpushed, digest } => {
             let (them, exist) = if unpushed.count == 1 { ("it", "It exists") } else { ("them", "They exist") };
@@ -5463,7 +5463,7 @@ fn kept_text(reason: &KeptReason, id: &str) -> KeptText {
                 format!("{} \u{2014} ctrl+x again discards {them}", unpushed_summary(unpushed)),
                 format!("{}.", unpushed_detail(unpushed)),
                 Some(format!("{exist} on no remote, so deleting the worktree would lose {them}.")),
-                format!("push {them} and {again}, or discard the worktree and its commits: claude rm {id} --discard-unpushed {}@{digest}", unpushed.head_sha),
+                format!("push {them} and {again}, or discard the worktree and its commits: mikmik rm {id} --discard-unpushed {}@{digest}", unpushed.head_sha),
             )
         }
         KeptReason::InUse(holder) => {
@@ -5472,7 +5472,7 @@ fn kept_text(reason: &KeptReason, id: &str) -> KeptText {
                 format!("worktree claimed by {} \u{2014} stop or remove that session first", holder.as_ref().map_or_else(|| "another running session".to_string(), |holder| format!("running session {holder}"))),
                 format!("Another running background session{named} claims this worktree, so it isn't this session's to remove."),
                 None,
-                format!("stop that session{} or wait for it to finish, then {again}", holder.as_ref().map_or_else(String::new, |holder| format!(" ('claude stop {holder}')"))),
+                format!("stop that session{} or wait for it to finish, then {again}", holder.as_ref().map_or_else(String::new, |holder| format!(" ('mikmik stop {holder}')"))),
             )
         }
         KeptReason::Shared => text(
@@ -5485,7 +5485,7 @@ fn kept_text(reason: &KeptReason, id: &str) -> KeptText {
             "worktree has unchecked files \u{2014} ctrl+x again discards them".into(),
             "The worktree has files that weren't checked against a repository (it has none of its own, or a hook manages it).".into(),
             Some("They may be unsaved work.".into()),
-            format!("if you don't need them, remove the directory yourself and {again}, or remove the session from 'claude agents' (ctrl+x twice) to delete them"),
+            format!("if you don't need them, remove the directory yourself and {again}, or remove the session from 'mikmik agents' (ctrl+x twice) to delete them"),
         ),
         KeptReason::RecordsUnreadable => text(
             "couldn't verify no other session owns the worktree \u{2014} ctrl+x again retries".into(),
@@ -5495,9 +5495,9 @@ fn kept_text(reason: &KeptReason, id: &str) -> KeptText {
         ),
         KeptReason::Occupied(holder) => text(
             format!("worktree is the working directory of a live session ({holder}) \u{2014} exit it first"),
-            format!("A live Claude Code session ({holder}) is using the worktree as its working directory."),
+            format!("A live MikMik session ({holder}) is using the worktree as its working directory."),
             None,
-            format!("exit that session ('claude stop <id>' if it runs in the background), then {again}"),
+            format!("exit that session ('mikmik stop <id>' if it runs in the background), then {again}"),
         ),
         KeptReason::RemoveFailed(summary) => {
             let mut summary = if summary.is_empty() { "the removal failed".to_string() } else { summary.clone() };
@@ -5825,10 +5825,10 @@ mod tests {
     fn rm_without_an_id_or_with_a_bad_value_prints_its_usage() {
         let args = |words: &[&str]| words.iter().map(|word| word.to_string()).collect::<Vec<_>>();
         assert_eq!(parse_rm_args(&[]).err().as_deref(), Some(""));
-        assert_eq!(format!("{}{RM_USAGE}", parse_rm_args(&[]).err().unwrap()), "Usage: claude rm <id> [--discard-unpushed <commit>@<worktree-id>] [--force-remove-worktree <worktree-id>]\n");
+        assert_eq!(format!("{}{RM_USAGE}", parse_rm_args(&[]).err().unwrap()), "Usage: mikmik rm <id> [--discard-unpushed <commit>@<worktree-id>] [--force-remove-worktree <worktree-id>]\n");
         assert_eq!(
             parse_rm_args(&args(&["abcd", "--discard-unpushed", "nope"])).err().as_deref(),
-            Some("option '--discard-unpushed' takes the <commit>@<worktree-id> value shown by a previous 'claude rm <id>' refusal\n")
+            Some("option '--discard-unpushed' takes the <commit>@<worktree-id> value shown by a previous 'mikmik rm <id>' refusal\n")
         );
         assert_eq!(parse_rm_args(&args(&["abcd", "--bogus"])).err().as_deref(), Some("unknown option '--bogus'\n"));
         let sha = "a".repeat(40);
@@ -5858,7 +5858,7 @@ mod tests {
         assert_eq!(unpushed_summary(&unpushed), "2 unpushed commits on job-branch");
         let text = kept_text(&KeptReason::Unpushed { unpushed: unpushed.clone(), digest: digest.clone() }, "abcd1234");
         assert_eq!(text.cli[0], format!("2 unpushed commits on job-branch: {} add notes and 1 more. They exist on no remote, so deleting the worktree would lose them.", unpushed.short_sha));
-        assert!(text.cli[1].ends_with(&format!("claude rm abcd1234 --discard-unpushed {}@{digest}", unpushed.head_sha)));
+        assert!(text.cli[1].ends_with(&format!("mikmik rm abcd1234 --discard-unpushed {}@{digest}", unpushed.head_sha)));
         let stale = ("0".repeat(40), digest.clone());
         assert!(remove_worktree_checked(&root, "abcd1234", &state, Some(&stale)).is_err());
         assert_eq!(remove_worktree_checked(&root, "abcd1234", &state, Some(&(unpushed.head_sha.clone(), digest))), Ok(None));
@@ -5925,7 +5925,7 @@ mod tests {
         assert_eq!(resume_conflict("abcd1234", &[bg("abcd1234")]), None);
         assert_eq!(
             resume_conflict("abcd1234", &[bg("ffff0000")]),
-            Some("This conversation is already open in another running Claude session \u{2014} use that one, or close it and try again")
+            Some("This conversation is already open in another running MikMik session \u{2014} use that one, or close it and try again")
         );
         assert_eq!(resume_conflict("abcd1234", &[bg("ffff0000"), terminal]), Some("Can't open \u{2014} this session is running in another terminal"));
     }
@@ -6532,11 +6532,11 @@ mod tests {
         assert_eq!(resume_plan(Some(&broken), false, false), copy(CopyReason::Unreadable, Some(&broken[..8])));
         assert_eq!(
             copy_note(CopyReason::Running, Some("abcd1234"), "ffff0000"),
-            "note: session abcd1234 is already running in the background, so this started a copy as ffff0000. `claude attach abcd1234` opens the original."
+            "note: session abcd1234 is already running in the background, so this started a copy as ffff0000. `mikmik attach abcd1234` opens the original."
         );
         assert_eq!(
             copy_note(CopyReason::Unresolved, None, "ffff0000"),
-            "note: started a copy of that conversation as ffff0000. To continue a session under its own id, pass its full session id (lowercase, as `claude agents --json` prints it) to --resume."
+            "note: started a copy of that conversation as ffff0000. To continue a session under its own id, pass its full session id (lowercase, as `mikmik agents --json` prints it) to --resume."
         );
         assert_eq!(
             copy_note(CopyReason::OwnOptions, Some("abcd1234"), "ffff0000"),
@@ -6557,11 +6557,11 @@ mod tests {
     fn resuming_a_background_held_session_says_what_became_of_the_prompt() {
         assert_eq!(
             held_refusal(None, Some("ab12cd34"), &HeldOpen::NotOpenable, true),
-            "That session is running in the background (ab12cd34). Run `claude attach ab12cd34` to open it, or `claude stop ab12cd34` first to resume it here. Add --fork-session to branch off a copy instead."
+            "That session is running in the background (ab12cd34). Run `mikmik attach ab12cd34` to open it, or `mikmik stop ab12cd34` first to resume it here. Add --fork-session to branch off a copy instead."
         );
         assert_eq!(
             held_refusal(Some("say \u{201C}hi\u{201D}"), None, &HeldOpen::Undelivered { detail: "x".into(), delivery: Delivery::Queued }, true),
-            "\"say 'hi'\" is running in the background. Your prompt was saved and will be sent to it when you next restart it. Run `claude agents` to find it and open it, or stop it there first to resume it here. Add --fork-session to branch off a copy instead."
+            "\"say 'hi'\" is running in the background. Your prompt was saved and will be sent to it when you next restart it. Run `mikmik agents` to find it and open it, or stop it there first to resume it here. Add --fork-session to branch off a copy instead."
         );
         assert_eq!(
             held_prompt_check("  /compact", None),
@@ -6572,15 +6572,15 @@ mod tests {
             held_prompt_check("go on", asking.as_object()),
             Err(HeldOpen::Undelivered { detail: "it is waiting on your answer to a question".into(), delivery: Delivery::Failed })
         );
-        let skew = json!({"ok": false, "code": "ESKEW", "error": "its background service runs a different Claude Code version"});
+        let skew = json!({"ok": false, "code": "ESKEW", "error": "its background service runs a different MikMik version"});
         let outcome = held_reply_outcome("nojob", "go on", &skew, |_, _| panic!("a skewed service is not queued"));
         assert_eq!(
             held_refusal(None, Some("nojob"), &outcome.unwrap_err(), true),
-            "That session is running in the background (nojob). Your prompt was not sent to it: its background service runs a different Claude Code version. Run `claude attach nojob` to open it, or `claude stop nojob` first to resume it here. Add --fork-session to branch off a copy instead."
+            "That session is running in the background (nojob). Your prompt was not sent to it: its background service runs a different MikMik version. Run `mikmik attach nojob` to open it, or `mikmik stop nojob` first to resume it here. Add --fork-session to branch off a copy instead."
         );
         assert_eq!(
             held_refusal_in_session(Some("fix the build"), Some("ab12cd34")),
-            "\"fix the build\" is running in the background (ab12cd34). Run `claude attach ab12cd34` to open it, or `claude stop ab12cd34` first to resume it here."
+            "\"fix the build\" is running in the background (ab12cd34). Run `mikmik attach ab12cd34` to open it, or `mikmik stop ab12cd34` first to resume it here."
         );
         let timeout = json!({"ok": false, "code": "ETIMEOUT", "error": "timed out", "connected": true});
         assert_eq!(

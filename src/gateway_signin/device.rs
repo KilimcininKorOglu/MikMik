@@ -117,10 +117,10 @@ impl Failure {
         let text = self.text();
         super::log("DEBUG", &format!("[gateway-login] {text}"));
         if text.contains(storage::PIN_STORE_SYMLINK) {
-            return "Claude Code's credentials file (where a gateway's TLS pin is kept) is a symlink, which it does not follow. Replace the link with the file itself and try again.".into();
+            return "MikMik's credentials file (where a gateway's TLS pin is kept) is a symlink, which it does not follow. Replace the link with the file itself and try again.".into();
         }
         if text.contains(storage::PIN_STORE_UNREADABLE) {
-            return "Claude Code's credentials file (where a gateway's TLS pin is kept) could not be read. Try again; if it keeps failing, check the file.".into();
+            return "MikMik's credentials file (where a gateway's TLS pin is kept) could not be read. Try again; if it keeps failing, check the file.".into();
         }
         if tls::is_pin_mismatch(&text) {
             return PIN_CHANGED_DURING_SIGN_IN.into();
@@ -144,7 +144,7 @@ impl Failure {
             return None;
         }
         Some(
-            "Could not verify the gateway's TLS certificate. If your gateway uses a private CA or self-signed certificate: Claude Code reads your OS trust store by default on the native binary and Node \u{2265}22.15, so if the CA is already installed there, upgrade to a current runtime. Otherwise set NODE_EXTRA_CA_CERTS to the CA certificate PEM file before starting \u{2014} e.g. `export NODE_EXTRA_CA_CERTS=/path/to/ca.pem` \u{2014} or add it under `env.NODE_EXTRA_CA_CERTS` in your user settings (~/.claude/settings.json)."
+            "Could not verify the gateway's TLS certificate. If your gateway uses a private CA or self-signed certificate: MikMik reads your OS trust store by default on the native binary and Node \u{2265}22.15, so if the CA is already installed there, upgrade to a current runtime. Otherwise set NODE_EXTRA_CA_CERTS to the CA certificate PEM file before starting \u{2014} e.g. `export NODE_EXTRA_CA_CERTS=/path/to/ca.pem` \u{2014} or add it under `env.NODE_EXTRA_CA_CERTS` in your user settings (~/.claude/settings.json)."
                 .into(),
         )
     }

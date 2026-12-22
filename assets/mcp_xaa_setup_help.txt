@@ -1,11 +1,11 @@
-Usage: claude mcp xaa setup [options]
+Usage: mikmik mcp xaa setup [options]
 
 Configure the IdP connection (one-time setup for all XAA-enabled servers)
 
 Options:
   --callback-port <port>  Fixed loopback callback port (only if IdP does not
                           honor RFC 8252 port-any matching)
-  --client-id <id>        Claude Code's client_id at the IdP
+  --client-id <id>        MikMik's client_id at the IdP
   --client-secret         Read IdP client secret from MCP_XAA_IDP_CLIENT_SECRET
                           env var
   -h, --help              Display help for command

@@ -308,7 +308,7 @@ impl Refusing {
             format!("{from} needs your approval for each write, and background saving can't ask")
         };
         format!(
-            "Claude isn't saving memories to {dir} in the background: {why}. Saving resumes once that rule is removed or no longer covers that folder, and may then include what was skipped."
+            "MikMik isn't saving memories to {dir} in the background: {why}. Saving resumes once that rule is removed or no longer covers that folder, and may then include what was skipped."
         )
     }
 }
@@ -996,7 +996,7 @@ mod tests {
         assert_eq!(refusing.named(), "the deny rule \"Write\"");
         assert_eq!(
             refusing.warning(DIR),
-            "Claude isn't saving memories to /home/u/.claude/projects/p/memory/ in the background: the deny rule \"Write\" (from user settings) blocks those writes. Saving resumes once that rule is removed or no longer covers that folder, and may then include what was skipped."
+            "MikMik isn't saving memories to /home/u/.claude/projects/p/memory/ in the background: the deny rule \"Write\" (from user settings) blocks those writes. Saving resumes once that rule is removed or no longer covers that folder, and may then include what was skipped."
         );
         let starred = sourced(&["Edit(*)"], &[], "policySettings");
         assert_eq!(refusing_rule(&starred, cwd, DIR).map(|refusing| refusing.named()), Some("the deny rule \"Edit\"".to_string()));
@@ -1009,7 +1009,7 @@ mod tests {
         let refusing = refusing_rule(&policy, cwd, DIR).expect("the ask rule covers the folder");
         assert_eq!(
             refusing.warning(DIR),
-            "Claude isn't saving memories to /home/u/.claude/projects/p/memory/ in the background: the ask rule \"Edit(//home/u/.claude/projects/p/memory/**)\" (from project local settings) needs your approval for each write, and background saving can't ask. Saving resumes once that rule is removed or no longer covers that folder, and may then include what was skipped."
+            "MikMik isn't saving memories to /home/u/.claude/projects/p/memory/ in the background: the ask rule \"Edit(//home/u/.claude/projects/p/memory/**)\" (from project local settings) needs your approval for each write, and background saving can't ask. Saving resumes once that rule is removed or no longer covers that folder, and may then include what was skipped."
         );
         let elsewhere = sourced(&["Edit(//home/u/other/**)", "Bash"], &["Read"], "userSettings");
         assert_eq!(refusing_rule(&elsewhere, cwd, DIR), None, "rules that leave memory writes alone do not skip the pass");

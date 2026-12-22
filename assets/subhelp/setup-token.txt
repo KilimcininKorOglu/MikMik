@@ -1,4 +1,4 @@
-Usage: claude setup-token [options]
+Usage: mikmik setup-token [options]
 
 Set up a long-lived authentication token (requires Claude subscription)
 

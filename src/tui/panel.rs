@@ -3614,11 +3614,11 @@ mod picker_tests {
         let choice = |id: &str, label: &str, desc: &str| Choice { id: id.into(), label: label.into(), desc: Some(desc.into()), accent: None };
         PanelState::dialog("outputStyle", DialogSpec::Style {
             title: "Output style".into(),
-            desc: "This changes how Claude Code communicates with you".into(),
+            desc: "This changes how MikMik communicates with you".into(),
             choices: vec![
-                choice("default", "Default", "Claude completes coding tasks efficiently and provides concise responses"),
-                choice("Explanatory", "Explanatory", "Claude explains its implementation choices and codebase patterns"),
-                choice("Learning", "Learning", "Claude pauses and asks you to write small pieces of code for hands-on practice"),
+                choice("default", "Default", "MikMik completes coding tasks efficiently and provides concise responses"),
+                choice("Explanatory", "Explanatory", "MikMik explains its implementation choices and codebase patterns"),
+                choice("Learning", "Learning", "MikMik pauses and asks you to write small pieces of code for hands-on practice"),
                 choice("mine", "A custom style with a long name", "Mine, from .claude/output-styles"),
             ],
             current: 0,
@@ -3635,11 +3635,11 @@ mod picker_tests {
             wide,
             [
                 "  Output style",
-                "  This changes how Claude Code communicates with you",
+                "  This changes how MikMik communicates with you",
                 "",
-                "  \u{276f} \u{2714} Default       Claude completes coding tasks efficiently and provides co\u{2026}",
-                "      Explanatory   Claude explains its implementation choices and codebase p\u{2026}",
-                "      Learning      Claude pauses and asks you to write small pieces of code \u{2026}",
+                "  \u{276f} \u{2714} Default       MikMik completes coding tasks efficiently and provides co\u{2026}",
+                "      Explanatory   MikMik explains its implementation choices and codebase p\u{2026}",
+                "      Learning      MikMik pauses and asks you to write small pieces of code \u{2026}",
                 "      A custom style with a long name",
                 "      Mine, from .claude/output-styles",
                 "",
@@ -3651,9 +3651,9 @@ mod picker_tests {
             narrow[3..7],
             [
                 "  \u{276f} \u{2714} Default",
-                "      Claude completes coding tasks efficiently and provides\u{2026}",
+                "      MikMik completes coding tasks efficiently and provides\u{2026}",
                 "      Explanatory",
-                "      Claude explains its implementation choices and codebas\u{2026}",
+                "      MikMik explains its implementation choices and codebas\u{2026}",
             ],
         );
         SCREEN_READER.with(|mode| mode.set(None));
@@ -3767,7 +3767,7 @@ mod picker_tests {
         SCREEN_READER.with(|mode| mode.set(Some(true)));
         let mut state = PanelState::dialog("outputStyle", DialogSpec::Style {
             title: "Output style".into(),
-            desc: "This changes how Claude Code communicates with you".into(),
+            desc: "This changes how MikMik communicates with you".into(),
             choices: vec![choice("default", "Default", Some("Concise")), choice("Explanatory", "Explanatory", Some("Explains"))],
             current: 0,
         });
@@ -3844,20 +3844,20 @@ mod picker_tests {
         let mut state = PanelState::dialog("agentsView", DialogSpec::Form {
             title: "Agents view".into(),
             rows: vec![
-                row("notifyFinish", "Notify when Claude finishes", "", RowKind::Link),
+                row("notifyFinish", "Notify when MikMik finishes", "", RowKind::Link),
                 row("sound", "Play a sound", "off", RowKind::Bool(false)),
             ],
         });
         let dialog = state.dialog.as_mut().unwrap();
         let screen = model_screen(dialog, 40);
-        let at = screen.iter().position(|row| row == "  \u{276f} Notify when Claude finishes").expect("form rows");
+        let at = screen.iter().position(|row| row == "  \u{276f} Notify when MikMik finishes").expect("form rows");
         assert_eq!(
             screen[at + 1..at + 4],
             ["      \u{203a}".to_string(), "    Play a sound".to_string(), "      off".to_string()],
             "{screen:?}"
         );
         let screen = model_screen(dialog, 80);
-        assert!(screen.iter().any(|row| row.starts_with("  \u{276f} Notify when Claude finishes") && row.ends_with('\u{203a}')), "{screen:?}");
+        assert!(screen.iter().any(|row| row.starts_with("  \u{276f} Notify when MikMik finishes") && row.ends_with('\u{203a}')), "{screen:?}");
         assert!(screen.iter().any(|row| row.starts_with("    Play a sound") && row.ends_with("off")), "{screen:?}");
     }
 
@@ -3871,14 +3871,14 @@ mod picker_tests {
         let mut state = PanelState::dialog("agentsView", DialogSpec::Form {
             title: "Agents view".into(),
             rows: vec![
-                row("notifyFinish", "Notify when Claude finishes", "", RowKind::Link),
+                row("notifyFinish", "Notify when MikMik finishes", "", RowKind::Link),
                 row("sound", "Play a sound", "off", RowKind::Bool(false)),
             ],
         });
         let dialog = state.dialog.as_mut().unwrap();
         SCREEN_READER.with(|mode| mode.set(Some(true)));
         let screen = model_screen(dialog, 80);
-        assert!(screen.contains(&"  1. Notify when Claude finishes, opens".to_string()), "{screen:?}");
+        assert!(screen.contains(&"  1. Notify when MikMik finishes, opens".to_string()), "{screen:?}");
         assert!(screen.contains(&"  2. Play a sound, off".to_string()), "{screen:?}");
         assert!(screen.contains(&"  Select with numbers [1-2]. Then Enter to submit:".to_string()), "{screen:?}");
         assert_eq!(dialog.screen_reader_key(key(KeyCode::Down)), ReaderKey::Held);

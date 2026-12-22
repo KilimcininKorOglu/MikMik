@@ -1,4 +1,4 @@
-Usage: claude mcp [options] [command]
+Usage: mikmik mcp [options] [command]
 
 Configure and manage MCP servers
 
@@ -38,5 +38,5 @@ Commands:
   reset-project-choices                 Reset all approved and rejected
                                         project-scoped (.mcp.json) servers
                                         within this project
-  serve [options]                       Start the Claude Code MCP server
+  serve [options]                       Start the MikMik MCP server
   xaa                                   Manage the XAA (SEP-990) IdP connection

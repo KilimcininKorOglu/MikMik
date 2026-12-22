@@ -136,7 +136,7 @@ fn select_trusted(key: &str, launch: Vec<PathBuf>, trusted: &dyn Fn(&str) -> boo
                         ", because {record} has no trust record of its own, and no trust dialog will appear there because a folder above it is already trusted: {set}."
                     ),
                     _ => format!(
-                        ", because {record}, where that directory's trust is recorded, has not been trusted. Run Claude Code interactively in {record} once and accept its trust dialog, or {set}."
+                        ", because {record}, where that directory's trust is recorded, has not been trusted. Run MikMik interactively in {record} once and accept its trust dialog, or {set}."
                     ),
                 }
             }

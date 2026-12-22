@@ -27,7 +27,7 @@ const AUTO_ALLOW_LEAD: &str = "Auto-allow mode:";
 const AUTO_ALLOW_HELP: &str =
     "Commands will try to run in the sandbox automatically, and attempts to run outside of the sandbox fallback to regular permissions. Explicit ask/deny rules are always respected.";
 const FALLBACK_HELP: &str =
-    "When a command fails due to sandbox restrictions, Claude can retry with dangerouslyDisableSandbox to run outside the sandbox (falling back to default permissions).";
+    "When a command fails due to sandbox restrictions, MikMik can retry with dangerouslyDisableSandbox to run outside the sandbox (falling back to default permissions).";
 const STRICT_HELP: &str =
     "All commands invoked by the model must run in the sandbox unless they are explicitly listed in excludedCommands.";
 const DOCS: &str = "https://code.claude.com/docs/en/sandboxing";

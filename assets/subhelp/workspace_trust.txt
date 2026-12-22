@@ -1,4 +1,4 @@
-Usage: claude workspace-trust [options]
+Usage: mikmik workspace-trust [options]
 
 Report whether the current directory holds a persisted workspace trust record,
 as JSON (used by the VS Code extension)

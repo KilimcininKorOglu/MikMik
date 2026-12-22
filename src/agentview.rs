@@ -273,7 +273,7 @@ pub fn run(args: &Args) -> i32 {
 }
 
 fn disabled_message(args: &Args) -> Option<String> {
-    disabled_by("claude agents --json", args.settings.as_deref(), args.setting_sources.as_deref())
+    disabled_by("mikmik agents --json", args.settings.as_deref(), args.setting_sources.as_deref())
 }
 
 pub fn disabled_by(label: &str, settings: Option<&str>, sources: Option<&str>) -> Option<String> {

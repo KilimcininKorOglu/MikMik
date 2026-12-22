@@ -701,7 +701,7 @@ fn invalid_proxy_message(name: &str, value: &str) -> String {
     let shown = mask_proxy_login(&clean);
     let encode = if shown == clean { "" } else { "A /, ?, #, or \\ in the user name or password must be percent-encoded. " };
     format!(
-        "Invalid proxy URL in {name}: \"{shown}\" cannot be parsed as a URL. Proxy settings must be a complete URL including the scheme, e.g. \"http://proxy.example.com:8080\". {encode}Fix or unset {name} and restart Claude Code."
+        "Invalid proxy URL in {name}: \"{shown}\" cannot be parsed as a URL. Proxy settings must be a complete URL including the scheme, e.g. \"http://proxy.example.com:8080\". {encode}Fix or unset {name} and restart MikMik."
     )
 }
 
@@ -761,11 +761,11 @@ mod tests {
         assert_eq!(invalid_proxy_in(&env(&[("https_proxy", ""), ("HTTPS_PROXY", "proxy:8080")])), Some(("HTTPS_PROXY", "proxy:8080".into())));
         assert_eq!(
             invalid_proxy_message("HTTPS_PROXY", "proxy:8080"),
-            "Invalid proxy URL in HTTPS_PROXY: \"proxy:8080\" cannot be parsed as a URL. Proxy settings must be a complete URL including the scheme, e.g. \"http://proxy.example.com:8080\". Fix or unset HTTPS_PROXY and restart Claude Code."
+            "Invalid proxy URL in HTTPS_PROXY: \"proxy:8080\" cannot be parsed as a URL. Proxy settings must be a complete URL including the scheme, e.g. \"http://proxy.example.com:8080\". Fix or unset HTTPS_PROXY and restart MikMik."
         );
         assert_eq!(
             invalid_proxy_message("http_proxy", "http://us/er:p@ss@proxy:80"),
-            "Invalid proxy URL in http_proxy: \"http://***@proxy:80\" cannot be parsed as a URL. Proxy settings must be a complete URL including the scheme, e.g. \"http://proxy.example.com:8080\". A /, ?, #, or \\ in the user name or password must be percent-encoded. Fix or unset http_proxy and restart Claude Code."
+            "Invalid proxy URL in http_proxy: \"http://***@proxy:80\" cannot be parsed as a URL. Proxy settings must be a complete URL including the scheme, e.g. \"http://proxy.example.com:8080\". A /, ?, #, or \\ in the user name or password must be percent-encoded. Fix or unset http_proxy and restart MikMik."
         );
     }
 

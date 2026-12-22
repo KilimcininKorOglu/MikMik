@@ -14,7 +14,7 @@ const CONFIRM_ARM: Duration = Duration::from_millis(500);
 
 const KEPT: &str = "This session has held a conversation from an organization whose policy disables using it outside that organization, so it can\u{2019}t be copied.";
 const KEY_BACK: &str = "To go back, exit, turn the API key on or off (shell, settings, or /config in a new session), then resume.";
-const SHARES: &str = "Continuing this conversation in a new account shares its history, including the files that Claude read, with that account.";
+const SHARES: &str = "Continuing this conversation in a new account shares its history, including the files that MikMik read, with that account.";
 const UNATTENDED: &str = " From then on, this conversation's loops and scheduled tasks can run, and remote control, if it's on, can upload the history, even if you type nothing.";
 const ADMINS: &str = " Its organization's admins may be able to read it.";
 const UNSAVED: &str = "That choice may not be saved, so you may be asked again.";
@@ -55,7 +55,7 @@ impl AccountAsk {
 
     fn options(&self) -> Vec<(String, Choice)> {
         let question = &self.question;
-        let mut options = vec![("Exit Claude Code".to_string(), Choice::Exit)];
+        let mut options = vec![("Exit MikMik".to_string(), Choice::Exit)];
         if question.can_change_login {
             options.push(("Change login".to_string(), Choice::Login));
         }
@@ -401,7 +401,7 @@ mod tests {
         assert_eq!(rows[1], "  This session belongs to another account");
         assert_eq!(rows[3], "  Started as    a@example.com (Acme)");
         assert_eq!(rows[4], "  Logged in as  b@example.com (Beta)");
-        assert_eq!(rows[6], "  \u{276f} Exit Claude Code");
+        assert_eq!(rows[6], "  \u{276f} Exit MikMik");
         assert_eq!(rows[7], "    Change login");
         assert_eq!(rows[8], "    Copy to b@example.com (Beta) and continue");
         assert_eq!(rows[9], "    Continue, and don't ask again for a@example.com (Acme) \u{2192} b@example.com (Beta)");

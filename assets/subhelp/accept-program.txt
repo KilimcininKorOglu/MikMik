@@ -1,6 +1,6 @@
-Usage: claude accept-program [options] [path]
+Usage: mikmik accept-program [options] [path]
 
-Let Claude Code run a moved or newly installed program, such as git or bwrap.
+Let MikMik run a moved or newly installed program, such as git or bwrap.
 With no path, list what changed.
 
 Options:

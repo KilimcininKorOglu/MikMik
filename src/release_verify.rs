@@ -92,9 +92,9 @@ impl ManifestSignatureError {
 impl std::fmt::Display for ManifestSignatureError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if self.app_bundle {
-            write!(f, "Release verification failed for the macOS app bundle of Claude Code {} ({}).", self.version, self.reason)
+            write!(f, "Release verification failed for the macOS app bundle of MikMik {} ({}).", self.version, self.reason)
         } else {
-            write!(f, "Release verification failed for Claude Code {} ({}). The update was not installed.", self.version, self.reason)
+            write!(f, "Release verification failed for MikMik {} ({}). The update was not installed.", self.version, self.reason)
         }
     }
 }
@@ -120,10 +120,10 @@ pub(crate) fn channel_release_too_old(version: &str) -> bool {
 
 pub(crate) fn skipped_message(target: &str, latest: &str, saved: bool) -> String {
     let current = crate::config::VERSION;
-    let other = if older(latest, FIRST_ENFORCING) { String::new() } else { format!(", or `claude install {latest}` to install that one") };
+    let other = if older(latest, FIRST_ENFORCING) { String::new() } else { format!(", or `mikmik install {latest}` to install that one") };
     let saved = if saved { " Channel preference saved." } else { "" };
     format!(
-        "Skipped: the update target for @{target} resolved to {latest}, which may check updates less strictly than this client ({current}), so nothing was installed.{saved} Run `claude install {current} --force` to install or repair this version{other}."
+        "Skipped: the update target for @{target} resolved to {latest}, which may check updates less strictly than this client ({current}), so nothing was installed.{saved} Run `mikmik install {current} --force` to install or repair this version{other}."
     )
 }
 
@@ -886,10 +886,10 @@ wL3t7A+msoV6d/Za9Hj77BnKawRQN4dBYb/8FNZVmvkDDKC+0cztmXQewR7/GF60
     #[test]
     fn error_messages_name_the_update_or_the_bundle() {
         let update = ManifestSignatureError::update("2.1.400", "signature_invalid");
-        assert_eq!(update.to_string(), "Release verification failed for Claude Code 2.1.400 (signature_invalid). The update was not installed.");
+        assert_eq!(update.to_string(), "Release verification failed for MikMik 2.1.400 (signature_invalid). The update was not installed.");
         assert_eq!(
             update.for_app_bundle().to_string(),
-            "Release verification failed for the macOS app bundle of Claude Code 2.1.400 (signature_invalid)."
+            "Release verification failed for the macOS app bundle of MikMik 2.1.400 (signature_invalid)."
         );
     }
 

@@ -263,7 +263,7 @@ pub fn accept_program(rest: &[String]) -> i32 {
             0
         }
         Some(path) => {
-            crate::console::cli_error!("Nothing was saved: on this system Claude Code doesn't use a saved path for {}.", node_basename(path));
+            crate::console::cli_error!("Nothing was saved: on this system MikMik doesn't use a saved path for {}.", node_basename(path));
             1
         }
     }

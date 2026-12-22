@@ -680,7 +680,7 @@ fn guest_pass_text(remaining: Option<u64>, reward: Option<&str>) -> (usize, Stri
         _ => String::new(),
     };
     let tail = match reward {
-        Some(reward) => format!("Share Claude Code and earn {reward} in usage credits \u{b7} /passes"),
+        Some(reward) => format!("Share MikMik and earn {reward} in usage credits \u{b7} /passes"),
         None => format!("{passes} at /passes"),
     };
     (tickets, format!("{left}\u{b7} {tail}"))
@@ -712,7 +712,7 @@ mod guest_pass_tests {
     #[test]
     fn nudge_names_passes_or_the_reward() {
         assert_eq!(guest_pass_text(Some(3), None), (3, "\u{b7} 3 guest passes at /passes".to_string()));
-        assert_eq!(guest_pass_text(Some(9), Some("$10")), (1, "9 left \u{b7} Share Claude Code and earn $10 in usage credits \u{b7} /passes".to_string()));
+        assert_eq!(guest_pass_text(Some(9), Some("$10")), (1, "9 left \u{b7} Share MikMik and earn $10 in usage credits \u{b7} /passes".to_string()));
         assert_eq!(guest_pass_text(None, None), (1, "\u{b7} guest passes at /passes".to_string()));
     }
 }
@@ -5279,7 +5279,7 @@ impl App {
         if origin == SubmissionOrigin::User && !stopped && !slash_shaped {
             if let (Some(observer), Some(text)) = (self.observer.as_mut(), prompt_text) {
                 match observer.submit(text, &mut mention_context) {
-                    Ok(true) => self.push_notice("Sent a note to Claude with your prompt"),
+                    Ok(true) => self.push_notice("Sent a note to MikMik with your prompt"),
                     Ok(false) => {}
                     Err(error) => crate::skills::debug_log_line(&error),
                 }
@@ -8584,15 +8584,15 @@ impl App {
                     let blocked = crate::mcp::policy::local_servers_disabled();
                     let (plain, styled) = if blocked {
                         let lead = format!("No MCP servers loaded. {} To add a remote one, run ", crate::mcp::policy::LOCAL_SERVERS_BLOCKED);
-                        (format!("{lead}claude mcp add --help."), format!("{lead}{}.", code("claude mcp add --help")))
+                        (format!("{lead}mikmik mcp add --help."), format!("{lead}{}.", code("mikmik mcp add --help")))
                     } else {
                         (
-                            "No MCP servers loaded. If you just added one, restart Claude Code. If you declined a project's server, run claude mcp reset-project-choices first. claude doctor finds config problems. To add one, run claude mcp --help or see https://code.claude.com/docs/en/mcp".to_string(),
+                            "No MCP servers loaded. If you just added one, restart MikMik. If you declined a project's server, run mikmik mcp reset-project-choices first. mikmik doctor finds config problems. To add one, run mikmik mcp --help or see https://code.claude.com/docs/en/mcp".to_string(),
                             format!(
-                                "No MCP servers loaded. If you just added one, restart Claude Code. If you declined a project's server, run {} first. {} finds config problems. To add one, run {} or see https://code.claude.com/docs/en/mcp",
-                                code("claude mcp reset-project-choices"),
-                                code("claude doctor"),
-                                code("claude mcp --help"),
+                                "No MCP servers loaded. If you just added one, restart MikMik. If you declined a project's server, run {} first. {} finds config problems. To add one, run {} or see https://code.claude.com/docs/en/mcp",
+                                code("mikmik mcp reset-project-choices"),
+                                code("mikmik doctor"),
+                                code("mikmik mcp --help"),
                             ),
                         )
                     };
@@ -12855,7 +12855,7 @@ impl App {
                         crate::interrupt_hook::fire(&self.rt, label.unwrap_or_else(crate::interrupt_hook::Label::terminal));
                         let taken_back = e.downcast_ref::<agent::TurnHistory>().is_some_and(|history| history.taken_back);
                         if !(taken_back && self.take_back_turn()) {
-                            self.items.push(UiItem::Notice("Interrupted · What should Claude do instead?".into()));
+                            self.items.push(UiItem::Notice("Interrupted · What should MikMik do instead?".into()));
                         }
                     }
                 }
@@ -15838,7 +15838,7 @@ impl App {
                         let locations = endpoints.iter().map(|(scope, url)| format!("{scope} ({})", mcp_panel::display(&crate::mcp::safe_http_endpoint(url)).replace('\n', " "))).collect::<Vec<_>>().join(", ");
                         let message = format!("├ Server \"{name}\" is defined in multiple scopes with different endpoints: {locations}. OAuth tokens are stored per endpoint, so authenticating in one context will not carry over.");
                         let fix = if let Some(argument) = argument {
-                            let removal = endpoints.iter().map(|(scope, _)| format!("`claude mcp remove {argument} -s {scope}`")).collect::<Vec<_>>().join(" or ");
+                            let removal = endpoints.iter().map(|(scope, _)| format!("`mikmik mcp remove {argument} -s {scope}`")).collect::<Vec<_>>().join(" or ");
                             format!("└ Keep the correct endpoint and remove the others: {removal}")
                         } else {
                             "└ Keep the correct endpoint and remove the others from the MCP configuration.".to_string()
@@ -16067,7 +16067,7 @@ impl App {
         let accent = Style::default().fg(self.theme.suggestion);
         let mut lines = vec![Line::from(Span::styled("─".repeat(width as usize), accent))];
         let cap = width.saturating_sub(4).max(1) as usize;
-        let title = "We're changing auto mode to no longer charge for classifier requests in Claude Code.";
+        let title = "We're changing auto mode to no longer charge for classifier requests in MikMik.";
         for line in wrap_words(title, cap) {
             lines.push(Line::from(Span::styled(format!("  {line}"), accent.add_modifier(Modifier::BOLD))));
         }
@@ -16199,7 +16199,7 @@ impl App {
         };
         if method != "native" {
             out.push(DiagLine::Warn(format!(
-                "Running native installation but config install method is '{method}'\nRun `claude install` to update configuration"
+                "Running native installation but config install method is '{method}'\nRun `mikmik install` to update configuration"
             )));
         }
         if !binary.exists() {
@@ -16209,7 +16209,7 @@ impl App {
                 format!(" ({bin} does not exist)")
             };
             out.push(DiagLine::Warn(format!(
-                "claude command at {} missing or broken{detail}\nRun claude install to repair the installation.",
+                "claude command at {} missing or broken{detail}\nRun mikmik install to repair the installation.",
                 binary.display()
             )));
         }
@@ -16940,11 +16940,11 @@ impl App {
     }
 
     fn status_slot_spans(&self, text: &str, style: Style) -> Vec<Span<'static>> {
-        if let Some(lead) = text.strip_suffix("claude doctor") {
+        if let Some(lead) = text.strip_suffix("mikmik doctor") {
             if lead.contains("Auto-update failed") {
                 return vec![
                     Span::styled(lead.to_string(), style),
-                    Span::styled("claude doctor", style.add_modifier(Modifier::BOLD)),
+                    Span::styled("mikmik doctor", style.add_modifier(Modifier::BOLD)),
                 ];
             }
         }
@@ -18256,7 +18256,7 @@ impl App {
                         let hint = match &notice.suggestion {
                             Some(suggested) => format!(" \u{b7} did you mean \"{suggested}\"?"),
                             None => format!(
-                                " \u{b7} context assumed to be {} tokens \u{b7} update Claude Code, or see {MODEL_CONFIG_DOCS}",
+                                " \u{b7} context assumed to be {} tokens \u{b7} update MikMik, or see {MODEL_CONFIG_DOCS}",
                                 crate::model::unknown::window_label(notice.window)
                             ),
                         };
@@ -18333,13 +18333,13 @@ impl App {
                             Span::styled(" ", Style::default()),
                         ];
                         heading.push(Span::styled(
-                            "Auto mode is now Claude Code's default permission mode.",
+                            "Auto mode is now MikMik's default permission mode.",
                             Style::default().add_modifier(Modifier::BOLD),
                         ));
                         lines.push(Line::from(heading));
                         for line in wrap_words(
-                            "Auto mode lets Claude handle permission prompts automatically. \
-                             Claude checks each tool call for risky actions and prompt injection \
+                            "Auto mode lets MikMik handle permission prompts automatically. \
+                             MikMik checks each tool call for risky actions and prompt injection \
                              before executing, runs the ones it assesses as lower-risk, and blocks \
                              the rest.",
                             width.saturating_sub(2) as usize,
@@ -18431,9 +18431,9 @@ impl App {
                     }
                     let dim = theme.dim_style();
                     static DESCRIPTION: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
-                        const LEAD: &str = "Auto mode lets Claude handle permission prompts automatically \u{2014} Claude checks each tool call for risky actions and prompt injection before executing. Actions Claude identifies as safe are executed, while actions Claude identifies as risky are blocked and Claude may try a different approach. Ideal for long-running tasks.";
+                        const LEAD: &str = "Auto mode lets MikMik handle permission prompts automatically \u{2014} MikMik checks each tool call for risky actions and prompt injection before executing. Actions MikMik identifies as safe are executed, while actions MikMik identifies as risky are blocked and MikMik may try a different approach. Ideal for long-running tasks.";
                         const COST: &str = "Sessions are slightly more expensive.";
-                        const RISK: &str = "Claude can make mistakes that allow harmful commands to run, it's recommended to only use in isolated environments. Shift+Tab to change mode.";
+                        const RISK: &str = "MikMik can make mistakes that allow harmful commands to run, it's recommended to only use in isolated environments. Shift+Tab to change mode.";
                         match crate::usage_credits::plan().as_deref() {
                             Some("pro" | "max" | "team") => format!("{LEAD} {RISK}"),
                             _ => format!("{LEAD} {COST} {RISK}"),
@@ -18905,7 +18905,7 @@ impl App {
                                 if is_user_interrupted_tool(false, Some(result)) {
                                     if !cut_call_follows {
                                         script_cut_row = true;
-                                        end.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted · What should Claude do instead?", theme.dim_style())));
+                                        end.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted · What should MikMik do instead?", theme.dim_style())));
                                     }
                                 } else if crate::code_mode::tool::draws_interrupted_row(result_json.as_ref()) {
                                     end.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted", theme.dim_style())));
@@ -19065,7 +19065,7 @@ impl App {
                             if is_user_interrupted_tool(false, Some(result)) {
                                 if !cut_call_follows {
                                     interrupted_above = true;
-                                    lines.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted · What should Claude do instead?", theme.dim_style())));
+                                    lines.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted · What should MikMik do instead?", theme.dim_style())));
                                 }
                             } else if crate::code_mode::tool::draws_interrupted_row(result_json.as_ref()) {
                                 lines.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted", theme.dim_style())));
@@ -19353,7 +19353,7 @@ impl App {
                             } else if is_user_interrupted_tool(*rejected, Some(result.as_str())) {
                                 interrupted_above = true;
                                 lines.push(Line::from(Span::styled(
-                                    "  ⎿ \u{a0}Interrupted · What should Claude do instead?",
+                                    "  ⎿ \u{a0}Interrupted · What should MikMik do instead?",
                                     theme.dim_style(),
                                 )));
                             } else {
@@ -19737,7 +19737,7 @@ impl App {
                 UiItem::PermissionRetry { commands, next_prompt } => {
                     lines.push(Line::from(""));
                     let italic = Style::default().add_modifier(Modifier::ITALIC);
-                    let lead = if *next_prompt { "At your next prompt, Claude will be told it may retry" } else { "Told Claude it may retry" };
+                    let lead = if *next_prompt { "At your next prompt, MikMik will be told it may retry" } else { "Told MikMik it may retry" };
                     let them = if commands.len() == 1 { "it" } else { "them" };
                     lines.push(Line::from(vec![
                         Span::styled("\u{2237}", theme.dim_style()),
@@ -19842,17 +19842,17 @@ impl App {
                 UiItem::Notice(text) => {
                     if text == send_now::INTERRUPTED {
                         lines.push(Line::from(Span::styled("  ⎿ \u{a0}Interrupted", theme.dim_style())));
-                    } else if text == "Interrupted · What should Claude do instead?" {
+                    } else if text == "Interrupted · What should MikMik do instead?" {
                         let after_text = idx > 0 && matches!(&items[idx - 1], UiItem::Assistant { text, .. } if !text.trim().is_empty());
                         if after_text {
                             lines.push(Line::from(""));
                             lines.push(Line::from(Span::styled(
-                                "\u{2237} Interrupted · What should Claude do instead?",
+                                "\u{2237} Interrupted · What should MikMik do instead?",
                                 theme.dim_style().add_modifier(Modifier::ITALIC),
                             )));
                         } else if !after_interrupted {
                             lines.push(Line::from(Span::styled(
-                                "  ⎿ \u{a0}Interrupted · What should Claude do instead?",
+                                "  ⎿ \u{a0}Interrupted · What should MikMik do instead?",
                                 theme.dim_style(),
                             )));
                         }
@@ -19892,7 +19892,7 @@ impl App {
                         }
                     }
                     lines.push(Line::from(Span::styled(
-                        "  ⎿ \u{a0}Interrupted · What should Claude do instead?",
+                        "  ⎿ \u{a0}Interrupted · What should MikMik do instead?",
                         theme.dim_style(),
                     )));
                 }
@@ -21631,7 +21631,7 @@ impl App {
         footer.push(Line::from(vec![Span::raw("  "), Span::styled(hint, dim)]));
         match self.help_tab {
             0 => {
-                let intro = "Claude understands your codebase, makes edits with your \
+                let intro = "MikMik understands your codebase, makes edits with your \
                              permission, and runs commands — right from your terminal.";
                 let room = if panel::screen_reader_mode() { width } else { width.saturating_sub(4) };
                 for row in wrap_words(intro, room as usize) {
@@ -23050,7 +23050,7 @@ fn tmux_session_notice() -> Option<String> {
     let prefix = crate::runtime_env::var("CLAUDE_CODE_TMUX_PREFIX").unwrap_or_default();
     let conflicts = crate::env_registry::env_bool("CLAUDE_CODE_TMUX_PREFIX_CONFLICTS");
     let chord = if conflicts {
-        format!("{prefix} {prefix} d (press prefix twice - Claude uses {prefix})")
+        format!("{prefix} {prefix} d (press prefix twice - MikMik uses {prefix})")
     } else {
         format!("{prefix} d")
     };
@@ -25189,7 +25189,7 @@ fn theme_sample(theme: &Theme, base: &str, width: usize, syntax: bool) -> Vec<Li
     ]);
     let patch = [serde_json::json!({
         "oldStart": 1, "newStart": 1, "oldLines": 3, "newLines": 3,
-        "lines": [" function greet() {", "-  console.log(\"Hello, World!\");", "+  console.log(\"Hello, Claude!\");", " }"],
+        "lines": [" function greet() {", "-  console.log(\"Hello, World!\");", "+  console.log(\"Hello, MikMik!\");", " }"],
     })];
     let mut out = vec![rule.clone()];
     out.extend(patch_preview(&patch, width.saturating_sub(4), 2, syntax.then_some(("demo.js", None)), theme));
@@ -25869,7 +25869,7 @@ fn suppressed_connector_hint(connector: &crate::mcp::SuppressedConnector) -> Vec
             let plain = connector.duplicate_of.chars().next().is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
                 && connector.duplicate_of.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '@' | '-'));
             if plain {
-                vec![(format!("{lead} run "), false), (format!("claude mcp remove {}", connector.duplicate_of), true)]
+                vec![(format!("{lead} run "), false), (format!("mikmik mcp remove {}", connector.duplicate_of), true)]
             } else {
                 let name = mcp_panel::display(&connector.duplicate_of);
                 vec![(format!("{lead} remove the {}-scope server \"{name}\"", connector.duplicate_of_scope), false)]
@@ -25892,7 +25892,7 @@ mod suppressed_connector_hint_tests {
 
     #[test]
     fn names_the_way_back_to_a_hidden_connector() {
-        assert_eq!(hint("linear", "user"), "To use this connector instead, run claude mcp remove linear");
+        assert_eq!(hint("linear", "user"), "To use this connector instead, run mikmik mcp remove linear");
         assert_eq!(hint("my server", "project"), "To use this connector instead, remove the project-scope server \"my server\"");
         assert_eq!(hint("plugin:x:linear", "user"), "To use this connector instead, disable the plugin server in /plugin");
         assert_eq!(hint("linear", "dynamic"), "To use this connector instead, remove the server from your --mcp-config flag");
@@ -26969,7 +26969,7 @@ fn tool_error_label(name: &str, content: &str, rejected: bool, verbose: bool) ->
         return "Invalid tool parameters".to_string();
     }
     if !verbose && is_tool_joined_late(name, text) {
-        return "Tool wasn\u{2019}t available yet. Claude can retry.".to_string();
+        return "Tool wasn\u{2019}t available yet. MikMik can retry.".to_string();
     }
     if text.starts_with("Error: ") || text.starts_with("Cancelled: ") {
         text.to_string()
@@ -27000,7 +27000,7 @@ mod tool_joined_late_tests {
     #[test]
     fn late_tool_error_gets_the_retry_row_unless_verbose() {
         let wrapped = format!("<tool_use_error>{}</tool_use_error>", tool_joined_late_error("mcp__x__y", true));
-        assert_eq!(tool_error_label("mcp__x__y", &wrapped, false, false), "Tool wasn\u{2019}t available yet. Claude can retry.");
+        assert_eq!(tool_error_label("mcp__x__y", &wrapped, false, false), "Tool wasn\u{2019}t available yet. MikMik can retry.");
         assert!(tool_error_label("Read", &wrapped, false, false).starts_with("Error: "));
         assert!(tool_error_label("mcp__x__y", &tool_joined_late_error("mcp__x__y", false), false, true).starts_with("Error: ToolJoinedLateError"));
     }
@@ -28130,7 +28130,7 @@ fn suspend_terminal(terminal: &mut Terminal<CrosstermBackend<crate::ansi::AnsiSt
     execute!(stdout(), crossterm::cursor::MoveTo(0, last))?;
     write!(
         stdout(),
-        "\r\n\r\nClaude Code is suspended. Run `fg` to bring it back.\r\nTo undo typing, press ctrl+_.\r\n"
+        "\r\n\r\nMikMik is suspended. Run `fg` to bring it back.\r\nTo undo typing, press ctrl+_.\r\n"
     )?;
     stdout().flush()?;
     foreground.suspend_until_foreground()?;
@@ -31291,8 +31291,8 @@ mod context_panel_tests {
     fn api_error_rows_cut_long_errors_and_name_the_context_limit() {
         let theme = Theme::for_name_with_color_level("dark", 3);
         let text = |lines: &[Line<'static>]| lines.iter().map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect::<String>()).collect::<Vec<_>>();
-        let restart = api_error_lines("API Error: outdated\n\nAfter updating:\nclaude respawn abcd1234", 100, &theme, false, None);
-        assert_eq!(text(&restart), ["∷ API Error: outdated", "", "  After updating:", "  claude respawn abcd1234"]);
+        let restart = api_error_lines("API Error: outdated\n\nAfter updating:\nmikmik respawn abcd1234", 100, &theme, false, None);
+        assert_eq!(text(&restart), ["∷ API Error: outdated", "", "  After updating:", "  mikmik respawn abcd1234"]);
         let long = format!("API Error: {}", "x".repeat(1200));
         let cut = text(&api_error_lines(&long, 2000, &theme, false, None));
         assert_eq!(cut[0], format!("\u{2237} API Error: {}\u{2026}", "x".repeat(989)));
@@ -31494,8 +31494,8 @@ mod context_panel_tests {
         let (mut app, _events) = App::for_test(&cwd);
         app.items.push(UiItem::PermissionRetry { commands: vec!["Bash(rm x)".into()], next_prompt: false });
         let lines = app.item_lines(&app.items, false, false, 120, None, None);
-        let row = lines.iter().find(|line| line.to_string().starts_with("\u{2237} Told Claude it may retry ")).expect("retry row");
-        assert_eq!(row.to_string(), "\u{2237} Told Claude it may retry Bash(rm x). Auto mode checks it again; this adds no rule.");
+        let row = lines.iter().find(|line| line.to_string().starts_with("\u{2237} Told MikMik it may retry ")).expect("retry row");
+        assert_eq!(row.to_string(), "\u{2237} Told MikMik it may retry Bash(rm x). Auto mode checks it again; this adds no rule.");
         assert_eq!(row.spans[0].style, app.theme.dim_style());
         let _ = std::fs::remove_dir_all(&cwd);
     }
@@ -32108,11 +32108,11 @@ mod open_fold_group_tests {
             *is_error = true;
         }
         app.items.push(item);
-        app.items.push(UiItem::Notice("Interrupted · What should Claude do instead?".into()));
+        app.items.push(UiItem::Notice("Interrupted · What should MikMik do instead?".into()));
         let rows: Vec<String> = app.item_lines(app.items.as_slice(), false, true, 110, None, None).iter()
             .map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect::<String>())
             .collect();
-        assert_eq!(rows.iter().filter(|row| row.contains("Interrupted · What should Claude do instead?")).count(), 1, "{rows:?}");
+        assert_eq!(rows.iter().filter(|row| row.contains("Interrupted · What should MikMik do instead?")).count(), 1, "{rows:?}");
         let _ = std::fs::remove_dir_all(&cwd);
         std::mem::forget(app);
     }
@@ -32258,14 +32258,14 @@ mod codemode_streaming_tests {
         app.items.push(script("s1", stop, serde_json::json!("User rejected tool use"), true));
         app.items.push(tool("c1", "Read", serde_json::json!({"file_path": cwd.join("hello.txt").to_string_lossy()}), "", None, false));
         app.items.push(tool("c2", "Bash", serde_json::json!({"command": "sleep 8"}), crate::agent::TOOL_USE_INTERRUPT, None, true));
-        app.items.push(UiItem::Notice("Interrupted · What should Claude do instead?".into()));
+        app.items.push(UiItem::Notice("Interrupted · What should MikMik do instead?".into()));
         let drawn = rows(&app, false);
         assert!(drawn.iter().any(|row| row.trim() == "Read 1 file, no result recorded for 1 other call"), "{drawn:?}");
         assert!(drawn.iter().any(|row| row == "  ⎿  $ sleep 8"), "{drawn:?}");
-        assert_eq!(drawn.iter().filter(|row| row.contains("Interrupted · What should Claude do instead?")).count(), 1, "{drawn:?}");
+        assert_eq!(drawn.iter().filter(|row| row.contains("Interrupted · What should MikMik do instead?")).count(), 1, "{drawn:?}");
         assert!(!drawn.iter().any(|row| row.contains("doesn't want to proceed")), "{drawn:?}");
         let detail = rows(&app, true);
-        assert_eq!(detail.iter().filter(|row| row.contains("Interrupted · What should Claude do instead?")).count(), 1, "{detail:?}");
+        assert_eq!(detail.iter().filter(|row| row.contains("Interrupted · What should MikMik do instead?")).count(), 1, "{detail:?}");
         let _ = std::fs::remove_dir_all(&cwd);
         std::mem::forget(app);
     }
@@ -32274,9 +32274,9 @@ mod codemode_streaming_tests {
     async fn an_interrupt_after_text_asks_at_the_edge() {
         let (mut app, cwd) = app();
         app.items.push(UiItem::Assistant { text: "Half a sent".into(), thinking: String::new(), streaming: false, header: String::new(), restored: false });
-        app.items.push(UiItem::Notice("Interrupted · What should Claude do instead?".into()));
+        app.items.push(UiItem::Notice("Interrupted · What should MikMik do instead?".into()));
         let drawn = rows(&app, false);
-        let at = drawn.iter().position(|row| row == "\u{2237} Interrupted · What should Claude do instead?").expect("the row");
+        let at = drawn.iter().position(|row| row == "\u{2237} Interrupted · What should MikMik do instead?").expect("the row");
         assert_eq!(drawn[at - 1], "");
         let _ = std::fs::remove_dir_all(&cwd);
         std::mem::forget(app);

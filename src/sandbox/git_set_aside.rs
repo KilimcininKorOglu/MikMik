@@ -130,7 +130,7 @@ pub(crate) fn after_command() -> Vec<String> {
                 here.iter().take(20).cloned().collect::<Vec<_>>().join("; ")
             ));
             crate::skills::debug_log_at("ERROR", &format!(
-                "[Sandbox] Set aside {} link(s), or ref file(s) that git could be led to write through, in a git folder{}, so that git outside the sandbox does not follow them. First: {}. A link you made can be renamed back once no Claude Code process is using this repository, though one at git's temporary index, crash report or notes merge name may be taken again. A ref file can be renamed back once it holds a commit ID or names a ref git can read.",
+                "[Sandbox] Set aside {} link(s), or ref file(s) that git could be led to write through, in a git folder{}, so that git outside the sandbox does not follow them. First: {}. A link you made can be renamed back once no MikMik process is using this repository, though one at git's temporary index, crash report or notes merge name may be taken again. A ref file can be renamed back once it holds a commit ID or names a ref git can read.",
                 here.len(),
                 if deleted > 0 { format!(" and deleted {deleted} more link(s)") } else { String::new() },
                 here[0]

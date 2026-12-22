@@ -37,7 +37,7 @@ const OBJECT_MISSING: &str = "Retry; if it stops here again, run `git fsck` in t
 const SILENT_STASH: &str = "Retry; if it stops here again, run `git --version` here to see whether git starts.";
 const FOLDER_IS_HOME: &str = "Not uploading this working tree: this checkout\u{2019}s git root is your home directory, or a folder above it (a repository rooted there makes every folder under it part of it, so the upload would carry your tracked home files). Start from a project folder that is its own repository, or work on these files from a separate clone.";
 const FOLDER_IS_ROOT: &str = "Not uploading this working tree: this checkout\u{2019}s git root is the filesystem root. Start from a project folder that is its own repository.";
-const FOLDER_HOLDS_CONFIG: &str = "Not uploading this working tree: this checkout\u{2019}s git root holds (or sits inside) Claude Code\u{2019}s own configuration directory. Start from a project folder that is its own repository.";
+const FOLDER_HOLDS_CONFIG: &str = "Not uploading this working tree: this checkout\u{2019}s git root holds (or sits inside) MikMik\u{2019}s own configuration directory. Start from a project folder that is its own repository.";
 const GIT_REFUSALS: [(&str, &str); 9] = [
     ("fatal: detected dubious ownership in repository at ", "git_refused_dubious_ownership"),
     ("fatal: unsafe repository (", "git_refused_dubious_ownership"),
@@ -359,7 +359,7 @@ fn refusal_text(code: &str) -> &'static str {
         "git_refused_not_a_repository" => "Git does not recognise the .git here as a repository (\u{201C}not a git repository\u{201D}), so nothing was uploaded. Its HEAD, objects or refs may be missing, empty or unreadable, as after an interrupted copy. Start from a fresh clone, or from the folder that holds the real repository.",
         "git_refused_bad_config" => "Git cannot parse one of its configuration files (\u{201C}bad config\u{201D}), so nothing was uploaded. Run `git rev-parse --git-dir` here (it changes nothing): its error names the file and the line, or the setting at fault. Fix that, then retry.",
         "git_refused_config_unreadable" => "Git cannot open one of its configuration files (\u{201C}unable to access\u{201D}), so nothing was uploaded. Run `git rev-parse --git-dir` here (it changes nothing): its error names the file. Make that file readable for your user, or remove the include that points to it, then retry.",
-        _ => "This repository uses a git feature that the git on your PATH does not know (\u{201C}unknown repository extension\u{201D}), so nothing was uploaded. Update git, or put a newer git first on the PATH that Claude Code is started with, then retry.",
+        _ => "This repository uses a git feature that the git on your PATH does not know (\u{201C}unknown repository extension\u{201D}), so nothing was uploaded. Update git, or put a newer git first on the PATH that MikMik is started with, then retry.",
     }
 }
 

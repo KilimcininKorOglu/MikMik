@@ -1,3 +1,3 @@
-Usage: claude stop <id>
+Usage: mikmik stop <id>
 
-  Stop a background session. Its conversation is kept; resume it later with `claude attach <id>`.
+  Stop a background session. Its conversation is kept; resume it later with `mikmik attach <id>`.

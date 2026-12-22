@@ -13,7 +13,7 @@ const BLOCKED: &str = "This session can't send tags because experimental API fea
 static REFUSED: AtomicBool = AtomicBool::new(false);
 static STARTED_WITH_TAGS: Mutex<Option<String>> = Mutex::new(None);
 const POLICY: &str = "allow_projects_tool";
-const RESTART: &str = "/tags is available for your organization but wasn't when this session started. Restart Claude Code to use it.";
+const RESTART: &str = "/tags is available for your organization but wasn't when this session started. Restart MikMik to use it.";
 static ACTIVE: Mutex<Option<(String, Selection)>> = Mutex::new(None);
 
 type Answer<T> = Result<T, &'static str>;

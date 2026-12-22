@@ -137,7 +137,7 @@ pub(super) fn reply_lines(
             .and_then(Value::as_str)
             .and_then(|stamp| DateTime::parse_from_rfc3339(stamp).ok())
             .map(|stamp| stamp.with_timezone(&Utc));
-        lines.push(label_line("Claude", theme.tokens.brief_claude, stamp(clock, sent_at), theme));
+        lines.push(label_line("MikMik", theme.tokens.brief_claude, stamp(clock, sent_at), theme));
     }
     for (index, (line, _)) in markdown.into_iter().enumerate() {
         let lead = if index == 0 && !brief {
@@ -217,7 +217,7 @@ mod tests {
         let result = json!({"message": "Fixed.", "sentAt": "2026-01-02T09:05:00.000Z", "attachments": [{"path": "/elsewhere/log.txt", "size": 2048, "isImage": false}]});
         let mut lines = Vec::new();
         reply_lines(&mut lines, markdown.clone(), &result, true, &clock, Path::new("/work"), 40, &theme);
-        assert_eq!(lines[0].spans[1].content, "Claude");
+        assert_eq!(lines[0].spans[1].content, "MikMik");
         assert_eq!(lines[0].spans[1].style.fg, Some(theme.tokens.brief_claude));
         assert!(text_of(&lines[0]).ends_with(", Jan 2 at 9:05"), "{}", text_of(&lines[0]));
         assert_eq!(text_of(&lines[1]), "  Fixed.");

@@ -1,4 +1,4 @@
-Usage: claude plugin disable [options] [plugin]
+Usage: mikmik plugin disable [options] [plugin]
 
 Disable an enabled plugin
 

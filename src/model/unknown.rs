@@ -27,8 +27,8 @@ fn compose(model: &str, window: u64, suggestion: Option<String>) -> Notice {
     let shown = super::access::shown(model);
     let label = window_label(window);
     let text = match &suggestion {
-        Some(suggested) => format!("Claude Code doesn't recognize the model \"{shown}\". Did you mean \"{suggested}\"?"),
-        None => format!("Claude Code doesn't recognize the model \"{shown}\", so it assumes a context window of {label} tokens. Update Claude Code, or see {WINDOW_DOCS} to set the window."),
+        Some(suggested) => format!("MikMik doesn't recognize the model \"{shown}\". Did you mean \"{suggested}\"?"),
+        None => format!("MikMik doesn't recognize the model \"{shown}\", so it assumes a context window of {label} tokens. Update MikMik, or see {WINDOW_DOCS} to set the window."),
     };
     let smaller = window < 1_000_000;
     let mut remedies = vec!["set CLAUDE_CODE_MAX_CONTEXT_TOKENS to its real window"];
@@ -37,7 +37,7 @@ fn compose(model: &str, window: u64, suggestion: Option<String>) -> Notice {
     }
     let remedy = format!("; if the model accepts {}, {}", if smaller { "more" } else { "less" }, remedies.join(", or "));
     let detail = format!(
-        "\"{model}\" isn't described by this version's model catalog; update Claude Code, or map it with behavesAs on a modelPicker row (or modelOverrides, if it is a provider id of a model this version knows). Until then auto-compact keeps this session within {label} tokens (the context window it assumes){remedy}; CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 restores the previous wait-for-the-API behavior."
+        "\"{model}\" isn't described by this version's model catalog; update MikMik, or map it with behavesAs on a modelPicker row (or modelOverrides, if it is a provider id of a model this version knows). Until then auto-compact keeps this session within {label} tokens (the context window it assumes){remedy}; CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 restores the previous wait-for-the-API behavior."
     );
     Notice { model: model.to_string(), window, suggestion, text, detail }
 }
@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(suggestion("4", true), None);
         assert_eq!(suggestion("sonet", false), None);
         let notice = compose("sonet", 1_000_000, Some("sonnet".into()));
-        assert_eq!(notice.text, "Claude Code doesn't recognize the model \"sonet\". Did you mean \"sonnet\"?");
+        assert_eq!(notice.text, "MikMik doesn't recognize the model \"sonet\". Did you mean \"sonnet\"?");
     }
 
     #[test]
@@ -184,11 +184,11 @@ mod tests {
         let notice = compose("my-gateway-model", 1_000_000, None);
         assert_eq!(
             notice.text,
-            "Claude Code doesn't recognize the model \"my-gateway-model\", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window."
+            "MikMik doesn't recognize the model \"my-gateway-model\", so it assumes a context window of 1m tokens. Update MikMik, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window."
         );
         assert_eq!(
             notice.detail,
-            "\"my-gateway-model\" isn't described by this version's model catalog; update Claude Code, or map it with behavesAs on a modelPicker row (or modelOverrides, if it is a provider id of a model this version knows). Until then auto-compact keeps this session within 1m tokens (the context window it assumes); if the model accepts less, set CLAUDE_CODE_MAX_CONTEXT_TOKENS to its real window, or set a smaller auto-compact window with /autocompact; CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 restores the previous wait-for-the-API behavior."
+            "\"my-gateway-model\" isn't described by this version's model catalog; update MikMik, or map it with behavesAs on a modelPicker row (or modelOverrides, if it is a provider id of a model this version knows). Until then auto-compact keeps this session within 1m tokens (the context window it assumes); if the model accepts less, set CLAUDE_CODE_MAX_CONTEXT_TOKENS to its real window, or set a smaller auto-compact window with /autocompact; CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT=1 restores the previous wait-for-the-API behavior."
         );
         assert!(compose("m", 200_000, None).detail.contains("(the context window it assumes); if the model accepts more, set CLAUDE_CODE_MAX_CONTEXT_TOKENS to its real window; "));
         assert_eq!(window_label(200_000), "200k");

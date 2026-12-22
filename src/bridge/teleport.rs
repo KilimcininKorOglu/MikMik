@@ -336,10 +336,10 @@ fn spinner_row(start: Instant, message: &str, theme: &Theme) -> Line<'static> {
 }
 
 pub(crate) fn loading_lines(start: Instant, retrying: bool, theme: &Theme) -> Vec<Line<'static>> {
-    let subtitle = if retrying { "Retrying…" } else { "Fetching your Claude Code sessions…" };
+    let subtitle = if retrying { "Retrying…" } else { "Fetching your MikMik sessions…" };
     vec![
         Line::default(),
-        spinner_row(start, " Loading Claude Code sessions…", theme),
+        spinner_row(start, " Loading MikMik sessions…", theme),
         Line::from(vec![Span::raw(" "), Span::styled(subtitle, theme.dim_style())]),
         Line::default(),
     ]
@@ -347,7 +347,7 @@ pub(crate) fn loading_lines(start: Instant, retrying: bool, theme: &Theme) -> Ve
 
 pub(crate) fn empty_lines(repo: Option<&str>, theme: &Theme) -> Vec<Line<'static>> {
     let dim = theme.dim_style();
-    let mut found = "No Claude Code sessions found".to_string();
+    let mut found = "No MikMik sessions found".to_string();
     if let Some(repo) = repo {
         found.push_str(&format!(" for {repo}"));
     }
@@ -401,7 +401,7 @@ pub(crate) fn failure_lines(failure: &ListFailure, columns: usize, theme: &Theme
         Line::default(),
         Line::from(vec![
             Span::raw(" "),
-            Span::styled("Error loading Claude Code sessions", bold().fg(theme.error)),
+            Span::styled("Error loading MikMik sessions", bold().fg(theme.error)),
         ]),
         Line::default(),
     ];
@@ -422,8 +422,8 @@ pub(crate) fn failure_lines(failure: &ListFailure, columns: usize, theme: &Theme
                 Span::styled(" and select \"Claude account with subscription\"", dim),
             ]));
         }
-        FailureKind::Api => push_dim("Sorry, Claude encountered an error"),
-        FailureKind::Other => push_dim("Sorry, Claude Code encountered an error"),
+        FailureKind::Api => push_dim("Sorry, MikMik encountered an error"),
+        FailureKind::Other => push_dim("Sorry, MikMik encountered an error"),
     }
     lines.push(Line::default());
     lines.push(Line::from(vec![

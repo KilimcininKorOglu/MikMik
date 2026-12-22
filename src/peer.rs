@@ -179,7 +179,7 @@ pub async fn end_messaging(session: Option<&std::sync::Mutex<Option<crate::sessi
     idle::unbind();
     if let Some(conversation) = kept {
         eprintln!(
-            "{} from other sessions arrived as the session ended; resuming the conversation delivers {}: claude --resume {conversation}",
+            "{} from other sessions arrived as the session ended; resuming the conversation delivers {}: mikmik --resume {conversation}",
             if kept_count == 1 { "1 message".to_string() } else { format!("{kept_count} messages") },
             if kept_count == 1 { "it" } else { "them" },
         );

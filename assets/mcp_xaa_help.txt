@@ -1,4 +1,4 @@
-Usage: claude mcp xaa [options] [command]
+Usage: mikmik mcp xaa [options] [command]
 
 Manage the XAA (SEP-990) IdP connection
 

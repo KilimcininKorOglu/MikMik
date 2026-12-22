@@ -60,7 +60,7 @@ const VISIBLE: usize = 10;
 
 fn denial_escape(retry: usize, approved: usize, mid_turn: bool) -> Option<String> {
     if retry > 0 {
-        Some(if mid_turn { "tell Claude next prompt".to_string() } else { format!("retry {retry} blocked") })
+        Some(if mid_turn { "tell MikMik next prompt".to_string() } else { format!("retry {retry} blocked") })
     } else if approved > 0 {
         Some(format!("approve {approved} blocked"))
     } else {
@@ -144,10 +144,10 @@ impl Behavior {
 
     fn description(self, auto_mode: bool) -> &'static str {
         match self {
-            Behavior::Allow if auto_mode => "Claude Code won't ask for these. Rules off in auto mode aren't listed.",
-            Behavior::Allow => "Claude Code won't ask before using allowed tools.",
-            Behavior::Ask => "Claude Code will always ask for confirmation before using these tools.",
-            Behavior::Deny => "Claude Code will always reject requests to use denied tools.",
+            Behavior::Allow if auto_mode => "MikMik won't ask for these. Rules off in auto mode aren't listed.",
+            Behavior::Allow => "MikMik won't ask before using allowed tools.",
+            Behavior::Ask => "MikMik will always ask for confirmation before using these tools.",
+            Behavior::Deny => "MikMik will always reject requests to use denied tools.",
         }
     }
 
@@ -1863,7 +1863,7 @@ impl PermissionsPanel {
             }
             Tab::Workspace => {
                 for row in wrap_ansi(
-                    "Claude Code can read files in the workspace, and make edits when auto-accept edits is on.",
+                    "MikMik can read files in the workspace, and make edits when auto-accept edits is on.",
                     avail,
                     true,
                 ) {
@@ -1919,7 +1919,7 @@ impl PermissionsPanel {
         let calls = |n: usize| if n == 1 { "call" } else { "calls" };
         let escape = if !retry.is_empty() {
             Some(if self.mid_turn.get() {
-                format!("   Esc will tell Claude about {} blocked {} at your next prompt", retry.len(), calls(retry.len()))
+                format!("   Esc will tell MikMik about {} blocked {} at your next prompt", retry.len(), calls(retry.len()))
             } else {
                 format!("   Esc will retry {} blocked {}", retry.len(), calls(retry.len()))
             })
@@ -2427,7 +2427,7 @@ impl PermissionsPanel {
         let avail = width.max(1);
         let mut out = self.title("Add directory to workspace", Style::default().fg(theme.suggestion));
         for row in wrap_ansi(
-            "Claude Code will be able to read files in this directory and make edits when auto-accept edits is on.",
+            "MikMik will be able to read files in this directory and make edits when auto-accept edits is on.",
             avail,
             false,
         ) {
@@ -2539,7 +2539,7 @@ impl PermissionsPanel {
         let mut out = self.title("Remove directory from workspace?", Style::default().fg(theme.warning));
         out.push(Line::from(vec![Span::raw("  "), Span::styled(one_line(path), Style::default().add_modifier(Modifier::BOLD))]));
         out.push(Line::default());
-        for row in wrap_ansi("Claude Code will no longer have access to files in this directory.", avail, false) {
+        for row in wrap_ansi("MikMik will no longer have access to files in this directory.", avail, false) {
             out.push(Line::from(row));
         }
         out.push(Line::default());
@@ -2651,7 +2651,7 @@ impl PermissionsPanel {
         let mut out = self.title(&format!("Delete {} rule?", entry.behavior.name()), Style::default().fg(theme.warning));
         out.extend(self.rule_block(entry, width, theme));
         out.push(Line::default());
-        out.extend(wrap_ansi("Claude Code stops applying this rule.", width, false).into_iter().map(Line::from));
+        out.extend(wrap_ansi("MikMik stops applying this rule.", width, false).into_iter().map(Line::from));
         out.push(Line::default());
         out.extend(self.yes_no("Yes, delete", yes, theme));
         out.push(Line::default());
@@ -2806,7 +2806,7 @@ impl PermissionsPanel {
         if rest > 0 {
             out.push(Line::default());
             let more = format!(
-                "\u{2026} +{rest} more {} \u{2014} run `claude auto-mode defaults` to print the full set.",
+                "\u{2026} +{rest} more {} \u{2014} run `mikmik auto-mode defaults` to print the full set.",
                 if rest == 1 { "rule" } else { "rules" }
             );
             for row in wrap_ansi(&more, rows_width, true) {
@@ -3963,7 +3963,7 @@ mod tests {
         panel.retry.insert(1);
         assert_eq!(panel.footer_text(200), "r to retry \u{b7} enter to approve \u{b7} esc to retry 1 blocked");
         panel.mid_turn.set(true);
-        assert_eq!(panel.footer_text(200), "r to retry \u{b7} enter to approve \u{b7} esc to tell Claude next prompt");
+        assert_eq!(panel.footer_text(200), "r to retry \u{b7} enter to approve \u{b7} esc to tell MikMik next prompt");
     }
 
     #[test]

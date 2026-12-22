@@ -17,10 +17,10 @@ const CALLBACK: &str = "/gateway-sign-in/callback";
 const GOOGLE_SCOPE: &str = "https://www.googleapis.com/auth/cloud-platform";
 const ENTRA_SCOPE: &str = "https://cognitiveservices.azure.com/.default offline_access";
 const UNAVAILABLE: &str = "Your organization's identity provider is not available now. Try again later.";
-const REFUSED: &str = "Claude Code could not get a token from your organization's identity provider after you signed in. You can try again or ask your administrator.";
+const REFUSED: &str = "MikMik could not get a token from your organization's identity provider after you signed in. You can try again or ask your administrator.";
 const CHANGED: &str = "The organization sign-in changed while you were signing in. Try again.";
 const TIMEOUT: &str = "The sign-in took too long. Try again.";
-const WRONG_ISSUER: &str = "The answer in your browser did not come from your organization's identity provider, so Claude Code stopped the sign-in. Tell your administrator.";
+const WRONG_ISSUER: &str = "The answer in your browser did not come from your organization's identity provider, so MikMik stopped the sign-in. Tell your administrator.";
 const STORAGE: &str = "hybridGatewayIdp";
 type Result<T, E = &'static str> = std::result::Result<T, E>;
 
@@ -136,7 +136,7 @@ impl SignIn {
             if self.login_record(root) != Some(login) || root.get(STORAGE) != previous { return false; }
             root[STORAGE] = grant;
             true
-        }).map_err(|_| "Claude Code could not save your sign-in in secure storage. Try signing in again.")?;
+        }).map_err(|_| "MikMik could not save your sign-in in secure storage. Try signing in again.")?;
         if saved { Ok(()) } else { Err(CHANGED) }
     }
 
@@ -242,16 +242,16 @@ impl SignIn {
     }
 
     pub(crate) async fn prepare(&self, print: bool) -> Result<()> {
-        if !self.current() { return Err("Claude Code did not send this request. Your organization sign-in or this computer's settings changed. Start Claude Code again."); }
+        if !self.current() { return Err("MikMik did not send this request. Your organization sign-in or this computer's settings changed. Start MikMik again."); }
         let _guard = RENEW.lock().await;
         let root = storage::read();
         if crate::keychain::read_unavailable() {
             return Err(crate::api::CREDENTIAL_READ_FAILED);
         }
         if self.login_record(&root).is_none() {
-            return Err("Claude Code did not send this request: this session's sign-in to your organization has ended. Start Claude Code again.");
+            return Err("MikMik did not send this request: this session's sign-in to your organization has ended. Start MikMik again.");
         }
-        let advice = if print { "Run claude auth login --organization-gateway in a terminal." } else { "Run /login in Claude Code." };
+        let advice = if print { "Run mikmik auth login --organization-gateway in a terminal." } else { "Run /login in MikMik." };
         let saved = self.grant(&root).ok_or(advice)?;
         if field(saved, "gatewayIdpBearer").is_some() && saved["bearerExpiresAt"].as_i64().is_some_and(|expires| expires > now_ms() + 60_000) { return Ok(()); }
         let Some(refresh) = field(saved, "refreshToken") else {
@@ -366,7 +366,7 @@ impl Endpoints {
     async fn browser(&self, client: &Client, route: &SignIn, progress: watch::Sender<String>) -> Result<Value> {
         let oidc = &route.credential["oidc"];
         let port = match oidc.get("redirectPort") { None => 0, Some(n) => n.as_u64().and_then(|n| u16::try_from(n).ok()).ok_or(REFUSED)? };
-        let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).await.map_err(|_| "Claude Code could not listen on the sign-in port. Try again.")?;
+        let listener = TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).await.map_err(|_| "MikMik could not listen on the sign-in port. Try again.")?;
         let port = listener.local_addr().map_err(|_| UNAVAILABLE)?.port();
         let host = if field(oidc, "redirectHost") == Some("localhost") || route.kind == Kind::Entra { "localhost" } else { "127.0.0.1" };
         let redirect = format!("http://{host}:{port}{CALLBACK}");
@@ -407,8 +407,8 @@ impl Endpoints {
             let answer = self.answer(target, state);
             let (status, body) = match &answer {
                 None => ("400 Bad Request", "Sign-in not finished"),
-                Some(Err(_)) => ("400 Bad Request", "Close this tab. Then try again from Claude Code."),
-                Some(Ok(_)) => ("200 OK", "Close this tab. Claude Code finishes the sign-in."),
+                Some(Err(_)) => ("400 Bad Request", "Close this tab. Then try again from MikMik."),
+                Some(Ok(_)) => ("200 OK", "Close this tab. MikMik finishes the sign-in."),
             };
             crate::setup_token::respond(&mut socket, status, "Content-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\n", body).await;
             if let Some(answer) = answer { return answer; }

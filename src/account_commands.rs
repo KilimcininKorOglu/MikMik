@@ -343,9 +343,9 @@ fn reward(value: Option<&Value>) -> Option<(f64, String)> {
 
 pub fn passes_description() -> &'static str {
     if passes_cache_entry().and_then(|entry| reward(entry.get("referrer_reward"))).is_some() {
-        "Share a free week of Claude Code with friends and earn usage credits"
+        "Share a free week of MikMik with friends and earn usage credits"
     } else {
-        "Share a free week of Claude Code with friends"
+        "Share a free week of MikMik with friends"
     }
 }
 

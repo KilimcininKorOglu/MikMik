@@ -80,10 +80,10 @@ impl Cancel {
     pub fn handoff_notice(self) -> Option<&'static str> {
         Some(match self {
             Cancel::BackgroundHandoff => "Automatic continue cancelled \u{b7} this session moved to the background, so the task will not resume on its own when the usage limit resets",
-            Cancel::Relaunch => "Automatic continue cancelled \u{b7} Claude Code relaunched during the wait, so the task will not resume on its own when the usage limit resets (send a prompt then to continue)",
+            Cancel::Relaunch => "Automatic continue cancelled \u{b7} MikMik relaunched during the wait, so the task will not resume on its own when the usage limit resets (send a prompt then to continue)",
             Cancel::DesktopHandoff => "Automatic continue cancelled \u{b7} this session moved to Claude Desktop, so the task will not resume on its own when the usage limit resets (continue it there)",
             Cancel::CloudHandoff => "Automatic continue cancelled \u{b7} sending this session to the cloud, so the task will not resume here on its own when the usage limit resets (continue it in the cloud session)",
-            Cancel::ProcessExit => "Automatic continue cancelled \u{b7} Claude Code exited during the wait, so the task will not resume on its own when the usage limit resets (send a prompt after the reset to continue)",
+            Cancel::ProcessExit => "Automatic continue cancelled \u{b7} MikMik exited during the wait, so the task will not resume on its own when the usage limit resets (send a prompt after the reset to continue)",
             _ => return None,
         })
     }
@@ -693,7 +693,7 @@ pub fn event_notice(event: Event, now_ms: f64) -> Option<(String, bool)> {
 pub fn event_notification(event: Event) -> Option<(&'static str, &'static str)> {
     use crate::usage_limits::limit_ui::{LOGIN_CHANGED, WORKFLOW_HELD};
     Some(match event {
-        Event::FiredNow => ("Usage limit available \u{2014} Claude is continuing your task", "quota_auto_resume_fired"),
+        Event::FiredNow => ("Usage limit available \u{2014} MikMik is continuing your task", "quota_auto_resume_fired"),
         Event::Stale => ("Usage limit reset \u{2014} press enter to continue", "quota_auto_resume_stale"),
         Event::Disabled => ("Automatic continue was turned off \u{2014} the task will not resume on its own", "quota_auto_resume_disabled"),
         Event::LoginChanged => (LOGIN_CHANGED, "quota_auto_resume_disabled"),
@@ -715,7 +715,7 @@ pub fn event_notification(event: Event) -> Option<(&'static str, &'static str)> 
 }
 
 pub const FIRED_NOTICE: &str = "Usage limit reset \u{b7} Continuing automatically";
-pub const FIRED_NOTIFICATION: &str = "Usage limit reset \u{2014} Claude is continuing your task";
+pub const FIRED_NOTIFICATION: &str = "Usage limit reset \u{2014} MikMik is continuing your task";
 
 pub fn handoff(reason: Cancel) -> bool {
     let live = with(|state| {

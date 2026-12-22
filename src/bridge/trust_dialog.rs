@@ -3,8 +3,8 @@ use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 
 const FEATURE_NAME: &str = "Remote Control";
-const COMMAND: &str = "claude rc";
-const OPENING: &str = "Remote Control starts Claude Code sessions in this folder, driven from your other devices:";
+const COMMAND: &str = "mikmik rc";
+const OPENING: &str = "Remote Control starts MikMik sessions in this folder, driven from your other devices:";
 const GRANT: &str = "Sessions started here can read, edit, and execute files, and this folder's project settings (hooks, MCP servers, permission rules, helper commands) apply to them.";
 const APPLY_NOTE: &str = "These will apply without asking. Only proceed if you trust this configuration.";
 const SECURITY_GUIDE: &str = "Security guide: https://code.claude.com/docs/en/security";
@@ -64,9 +64,9 @@ pub fn ensure_trusted(cwd: &Path) -> Result<(), String> {
     let shown = dir.to_string_lossy().into_owned();
     let home = is_home(cwd);
     let refusal = if home {
-        format!("Error: Workspace not trusted. {shown} is your home directory, and for security home-directory trust is never saved, so running `claude` here first won't help. Run `{COMMAND}` from a project directory instead (run `claude` there once to accept the trust dialog).")
+        format!("Error: Workspace not trusted. {shown} is your home directory, and for security home-directory trust is never saved, so running `mikmik` here first won't help. Run `{COMMAND}` from a project directory instead (run `mikmik` there once to accept the trust dialog).")
     } else {
-        format!("Error: Workspace not trusted. Please run `claude` in {shown} first to review and accept the workspace trust dialog.")
+        format!("Error: Workspace not trusted. Please run `mikmik` in {shown} first to review and accept the workspace trust dialog.")
     };
     if !can_prompt() {
         return Err(refusal);
@@ -80,7 +80,7 @@ pub fn ensure_trusted(cwd: &Path) -> Result<(), String> {
     }
     if !home {
         if let Some(repository) = facts.repository.as_deref() {
-            out.push_str(&format!("This folder is part of the repository at {repository}; trusting it trusts that whole repository, including when you run `claude` there.\n"));
+            out.push_str(&format!("This folder is part of the repository at {repository}; trusting it trusts that whole repository, including when you run `mikmik` there.\n"));
         }
     } else {
         out.push_str("This is your home directory, so trust lasts for this run only and is not saved.\n");

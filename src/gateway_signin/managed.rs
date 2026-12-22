@@ -32,7 +32,7 @@ pub(crate) fn exit(url: &str, failure: &Failure, runner: bool, required: bool) -
             forbidden: false,
             message: format!(
                 "Cloud gateway {shown} no longer accepts this session. {}",
-                if runner { "Run `claude` in a terminal where this session runs, then sign in again with /login." } else { "Start `claude` and sign in again with /login." }
+                if runner { "Run `mikmik` in a terminal where this session runs, then sign in again with /login." } else { "Start `mikmik` and sign in again with /login." }
             ),
             reason: "gateway_signin_required",
         },
@@ -40,11 +40,11 @@ pub(crate) fn exit(url: &str, failure: &Failure, runner: bool, required: bool) -
             ended_session: false,
             forbidden: true,
             message: format!(
-                "Cloud gateway {shown} refused managed settings for this account (403): Claude Code may not be enabled for your organization. {}",
+                "Cloud gateway {shown} refused managed settings for this account (403): MikMik may not be enabled for your organization. {}",
                 if runner {
-                    "Contact your admin. To use a different account, run `claude auth logout` in a terminal where this session runs, then start `claude` and sign in with /login."
+                    "Contact your admin. To use a different account, run `mikmik auth logout` in a terminal where this session runs, then start `mikmik` and sign in with /login."
                 } else {
-                    "Contact your administrator; to sign in with a different account, run `claude auth logout` first, then start `claude` and sign in."
+                    "Contact your administrator; to sign in with a different account, run `mikmik auth logout` first, then start `mikmik` and sign in."
                 }
             ),
             reason: "gateway_access_denied",
@@ -61,7 +61,7 @@ pub(crate) fn exit(url: &str, failure: &Failure, runner: bool, required: bool) -
             } else if required {
                 network_advice(*certificate_error)
             } else {
-                "Check your network connection, or run `claude auth login` to re-authenticate."
+                "Check your network connection, or run `mikmik auth login` to re-authenticate."
             };
             Exit { ended_session: false, forbidden: false, message: format!("Couldn't load settings from Cloud gateway {shown}. {advice}"), reason: "remote_settings_required_unavailable" }
         }

@@ -61,7 +61,7 @@ impl Open {
             });
         }
         choices.push(Choice {
-            label: vec![seg("No, and tell Claude what to do differently ", false), seg("(esc)", true)],
+            label: vec![seg("No, and tell MikMik what to do differently ", false), seg("(esc)", true)],
             note: None,
             effect: Effect::Reject,
             amend: None,
@@ -210,7 +210,7 @@ mod tests {
             [
                 " ❯ 1. Yes",
                 "   2. Yes, and don't ask again for api.example.com",
-                "   3. No, and tell Claude what to do differently (esc)",
+                "   3. No, and tell MikMik what to do differently (esc)",
                 "",
             ]
         );

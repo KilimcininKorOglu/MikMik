@@ -302,7 +302,7 @@ fn manifest_not_found() -> Finding {
         severity: "info",
         ..finding(
             "MANIFEST_NOT_FOUND", "", false, MANIFEST_FILE, "file",
-            "No .claude-plugin/plugin.json. This folder holds a skills tree (skills/<name>/SKILL.md), which Claude Code loads without a manifest, so the directory accepts it as a plugin; anything else in it (agents/, commands/, hooks/, \u{2026}) is validated and loads with it.",
+            "No .claude-plugin/plugin.json. This folder holds a skills tree (skills/<name>/SKILL.md), which MikMik loads without a manifest, so the directory accepts it as a plugin; anything else in it (agents/, commands/, hooks/, \u{2026}) is validated and loads with it.",
             Some("Add .claude-plugin/plugin.json to choose the plugin's name, description and version yourself."),
         )
     }
@@ -550,7 +550,7 @@ fn check_plugin_named(value: &Value, errors: &mut Vec<Issue>, warnings: &mut Vec
     }
     for key in object.keys() {
         if !PLUGIN_FIELDS.contains(&key.as_str()) {
-            warnings.push(Issue::new(key.clone(), format!("Unknown field '{key}'. Claude Code ignores it at load time.")));
+            warnings.push(Issue::new(key.clone(), format!("Unknown field '{key}'. MikMik ignores it at load time.")));
         }
     }
     if errors.len() > before {
@@ -561,11 +561,11 @@ fn check_plugin_named(value: &Value, errors: &mut Vec<Issue>, warnings: &mut Vec
         let unloadable = regex::Regex::new(r"[@:\s/\\\p{Cc}\p{Cf}\p{Co}\p{Cn}\x{2028}\x{2029}\p{Default_Ignorable_Code_Point}\x{2800}]").expect("valid regex");
         let listable = regex::Regex::new(r"^[A-Za-z0-9][-A-Za-z0-9._]*$").expect("valid regex");
         let accepts = if unloadable.is_match(name) {
-            "Claude Code refuses a plugin with this name when it is loaded by path (such as --plugin-dir), and cannot install it from a marketplace that lists it under this name. The"
+            "MikMik refuses a plugin with this name when it is loaded by path (such as --plugin-dir), and cannot install it from a marketplace that lists it under this name. The"
         } else if !listable.is_match(name) {
-            "Claude Code cannot install it from a marketplace that lists it under this name, and the"
+            "MikMik cannot install it from a marketplace that lists it under this name, and the"
         } else {
-            "Claude Code accepts it, but the"
+            "MikMik accepts it, but the"
         };
         warnings.push(Issue::new(
             "name",
@@ -689,7 +689,7 @@ impl MarketplaceSourceIssue {
     pub(crate) fn install_failure(self) -> (String, &'static str) {
         match self {
             Self::Unsupported => (
-                "This plugin uses a source type your Claude Code version does not support. Update Claude Code and try again.".into(),
+                "This plugin uses a source type your MikMik version does not support. Update MikMik and try again.".into(),
                 "error_unknown",
             ),
             Self::PathType(kind) => (
@@ -762,10 +762,10 @@ fn validate_marketplace_file(path: &Path) -> Report {
     if let Some(name) = value.get("name").and_then(Value::as_str).filter(|name| !name.is_empty()) {
         let recordable = crate::plugin_market::id_part(name);
         if !recordable {
-            walked.push(unrecordable("name", format!("Claude Code cannot install plugins from marketplace \"{}\".", shown(name, 64)), "Change the marketplace's \"name\".", name));
+            walked.push(unrecordable("name", format!("MikMik cannot install plugins from marketplace \"{}\".", shown(name, 64)), "Change the marketplace's \"name\".", name));
         }
         if DESKTOP_RESERVED_MARKETPLACES.contains(&name.to_lowercase().as_str()) {
-            head.push(Issue::new("name", format!("Marketplace name \"{name}\" is reserved in Claude Desktop. Claude Code accepts it, but the Claude Desktop managed marketplace sync (allowedPluginMarketplaces) will reject the whole marketplace.")));
+            head.push(Issue::new("name", format!("Marketplace name \"{name}\" is reserved in Claude Desktop. MikMik accepts it, but the Claude Desktop managed marketplace sync (allowedPluginMarketplaces) will reject the whole marketplace.")));
         } else if !desktop_name(name) {
             head.push(Issue::new("name", desktop_refusal("Marketplace", name, recordable, "reject the whole marketplace")));
         }
@@ -776,7 +776,7 @@ fn validate_marketplace_file(path: &Path) -> Report {
         if let Some(name) = plugin.get("name").and_then(Value::as_str).filter(|name| !name.is_empty()) {
             let recordable = crate::plugin_market::id_part(name);
             if !recordable {
-                walked.push(unrecordable(&format!("plugins[{index}].name"), format!("Claude Code cannot install plugin \"{}\".", shown(name, 64)), "Change this entry's \"name\".", name));
+                walked.push(unrecordable(&format!("plugins[{index}].name"), format!("MikMik cannot install plugin \"{}\".", shown(name, 64)), "Change this entry's \"name\".", name));
             }
             if !desktop_name(name) {
                 head.push(Issue::new(format!("plugins[{index}].name"), desktop_refusal("Plugin", name, recordable, "drop this entry")));
@@ -853,7 +853,7 @@ fn desktop_name(name: &str) -> bool {
 fn desktop_refusal(kind: &str, name: &str, recordable: bool, outcome: &str) -> String {
     format!(
         "{kind} name \"{name}\" is not accepted by Claude Desktop (letters, digits, \".\", \"_\", \"-\"; must start alphanumeric; max 128 chars). {}Claude Desktop managed marketplace sync (allowedPluginMarketplaces) will {outcome}.{}",
-        if recordable { "Claude Code accepts it, but the " } else { "The " },
+        if recordable { "MikMik accepts it, but the " } else { "The " },
         hidden_note(name),
     )
 }
@@ -1783,7 +1783,7 @@ fn named_readme_advice(folder: &Path, name: &str, tail: &str) -> Vec<Advice> {
     }
     vec![Advice {
         file: file.display().to_string(),
-        message: format!("This README has no line that installs \"{name}\" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. {tail}"),
+        message: format!("This README has no line that installs \"{name}\" from a marketplace. Add the install line, which works in one step on MikMik 2.1.275 or later. {tail}"),
         install_line: format!("/plugin install {name} --marketplace <owner>/<repo>"),
     }]
 }
@@ -1882,7 +1882,7 @@ impl Directory {
 }
 
 const PRIVACY_UNDECIDED: &str = "No remote service was seen in what these checks could read, and plugin.json sets no privacy policy URL that they accept, so the directory's privacy warning (PRIVACY_URL_MISSING) cannot be ruled out until the file named above can be read in full. Fix that first, or set `privacyPolicyUrl` in plugin.json if the plugin connects to a remote service.";
-const BIN_NOTE: &str = "Claude Code loads plugins with files in bin/, but claude.ai refuses them. To publish there, move the files elsewhere and run them by path.";
+const BIN_NOTE: &str = "MikMik loads plugins with files in bin/, but claude.ai refuses them. To publish there, move the files elsewhere and run them by path.";
 const PROFILE_UNDECIDED: &str = "--profile directory fails this run because one or more rules could not be decided. The notes under \"About these checks\" (directory.notes in --json) name the files and say what to do.";
 
 fn markdown_content(file: PathBuf, kind: &'static str, directory: &mut Directory, budget: &mut ScanBudget) -> Content {
@@ -1913,7 +1913,7 @@ fn markdown_content(file: PathBuf, kind: &'static str, directory: &mut Directory
         return content;
     }
     match parsed.frontmatter.get("description") {
-        None => content.report.warnings.push(Issue::new("description", format!("No description in frontmatter. A description helps users and Claude understand when to use this {kind}."))),
+        None => content.report.warnings.push(Issue::new("description", format!("No description in frontmatter. A description helps users and MikMik understand when to use this {kind}."))),
         Some(value) if !value.is_string() => content.report.errors.push(Issue::new("description", format!("description must be a string, got {}. At runtime this value is dropped.", kind_of(Some(value))))),
         _ => {}
     }
@@ -4663,7 +4663,7 @@ validates the ones under .claude, plus its top-level ones if a
 plugin checkout.
 
 Or from the command line:
-  claude plugin validate <path>";
+  mikmik plugin validate <path>";
 
 fn normalize(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
@@ -4831,7 +4831,7 @@ pub fn init(args: &[String]) -> Result<i32> {
     }
     println!("{TICK} Created plugin \"{name}\" at {}", dir.display());
     println!("  It will auto-load next session as {name}@skills-dir. Run /reload-plugins to load it now.");
-    println!("  Disable: claude plugin disable {name}@skills-dir. Remove: delete the directory.");
+    println!("  Disable: mikmik plugin disable {name}@skills-dir. Remove: delete the directory.");
     Ok(0)
 }
 
@@ -4854,7 +4854,7 @@ pub fn test(args: &[String]) -> Result<i32> {
             println!("{TEST_REPORT_MARK}{}", Value::Object(report));
             return Ok(0);
         }
-        eprintln!("claude plugin test: {refusal}");
+        eprintln!("mikmik plugin test: {refusal}");
         return Ok(1);
     }
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
@@ -4871,7 +4871,7 @@ pub fn test(args: &[String]) -> Result<i32> {
         match test_folder_of(args) {
             Ok(folder) => folder,
             Err(refusal) => {
-                eprintln!("claude plugin test: {refusal}");
+                eprintln!("mikmik plugin test: {refusal}");
                 return Ok(1);
             }
         }
@@ -4880,18 +4880,18 @@ pub fn test(args: &[String]) -> Result<i32> {
     };
     let dir = normalize(&cwd.join(folder));
     if let Err(refusal) = hooks_module(&dir) {
-        eprintln!("claude plugin test: {refusal}");
+        eprintln!("mikmik plugin test: {refusal}");
         return Ok(1);
     }
     let files = match test_files(&dir) {
         Ok(files) => files,
         Err(refusal) => {
-            eprintln!("claude plugin test: {refusal}");
+            eprintln!("mikmik plugin test: {refusal}");
             return Ok(1);
         }
     };
     if files.is_empty() {
-        eprintln!("claude plugin test: no *.test.ts or *.test.tsx under {}", dir.display());
+        eprintln!("mikmik plugin test: no *.test.ts or *.test.tsx under {}", dir.display());
         return Ok(1);
     }
     let mut out = std::io::stdout();
@@ -5150,7 +5150,7 @@ fn test_child(cwd: &Path, file: &str, dir: &str) -> i32 {
         !relative.is_empty() && !relative.starts_with("..")
     });
     if !inside {
-        eprintln!("claude plugin test: {file} is not in {dir}");
+        eprintln!("mikmik plugin test: {file} is not in {dir}");
         return 1;
     }
     if let Some(report) = crate::mods::plugin_test::run_file(&normalize(&cwd.join(dir)), &path, file) {
@@ -5393,12 +5393,12 @@ mod tests {
         let report = validate_marketplace_file(&fixture.root.join(".claude-plugin/marketplace.json"));
         let warnings: Vec<(&str, &str)> = report.warnings.iter().map(|issue| (issue.path.as_str(), issue.message.as_str())).collect();
         assert_eq!(warnings, [
-            ("name", "Marketplace name \"org\" is reserved in Claude Desktop. Claude Code accepts it, but the Claude Desktop managed marketplace sync (allowedPluginMarketplaces) will reject the whole marketplace."),
+            ("name", "Marketplace name \"org\" is reserved in Claude Desktop. MikMik accepts it, but the Claude Desktop managed marketplace sync (allowedPluginMarketplaces) will reject the whole marketplace."),
             ("plugins[0].name", "Plugin name \"x+y\" is not accepted by Claude Desktop (letters, digits, \".\", \"_\", \"-\"; must start alphanumeric; max 128 chars). The Claude Desktop managed marketplace sync (allowedPluginMarketplaces) will drop this entry."),
         ]);
         let error = &report.errors[0];
         assert_eq!((error.path.as_str(), error.code.as_deref()), ("plugins[0].name", Some("UNRECORDABLE_NAME")));
-        assert!(error.message.starts_with("Claude Code cannot install plugin \"x+y\". Each part of a plugin id"), "{}", error.message);
+        assert!(error.message.starts_with("MikMik cannot install plugin \"x+y\". Each part of a plugin id"), "{}", error.message);
         assert!(error.message.ends_with("Change this entry's \"name\"."), "{}", error.message);
     }
 
@@ -6317,9 +6317,9 @@ mod tests {
             check_plugin(&json!({"name": name, "version": "1", "description": "d", "author": {"name": "a"}}), &mut errors, &mut warnings);
             warnings.into_iter().find(|issue| issue.path == "name").unwrap().message
         };
-        assert!(warning("My.Plugin").contains("Claude Code accepts it, but the Claude.ai"));
-        assert!(warning("caf\u{e9}-plugin").contains("Claude Code cannot install it from a marketplace that lists it under this name, and the Claude.ai"));
-        assert!(warning("a@b").contains("Claude Code refuses a plugin with this name when it is loaded by path (such as --plugin-dir), and cannot install it from a marketplace that lists it under this name. The Claude.ai"));
+        assert!(warning("My.Plugin").contains("MikMik accepts it, but the Claude.ai"));
+        assert!(warning("caf\u{e9}-plugin").contains("MikMik cannot install it from a marketplace that lists it under this name, and the Claude.ai"));
+        assert!(warning("a@b").contains("MikMik refuses a plugin with this name when it is loaded by path (such as --plugin-dir), and cannot install it from a marketplace that lists it under this name. The Claude.ai"));
     }
 
     #[test]

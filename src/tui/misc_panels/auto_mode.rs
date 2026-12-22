@@ -14,8 +14,8 @@ use crate::tui::{App, UiItem};
 const FRESH: Duration = Duration::from_millis(250);
 
 const TITLE: &str = "Teach auto mode about your environment?";
-const DESCRIPTION: &str = "Claude Code reads this project, your recent Claude sessions, and optionally your shell history and other repositories. Claude analyzes this data and customizes auto mode to make better decisions.";
-const POSTURE_LABEL: &str = "How you use Claude here";
+const DESCRIPTION: &str = "MikMik reads this project, your recent MikMik sessions, and optionally your shell history and other repositories. MikMik analyzes this data and customizes auto mode to make better decisions.";
+const POSTURE_LABEL: &str = "How you use MikMik here";
 const SHELL_LABEL: &str = "Also scan shell history";
 const REPOS_LABEL: &str = "Also scan your other repos";
 const CONTINUE_LABEL: &str = "Continue";

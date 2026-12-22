@@ -1826,7 +1826,7 @@ const CONTEXT_DESCRIPTIONS: [(&str, &str); 32] = [
     ("Select", "When a select/list component is focused"),
     ("Plugin", "When the plugin dialog is open"),
     ("Scroll", "When a scrollable view is focused (fullscreen layout)"),
-    ("Agents", "When the agents view (`claude agents`) is open"),
+    ("Agents", "When the agents view (`mikmik agents`) is open"),
 ];
 
 const HELP_SECTIONS: &str = include_str!("keybindings_help.md");

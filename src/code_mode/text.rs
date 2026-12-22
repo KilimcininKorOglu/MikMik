@@ -4,8 +4,8 @@ pub const KEY: &str = "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE";
 
 pub fn start_command(value: u8, resume: Option<&str>, step: bool) -> String {
     let rest = match resume {
-        Some(arg) => format!("claude {arg}"),
-        None => "claude".to_string(),
+        Some(arg) => format!("mikmik {arg}"),
+        None => "mikmik".to_string(),
     };
     format!("{}{KEY}={value} {rest}", if step { "run " } else { "" })
 }
@@ -15,29 +15,29 @@ pub fn reason(why: &str, desktop: bool, marked_by_code_tab: bool) -> String {
         "bad_value" => format!("{KEY} must be 1 to turn it on"),
         "own_settings" => format!("it has to be turned on in ~/.claude/settings.json (in its env block) or with --settings, because managed settings or ~/.claude.json also set {KEY}"),
         "admin" => "your organization's settings don't allow it".into(),
-        "admin_unread" if desktop => "Claude Code couldn't check your plan, or your organization's settings or policy (starting the session again may help)".into(),
-        "admin_unread" => "Claude Code couldn't read your organization's settings or policy (starting Claude Code again may help)".into(),
-        "credential_changed" => "Claude Code checked your organization's policy with a different credential than the one it now uses (starting Claude Code again will check it with this one)".into(),
+        "admin_unread" if desktop => "MikMik couldn't check your plan, or your organization's settings or policy (starting the session again may help)".into(),
+        "admin_unread" => "MikMik couldn't read your organization's settings or policy (starting MikMik again may help)".into(),
+        "credential_changed" => "MikMik checked your organization's policy with a different credential than the one it now uses (starting MikMik again will check it with this one)".into(),
         "compliance" => "it isn't offered yet to organizations under HIPAA".into(),
-        "runtime" => "it needs Claude Code's native build (see code.claude.com/docs/en/setup)".into(),
-        "engine" => format!("this version of Claude Code didn't pass a check that only {NAME} needs (updating Claude Code may help)"),
+        "runtime" => "it needs MikMik's native build (see code.claude.com/docs/en/setup)".into(),
+        "engine" => format!("this version of MikMik didn't pass a check that only {NAME} needs (updating MikMik may help)"),
         "no_bash" => "for now it needs Git for Windows (Bash) on Windows".into(),
         "entrypoint" if desktop || marked_by_code_tab => "Claude Desktop didn't start this session in a way that allows it".into(),
-        "entrypoint" => "for now it only works in the terminal, with claude -p, and in Agent SDK apps, and not in cloud, remote, or prewarmed sessions".into(),
-        "not_passed" => format!("claude -p and Agent SDK apps get it only when {KEY} is in the env block of --settings (the SDK's settings option)"),
+        "entrypoint" => "for now it only works in the terminal, with mikmik -p, and in Agent SDK apps, and not in cloud, remote, or prewarmed sessions".into(),
+        "not_passed" => format!("mikmik -p and Agent SDK apps get it only when {KEY} is in the env block of --settings (the SDK's settings option)"),
         "turned_off" => format!("{KEY} has an off value in the environment, in ~/.claude/settings.json, or in ~/.claude.json, which overrides --settings"),
         "unprefixed_tools" => "CLAUDE_AGENT_SDK_MCP_NO_PREFIX is set, so the app's own tools could take the names of the functions that scripts use".into(),
         "provider_moved" => "requests moved from a cloud provider to the Anthropic API after the start, so your organization's policy wasn't checked".into(),
         "unattended" => "for now it doesn't work in new background jobs or in teammates' panes".into(),
-        "no_setup" => "Claude Code skipped the start-up steps that check for it (it skips them while IS_DEMO is set)".into(),
+        "no_setup" => "MikMik skipped the start-up steps that check for it (it skips them while IS_DEMO is set)".into(),
         "tools" => "this launch's tool options (--restricted, --tools, --disallowedTools or a deny rule) leave it out".into(),
         "credentials" => "for now it doesn't work with an API key helper, ANTHROPIC_AUTH_TOKEN or custom auth headers on the Anthropic API".into(),
         "provider" => "it isn't offered yet through a gateway or proxy, or with Claude for Government".into(),
         "model" => "for now it only works with Opus 5.5, Sonnet 5.5 and later models".into(),
-        "gate" => "Anthropic has turned it off for now (updating Claude Code, or starting it again later, may help)".into(),
+        "gate" => "Anthropic has turned it off for now (updating MikMik, or starting it again later, may help)".into(),
         "declined" => "you chose not to turn it on".into(),
-        "next_launch" => "Claude Code has to be started again to turn it on".into(),
-        "unsaved" => "Claude Code couldn't save your answer in ~/.claude.json".into(),
+        "next_launch" => "MikMik has to be started again to turn it on".into(),
+        "unsaved" => "MikMik couldn't save your answer in ~/.claude.json".into(),
         _ => String::new(),
     }
 }
@@ -45,7 +45,7 @@ pub fn reason(why: &str, desktop: bool, marked_by_code_tab: bool) -> String {
 pub fn notice(why: &str, desktop: bool, marked_by_code_tab: bool) -> String {
     match why {
         "declined" => format!("{TITLE} is off for this session, as you chose. To stop being asked, remove {KEY} from your shell or settings.json."),
-        "next_launch" => format!("{TITLE} will be on after you quit and start Claude Code again the same way. This session uses the ordinary tools."),
+        "next_launch" => format!("{TITLE} will be on after you quit and start MikMik again the same way. This session uses the ordinary tools."),
         _ => format!("{TITLE} isn't available: {}. Starting with the ordinary tools.", reason(why, desktop, marked_by_code_tab)),
     }
 }
@@ -55,12 +55,12 @@ pub fn vetoed(why: &str, desktop: bool, marked_by_code_tab: bool) -> String {
 }
 
 pub fn signed_in_restarting() -> String {
-    format!("Signed in. Restarting Claude Code to check {TITLE} for this account\u{2026}")
+    format!("Signed in. Restarting MikMik to check {TITLE} for this account\u{2026}")
 }
 
 pub fn signed_in_ending(why: &str) -> String {
     format!(
-        "Signed in. Claude Code has to restart to check {TITLE} for this account, and {why}, so this session is ending instead. Your sign-in is saved. To go on with this conversation, {} and choose it.",
+        "Signed in. MikMik has to restart to check {TITLE} for this account, and {why}, so this session is ending instead. Your sign-in is saved. To go on with this conversation, {} and choose it.",
         start_command(1, Some("--resume"), true)
     )
 }
@@ -90,9 +90,9 @@ pub fn status_value(state: &super::state::Settled, active: bool, desktop: bool, 
 pub const DIALOG_TITLE: &str = TITLE;
 pub fn dialog_paragraphs() -> [String; 4] {
     [
-        format!("In {NAME}, Claude works by writing and running JavaScript that calls its tools, instead of calling them one at a time."),
-        format!("This is an early experiment. It can behave differently from normal Claude Code, and it may change or be removed in any release. Claude in Chrome and computer use are off in {NAME}."),
-        format!("A session that is resumed where {NAME} is off or unavailable moves to the ordinary tools and stays on them. Older versions of Claude Code may not be able to resume these sessions."),
+        format!("In {NAME}, MikMik works by writing and running JavaScript that calls its tools, instead of calling them one at a time."),
+        format!("This is an early experiment. It can behave differently from normal MikMik, and it may change or be removed in any release. Claude in Chrome and computer use are off in {NAME}."),
+        format!("A session that is resumed where {NAME} is off or unavailable moves to the ordinary tools and stays on them. Older versions of MikMik may not be able to resume these sessions."),
         format!("Sessions start in the same permission mode as without {NAME}, which can be auto mode where it's available. In auto mode, the safety check reads each piece of JavaScript once, before it runs. It doesn't check each tool call that the code then makes, so it can't see values that the code works out as it runs."),
     ]
 }
@@ -102,8 +102,8 @@ pub fn dialog_options() -> [String; 2] {
 pub const DIALOG_FOOTER: &str = "Tell us how it goes with /feedback";
 pub fn restarting(step: &str) -> String {
     match step {
-        "restart_into_mode" => format!("Restarting Claude Code in {NAME}\u{2026}"),
-        _ => format!("Restarting Claude Code without {NAME}\u{2026}"),
+        "restart_into_mode" => format!("Restarting MikMik in {NAME}\u{2026}"),
+        _ => format!("Restarting MikMik without {NAME}\u{2026}"),
     }
 }
 
@@ -121,13 +121,13 @@ mod tests {
             notice("model", false, false),
             "Code Mode (experimental) isn't available: for now it only works with Opus 5.5, Sonnet 5.5 and later models. Starting with the ordinary tools."
         );
-        assert_eq!(start_command(1, Some("--resume"), true), "run CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude --resume");
+        assert_eq!(start_command(1, Some("--resume"), true), "run CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 mikmik --resume");
     }
 
     #[test]
     fn desktop_words_two_reasons_for_itself() {
-        assert!(reason("admin_unread", true, false).starts_with("Claude Code couldn't check your plan"));
-        assert!(reason("admin_unread", false, false).starts_with("Claude Code couldn't read"));
+        assert!(reason("admin_unread", true, false).starts_with("MikMik couldn't check your plan"));
+        assert!(reason("admin_unread", false, false).starts_with("MikMik couldn't read"));
         assert_eq!(reason("entrypoint", false, true), "Claude Desktop didn't start this session in a way that allows it");
     }
 }

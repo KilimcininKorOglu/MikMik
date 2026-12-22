@@ -240,7 +240,7 @@ impl Dialog {
         let tier = tier_label(candidate.tier);
         match self.phase {
             Phase::Relaunching(_) => {
-                return vec![Line::from(Span::styled("Restarting Claude Code to apply the new model\u{2026}", Style::default().add_modifier(Modifier::DIM)))];
+                return vec![Line::from(Span::styled("Restarting MikMik to apply the new model\u{2026}", Style::default().add_modifier(Modifier::DIM)))];
             }
             Phase::SaveFailed(_) => {
                 return vec![Line::from(Span::styled(format!("Couldn't save {tier} upgrade to settings."), Style::default().fg(Color::Rgb(255, 107, 128))))];
@@ -266,7 +266,7 @@ impl Dialog {
             Line::from(""),
             Line::from(vec![
                 Span::raw(format!("  Update settings to use {}? ", candidate.to_name)),
-                Span::styled("Claude Code will restart to apply.", dim),
+                Span::styled("MikMik will restart to apply.", dim),
             ]),
             Line::from(""),
         ];
@@ -323,7 +323,7 @@ mod tests {
         assert_eq!(text[1], "  Newer Haiku model available");
         assert_eq!(text[3], "  Currently pinned  Haiku 3.5");
         assert_eq!(text[4], "  Latest available  Haiku 4.5 claude-haiku-4-5@20251001");
-        assert_eq!(text[6], "  Update settings to use Haiku 4.5? Claude Code will restart to apply.");
+        assert_eq!(text[6], "  Update settings to use Haiku 4.5? MikMik will restart to apply.");
         assert_eq!(text[8], "  \u{276f} 1. Yes");
     }
 }

@@ -54,7 +54,7 @@ pub fn modify(path: &Path, change: impl FnOnce(&mut Map<String, Value>) -> bool)
             Ok(lock) => Some(lock),
             Err(error) if crate::lockfile::is_locked(&error) => {
                 return Err(format!(
-                    "{shown} is being changed by another Claude Code process. Nothing was saved. Try again, or delete {shown}.lock if no other Claude Code process is running.",
+                    "{shown} is being changed by another MikMik process. Nothing was saved. Try again, or delete {shown}.lock if no other MikMik process is running.",
                     shown = path.display()
                 ));
             }

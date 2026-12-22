@@ -174,7 +174,7 @@ fn user_config_is_asked_for_then_substituted() {
     assert_eq!(*saved.borrow(), [("wx@m".to_string(), "weather".to_string(), values.as_object().unwrap().clone())]);
     assert_eq!(
         needs_config_line("weather", &store_schema(&root, &plugin), &Map::new(), "wx").unwrap(),
-        "MCP server \"weather\" needs configuration before it can start: set weather.token with --config KEY=VALUE, or in Claude Code run /plugin, select \"wx\" in the Installed tab, and choose Configure."
+        "MCP server \"weather\" needs configuration before it can start: set weather.token with --config KEY=VALUE, or in MikMik run /plugin, select \"wx\" in the Installed tab, and choose Configure."
     );
     let _ = std::fs::remove_dir_all(&root);
 }

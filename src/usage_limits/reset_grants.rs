@@ -1366,7 +1366,7 @@ pub async fn command(arg: &str, api: &ApiClient, model: &str) -> Next {
     if !enabled() {
         if let Some(window) = unresettable(&limits, super::now_ms()) {
             let where_ = if super::hosted() { "see Usage in Settings for any resets you have" } else { "any resets you have are at https://claude.ai/settings/usage" };
-            return Next::Answer(answer("not_offered", format!("Claude Code can't reset your {}{SEP}{where_}", limit_name(&window))));
+            return Next::Answer(answer("not_offered", format!("MikMik can't reset your {}{SEP}{where_}", limit_name(&window))));
         }
         return Next::Answer(super::juniper_tide::use_reset(Asker::Command).await);
     }

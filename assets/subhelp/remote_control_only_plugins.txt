@@ -1,4 +1,4 @@
-Usage: claude remote-control-only-plugins [options] <plugins...>
+Usage: mikmik remote-control-only-plugins [options] <plugins...>
 
 Options:
   -h, --help  Display help for command

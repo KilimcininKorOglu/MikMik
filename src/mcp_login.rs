@@ -15,7 +15,7 @@ use crate::mcp_oauth;
 
 const BLOCKED_HOSTS: [&str; 3] = ["microsoft365.mcp.claude.com", "gmail.mcp.claude.com", "gcal.mcp.claude.com"];
 const PASTE_PROMPT: &str = "Or paste the redirect URL here: ";
-const PENDING_NOTE: &str = ".mcp.json servers are awaiting approval \u{2014} run `claude` in this directory to review them.";
+const PENDING_NOTE: &str = ".mcp.json servers are awaiting approval \u{2014} run `mikmik` in this directory to review them.";
 
 enum Kind {
     Unsupported,
@@ -71,11 +71,11 @@ fn lookup(cwd: &Path, name: &str) -> Result<ServerConfig, ()> {
         return Err(());
     };
     if rejected.contains(name) {
-        console::cli_error!("\"{name}\" is from .mcp.json and was rejected. Run `claude mcp reset-project-choices` to review it again.");
+        console::cli_error!("\"{name}\" is from .mcp.json and was rejected. Run `mikmik mcp reset-project-choices` to review it again.");
         return Err(());
     }
     if pending.contains(name) {
-        console::cli_error!("\"{name}\" is from .mcp.json and awaiting approval. Run `claude` in this directory to review it first.");
+        console::cli_error!("\"{name}\" is from .mcp.json and awaiting approval. Run `mikmik` in this directory to review it first.");
         return Err(());
     }
     Ok(config)
@@ -85,7 +85,7 @@ fn command_for(verb: &str, name: &str) -> Option<String> {
     let mut chars = name.chars();
     let safe = chars.next().is_some_and(|first| first.is_alphanumeric() || first == '_')
         && chars.all(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | '@' | '-'));
-    safe.then(|| format!("claude {verb} {name}"))
+    safe.then(|| format!("mikmik {verb} {name}"))
 }
 
 fn classify(cwd: &Path, name: &str, config: &ServerConfig) -> Kind {
@@ -100,7 +100,7 @@ fn classify(cwd: &Path, name: &str, config: &ServerConfig) -> Kind {
     if host.is_some_and(|host| blocked_hosts().contains(&host)) {
         let quoted = mcp_oauth::quoted_name(name);
         let base = format!(
-            "\"{quoted}\" is Anthropic-hosted and doesn't support local OAuth. Connect it via Settings \u{2192} Connectors on claude.ai (requires `claude auth login`), then it'll be available here automatically."
+            "\"{quoted}\" is Anthropic-hosted and doesn't support local OAuth. Connect it via Settings \u{2192} Connectors on claude.ai (requires `mikmik auth login`), then it'll be available here automatically."
         );
         let remove = matches!(mcp::find_scope(cwd, name), Some("local" | "project" | "user")).then(|| command_for("mcp remove", name)).flatten();
         let message = match remove {
@@ -210,7 +210,7 @@ pub async fn login(name: &str, rest: &[String]) -> i32 {
             return 1;
         }
         Some(FirstParty::ClaudeLogin) => {
-            console::cli_error!("\"{name}\" authenticates automatically with your Claude login. Run `claude login` if you're not signed in.");
+            console::cli_error!("\"{name}\" authenticates automatically with your Claude login. Run `mikmik login` if you're not signed in.");
             return 1;
         }
         Some(FirstParty::DesignLogin) => {
@@ -296,7 +296,7 @@ pub async fn login(name: &str, rest: &[String]) -> i32 {
             if disabled(&cwd, name) {
                 println!("Authenticated with \"{name}\", but it's currently disabled. Enable it in /mcp for its tools to load.");
             } else {
-                println!("Authenticated with \"{name}\". Its tools are now available in Claude Code.");
+                println!("Authenticated with \"{name}\". Its tools are now available in MikMik.");
             }
             0
         }

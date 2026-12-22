@@ -1,4 +1,4 @@
-Usage: claude auth login [options]
+Usage: mikmik auth login [options]
 
 Sign in to your Anthropic account
 

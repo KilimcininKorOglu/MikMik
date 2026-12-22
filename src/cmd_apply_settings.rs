@@ -12,7 +12,7 @@ use crate::console;
 use crate::node_path::{basename, dirname, error_code, join, node_error, resolve};
 use crate::tui::apply_settings::{js_ordered, normalize_text, tildify, Entry, Outcome, Screen};
 
-const COMMAND: &str = "claude apply-project-settings";
+const COMMAND: &str = "mikmik apply-project-settings";
 const NOTHING_WAITING: &str = "Nothing is waiting. Cloud sessions already use your settings and this folder's on this computer.";
 const OWN_SETTINGS: [&str; 2] = ["settings.json", "cowork_settings.json"];
 const SETTINGS_LIMIT: u64 = 2 * 1024 * 1024;
@@ -157,7 +157,7 @@ fn refusal(slots: &Slots) -> Option<String> {
     }
     if crate::argv::args().nth(1).as_deref() != Some("apply-project-settings") {
         return Some(format!(
-            "Run it as \"{COMMAND}\", with nothing between \"claude\" and \"apply-project-settings\": it has to start with this folder's own settings files switched off."
+            "Run it as \"{COMMAND}\", with nothing between \"mikmik\" and \"apply-project-settings\": it has to start with this folder's own settings files switched off."
         ));
     }
     if config_home_in_folder(slots) {

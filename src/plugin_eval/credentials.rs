@@ -77,10 +77,10 @@ pub(crate) fn sign_in_refusal() -> Option<String> {
     let enforced = crate::managed_settings::resolve()
         .is_some_and(|policy| policy.get("enforceAnthropicSignIn") == Some(&Value::Bool(true)));
     if enforced && organization_sign_in {
-        return Some("this computer's managed settings require a sign-in to Anthropic (enforceAnthropicSignIn), and this session meets that with an organization sign-in. Each test run of `claude plugin eval` starts with an empty configuration and no sign-in, so it cannot start here. Run the evaluation under a claude.ai login on the Anthropic API, or on a computer without that setting".into());
+        return Some("this computer's managed settings require a sign-in to Anthropic (enforceAnthropicSignIn), and this session meets that with an organization sign-in. Each test run of `mikmik plugin eval` starts with an empty configuration and no sign-in, so it cannot start here. Run the evaluation under a claude.ai login on the Anthropic API, or on a computer without that setting".into());
     }
     if organization_sign_in {
-        return Some("this session runs under an organization sign-in (not a claude.ai login), but each test run of `claude plugin eval` starts without that sign-in. A test run would send its requests where your own environment variables send them, for example to the Anthropic API with ANTHROPIC_API_KEY. To run the evaluation, first run `claude auth logout`. Then run `claude auth login` and choose the account or organization that has your Claude subscription".into());
+        return Some("this session runs under an organization sign-in (not a claude.ai login), but each test run of `mikmik plugin eval` starts without that sign-in. A test run would send its requests where your own environment variables send them, for example to the Anthropic API with ANTHROPIC_API_KEY. To run the evaluation, first run `mikmik auth logout`. Then run `mikmik auth login` and choose the account or organization that has your Claude subscription".into());
     }
     None
 }
@@ -436,7 +436,7 @@ pub(crate) fn require_git_env_config(env: &std::collections::BTreeMap<String, St
             let (code, stdout, timed_out) = run_with_timeout("git", &["--version"], env, GIT_PROBE_TIMEOUT);
             if timed_out {
                 return Err(Refusal::new(
-                    format!("git on this host did not report its version within {} seconds, so claude plugin eval cannot tell whether it is new enough (git {min_major}.{min_minor} or newer) to switch off the repository's git hooks and helper programs for the run. Try again, or install git {min_major}.{min_minor} or newer.", GIT_PROBE_TIMEOUT.as_secs()),
+                    format!("git on this host did not report its version within {} seconds, so mikmik plugin eval cannot tell whether it is new enough (git {min_major}.{min_minor} or newer) to switch off the repository's git hooks and helper programs for the run. Try again, or install git {min_major}.{min_minor} or newer.", GIT_PROBE_TIMEOUT.as_secs()),
                     "eval: git version probe timed out",
                 ));
             }
@@ -445,7 +445,7 @@ pub(crate) fn require_git_env_config(env: &std::collections::BTreeMap<String, St
                 None if code != 0 => GitVersion::Absent,
                 None => {
                     return Err(Refusal::new(
-                        format!("git on this host did not print a version claude plugin eval can read, so it cannot tell whether git is new enough (git {min_major}.{min_minor} or newer) to switch off the repository's git hooks and helper programs for the run. Run git --version to see what it prints, and install git {min_major}.{min_minor} or newer."),
+                        format!("git on this host did not print a version mikmik plugin eval can read, so it cannot tell whether git is new enough (git {min_major}.{min_minor} or newer) to switch off the repository's git hooks and helper programs for the run. Run git --version to see what it prints, and install git {min_major}.{min_minor} or newer."),
                         "eval: git version probe unreadable",
                     ))
                 }
@@ -459,7 +459,7 @@ pub(crate) fn require_git_env_config(env: &std::collections::BTreeMap<String, St
         return Ok(());
     }
     Err(Refusal::new(
-        format!("git {major}.{minor} is too old for claude plugin eval: it ignores the environment configuration (GIT_CONFIG_COUNT, added in git {min_major}.{min_minor}) that switches off the repository's git hooks and helper programs for the run. Install git {min_major}.{min_minor} or newer."),
+        format!("git {major}.{minor} is too old for mikmik plugin eval: it ignores the environment configuration (GIT_CONFIG_COUNT, added in git {min_major}.{min_minor}) that switches off the repository's git hooks and helper programs for the run. Install git {min_major}.{min_minor} or newer."),
         "eval: git too old for env-scoped config",
     ))
 }
@@ -2446,7 +2446,7 @@ mod tests {
         let refusal = require_git_env_config(&env).unwrap_err();
         assert_eq!(
             refusal.message,
-            "git 2.30 is too old for claude plugin eval: it ignores the environment configuration (GIT_CONFIG_COUNT, added in git 2.31) that switches off the repository's git hooks and helper programs for the run. Install git 2.31 or newer."
+            "git 2.30 is too old for mikmik plugin eval: it ignores the environment configuration (GIT_CONFIG_COUNT, added in git 2.31) that switches off the repository's git hooks and helper programs for the run. Install git 2.31 or newer."
         );
         assert_eq!(refusal.telemetry.as_deref(), Some("eval: git too old for env-scoped config"));
         let none = scratch("no-git");

@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 
 use crate::tools::Runtime;
 
-pub(crate) const QUESTION: &str = "Turn on the mods Claude writes in this session?";
+pub(crate) const QUESTION: &str = "Turn on the mods MikMik writes in this session?";
 pub(crate) const HEADER: &str = "Mods";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -25,7 +25,7 @@ pub(crate) const CHOICES: [Choice; 3] = [
 const LINE_PLUGIN: &str = "Mods";
 const NOT_TURNED_ON: &str = "Not turned on.";
 const DEFERRED: &str = "They'll load when this turn ends.";
-const UNASKED: &str = "In this permission mode the mods Claude writes turn on without asking.";
+const UNASKED: &str = "In this permission mode the mods MikMik writes turn on without asking.";
 const NOBODY: &str = "nobody could be asked";
 const NO_PICK: &str = "the question got no pick three times";
 const QUIET: Duration = Duration::from_millis(2000);
@@ -51,8 +51,8 @@ pub(crate) fn question_text(attempt: u32, now: bool, interactive: bool) -> Strin
         return format!("{QUESTION}\n\nThey'll load {}, and they'll reload whenever they change.", when(now));
     }
     let mut lines = vec![
-        "A mod is a small program that changes how Claude looks or behaves here.",
-        "Claude wrote these mods, and they run with the same access you have.",
+        "A mod is a small program that changes how MikMik looks or behaves here.",
+        "MikMik wrote these mods, and they run with the same access you have.",
         if now { "If you turn them on, they'll load now and reload whenever they change." } else { "Once they're on, they load when this turn ends and reload when they change." },
         "That lasts for the rest of this session, even if it restarts.",
         "If you choose Not now, nothing new will load until this session next starts.",
@@ -1350,11 +1350,11 @@ mod tests {
     fn the_question_says_when_the_mods_load_and_how_not_now_reads() {
         assert_eq!(
             question_text(0, true, true),
-            "Turn on the mods Claude writes in this session?\n\nThey'll load now, and they'll reload whenever they change."
+            "Turn on the mods MikMik writes in this session?\n\nThey'll load now, and they'll reload whenever they change."
         );
         assert_eq!(
             question_text(0, false, false),
-            "Turn on the mods Claude writes in this session?\n\nThey'll load when this turn ends, and they'll reload whenever they change."
+            "Turn on the mods MikMik writes in this session?\n\nThey'll load when this turn ends, and they'll reload whenever they change."
         );
         let explained = question_text(1, false, true);
         assert!(explained.ends_with("If you choose Not now, nothing new will load until this session next starts.\nYou can see what's loaded, and turn it off, with /plugin."));

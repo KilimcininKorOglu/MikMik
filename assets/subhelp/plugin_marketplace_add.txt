@@ -1,10 +1,10 @@
-Usage: claude plugin marketplace add [options] <source>
+Usage: mikmik plugin marketplace add [options] <source>
 
 Add a marketplace from a URL, path, or GitHub repo
 
 Options:
   --claudeai           Add the marketplace of this name that claude.ai hosts for
-                       you, by its listed name or its local name (see: claude
+                       you, by its listed name or its local name (see: mikmik
                        plugin marketplace list)
   -h, --help           Display help for command
   --json               Print one machine-readable result line as the last line

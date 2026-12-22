@@ -140,7 +140,7 @@ pub(crate) fn undecodable_text(code: &str) -> String {
     let hint = if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
         ""
     } else {
-        " If it keeps happening, check any proxy or gateway between Claude Code and the API."
+        " If it keeps happening, check any proxy or gateway between MikMik and the API."
     };
     format!("The response could not be read ({code}). Try again.{hint}")
 }

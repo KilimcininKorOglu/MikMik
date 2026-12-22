@@ -9,7 +9,7 @@ pub(super) const REPOSITORY_LABEL: &str = "Yes, I trust this folder and its repo
 pub(super) const FOLDER_LABEL: &str = "Yes, I trust this folder";
 pub(super) const CANCEL_LABEL: &str = "No, exit";
 
-pub(crate) const DECLINED_MESSAGE: &str = "Claude Code didn't start because this folder isn't trusted.\nRun claude again and choose Yes, or run it in another folder.";
+pub(crate) const DECLINED_MESSAGE: &str = "MikMik didn't start because this folder isn't trusted.\nRun mikmik again and choose Yes, or run it in another folder.";
 
 const PROJECT_FILE: &str = ".claude/settings.json";
 const LOCAL_FILE: &str = ".claude/settings.local.json";
@@ -523,7 +523,7 @@ impl Screen<'_> {
         // The two paragraphs are children of the dialog's column: the gap
         // between them goes with the rest in the compact layout.
         blocks.push(plain_rows(INTRO));
-        let mut sentence = String::from("Claude Code'll be able to read, edit, and execute files here.");
+        let mut sentence = String::from("MikMik'll be able to read, edit, and execute files here.");
         if facts.is_home {
             sentence.push_str(" This is your home folder, so Yes lasts for this session only.");
         }
@@ -539,7 +539,7 @@ impl Screen<'_> {
             sentence.push_str(" Yes lasts for this session only.");
         }
         if facts.asked_again && !layout.drop_asked {
-            sentence.push_str(" An earlier Yes doesn't cover this folder, so Claude Code is asking again.");
+            sentence.push_str(" An earlier Yes doesn't cover this folder, so MikMik is asking again.");
         }
         blocks.push(plain_rows(&sentence));
 

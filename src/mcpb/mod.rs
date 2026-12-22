@@ -533,7 +533,7 @@ pub(crate) fn needs_config_line(server: &str, schema: &Map<String, Value>, exist
         format!("set {} with --config KEY=VALUE", missing.join(", "))
     };
     Some(format!(
-        "MCP server \"{quoted}\" needs configuration before it can start: {how}, or in Claude Code run /plugin, select \"{}\" in the Installed tab, and choose Configure.",
+        "MCP server \"{quoted}\" needs configuration before it can start: {how}, or in MikMik run /plugin, select \"{}\" in the Installed tab, and choose Configure.",
         crate::plugin_market::display_text(plugin_name, 300)
     ))
 }

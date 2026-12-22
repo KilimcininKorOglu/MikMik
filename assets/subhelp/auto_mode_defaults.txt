@@ -1,4 +1,4 @@
-Usage: claude auto-mode defaults [options]
+Usage: mikmik auto-mode defaults [options]
 
 Print the default auto mode environment, allow, soft_deny, and hard_deny rules
 as JSON

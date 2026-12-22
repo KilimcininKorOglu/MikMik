@@ -376,7 +376,7 @@ pub async fn agent_proxy_command(args: &[String]) -> i32 {
 
 #[cfg(not(unix))]
 pub async fn agent_proxy_command(_args: &[String]) -> i32 {
-    eprintln!("Error: claude self-hosted-agent-proxy {UNSUPPORTED}");
+    eprintln!("Error: mikmik self-hosted-agent-proxy {UNSUPPORTED}");
     1
 }
 
@@ -395,6 +395,6 @@ pub async fn runner_command(args: &[String]) -> i32 {
 
 #[cfg(not(unix))]
 pub async fn runner_command(_args: &[String]) -> i32 {
-    eprintln!("Error: claude self-hosted-runner {UNSUPPORTED}");
+    eprintln!("Error: mikmik self-hosted-runner {UNSUPPORTED}");
     1
 }

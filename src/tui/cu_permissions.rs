@@ -140,7 +140,7 @@ impl Panel {
         lines.push(Line::default());
         let missing = if self.opened && !(accessibility && screen_recording) { " Not in the list? Click + below the list." } else { "" };
         let hint = format!(
-            "In System Settings, turn on {}, then select \"Try again\". macOS may require you to restart Claude Code after granting Screen Recording.{missing}",
+            "In System Settings, turn on {}, then select \"Try again\". macOS may require you to restart MikMik after granting Screen Recording.{missing}",
             self.terminal
         );
         let room = width.saturating_sub(2 * indent.len()).max(1);
@@ -240,8 +240,8 @@ mod tests {
             "   Accessibility: \u{2718} not granted",
             "   Screen Recording: \u{2718} not granted",
             "",
-            "   In System Settings, turn on your terminal app, then select \"Try again\". macOS may require you to restart Claude",
-            "   Code after granting Screen Recording.",
+            "   In System Settings, turn on your terminal app, then select \"Try again\". macOS may require you to restart MikMik",
+            "   after granting Screen Recording.",
             "",
             "   \u{276f} Open System Settings \u{2192} Accessibility",
             "     Open System Settings \u{2192} Screen Recording",
@@ -260,11 +260,11 @@ mod tests {
 
     #[test]
     fn granted_rows_are_left_out_and_esc_closes() {
-        let mut panel = Panel::new(&json!({"accessibility": true, "screenRecording": false, "terminal": "Ghostty, the app Claude Code runs in"})).unwrap();
+        let mut panel = Panel::new(&json!({"accessibility": true, "screenRecording": false, "terminal": "Ghostty, the app MikMik runs in"})).unwrap();
         panel.read_at.set(Some(Instant::now()));
         let rows = text(&panel.lines(80, &Theme::default()));
         assert!(rows.contains(&"   Accessibility: \u{2714} granted".to_string()));
-        assert!(rows.iter().any(|row| row.contains("turn on Ghostty, the app Claude Code runs in, then")));
+        assert!(rows.iter().any(|row| row.contains("turn on Ghostty, the app MikMik runs in, then")));
         assert!(!rows.iter().any(|row| row.contains("\u{2192} Accessibility")));
         assert!(matches!(panel.key(key(KeyCode::Esc)), Some(Outcome::Reply(answer)) if answer["action"] == "cancel"));
     }

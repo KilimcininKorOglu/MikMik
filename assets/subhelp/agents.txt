@@ -1,9 +1,9 @@
-Usage: claude agents [options]
+Usage: mikmik agents [options]
 
 Manage background agents
 
 Options:
-  --add-dir <directory>                 Another directory Claude can access in
+  --add-dir <directory>                 Another directory MikMik can access in
                                         dispatched sessions (repeatable)
   --agent <agent>                       Default agent for sessions dispatched
                                         from agent view. Overrides the 'agent'

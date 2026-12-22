@@ -1,14 +1,14 @@
-Usage: claude self-hosted-agent-proxy <command> [options]
+Usage: mikmik self-hosted-agent-proxy <command> [options]
 
-Runs the self-hosted agent proxy at the version this Claude Code pins, as if
-it came with Claude Code, on its own Linux machine or in a container. The
+Runs the self-hosted agent proxy at the version this MikMik pins, as if
+it came with MikMik, on its own Linux machine or in a container. The
 self-hosted agent proxy setup guide says how to set it up, update it and roll
 it back. Nothing switches back by itself.
 
 Commands:
   run         Run the pinned version in place of this process: from
               ~/.local/share/claude-agent-proxy ($XDG_DATA_HOME) when it
-              is there and matches the sha256 this Claude Code carries for
+              is there and matches the sha256 this MikMik carries for
               it, else downloaded there first with the key. Exits
               78 on a refusal no retry fixes (a missing or
               refused key, a version no longer supported, no pin, this
@@ -20,9 +20,9 @@ Commands:
               service, a running proxy and whether it reports ready.
   doctor      Check them, the API, the update host and the service's
               settings. From another login than the proxy's account, that
-              account's cache, key, and Claude settings are left to its own
+              account's cache, key, and MikMik settings are left to its own
               doctor:
-              sudo -u agent-proxy -H <its claude> self-hosted-agent-proxy doctor
+              sudo -u agent-proxy -H <its mikmik> self-hosted-agent-proxy doctor
 
 Options:
   --key-file <path>     The agent proxy key (SELF_HOSTED_AGENT_PROXY_KEY_FILE),

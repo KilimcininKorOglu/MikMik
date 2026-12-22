@@ -368,9 +368,9 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
     let over = if name == "customEndpoint" && *reason == Reason::NotListed { route.overrides.iter().find(|over| custom(over)).cloned() } else { over.clone() };
     if over.as_ref().is_some_and(|over| over.variable == "ANTHROPIC_UNIX_SOCKET") {
         return Explained {
-            cause: "This session sends every request through a local socket (ANTHROPIC_UNIX_SOCKET) \u{2014} as a `claude ssh` session does, or to a forwarder of your own \u{2014} to a destination this machine cannot verify.".into(),
-            steps: vec!["run claude on this machine directly (without ANTHROPIC_UNIX_SOCKET) and sign in here, or ask your administrator.".into()],
-            admin: vec!["no allowedProviders entry admits a tunnelled session, because its destination cannot be verified or pinned; machines that must accept `claude ssh` need allowedProviders unset.".into()],
+            cause: "This session sends every request through a local socket (ANTHROPIC_UNIX_SOCKET) \u{2014} as a `mikmik ssh` session does, or to a forwarder of your own \u{2014} to a destination this machine cannot verify.".into(),
+            steps: vec!["run mikmik on this machine directly (without ANTHROPIC_UNIX_SOCKET) and sign in here, or ask your administrator.".into()],
+            admin: vec!["no allowedProviders entry admits a tunnelled session, because its destination cannot be verified or pinned; machines that must accept `mikmik ssh` need allowedProviders unset.".into()],
         };
     }
     if let Some(over) = over.as_ref().filter(|_| provider != "firstParty" && provider != "gateway" && (name == "customEndpoint" || *reason == Reason::Endpoint)) {
@@ -383,13 +383,13 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
             if over.env_key.is_none() {
                 return Explained {
                     cause: format!("This session is signed in to the {label} at {}, which is not the gateway your organization's managed settings name.", host(&over.value)),
-                    steps: vec!["run: claude auth logout, then sign in again with /login, or ask your administrator.".into()],
+                    steps: vec!["run: mikmik auth logout, then sign in again with /login, or ask your administrator.".into()],
                     admin: vec!["under allowedProviders, a gateway sign-in is admitted only for forceLoginGatewayUrl or an ANTHROPIC_BASE_URL pinned in a managed env block this machine can vouch for (its own administrator sources; the served document only when no machine source sets the list).".into()],
                 };
             }
             return Explained {
                 cause: format!("This session is set up for {label} with {} pointing at {}{}, which differs from any value your organization's managed settings pin.", over.variable, origin_path(&over.value), located(&at)),
-                steps: if at.managed { vec!["ask your administrator.".into()] } else { vec![format!("unset {}{} to use {label}'s own endpoints, then run claude again.", over.variable, removal(&at))] },
+                steps: if at.managed { vec!["ask your administrator.".into()] } else { vec![format!("unset {}{} to use {label}'s own endpoints, then run mikmik again.", over.variable, removal(&at))] },
                 admin: vec![format!("under allowedProviders, {} is honored only when the \"env\" block of {} pins the same value; set it there to sanction this endpoint.", over.variable, pin_source())],
             };
         }
@@ -400,7 +400,7 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
             "vertex" => Some("Google Vertex AI: set CLAUDE_CODE_USE_VERTEX=1 with Google Cloud credentials (https://code.claude.com/docs/en/google-vertex-ai)"),
             "foundry" => Some("Microsoft Foundry: set CLAUDE_CODE_USE_FOUNDRY=1 (https://code.claude.com/docs/en/microsoft-foundry)"),
             "anthropicAws" => Some("Claude Platform on AWS: set CLAUDE_CODE_USE_ANTHROPIC_AWS=1 (https://code.claude.com/docs/en/claude-platform-on-aws)"),
-            "gateway" => Some("the Cloud gateway: start claude on a machine whose policy requires the gateway sign-in (forceLoginMethod \"gateway\") and sign in with /login"),
+            "gateway" => Some("the Cloud gateway: start mikmik on a machine whose policy requires the gateway sign-in (forceLoginMethod \"gateway\") and sign in with /login"),
             _ => None,
         }).collect();
         let unpinned = route.overrides.iter().find(|over| over.env_key.is_some() && !is_pinned(over));
@@ -410,7 +410,7 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
         }
         return Explained {
             cause: "This session would go to the Anthropic API directly (a claude.ai or Console sign-in, or an Anthropic API key).".into(),
-            steps: vec![if choices.is_empty() { "ask your administrator.".into() } else { format!("configure an allowed provider \u{2014} {} \u{2014} then run claude again, or ask your administrator.", choices.join("; ")) }],
+            steps: vec![if choices.is_empty() { "ask your administrator.".into() } else { format!("configure an allowed provider \u{2014} {} \u{2014} then run mikmik again, or ask your administrator.", choices.join("; ")) }],
             admin,
         };
     }
@@ -427,13 +427,13 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
             if *reason == Reason::Endpoint {
                 return Explained {
                     cause: format!("This session sends requests to {}{because}, which differs from the value your organization's managed settings pin (or that pin comes from a source this session cannot vouch for yet).", origin_path(&over.value)),
-                    steps: vec![if direct { format!("{undo} to use the Anthropic API directly, then run claude again, or ask your administrator.") } else { "ask your administrator.".into() }],
+                    steps: vec![if direct { format!("{undo} to use the Anthropic API directly, then run mikmik again, or ask your administrator.") } else { "ask your administrator.".into() }],
                     admin: vec![format!("allowedProviders lists \"customEndpoint\", but this endpoint is not pinned: {pin} so only your endpoint is admitted.")],
                 };
             }
             return Explained {
                 cause: format!("This session sends requests to {place}{because}."),
-                steps: vec![if direct { format!("{undo} to use the Anthropic API directly, then run claude again.") } else { "ask your administrator.".into() }],
+                steps: vec![if direct { format!("{undo} to use the Anthropic API directly, then run mikmik again.") } else { "ask your administrator.".into() }],
                 admin: vec![if at.managed {
                     format!("managed settings set {} but allowedProviders does not list \"customEndpoint\"; add it or remove the env entry.", over.variable)
                 } else {
@@ -453,7 +453,7 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
         }
         return Explained {
             cause: format!("This session is set up for a {gateway} because CLAUDE_CODE_USE_GATEWAY is set with ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN."),
-            steps: vec!["unset CLAUDE_CODE_USE_GATEWAY, then run claude again.".into()],
+            steps: vec!["unset CLAUDE_CODE_USE_GATEWAY, then run mikmik again.".into()],
             admin: vec!["add \"gateway\" to allowedProviders to permit it.".into()],
         };
     }
@@ -469,7 +469,7 @@ fn explain(refused: &Refused, allowed: &[String]) -> Explained {
     let at = origin(Some(variable));
     Explained {
         cause: format!("This session is set up for {provider_name} because {variable} is set{}.", located(&at)),
-        steps: if at.managed { vec!["ask your administrator \u{2014} nothing on this machine can change it.".into()] } else { vec![format!("unset {variable}{}, then run claude again.", removal(&at))] },
+        steps: if at.managed { vec!["ask your administrator \u{2014} nothing on this machine can change it.".into()] } else { vec![format!("unset {variable}{}, then run mikmik again.", removal(&at))] },
         admin: if at.managed {
             vec![format!("managed settings select {provider_name} (env.{variable}) but allowedProviders does not list \"{name}\"; add it or remove the env entry.")]
         } else {
@@ -496,11 +496,11 @@ fn explain_cloud(route: &Route, reason: Reason, over: &Override, allowed: &[Stri
     };
     let fixable = !at.managed && allowed.iter().any(|name| name == list_name(provider));
     let fix = if variable == "ANTHROPIC_FOUNDRY_RESOURCE" {
-        "set ANTHROPIC_FOUNDRY_RESOURCE to the bare resource name (such as my-resource), not a URL or host, then run claude again.".to_string()
+        "set ANTHROPIC_FOUNDRY_RESOURCE to the bare resource name (such as my-resource), not a URL or host, then run mikmik again.".to_string()
     } else if variable == "ANTHROPIC_FOUNDRY_BASE_URL" && env("ANTHROPIC_FOUNDRY_RESOURCE").is_none() {
-        format!("replace ANTHROPIC_FOUNDRY_BASE_URL{} with ANTHROPIC_FOUNDRY_RESOURCE set to your Foundry resource name, then run claude again.", removal(&at))
+        format!("replace ANTHROPIC_FOUNDRY_BASE_URL{} with ANTHROPIC_FOUNDRY_RESOURCE set to your Foundry resource name, then run mikmik again.", removal(&at))
     } else {
-        format!("unset {variable}{} to use {label}'s own endpoint, then run claude again.", removal(&at))
+        format!("unset {variable}{} to use {label}'s own endpoint, then run mikmik again.", removal(&at))
     };
     let steps = vec![if fixable { fix } else { "ask your administrator.".into() }];
     let pin = format!("pin {variable} to it in the \"env\" block of {}", pin_source());
@@ -557,7 +557,7 @@ fn message(refused: &[Refused], allowed: &[String]) -> String {
     let mut lines = if allowed.is_empty() {
         vec![
             format!(
-                "Your organization's managed settings allow Claude Code to use no API provider at all (allowedProviders {}), so it cannot start on this machine.",
+                "Your organization's managed settings allow MikMik to use no API provider at all (allowedProviders {}), so it cannot start on this machine.",
                 if count > 0 { "lists only unrecognized entries" } else { "is an empty list" }
             ),
             causes,
@@ -568,7 +568,7 @@ fn message(refused: &[Refused], allowed: &[String]) -> String {
         let steps = dedupe(explained.iter().flat_map(|explained| explained.steps.clone()));
         let admin = dedupe(explained.iter().flat_map(|explained| explained.admin.clone()));
         let mut lines = vec![
-            format!("Your organization's managed settings allow Claude Code to use: {}.", allowed.iter().map(|name| admitted_label(name)).collect::<Vec<_>>().join(", ")),
+            format!("Your organization's managed settings allow MikMik to use: {}.", allowed.iter().map(|name| admitted_label(name)).collect::<Vec<_>>().join(", ")),
             causes,
             String::new(),
             format!("To continue: {}", steps.join(" Or: ")),
@@ -640,7 +640,7 @@ mod tests {
     fn an_empty_list_says_nothing_may_start() {
         let route = Route { provider: "firstParty", name: "anthropic".into(), overrides: Vec::new() };
         let text = message(&[Refused { route, reason: Reason::NotListed, over: None }], &[]);
-        assert!(text.starts_with("Your organization's managed settings allow Claude Code to use no API provider at all (allowedProviders "));
+        assert!(text.starts_with("Your organization's managed settings allow MikMik to use no API provider at all (allowedProviders "));
         assert!(text.contains("\nThis session would go to the Anthropic API directly (a claude.ai or Console sign-in, or an Anthropic API key).\n\nTo continue: ask your administrator to list at least one provider in allowedProviders."));
     }
 

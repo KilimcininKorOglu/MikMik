@@ -716,7 +716,7 @@ pub(crate) fn credential_handoff(credential: &Credential) -> Result<Handoff, Str
     let windows = platform() == "windows";
     if let Credential::ApiKey { .. } = credential {
         if windows {
-            return Err("claude plugin eval can't pass this session's API key to its test runs on Windows; set ANTHROPIC_API_KEY and run it again".into());
+            return Err("mikmik plugin eval can't pass this session's API key to its test runs on Windows; set ANTHROPIC_API_KEY and run it again".into());
         }
         return Ok(Handoff { env: BTreeMap::from([("CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR".into(), HANDOFF_FD.to_string())]), via_fd: true, cleanup_dir: None });
     }
