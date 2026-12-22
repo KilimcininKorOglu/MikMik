@@ -4199,15 +4199,15 @@ fn add_header_line(lines: &mut Vec<Line<'static>>, text: String, theme: Option<&
         add(lines, text, Style::default());
         return;
     };
-    let middle = format!("{}  ", Theme::dario_logo_plain(1));
-    let feet = format!("{}  ", Theme::dario_logo_plain(2));
+    let middle = format!("{}  ", Theme::mikmik_logo_plain(1));
+    let feet = format!("{}  ", Theme::mikmik_logo_plain(2));
     if let Some(rest) = text.strip_prefix(&middle) {
-        let mut spans = theme.dario_logo_row(1);
+        let mut spans = theme.mikmik_logo_row(1);
         spans.push(Span::raw("  "));
         spans.push(Span::styled(rest.to_string(), dim));
         lines.push(Line::from(spans));
     } else if let Some(rest) = text.strip_prefix(&feet) {
-        let mut spans = theme.dario_logo_row(2);
+        let mut spans = theme.mikmik_logo_row(2);
         spans.push(Span::raw("  "));
         spans.push(Span::styled(rest.to_string(), dim));
         lines.push(Line::from(spans));
@@ -4352,7 +4352,7 @@ fn frame_full(
     let logo = width >= 70;
     let model_line = format!(
         "{}New sessions: {model}",
-        if logo { format!("{}  ", Theme::dario_logo_plain(1)) } else { String::new() }
+        if logo { format!("{}  ", Theme::mikmik_logo_plain(1)) } else { String::new() }
     );
     // `vJt().cwd` is the launcher's folder with home as `~` (`Kr`); a target
     // folder other than it is named with `bs` (`Wl`, 350553847).
@@ -4376,19 +4376,19 @@ fn frame_full(
         if let Some(theme) = theme {
             let mut spans = Vec::new();
             if logo {
-                spans.extend(theme.dario_logo_row(0));
+                spans.extend(theme.mikmik_logo_row(0));
                 spans.push(Span::raw("  "));
             }
-            spans.push(Span::styled("Dario Code", title));
+            spans.push(Span::styled("MikMik", title));
             spans.push(Span::raw(" "));
             spans.push(Span::styled(format!("v{}", crate::config::VERSION), dim));
             lines.push(Line::from(spans));
         } else if logo {
-            add(&mut lines, format!("{}  Dario Code v{}", Theme::dario_logo_plain(0), crate::config::VERSION), Style::default());
+            add(&mut lines, format!("{}  MikMik v{}", Theme::mikmik_logo_plain(0), crate::config::VERSION), Style::default());
         } else {
-            add(&mut lines, format!("Dario Code v{}", crate::config::VERSION), Style::default());
+            add(&mut lines, format!("MikMik v{}", crate::config::VERSION), Style::default());
         }
-        let path_prefix = if logo { format!("{}  ", Theme::dario_logo_plain(2)) } else { String::new() };
+        let path_prefix = if logo { format!("{}  ", Theme::mikmik_logo_plain(2)) } else { String::new() };
         let path_line = if inline {
             format!("{inline_prefix}{}", layout::compact_path(&shown_path, width.saturating_sub(inline_prefix.width()).max(1)))
         } else {

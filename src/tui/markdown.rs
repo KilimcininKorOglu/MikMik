@@ -300,37 +300,33 @@ impl Theme {
         Style::default().fg(self.dim).add_modifier(self.dim_mod)
     }
 
-    pub fn dario_logo_plain(row: usize) -> &'static str {
+    /// One row of the cat logo: nine cells, from the glyphs `selection` treats as logo.
+    pub fn mikmik_logo_plain(row: usize) -> &'static str {
         match row {
-            0 => "\u{2597}\u{2588}\u{2588}\u{259f}\u{2588}\u{2599}\u{2588}\u{2588}\u{2596}",
-            1 => "\u{259d}\u{2588}\u{2599}\u{2588}\u{2588}\u{2588}\u{2598}\u{2588}\u{2598}",
-            2 => " \u{2584}\u{2580}\u{2580}\u{2580}\u{2580}\u{2580}\u{2584} ",
+            0 => " \u{259f}\u{2599}\u{2584}\u{2584}\u{2584}\u{259f}\u{2599} ",
+            1 => " \u{2588}\u{2584}\u{2588}\u{2588}\u{2588}\u{2584}\u{2588} ",
+            2 => " \u{259d}\u{2580}\u{2580}\u{2580}\u{2580}\u{2580}\u{2598} ",
             _ => "         ",
         }
     }
 
-    pub fn dario_logo_row(&self, row: usize) -> Vec<Span<'static>> {
-        let hair = Style::default().fg(self.tokens.rgb((110, 74, 54)));
-        let face = self.tokens.rgb((230, 168, 133));
-        let eye = self.tokens.rgb((20, 19, 18));
-        let sweater = self.tokens.rgb((91, 97, 110));
+    /// The styles of the cat's body and of its eye cells, whose upper half is the eye.
+    pub fn cat_styles(&self) -> (Style, Style) {
+        let body = Style::default().fg(self.tokens.rgb((234, 179, 8)));
+        (body, body.bg(self.tokens.rgb((20, 19, 18))))
+    }
+
+    pub fn mikmik_logo_row(&self, row: usize) -> Vec<Span<'static>> {
+        let (body, eye) = self.cat_styles();
         match row {
-            0 => vec![Span::styled("\u{2597}\u{2588}\u{2588}\u{259f}\u{2588}\u{2599}\u{2588}\u{2588}\u{2596}", hair)],
             1 => vec![
-                Span::styled("\u{259d}\u{2588}", hair),
-                Span::styled("\u{2599}", Style::default().fg(face).bg(eye)),
-                Span::styled("\u{2588}\u{2588}\u{2588}", Style::default().fg(face)),
-                Span::styled("\u{2598}", Style::default().fg(eye).bg(face)),
-                Span::styled("\u{2588}\u{2598}", hair),
+                Span::styled(" \u{2588}", body),
+                Span::styled("\u{2584}", eye),
+                Span::styled("\u{2588}\u{2588}\u{2588}", body),
+                Span::styled("\u{2584}", eye),
+                Span::styled("\u{2588} ", body),
             ],
-            2 => vec![
-                Span::raw(" "),
-                Span::styled("\u{2584}", Style::default().fg(sweater)),
-                Span::styled("\u{2580}\u{2580}\u{2580}\u{2580}\u{2580}", Style::default().fg(face).bg(sweater)),
-                Span::styled("\u{2584}", Style::default().fg(sweater)),
-                Span::raw(" "),
-            ],
-            _ => vec![Span::raw("         ")],
+            _ => vec![Span::styled(Self::mikmik_logo_plain(row), body)],
         }
     }
 
@@ -2294,6 +2290,18 @@ mod tests {
             assert_eq!((indexed.logo_fg, indexed.logo_bg), (Color::Indexed(174), Color::Indexed(16)));
             assert_eq!(truecolor.diff_added_fg, Color::Rgb(80, 200, 80));
             assert_eq!(indexed.diff_added_fg, Color::Indexed(77));
+        }
+    }
+
+    #[test]
+    fn the_logo_is_a_yellow_cat_in_nine_cells() {
+        let theme = Theme::for_name_with_color_level("dark", 3);
+        let drawn = |row: usize| theme.mikmik_logo_row(row).iter().map(|span| span.content.as_ref()).collect::<String>();
+        assert_eq!([drawn(0), drawn(1), drawn(2)], [" ▟▙▄▄▄▟▙ ", " █▄███▄█ ", " ▝▀▀▀▀▀▘ "]);
+        for row in 0..3 {
+            assert_eq!(drawn(row), Theme::mikmik_logo_plain(row));
+            assert_eq!(bun_width::width(Theme::mikmik_logo_plain(row)), 9);
+            assert!(theme.mikmik_logo_row(row).iter().all(|span| span.style.fg == Some(Color::Rgb(234, 179, 8))));
         }
     }
 

@@ -42,7 +42,7 @@ const DEVICE_CSS: &str = "\n:root{--err:#a63244}\n@media (prefers-color-scheme:d
 fn frame(content: &str, css: &str, close_nonce: Option<&str>) -> String {
     let close = close_nonce.map(|nonce| format!("<script nonce=\"{nonce}\">setTimeout(function(){{try{{window.close()}}catch(e){{}}}},1500)</script>")).unwrap_or_default();
     format!(
-        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Dario Code</title><style>{}\n{FRAME_CSS}{css}</style></head><body><main>{content}</main>{close}</body></html>",
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>MikMik</title><style>{}\n{FRAME_CSS}{css}</style></head><body><main>{content}</main>{close}</body></html>",
         faces()
     )
 }
@@ -62,7 +62,7 @@ fn page(content: &str, close_tab: bool, form_action: Option<&str>) -> Response {
     response
 }
 
-const MARK: &str = "\u{2597}\u{2588}\u{2588}\u{259f}\u{2588}\u{2599}\u{2588}\u{2588}\u{2596}\n\u{259d}\u{2588}\u{2599}\u{2588}\u{2588}\u{2588}\u{2598}\u{2588}\u{2598}\n \u{2584}\u{2580}\u{2580}\u{2580}\u{2580}\u{2580}\u{2584} ";
+const MARK: &str = " \u{259f}\u{2599}\u{2584}\u{2584}\u{2584}\u{259f}\u{2599} \n \u{2588}\u{2584}\u{2588}\u{2588}\u{2588}\u{2584}\u{2588} \n \u{259d}\u{2580}\u{2580}\u{2580}\u{2580}\u{2580}\u{2598} ";
 
 pub fn landing(origin: &str, issuer: Option<&str>, version: &str) -> Response {
     let provider = match issuer {
@@ -70,7 +70,7 @@ pub fn landing(origin: &str, issuer: Option<&str>, version: &str) -> Response {
         Some(issuer) => escape(reqwest::Url::parse(issuer).ok().and_then(|url| url.host_str().map(str::to_string)).as_deref().unwrap_or("")),
     };
     let body = format!(
-        "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>Claude gateway for Amazon Bedrock, Google Cloud, and Microsoft Foundry</title>\n</head>\n<body style=\"font-family: 'Geist Mono', ui-monospace, monospace; margin: 1em;\">\n<pre style=\"line-height: 1; margin: 0 0 1em 0;\">{MARK}</pre>\n<pre style=\"margin: 0;\">\n<b>Claude gateway for Amazon Bedrock, Google Cloud, and Microsoft Foundry</b>\n\nRunning at {}\n\nTo connect from Dario Code:\n  Your admin provisions this gateway URL via managed settings\n  (forceLoginGatewayUrl) \u{2014} then /login connects here directly.\n\nIdentity provider   {provider}\nDiscovery           <a href=\"/.well-known/oauth-authorization-server\">/.well-known/oauth-authorization-server</a>\nVersion             {}\n</pre>\n</body>\n</html>",
+        "<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>Claude gateway for Amazon Bedrock, Google Cloud, and Microsoft Foundry</title>\n</head>\n<body style=\"font-family: 'Geist Mono', ui-monospace, monospace; margin: 1em;\">\n<pre style=\"line-height: 1; margin: 0 0 1em 0;\">{MARK}</pre>\n<pre style=\"margin: 0;\">\n<b>Claude gateway for Amazon Bedrock, Google Cloud, and Microsoft Foundry</b>\n\nRunning at {}\n\nTo connect from MikMik:\n  Your admin provisions this gateway URL via managed settings\n  (forceLoginGatewayUrl) \u{2014} then /login connects here directly.\n\nIdentity provider   {provider}\nDiscovery           <a href=\"/.well-known/oauth-authorization-server\">/.well-known/oauth-authorization-server</a>\nVersion             {}\n</pre>\n</body>\n</html>",
         escape(origin),
         escape(version)
     );

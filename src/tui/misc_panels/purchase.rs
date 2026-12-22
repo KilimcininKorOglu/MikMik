@@ -861,7 +861,7 @@ impl Clawd {
 
     fn rows(&self, theme: &Theme) -> Vec<Vec<Span<'static>>> {
         let frame = self.frame();
-        let body = clawd_body(frame.pose, theme);
+        let body = cat_body(frame.pose, theme);
         let blank = || vec![(' ', Style::default()); 9];
         let mut grid: Vec<Vec<(char, Style)>> = (0..self.height()).map(|_| blank()).collect();
         for (index, row) in body.into_iter().enumerate() {
@@ -896,49 +896,20 @@ fn cells_to_spans(cells: Vec<(char, Style)>) -> Vec<Span<'static>> {
     spans
 }
 
-fn clawd_body(pose: Pose, theme: &Theme) -> Vec<Vec<(char, Style)>> {
-    let hair = Style::default().fg(theme.tokens.rgb((110, 74, 54)));
-    let face_c = theme.tokens.rgb((230, 168, 133));
-    let eye_c = theme.tokens.rgb((20, 19, 18));
-    let sweater_c = theme.tokens.rgb((91, 97, 110));
-    let face = Style::default().fg(face_c);
-    let sweater = Style::default().fg(sweater_c);
-    let chin_sweater = Style::default().fg(face_c).bg(sweater_c);
-    let put = |row: &mut Vec<(char, Style)>, column: usize, glyphs: &str, style: Style| {
-        for (offset, ch) in glyphs.chars().enumerate() {
-            if let Some(cell) = row.get_mut(column + offset) {
-                *cell = (ch, style);
-            }
-        }
+/// The logo's cat, with its eyes one column over when it looks aside.
+fn cat_body(pose: Pose, theme: &Theme) -> Vec<Vec<(char, Style)>> {
+    let (body, eye) = theme.cat_styles();
+    let row = |glyphs: &str| glyphs.chars().map(|ch| (ch, body)).collect::<Vec<_>>();
+    let mut face = row(" \u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588}\u{2588} ");
+    let eyes = match pose {
+        Pose::LookLeft => [1, 5],
+        Pose::LookRight => [3, 7],
+        Pose::Default | Pose::ArmsUp => [2, 6],
     };
-    let blank = || vec![(' ', Style::default()); 9];
-    let (mut top, mut middle, mut feet) = (blank(), blank(), blank());
-    put(&mut top, 0, "\u{2597}\u{2588}\u{2588}\u{259f}\u{2588}\u{2599}\u{2588}\u{2588}\u{2596}", hair);
-    put(&mut middle, 0, "\u{259d}\u{2588}", hair);
-    match pose {
-        Pose::LookLeft => {
-            put(&mut middle, 2, "\u{2598}", Style::default().fg(eye_c).bg(face_c));
-            put(&mut middle, 3, "\u{2588}\u{2588}", face);
-            put(&mut middle, 5, "\u{2599}", Style::default().fg(face_c).bg(eye_c));
-            put(&mut middle, 6, "\u{2588}", face);
-        }
-        Pose::LookRight => {
-            put(&mut middle, 2, "\u{2588}", face);
-            put(&mut middle, 3, "\u{2598}", Style::default().fg(eye_c).bg(face_c));
-            put(&mut middle, 4, "\u{2588}\u{2588}", face);
-            put(&mut middle, 6, "\u{2599}", Style::default().fg(face_c).bg(eye_c));
-        }
-        Pose::Default | Pose::ArmsUp => {
-            put(&mut middle, 2, "\u{2599}", Style::default().fg(face_c).bg(eye_c));
-            put(&mut middle, 3, "\u{2588}\u{2588}\u{2588}", face);
-            put(&mut middle, 6, "\u{2598}", Style::default().fg(eye_c).bg(face_c));
-        }
+    for column in eyes {
+        face[column] = ('\u{2584}', eye);
     }
-    put(&mut middle, 7, "\u{2588}\u{2598}", hair);
-    put(&mut feet, 1, "\u{2584}", sweater);
-    put(&mut feet, 2, "\u{2580}\u{2580}\u{2580}\u{2580}\u{2580}", chin_sweater);
-    put(&mut feet, 7, "\u{2584}", sweater);
-    vec![top, middle, feet]
+    vec![row(Theme::mikmik_logo_plain(0)), face, row(Theme::mikmik_logo_plain(2))]
 }
 
 enum Step {

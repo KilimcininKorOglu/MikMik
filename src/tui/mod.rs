@@ -13608,7 +13608,7 @@ impl App {
         let name = self.session_titles.custom.as_deref().filter(|_| style.from_rename)
             .or(self.session_titles.ai.as_deref())
             .or(agent.as_deref().map(|agent| agent.agent_type.as_str()))
-            .unwrap_or("Dario Code");
+            .unwrap_or("MikMik");
         let animating = busy && !style.multiplexed;
         if animating && !self.title_was_busy {
             self.title_frame_at = Instant::now();
@@ -18093,19 +18093,19 @@ impl App {
                     let mut right: Vec<(Vec<Span<'static>>, usize)> = Vec::new();
                     let version = format!(
                         "v{}",
-                        truncate_width(&crate::demo_mode::banner_version(config::VERSION), ke.saturating_sub(13).max(6))
+                        truncate_width(&crate::demo_mode::banner_version(config::VERSION), ke.saturating_sub("MikMik v".len()).max(6))
                     );
                     right.push((
                         {
                             let mut spans = vec![Span::styled(
-                                "Dario Code",
+                                "MikMik",
                                 Style::default().add_modifier(Modifier::BOLD),
                             )];
                             spans.push(Span::styled(" ", Style::default()));
                             spans.push(Span::styled(version.clone(), theme.dim_style()));
                             spans
                         },
-                        "Dario Code ".len() + bun_width::width(version.as_str()),
+                        "MikMik ".len() + bun_width::width(version.as_str()),
                     ));
                     let head = format!("{display}{effort}");
                     let billing = self.billing_source();
@@ -18163,7 +18163,7 @@ impl App {
                     while !reader && right.len() < 3 {
                         right.insert(0, (Vec::new(), 0));
                     }
-                    // The three-row Option A Dario mascot sits at the bottom of the block.
+                    // The three-row cat sits at the bottom of the block.
                     let logo_top = right.len().saturating_sub(3);
                     for (row, (spans, _)) in right.into_iter().enumerate() {
                         if reader {
@@ -18172,7 +18172,7 @@ impl App {
                         }
                         let mut line: Vec<Span<'static>> = Vec::new();
                         if row >= logo_top {
-                            line.extend(theme.dario_logo_row(row - logo_top));
+                            line.extend(theme.mikmik_logo_row(row - logo_top));
                             line.push(Span::styled("  ", Style::default()));
                         } else {
                             line.push(Span::raw(" ".repeat(11)));
@@ -33268,7 +33268,7 @@ mod modal_wheel_tests {
         assert!(drawn[3].contains("Stats"), "{drawn:#?}");
         assert!(drawn[0].ends_with(&tail), "the transcript's last row, not its first: {drawn:#?}");
         assert_eq!(drawn[1], "", "the transcript ends on its blank row: {drawn:#?}");
-        assert!(!drawn[..2].iter().any(|row| row.contains("Dario Code")), "{drawn:#?}");
+        assert!(!drawn[..2].iter().any(|row| row.contains("MikMik")), "{drawn:#?}");
         let _ = std::fs::remove_dir_all(&cwd);
         std::mem::forget(app);
     }

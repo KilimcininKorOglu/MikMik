@@ -601,12 +601,12 @@ mod tests {
     #[test]
     fn the_logo_box_is_not_selectable_text() {
         let mut buffer = Buffer::empty(Rect::new(0, 0, 40, 3));
-        buffer.set_string(0, 0, " ▐▛███▛█   Claude Code v2.1.337", Style::default());
-        assert_eq!(text(&buffer, ((2, 0), (19, 0))), "  Claude Co");
+        buffer.set_string(0, 0, " ▟▙▄▄▄▟▙   MikMik v2.1.337", Style::default());
+        assert_eq!(text(&buffer, ((2, 0), (19, 0))), "  MikMik v2");
         highlight(&mut buffer, ((2, 0), (19, 0)), DARK_256);
         assert_eq!(buffer[(8, 0)].bg, Color::Reset);
         assert_eq!(buffer[(9, 0)].bg, Color::Indexed(66));
-        buffer.set_string(0, 1, format!("{}  ~/project", crate::tui::markdown::Theme::dario_logo_plain(2)), Style::default());
+        buffer.set_string(0, 1, format!("{}  ~/project", crate::tui::markdown::Theme::mikmik_logo_plain(2)), Style::default());
         assert_eq!(text(&buffer, ((0, 1), (39, 1))), "  ~/project");
         assert_eq!(word_at(&buffer, 3, 1), None);
     }

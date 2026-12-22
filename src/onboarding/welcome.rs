@@ -1,7 +1,8 @@
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
-use super::{bg, fg, Asset};
+use super::{fg, Asset};
+use crate::tui::markdown::Theme;
 
 #[derive(Clone, Copy)]
 enum Ink {
@@ -9,8 +10,7 @@ enum Ink {
     Dim,
     Bold,
     Body,
-    BodyOnBackground,
-    FaceOnBody,
+    BodyOnEyes,
     BodyFill,
 }
 
@@ -26,10 +26,10 @@ const DARK_ART: [&[(&str, Ink)]; 15] = [
     &[(" *                                 ░░░░                   ", Ink::Dim)],
     &[("                                 ░░░░░░░░                 ", Ink::Dim)],
     &[("                               ░░░░░░░░░░░░░░░░           ", Ink::Dim)],
-    &[("      ", Ink::Plain), (" █████████ ", Ink::Body), ("                                       ", Ink::Plain), ("*", Ink::Dim), (" ", Ink::Plain)],
-    &[("      ", Ink::Plain), ("██▄█████▄██", Ink::Body), ("                        ", Ink::Plain), ("*", Ink::Bold), ("                ", Ink::Plain)],
-    &[("      ", Ink::Plain), (" █████████ ", Ink::Body), ("     *                                   ", Ink::Plain)],
-    &[(".......", Ink::Plain), ("█ █   █ █", Ink::Body), ("..........................................", Ink::Plain)],
+    &[("       ", Ink::Plain), ("▟▙     ▟▙", Ink::Body), ("                                        ", Ink::Plain), ("*", Ink::Dim), (" ", Ink::Plain)],
+    &[("       ", Ink::Plain), ("█████████", Ink::Body), ("                         ", Ink::Plain), ("*", Ink::Bold), ("                ", Ink::Plain)],
+    &[("       ", Ink::Plain), ("██▄███▄██", Ink::BodyOnEyes), ("      *                                   ", Ink::Plain)],
+    &[(".......", Ink::Plain), ("▀███████▀", Ink::Body), ("..........................................", Ink::Plain)],
 ];
 const LIGHT_ART: [&[(&str, Ink)]; 15] = [
     &[("..........................................................", Ink::Plain)],
@@ -43,49 +43,42 @@ const LIGHT_ART: [&[(&str, Ink)]; 15] = [
     &[("                           ░░░░", Ink::Dim), ("                     ██    ", Ink::Plain)],
     &[("                         ░░░░░░░░░░", Ink::Dim), ("               ██▒▒██  ", Ink::Plain)],
     &[("                                            ▒▒      ██   ▒", Ink::Plain)],
-    &[("      ", Ink::Plain), (" █████████ ", Ink::Body), ("                         ▒▒░░▒▒      ▒ ▒▒", Ink::Plain)],
-    &[("      ", Ink::Plain), ("██▄█████▄██", Ink::BodyOnBackground), ("                           ▒▒         ▒▒ ", Ink::Plain)],
-    &[("      ", Ink::Plain), (" █████████ ", Ink::Body), ("                          ░          ▒   ", Ink::Plain)],
-    &[(".......", Ink::Plain), ("█ █   █ █", Ink::Body), ("..........................░..........▒....", Ink::Plain)],
+    &[("       ", Ink::Plain), ("▟▙     ▟▙", Ink::Body), ("                          ▒▒░░▒▒      ▒ ▒▒", Ink::Plain)],
+    &[("       ", Ink::Plain), ("█████████", Ink::Body), ("                            ▒▒         ▒▒ ", Ink::Plain)],
+    &[("       ", Ink::Plain), ("██▄███▄██", Ink::BodyOnEyes), ("                           ░          ▒   ", Ink::Plain)],
+    &[(".......", Ink::Plain), ("▀███████▀", Ink::Body), ("..........................░..........▒....", Ink::Plain)],
 ];
 
 const DARK_APPLE: [&[(&str, Ink)]; 4] = [
-    &[("                                                      ", Ink::Plain), ("*", Ink::Dim), ("   ", Ink::Plain)],
-    &[("      ", Ink::Plain), ("\u{2597}", Ink::Body), (" \u{2597}     \u{2596} ", Ink::FaceOnBody), ("\u{2596}", Ink::Body), ("                       ", Ink::Plain), ("*", Ink::Bold), ("                 ", Ink::Plain)],
-    &[("       ", Ink::Plain), ("         ", Ink::BodyFill), ("      *                                   ", Ink::Plain)],
-    &[(".......", Ink::Plain), (" ", Ink::BodyFill), (" ", Ink::Plain), (" ", Ink::BodyFill), ("   ", Ink::Plain), (" ", Ink::BodyFill), (" ", Ink::Plain), (" ", Ink::BodyFill), ("..........................................", Ink::Plain)],
+    &[("       ", Ink::Plain), ("▟▙     ▟▙", Ink::Body), ("                                      ", Ink::Plain), ("*", Ink::Dim), ("   ", Ink::Plain)],
+    &[("       ", Ink::Plain), ("         ", Ink::BodyFill), ("                        ", Ink::Plain), ("*", Ink::Bold), ("                 ", Ink::Plain)],
+    &[("       ", Ink::Plain), ("  ", Ink::BodyFill), ("▄", Ink::BodyOnEyes), ("   ", Ink::BodyFill), ("▄", Ink::BodyOnEyes), ("  ", Ink::BodyFill), ("      *                                   ", Ink::Plain)],
+    &[(".......", Ink::Plain), ("▀", Ink::Body), ("       ", Ink::BodyFill), ("▀", Ink::Body), ("..........................................", Ink::Plain)],
 ];
 const LIGHT_APPLE: [&[(&str, Ink)]; 4] = [
-    &[("                                          \u{2592}\u{2592}\u{2591}\u{2591}\u{2592}\u{2592}      \u{2592} \u{2592}\u{2592}", Ink::Plain)],
-    &[("      ", Ink::Plain), ("\u{2597}", Ink::Body), (" \u{2597}     \u{2596} ", Ink::FaceOnBody), ("\u{2596}", Ink::Body), ("                           \u{2592}\u{2592}         \u{2592}\u{2592} ", Ink::Plain)],
-    &[("       ", Ink::Plain), ("         ", Ink::BodyFill), ("                           \u{2591}          \u{2592}   ", Ink::Plain)],
-    &[(".......", Ink::Plain), (" ", Ink::BodyFill), (" ", Ink::Plain), (" ", Ink::BodyFill), ("   ", Ink::Plain), (" ", Ink::BodyFill), (" ", Ink::Plain), (" ", Ink::BodyFill), ("..........................\u{2591}..........\u{2592}....", Ink::Plain)],
+    &[("       ", Ink::Plain), ("▟▙     ▟▙", Ink::Body), ("                          ▒▒░░▒▒      ▒ ▒▒", Ink::Plain)],
+    &[("       ", Ink::Plain), ("         ", Ink::BodyFill), ("                            ▒▒         ▒▒ ", Ink::Plain)],
+    &[("       ", Ink::Plain), ("  ", Ink::BodyFill), ("▄", Ink::BodyOnEyes), ("   ", Ink::BodyFill), ("▄", Ink::BodyOnEyes), ("  ", Ink::BodyFill), ("                           ░          ▒   ", Ink::Plain)],
+    &[(".......", Ink::Plain), ("▀", Ink::Body), ("       ", Ink::BodyFill), ("▀", Ink::Body), ("..........................░..........▒....", Ink::Plain)],
 ];
 
 pub(super) fn rows(theme: &str, asset: &Asset, tall: bool, apple: bool) -> Vec<Line<'static>> {
-    let claude = Style::default().fg(fg(asset.header.first().and_then(|run| run.fg)));
+    let title = Style::default().fg(fg(asset.header.first().and_then(|run| run.fg)));
     let mut dim = Style::default().fg(fg(asset.sub_fg));
     if asset.sub_dim {
         dim = dim.add_modifier(Modifier::DIM);
     }
-    // The body's colour from the art's last row (`.......█ █   █ █...`), its
-    // background from the row that sets one (the light art's face).
-    let body_run = asset.art.last().and_then(|row| row.get(1));
-    let body = Style::default().fg(fg(body_run.and_then(|run| run.fg)));
-    let face = asset.art.iter().flatten().find_map(|run| run.bg);
-    let body_color = body_run.and_then(|run| run.fg);
-    let face_color = face.or(Some(16));
+    let (body, eye) = Theme::for_name(theme).cat_styles();
     let style = |ink: Ink| match ink {
         Ink::Plain => Style::default(),
         Ink::Dim => dim,
         Ink::Bold => Style::default().add_modifier(Modifier::BOLD),
         Ink::Body => body,
-        Ink::BodyOnBackground => body.bg(bg(face)),
-        Ink::FaceOnBody => Style::default().fg(fg(face_color)).bg(bg(body_color)),
-        Ink::BodyFill => Style::default().bg(bg(body_color)),
+        Ink::BodyOnEyes => eye,
+        Ink::BodyFill => Style { bg: body.fg, ..Style::default() },
     };
     let version = if tall { concat!("v", env!("CLAUDE_CODE_VERSION"), " ") } else { concat!("v", env!("CLAUDE_CODE_VERSION")) };
-    let mut lines = vec![Line::from(vec![Span::styled("Welcome to Dario Code ", claude), Span::styled(version, dim)])];
+    let mut lines = vec![Line::from(vec![Span::styled("Welcome to MikMik ", title), Span::styled(version, dim)])];
     if !tall {
         return lines;
     }
@@ -109,12 +102,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn terminal_app_art_fills_the_same_box_as_the_other() {
-        for art in [&DARK_APPLE, &LIGHT_APPLE] {
-            for row in art.iter() {
-                let width: usize = row.iter().map(|(text, _)| text.chars().count()).sum();
-                assert_eq!(width, 58);
-            }
+    fn every_welcome_art_fills_the_same_box() {
+        for row in DARK_ART.iter().chain(&LIGHT_ART).chain(&DARK_APPLE).chain(&LIGHT_APPLE) {
+            let width: usize = row.iter().map(|(text, _)| text.chars().count()).sum();
+            assert_eq!(width, 58);
+        }
+    }
+
+    #[test]
+    fn every_welcome_art_ends_on_the_yellow_cat() {
+        for art in [&DARK_ART[11..], &LIGHT_ART[11..], &DARK_APPLE[..], &LIGHT_APPLE[..]] {
+            let ears: String = art[0].iter().filter(|(_, ink)| matches!(ink, Ink::Body)).map(|(text, _)| *text).collect();
+            assert_eq!(ears, "▟▙     ▟▙");
+            let eyes = art[2].iter().filter(|(_, ink)| matches!(ink, Ink::BodyOnEyes)).map(|(text, _)| text.matches('▄').count());
+            assert_eq!(eyes.sum::<usize>(), 2);
         }
     }
 }
