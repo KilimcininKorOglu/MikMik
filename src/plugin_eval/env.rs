@@ -124,7 +124,7 @@ const HARNESS_ONLY: &[&str] = &[
     "CLAUDE_INTERNAL_FC_OVERRIDES", "CLAUDE_CODE_EVAL_MOCKED_TOOLS", "CLAUDE_CODE_EVAL_ARTIFACT_STUB_DIR", "CLAUDE_CODE_EVAL_ALLOW_ARTIFACT_PUBLISH",
     "CLAUDE_CODE_EVAL_ALLOW_FLAG_OVERRIDES", "CLAUDE_CODE_EVAL_AWAIT_SETTINGS",
 ];
-pub(crate) const CREDENTIAL_ENV_KEYS: &[&str] = &["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"];
+pub const CREDENTIAL_ENV_KEYS: &[&str] = &["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"];
 const LOWER_PROXY: &[&str] = &["http_proxy", "https_proxy", "no_proxy", "all_proxy"];
 const HOST_MANAGED: &[&str] = &[
     "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "AWS_BEARER_TOKEN_BEDROCK", "ANTHROPIC_FOUNDRY_API_KEY",
@@ -162,9 +162,9 @@ const GIT_HOOKS: [&str; 28] = [
 const ALTERNATE_REFS_COMMAND: &str = "f() { git --git-dir=\"$1\" for-each-ref --format='%(objectname)'; }; f";
 const SSH_PLACEHOLDER: &str = "ssh-placeholder";
 
-pub(crate) const SSO_CACHE_DIRS: [&str; 3] = [".aws/sso", ".aws/cli/cache", ".aws/boto/cache"];
-pub(crate) const HANDOFF_FD: i32 = 3;
-pub(crate) const POLICY_SNAPSHOT: &str = "remote-settings.json";
+pub const SSO_CACHE_DIRS: [&str; 3] = [".aws/sso", ".aws/cli/cache", ".aws/boto/cache"];
+pub const HANDOFF_FD: i32 = 3;
+pub const POLICY_SNAPSHOT: &str = "remote-settings.json";
 
 fn platform() -> &'static str {
     crate::terminal_io::platform()
@@ -182,7 +182,7 @@ fn contains_ci(env: &BTreeMap<String, String>, key: &str) -> bool {
     env.keys().any(|name| name.to_uppercase() == key)
 }
 
-pub(crate) fn upper_first(env: &[(String, String)]) -> BTreeMap<String, String> {
+pub fn upper_first(env: &[(String, String)]) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for (name, value) in env {
         out.entry(name.to_uppercase()).or_insert_with(|| value.clone());
@@ -209,7 +209,7 @@ fn session_scoped(upper: &str) -> bool {
         || MEMORY_API_VARS.contains(&upper)
 }
 
-pub(crate) fn passes_through(name: &str) -> bool {
+pub fn passes_through(name: &str) -> bool {
     if LOWER_PROXY.contains(&name) {
         return true;
     }
@@ -232,12 +232,12 @@ pub(crate) fn passes_through(name: &str) -> bool {
     PASS_PREFIXES.iter().any(|prefix| upper.starts_with(prefix))
 }
 
-pub(crate) fn strip_git_identity(env: &mut BTreeMap<String, String>) {
+pub fn strip_git_identity(env: &mut BTreeMap<String, String>) {
     static CONFIG_PAIR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^GIT_CONFIG_(KEY|VALUE)_\d+$").expect("static regex"));
     env.retain(|name, _| !GIT_REPO_VARS.contains(&name.to_uppercase().as_str()) && !CONFIG_PAIR.is_match(name));
 }
 
-pub(crate) fn git_env_config() -> Vec<(String, String)> {
+pub fn git_env_config() -> Vec<(String, String)> {
     let gate = |name: &str| !matches!(crate::config::growthbook_feature(name), Some(Value::Bool(false)));
     let null = if platform() == "windows" { "\\\\.\\NUL" } else { "/dev/null" };
     let mut pairs: Vec<(String, String)> = vec![
@@ -294,11 +294,11 @@ fn federation_cache_dir() -> Option<PathBuf> {
     Some(crate::oauth::anthropic_config_dir()?.join("credentials").join("federation"))
 }
 
-pub(crate) fn stub_publish_dir(sandbox: &Sandbox) -> PathBuf {
+pub fn stub_publish_dir(sandbox: &Sandbox) -> PathBuf {
     sandbox.out_dir.join("stub-publishes")
 }
 
-pub(crate) fn child_env(
+pub fn child_env(
     case_name: &str,
     case_env: &[(String, String)],
     sandbox: &Sandbox,
@@ -456,7 +456,7 @@ fn child_env_from(
     Ok(env)
 }
 
-pub(crate) fn link_sso_caches(sandbox: &Sandbox, env: &BTreeMap<String, String>) {
+pub fn link_sso_caches(sandbox: &Sandbox, env: &BTreeMap<String, String>) {
     let named = env.iter().any(|(name, value)| {
         let upper = name.to_uppercase();
         (upper == "AWS_CONFIG_FILE" || upper == "AWS_SHARED_CREDENTIALS_FILE") && !value.trim().is_empty() && value.trim() != super::credentials::NULL_DEVICE
@@ -658,7 +658,7 @@ fn policy_snapshot(policy: Option<&Map<String, Value>>) -> String {
     Value::Object(snapshot).to_string()
 }
 
-pub(crate) fn place_policy_snapshot(sandbox: &Sandbox) -> Result<(), Refusal> {
+pub fn place_policy_snapshot(sandbox: &Sandbox) -> Result<(), Refusal> {
     let mut policy = crate::managed_settings::remote_doc();
     if let Some(doc) = policy.as_mut().filter(|_| !crate::org_state::live_hybrid_organizations().is_empty()) {
         for key in HYBRID_MODEL_KEYS {
@@ -706,13 +706,13 @@ fn write_exclusive(path: &Path, text: &str) -> Result<(), Refusal> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Handoff {
+pub struct Handoff {
     pub(crate) env: BTreeMap<String, String>,
     pub(crate) via_fd: bool,
     pub(crate) cleanup_dir: Option<PathBuf>,
 }
 
-pub(crate) fn credential_handoff(credential: &Credential) -> Result<Handoff, String> {
+pub fn credential_handoff(credential: &Credential) -> Result<Handoff, String> {
     let windows = platform() == "windows";
     if let Credential::ApiKey { .. } = credential {
         if windows {
@@ -778,7 +778,7 @@ fn write_new_private(path: &Path, text: &str) -> std::io::Result<()> {
     options.open(path)?.write_all(text.as_bytes())
 }
 
-pub(crate) fn apply_credential(env: &mut BTreeMap<String, String>, handoff: Option<&Handoff>, credential: Option<&Credential>) {
+pub fn apply_credential(env: &mut BTreeMap<String, String>, handoff: Option<&Handoff>, credential: Option<&Credential>) {
     static AUTHORIZATION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*authorization\s*:").expect("static regex"));
     static CREDENTIAL_HEADER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*(authorization|x-api-key)\s*:").expect("static regex"));
     if let Some(handoff) = handoff {

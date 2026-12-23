@@ -11,7 +11,7 @@ mod ui;
 use serde_json::{json, Map, Value};
 
 use super::{ControlError, Registration, Request};
-pub(crate) use auth::force_login_method_refusal;
+pub use auth::force_login_method_refusal;
 
 pub use flags::prompt_suggestions_paused;
 

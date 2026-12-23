@@ -6,11 +6,11 @@ use std::time::Instant;
 use super::markdown::Theme;
 use crate::terminal_io::screen_reader::{spoken, Status, HIDDEN};
 
-pub(crate) const TITLE: &str = "Power-ups";
-pub(crate) const INTRO: &str =
+pub const TITLE: &str = "Power-ups";
+pub const INTRO: &str =
     "Each power-up teaches one thing MikMik can do that most people miss. Open one, read it, try it, mark it done.";
-pub(crate) const DONE_INTRO: &str = "All powered up. Now go build something.";
-pub(crate) const CLOSED: &str = "Power-ups closed";
+pub const DONE_INTRO: &str = "All powered up. Now go build something.";
+pub const CLOSED: &str = "Power-ups closed";
 const NOT_DONE: &str = "not done:";
 
 const FRAME_MS: u128 = 3000;
@@ -30,7 +30,7 @@ enum Block {
     Modes,
 }
 
-pub(crate) struct Lesson {
+pub struct Lesson {
     pub id: &'static str,
     pub title: &'static str,
     pub tagline: &'static str,
@@ -40,7 +40,7 @@ pub(crate) struct Lesson {
 use Block::{Demo, Dim, Modes, Para};
 use Run::{Cmd, Key, Text};
 
-pub(crate) const LESSONS: [Lesson; 10] = [
+pub const LESSONS: [Lesson; 10] = [
     Lesson {
         id: "at-mentions",
         title: "Talk to your codebase",
@@ -194,7 +194,7 @@ const MODES: [(&str, &str, &str); 4] = [
     ("auto mode on", "\u{23F5}\u{23F5}", "warning"),
 ];
 
-pub(crate) fn is_lesson(id: &str) -> bool {
+pub fn is_lesson(id: &str) -> bool {
     LESSONS.iter().any(|lesson| lesson.id == id)
 }
 
@@ -232,7 +232,7 @@ fn named_color(name: &str, accent: Color, theme: &Theme) -> Color {
     }
 }
 
-pub(crate) struct Dialog {
+pub struct Dialog {
     unlocked: Vec<String>,
     open: Option<usize>,
     cursor: usize,

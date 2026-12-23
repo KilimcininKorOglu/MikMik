@@ -11,7 +11,7 @@ use crate::config;
 const MAX_BYTES: u64 = 8_388_608;
 
 #[derive(Clone, Debug)]
-pub(crate) enum Status {
+pub enum Status {
     Fine,
     Corrupt { path: PathBuf, message: String, backup: Option<PathBuf> },
     Unreadable { path: PathBuf, notice: String },
@@ -20,7 +20,7 @@ pub(crate) enum Status {
     HostOwnedDefaults,
 }
 
-pub(crate) fn host_owned_folder() -> bool {
+pub fn host_owned_folder() -> bool {
     host_owned(crate::runtime_env::var("CLAUDE_CODE_HOST_OWNED_CONFIG_DIR").ok().as_deref(), &config::config_dir().to_string_lossy())
 }
 
@@ -232,7 +232,7 @@ fn host_owned_notice(path: &Path) -> String {
     )
 }
 
-pub(crate) fn enable() -> Result<(), ()> {
+pub fn enable() -> Result<(), ()> {
     match &*STATUS {
         Status::Corrupt { .. } => Err(()),
         _ => Ok(()),
@@ -241,12 +241,12 @@ pub(crate) fn enable() -> Result<(), ()> {
 
 const DEFAULT_CONFIG: &str = r#"{"numStartups":0,"theme":"dark","preferredNotifChannel":"auto","verbose":false,"editorMode":"normal","autoCompactEnabled":true,"autoScrollEnabled":true,"showTurnDuration":true,"externalEditorContext":false,"showMessageTimestamps":false,"hasSeenTasksHint":false,"hasUsedStash":false,"hasUsedBackgroundTask":false,"queuedCommandUpHintCount":0,"diffTool":"auto","customApiKeyResponses":{"approved":[],"rejected":[]},"env":{},"tipsHistory":{},"memoryUsageCount":0,"promptQueueUseCount":0,"btwUseCount":0,"todoFeatureEnabled":true,"showExpandedTodos":false,"briefTranscript":false,"messageIdleNotifThresholdMs":60000,"autoConnectIde":false,"autoInstallIdeExtension":true,"fileCheckpointingEnabled":true,"terminalProgressBarEnabled":true,"cachedDynamicConfigs":{},"cachedFeatureFlags":{},"respectGitignore":true,"copyFullResponse":false}"#;
 
-pub(crate) fn default_config_text() -> String {
+pub fn default_config_text() -> String {
     let value: Value = serde_json::from_str(DEFAULT_CONFIG).unwrap_or(Value::Null);
     serde_json::to_string_pretty(&value).unwrap_or_default()
 }
 
-pub(crate) fn report_at_init(dialog: bool) {
+pub fn report_at_init(dialog: bool) {
     match &*STATUS {
         Status::Corrupt { path, message, .. } if dialog => crate::tui::invalid_settings::config_error(path, message),
         Status::Corrupt { path, message, backup } => {

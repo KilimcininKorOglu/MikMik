@@ -25,7 +25,7 @@ fn env_set(name: &str) -> bool {
     crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty())
 }
 
-pub(crate) fn entrypoint() -> String {
+pub fn entrypoint() -> String {
     let print = !crate::transcript::interactive();
     match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty()) {
         Some(value) if value == "local_agent" => "local-agent".into(),

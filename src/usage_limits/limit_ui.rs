@@ -35,7 +35,7 @@ const DEFAULT_STARTED: &str = "Usage limit reached \u{b7} set to continue automa
 const DEFAULT_REARMED: &str = "Usage limit reached again \u{b7} set to continue automatically {when}";
 const DEFAULT_CREDITS: &str = "/usage-credits to continue now";
 
-pub(crate) fn served(value: Option<&Value>) -> Option<String> {
+pub fn served(value: Option<&Value>) -> Option<String> {
     let text = value?.as_str()?;
     let cleaned: String = text
         .chars()

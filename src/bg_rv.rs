@@ -36,17 +36,17 @@ static NATIVE_BROWSER: LazyLock<Option<String>> = LazyLock::new(|| crate::runtim
 static ATTACHER: Mutex<Option<Attacher>> = Mutex::new(None);
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Attacher {
+pub struct Attacher {
     pub terminal: Option<String>,
     pub mux: Option<String>,
     pub hyperlinks: Option<bool>,
 }
 
-pub(crate) fn attacher() -> Option<Attacher> {
+pub fn attacher() -> Option<Attacher> {
     ATTACHER.lock().ok().and_then(|attacher| attacher.clone())
 }
 
-pub(crate) fn background_session() -> bool {
+pub fn background_session() -> bool {
     crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg")
 }
 
@@ -146,7 +146,7 @@ fn disarm_startup_wedge() {
 
 const NEEDS_FIRST_PROMPT: &str = "send a prompt to start";
 
-pub(crate) struct DialogMark {
+pub struct DialogMark {
     tempo: Value,
     needs: Value,
     detail: Value,
@@ -175,7 +175,7 @@ fn mark_blocked(job: &str, needs: &str, detail: &str) -> Option<DialogMark> {
     prior
 }
 
-pub(crate) fn mark_startup_dialog_blocked(dialog: Option<&str>) -> Option<DialogMark> {
+pub fn mark_startup_dialog_blocked(dialog: Option<&str>) -> Option<DialogMark> {
     let Some(Some(job)) = JOB.get() else { return None };
     if WEDGE_DISARMED.load(Ordering::SeqCst) {
         return None;
@@ -184,7 +184,7 @@ pub(crate) fn mark_startup_dialog_blocked(dialog: Option<&str>) -> Option<Dialog
     mark_blocked(job, WEDGED_NEEDS, &detail)
 }
 
-pub(crate) fn clear_startup_dialog_blocked(prior: DialogMark) {
+pub fn clear_startup_dialog_blocked(prior: DialogMark) {
     let Some(Some(job)) = JOB.get() else { return };
     let mut patch = Map::new();
     patch.insert("tempo".into(), prior.tempo);
@@ -199,7 +199,7 @@ pub(crate) fn clear_startup_dialog_blocked(prior: DialogMark) {
     }
 }
 
-pub(crate) fn unattended() -> bool {
+pub fn unattended() -> bool {
     background_session() && attacher().is_none()
 }
 
@@ -210,19 +210,19 @@ fn note_attached() {
     DETACHED.store(false, Ordering::SeqCst);
 }
 
-pub(crate) fn note_detached() {
+pub fn note_detached() {
     DETACHED.store(true, Ordering::SeqCst);
 }
 
-pub(crate) fn detached_since_last_attach() -> bool {
+pub fn detached_since_last_attach() -> bool {
     DETACHED.load(Ordering::SeqCst)
 }
 
-pub(crate) fn on_attach_change(listener: fn()) {
+pub fn on_attach_change(listener: fn()) {
     ATTACH_LISTENERS.lock().unwrap_or_else(|error| error.into_inner()).push(listener);
 }
 
-pub(crate) fn request_detach(message: Option<&str>) {
+pub fn request_detach(message: Option<&str>) {
     if crate::runtime_env::var("CLAUDE_BG_BACKEND").as_deref() != Ok("daemon") {
         return;
     }
@@ -246,7 +246,7 @@ struct Park {
 
 static ACTIVE_PARK: Mutex<Option<Park>> = Mutex::new(None);
 
-pub(crate) fn park_needs_input(needs: &str, detail: &str) -> bool {
+pub fn park_needs_input(needs: &str, detail: &str) -> bool {
     if !unattended() {
         return false;
     }
@@ -313,7 +313,7 @@ fn restore_job_park(job: &str) {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum NeedsSlot {
+pub enum NeedsSlot {
     Elicitation,
     Sandbox,
     ManagedSettings,
@@ -324,7 +324,7 @@ pub(crate) enum NeedsSlot {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Needs {
+pub struct Needs {
     pub text: String,
     pub overlay: bool,
     pub questions: Option<Value>,
@@ -346,7 +346,7 @@ static NEEDS_BRIDGE: Mutex<NeedsBridge> = Mutex::new(NeedsBridge { slots: [None,
 
 const NEEDS_CHARS: usize = 800;
 
-pub(crate) fn needs_line(text: &str) -> String {
+pub fn needs_line(text: &str) -> String {
     let folded = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if folded.encode_utf16().count() <= NEEDS_CHARS {
         return folded;
@@ -364,7 +364,7 @@ pub(crate) fn needs_line(text: &str) -> String {
     out
 }
 
-pub(crate) fn ask_needs(tool: &str, input: &Value) -> Needs {
+pub fn ask_needs(tool: &str, input: &Value) -> Needs {
     if tool == "AskUserQuestion" {
         return question_needs(input);
     }
@@ -414,7 +414,7 @@ fn question_needs(input: &Value) -> Needs {
     Needs { text, overlay: false, questions: (!kept.is_empty()).then(|| Value::Array(kept)) }
 }
 
-pub(crate) fn needs_emit(slot: NeedsSlot, needs: Option<Needs>) {
+pub fn needs_emit(slot: NeedsSlot, needs: Option<Needs>) {
     let order = [
         NeedsSlot::Elicitation, NeedsSlot::Sandbox, NeedsSlot::ManagedSettings, NeedsSlot::Permission,
         NeedsSlot::Dialog, NeedsSlot::ElicitationQueued, NeedsSlot::SandboxQueued,
@@ -544,7 +544,7 @@ mod needs_bridge_tests {
     }
 }
 
-pub(crate) struct StartupDialogBlock(Option<DialogMark>);
+pub struct StartupDialogBlock(Option<DialogMark>);
 
 impl StartupDialogBlock {
     pub(crate) fn mark() -> Self {
@@ -1036,7 +1036,7 @@ static IN_FLIGHT_RING: std::sync::Condvar = std::sync::Condvar::new();
 
 /// A task started or ended, a cron was added or removed, the queue length
 /// or the turn state moved: the in-flight watcher takes a look.
-pub(crate) fn in_flight_changed() {
+pub fn in_flight_changed() {
     if !WATCHING.load(Ordering::SeqCst) {
         return;
     }

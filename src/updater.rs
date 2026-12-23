@@ -6,10 +6,10 @@ use std::time::{Duration, Instant};
 
 use crate::config::{self, MIKMIK_VERSION as VERSION};
 
-pub(crate) const DEFAULT_GITHUB_RELEASES: &str = "https://github.com/KilimcininKorOglu/MikMik/releases";
-pub(crate) const CONFIGURED_RELEASES: Option<&str> = option_env!("CLAUDE_RUST_RELEASES_URL");
+pub const DEFAULT_GITHUB_RELEASES: &str = "https://github.com/KilimcininKorOglu/MikMik/releases";
+pub const CONFIGURED_RELEASES: Option<&str> = option_env!("CLAUDE_RUST_RELEASES_URL");
 
-pub(crate) fn configured_releases_base() -> Option<String> {
+pub fn configured_releases_base() -> Option<String> {
     match CONFIGURED_RELEASES {
         Some(raw) => configured_releases_base_from(Some(raw)),
         None => Some(DEFAULT_GITHUB_RELEASES.to_string()),
@@ -20,7 +20,7 @@ fn configured_releases_base_from(raw: Option<&str>) -> Option<String> {
     raw.map(str::trim).filter(|url| !url.is_empty()).map(|url| url.trim_end_matches('/').to_string())
 }
 
-pub(crate) fn github_repo_from_releases_base(base: &str) -> Option<&str> {
+pub fn github_repo_from_releases_base(base: &str) -> Option<&str> {
     let trimmed = base.trim().trim_end_matches('/');
     let rest = trimmed.strip_prefix("https://github.com/")?;
     let repo = rest.strip_suffix("/releases")?;
@@ -28,7 +28,7 @@ pub(crate) fn github_repo_from_releases_base(base: &str) -> Option<&str> {
     (!owner.is_empty() && !name.is_empty() && !name.contains('/')).then_some(repo)
 }
 
-pub(crate) fn parse_github_redirect_tag(location: &str) -> Option<String> {
+pub fn parse_github_redirect_tag(location: &str) -> Option<String> {
     let (_, tail) = location.split_once("/releases/tag/")?;
     let raw = tail.split(['?', '#']).next()?.trim();
     let version = raw.strip_prefix('v').unwrap_or(raw);
@@ -66,14 +66,14 @@ pub fn disabled_reason() -> Option<&'static str> {
     None
 }
 
-pub(crate) fn client(timeout: Duration) -> Option<reqwest::Client> {
+pub fn client(timeout: Duration) -> Option<reqwest::Client> {
     crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(timeout)
         .build()
         .ok()
 }
 
-pub(crate) fn get(client: &reqwest::Client, url: &str) -> reqwest::RequestBuilder {
+pub fn get(client: &reqwest::Client, url: &str) -> reqwest::RequestBuilder {
     client
         .get(url)
         .header("accept", ACCEPT)
@@ -82,7 +82,7 @@ pub(crate) fn get(client: &reqwest::Client, url: &str) -> reqwest::RequestBuilde
         .header("connection", "close")
 }
 
-pub(crate) struct Version {
+pub struct Version {
     core: [u64; 3],
     pre: Vec<String>,
 }
@@ -162,33 +162,33 @@ impl std::fmt::Display for Version {
     }
 }
 
-pub(crate) fn order(a: &str, b: &str) -> std::cmp::Ordering {
+pub fn order(a: &str, b: &str) -> std::cmp::Ordering {
     match (Version::parse(a), Version::parse(b)) {
         (Some(a), Some(b)) => a.order(&b),
         _ => std::cmp::Ordering::Equal,
     }
 }
 
-pub(crate) fn well_formed(version: &str) -> bool {
+pub fn well_formed(version: &str) -> bool {
     static FORM: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$").expect("valid regex"));
     FORM.is_match(version) && Version::parse(version).is_some()
 }
 
 // SemVer ignores build metadata. Only MikMik's native release channel orders its own revisions.
-pub(crate) fn newer_release(target: &str, current: &str) -> bool {
+pub fn newer_release(target: &str, current: &str) -> bool {
     let (Some(a), Some(b)) = (Version::parse(target), Version::parse(current)) else { return false };
     let revision = |s: &str| s.split_once("+mikmik.").and_then(|(_, n)| n.parse::<u64>().ok()).unwrap_or(0);
     a.order(&b).then_with(|| revision(target).cmp(&revision(current))).is_gt()
 }
 
-pub(crate) fn literal_version(target: &str) -> bool {
+pub fn literal_version(target: &str) -> bool {
     static LITERAL: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"^v?\d+\.\d+\.\d+(-\S+|\+mikmik\.\d+)?$").expect("valid regex"));
     LITERAL.is_match(target)
 }
 
-pub(crate) async fn channel_version(channel: &str) -> Result<String, String> {
+pub async fn channel_version(channel: &str) -> Result<String, String> {
     if literal_version(channel) {
         let version = channel.strip_prefix('v').unwrap_or(channel);
         if version.starts_with("99.99.") {
@@ -205,11 +205,11 @@ pub(crate) async fn channel_version(channel: &str) -> Result<String, String> {
     }
 }
 
-pub(crate) fn installable_target(target: &str) -> bool {
+pub fn installable_target(target: &str) -> bool {
     matches!(target, "stable" | "latest") || literal_version(target)
 }
 
-pub(crate) async fn resolve_target(target: &str) -> Result<String, String> {
+pub async fn resolve_target(target: &str) -> Result<String, String> {
     channel_version(target).await.map_err(|error| error.trim_start_matches("TelemetrySafeError: ").to_string())
 }
 
@@ -309,7 +309,7 @@ async fn version_pointer(channel: &str) -> Result<String, String> {
     Ok(version.to_string())
 }
 
-pub(crate) fn request_message(error: &reqwest::Error, url: &str) -> String {
+pub fn request_message(error: &reqwest::Error, url: &str) -> String {
     use std::net::ToSocketAddrs;
     if error.is_timeout() {
         return format!("timeout of {}ms exceeded", VERSION_TIMEOUT.as_millis());
@@ -327,7 +327,7 @@ pub(crate) fn request_message(error: &reqwest::Error, url: &str) -> String {
     crate::design_login::request_error(error, url)
 }
 
-pub(crate) fn executable(path: &std::path::Path) -> bool {
+pub fn executable(path: &std::path::Path) -> bool {
     std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() > 0 && (cfg!(windows) || crate::platform::mode(&meta) & 0o100 != 0))
 }
 
@@ -339,7 +339,7 @@ fn data_home() -> Option<PathBuf> {
     crate::runtime_env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| install_home().map(|home| home.join(".local").join("share")))
 }
 
-pub(crate) const LAUNCHER: &str = if cfg!(windows) { "claude.exe" } else { "claude" };
+pub const LAUNCHER: &str = if cfg!(windows) { "claude.exe" } else { "claude" };
 
 fn install_paths() -> Option<(PathBuf, PathBuf)> {
     Some((data_home()?.join("claude").join("versions"), install_home()?.join(".local").join("bin").join(LAUNCHER)))
@@ -367,7 +367,7 @@ static INSTALLED_TEXT: LazyLock<&'static str> = LazyLock::new(|| {
 
 string_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-    pub(crate) enum InstallPath {
+    pub enum InstallPath {
         NpmGlobal = "npm-global",
         NpmLocal = "npm-local",
         Native = "native",
@@ -376,7 +376,7 @@ string_enum! {
 
 string_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-    pub(crate) enum UpdateStatus {
+    pub enum UpdateStatus {
         Success = "success",
         #[allow(dead_code)]
         NoPermissions = "no_permissions",
@@ -386,7 +386,7 @@ string_enum! {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[allow(dead_code)]
-pub(crate) enum FailureHint {
+pub enum FailureHint {
     WindowsRunningExeLock,
     NativeBinaryMissing,
 }
@@ -401,7 +401,7 @@ impl FailureHint {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct AutoUpdaterResult {
+pub struct AutoUpdaterResult {
     pub(crate) path: Option<InstallPath>,
     pub(crate) version: Option<String>,
     pub(crate) status: UpdateStatus,
@@ -462,7 +462,7 @@ fn skipped_npm_install(exe: &std::path::Path) -> Option<String> {
     native.is_file().then_some(package)
 }
 
-pub(crate) fn npm_repair(exe: &std::path::Path, automatic: bool) -> Option<String> {
+pub fn npm_repair(exe: &std::path::Path, automatic: bool) -> Option<String> {
     let package = skipped_npm_install(exe)?;
     let command = format!("npm i -g {package} --allow-scripts={package}");
     Some(if automatic {
@@ -521,7 +521,7 @@ fn update_footer(change: impl FnOnce(&mut ManagerFooter)) {
     }
 }
 
-pub(crate) fn manual_command(manager: &str, cask: Option<&str>) -> String {
+pub fn manual_command(manager: &str, cask: Option<&str>) -> String {
     match manager {
         "homebrew" => format!("brew upgrade {}", cask.unwrap_or("claude-code")),
         "winget" => "winget upgrade Anthropic.ClaudeCode".to_string(),
@@ -664,11 +664,11 @@ pub fn spawn(started: Instant, failed: Arc<AtomicBool>, installed: Arc<AtomicBoo
     });
 }
 
-pub(crate) fn last_result_path() -> PathBuf {
+pub fn last_result_path() -> PathBuf {
     config::config_dir().join(".last-update-result.json")
 }
 
-pub(crate) fn record_result(path: InstallPath, status: UpdateStatus, version_to: Option<&str>) {
+pub fn record_result(path: InstallPath, status: UpdateStatus, version_to: Option<&str>) {
     let record = serde_json::json!({
         "timestamp": chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string(),
         "path": path.as_str(),
@@ -876,7 +876,7 @@ fn spawn_package_manager(manager: &'static str, installed: Arc<AtomicBool>) {
     });
 }
 
-pub(crate) fn last_attempt() -> String {
+pub fn last_attempt() -> String {
     let record = std::fs::read_to_string(last_result_path())
         .ok()
         .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());

@@ -13,10 +13,10 @@ use super::{ControlError, Ctx, HandlerResult, Mode, Registration, Reply, Request
 use crate::handler;
 
 pub use interrupt::{last_turn_stopped, take_interrupt};
-pub(crate) use mode::{bypass_refusal, hook_refusal};
+pub use mode::{bypass_refusal, hook_refusal};
 pub use mode::switching;
-pub(crate) use rewind::rewind_hosted;
-pub(crate) use settings::{flag_layer, refusal as flag_settings_refusal};
+pub use rewind::rewind_hosted;
+pub use settings::{flag_layer, refusal as flag_settings_refusal};
 
 pub fn handlers() -> Vec<Registration> {
     vec![

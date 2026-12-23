@@ -1,5 +1,5 @@
 #[cfg(not(windows))]
-pub(crate) fn normalize(path: &str) -> String {
+pub fn normalize(path: &str) -> String {
     if path.is_empty() {
         return ".".into();
     }
@@ -29,25 +29,25 @@ pub(crate) fn normalize(path: &str) -> String {
     if absolute { format!("/{joined}") } else { joined }
 }
 
-pub(crate) fn resolve(path: &str) -> String {
+pub fn resolve(path: &str) -> String {
     let cwd = std::env::current_dir().map(|dir| dir.to_string_lossy().into_owned()).unwrap_or_else(|_| "/".into());
     resolve_from(&cwd, path)
 }
 
 #[cfg(not(windows))]
-pub(crate) fn resolve_from(base: &str, path: &str) -> String {
+pub fn resolve_from(base: &str, path: &str) -> String {
     let joined = if path.starts_with('/') { path.to_string() } else { format!("{base}/{path}") };
     let normalized = normalize(&joined);
     if normalized.len() > 1 { normalized.trim_end_matches('/').to_string() } else { normalized }
 }
 
 #[cfg(not(windows))]
-pub(crate) fn join(base: &str, name: &str) -> String {
+pub fn join(base: &str, name: &str) -> String {
     normalize(&format!("{base}/{name}"))
 }
 
 #[cfg(not(windows))]
-pub(crate) fn dirname(path: &str) -> String {
+pub fn dirname(path: &str) -> String {
     let trimmed = path.trim_end_matches('/');
     match trimmed.rfind('/') {
         Some(0) => "/".into(),
@@ -58,7 +58,7 @@ pub(crate) fn dirname(path: &str) -> String {
 }
 
 #[cfg(not(windows))]
-pub(crate) fn basename(path: &str) -> String {
+pub fn basename(path: &str) -> String {
     path.trim_end_matches('/').rsplit('/').next().unwrap_or_default().to_string()
 }
 
@@ -217,7 +217,7 @@ mod win32 {
     }
 }
 
-pub(crate) fn node_error(error: &std::io::Error, syscall: &str, path: &str) -> String {
+pub fn node_error(error: &std::io::Error, syscall: &str, path: &str) -> String {
     let code = error_code(error);
     let description = match code.as_str() {
         "EACCES" => "permission denied".to_string(),
@@ -237,7 +237,7 @@ pub(crate) fn node_error(error: &std::io::Error, syscall: &str, path: &str) -> S
     format!("{code}: {description}, {syscall} '{path}'")
 }
 
-pub(crate) fn error_code(error: &std::io::Error) -> String {
+pub fn error_code(error: &std::io::Error) -> String {
     errno_name(error).to_string()
 }
 
@@ -259,7 +259,7 @@ fn errno_name(error: &std::io::Error) -> &'static str {
     }
 }
 
-pub(crate) fn spawn_error(error: &std::io::Error, command: &str, path_env: Option<&str>, spawned: &str) -> (&'static str, String) {
+pub fn spawn_error(error: &std::io::Error, command: &str, path_env: Option<&str>, spawned: &str) -> (&'static str, String) {
     let bare = !command.contains('/') && !(cfg!(windows) && command.contains('\\'));
     let on_path = || match path_env {
         Some(path) => crate::platform::which_on(command, path).is_some(),

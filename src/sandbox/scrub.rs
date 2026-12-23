@@ -28,18 +28,18 @@ const DOTENV: [&str; 8] = [".env", ".env.local", ".env.development", ".env.devel
 
 const PROJECT_STUBS: [&str; 9] = ["bunfig.toml", "package.json", ".npmrc", ".yarnrc", ".yarnrc.yml", ".gitmodules", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"];
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     static ENABLED: LazyLock<bool> = LazyLock::new(|| crate::env_registry::env_tri("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") == Some(true));
     *ENABLED
 }
 
-pub(crate) fn applies() -> bool {
+pub fn applies() -> bool {
     enabled()
         || (crate::env_registry::env_tri("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB") != Some(false)
             && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("local-agent"))
 }
 
-pub(crate) fn bwrap_command() -> OsString {
+pub fn bwrap_command() -> OsString {
     super::programs::BWRAP.command()
 }
 
@@ -48,7 +48,7 @@ fn scrub_sandbox_available() -> bool {
     *AVAILABLE
 }
 
-pub(crate) fn sandbox_forced() -> bool {
+pub fn sandbox_forced() -> bool {
     cfg!(target_os = "linux") && enabled() && scrub_sandbox_available()
 }
 
@@ -60,7 +60,7 @@ fn missing_bwrap(setting: Option<&str>) -> String {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Paths {
+pub struct Paths {
     pub home: String,
     pub original_cwd: String,
     pub claude_config_dir: Option<String>,
@@ -143,13 +143,13 @@ impl Paths {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Lists {
+pub struct Lists {
     pub allow_write: Vec<String>,
     pub deny_read: Vec<String>,
     pub deny_write: Vec<String>,
 }
 
-pub(crate) fn lists() -> Lists {
+pub fn lists() -> Lists {
     let cwd = std::env::current_dir().unwrap_or_default();
     lists_for(PATHS.get().cloned().unwrap_or_else(|| Paths::read(&cwd)), crate::env_registry::env_bool("CLAUDE_CODE_EVAL_CONFINED"))
 }
@@ -220,7 +220,7 @@ fn lists_for(paths: Paths, eval_confined: bool) -> Lists {
     Lists { allow_write: if eval_confined { Vec::new() } else { WRITABLE_TOPS.iter().map(|top| top.to_string()).collect() }, deny_read, deny_write }
 }
 
-pub(crate) fn start(cwd: &std::path::Path) -> Result<(), String> {
+pub fn start(cwd: &std::path::Path) -> Result<(), String> {
     if !cfg!(target_os = "linux") || !enabled() {
         return Ok(());
     }
@@ -308,7 +308,7 @@ fn parse_script_caps(text: &str) -> Option<Vec<(String, f64)>> {
     (!caps.is_empty()).then_some(caps)
 }
 
-pub(crate) fn count_script_calls(command: &str) -> Result<(), String> {
+pub fn count_script_calls(command: &str) -> Result<(), String> {
     static COUNTS: std::sync::Mutex<Vec<(String, u64)>> = std::sync::Mutex::new(Vec::new());
     if !enabled() {
         return Ok(());
@@ -370,12 +370,12 @@ fn secret_named(name: &str) -> bool {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Change {
+pub enum Change {
     Remove(String),
     Set(String, String),
 }
 
-pub(crate) fn changes(env: &[(String, String)]) -> Vec<Change> {
+pub fn changes(env: &[(String, String)]) -> Vec<Change> {
     let config_files = scrub_requested();
     let socket = env.iter().any(|(name, _)| name == "ANTHROPIC_UNIX_SOCKET");
     let mut out = Vec::new();
@@ -406,7 +406,7 @@ pub(crate) fn changes(env: &[(String, String)]) -> Vec<Change> {
     out
 }
 
-pub(crate) fn process_changes() -> Vec<Change> {
+pub fn process_changes() -> Vec<Change> {
     if !applies() {
         return Vec::new();
     }
@@ -416,7 +416,7 @@ pub(crate) fn process_changes() -> Vec<Change> {
     changes(&env)
 }
 
-pub(crate) fn apply(command: &mut tokio::process::Command) {
+pub fn apply(command: &mut tokio::process::Command) {
     for change in process_changes() {
         match change {
             Change::Remove(name) => {

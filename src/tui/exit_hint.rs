@@ -18,7 +18,7 @@ fn take() -> Option<Arc<Runtime>> {
     UNSETTLED.lock().take()
 }
 
-pub(crate) fn failsafe() {
+pub fn failsafe() {
     super::teardown_if_screen_up();
     let Some(rt) = take() else {
         return;

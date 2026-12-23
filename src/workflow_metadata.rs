@@ -8,7 +8,7 @@ pub fn parse(source: &str) -> Result<Value> {
     parse_with_span(source).map(|(value, _, _)| value)
 }
 
-pub(crate) fn parse_script(source: &str) -> Result<(Value, &str)> {
+pub fn parse_script(source: &str) -> Result<(Value, &str)> {
     let (value, _, end) = parse_with_span(source)?;
     let rest = &source[end..];
     let skipped = rest.find(|ch: char| ch != ';' && !ch.is_whitespace()).unwrap_or(rest.len());
@@ -19,7 +19,7 @@ pub(crate) fn parse_script(source: &str) -> Result<(Value, &str)> {
     Ok((value, body.trim_start()))
 }
 
-pub(crate) fn rename_for_save<'a>(source: &'a str, requested: &str, replacement: &str, rewrite: bool) -> Result<(Cow<'a, str>, String)> {
+pub fn rename_for_save<'a>(source: &'a str, requested: &str, replacement: &str, rewrite: bool) -> Result<(Cow<'a, str>, String)> {
     let (mut value, span, _) = parse_with_span(source)?;
     let Value::String(current) = value["name"].take() else { unreachable!("validated workflow name") };
     if !rewrite || current == requested || current == replacement {

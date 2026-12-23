@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 const LIST: &str = ".claude/state/runner-folders";
 
-pub(crate) fn record(home: &Path, base: &Path) -> io::Result<()> {
+pub fn record(home: &Path, base: &Path) -> io::Result<()> {
     let mut dir = File::options().read(true).custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW).open(home)?;
     for name in [c".claude", c"state", c"runner-folders"] {
         let fd = dir.as_raw_fd();

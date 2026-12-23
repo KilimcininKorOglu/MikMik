@@ -136,7 +136,7 @@ const TAGS: [&str; 19] = [
 const FILE_CLOSE: &str = "</file_content></file>";
 const FILE_OPEN: &str = "<file><file_content>";
 
-pub(crate) fn paste_nonce(session_id: &str) -> String {
+pub fn paste_nonce(session_id: &str) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(session_id.as_bytes());
     digest.iter().take(2).map(|byte| format!("{byte:02x}")).collect()

@@ -88,7 +88,7 @@ struct Server {
 
 static SERVERS: LazyLock<parking_lot::Mutex<IndexMap<String, Server>>> = LazyLock::new(Default::default);
 
-pub(crate) fn publication_order() -> Vec<String> {
+pub fn publication_order() -> Vec<String> {
     SERVERS.lock().keys().cloned().collect()
 }
 
@@ -189,14 +189,14 @@ pub(super) fn forget(server: &str) {
 }
 
 #[cfg(test)]
-pub(crate) fn connect_for_test(server: &str, rows: Vec<Value>) {
+pub fn connect_for_test(server: &str, rows: Vec<Value>) {
     publish(server, Some(json!({ "prompts": {} })), Some(rows));
     super::server_order().lock().unwrap_or_else(|error| error.into_inner()).push((server.to_string(), "dynamic".to_string()));
     super::mark_status(server, "connected");
 }
 
 #[cfg(test)]
-pub(crate) fn disconnect_for_test(server: &str) {
+pub fn disconnect_for_test(server: &str) {
     forget(server);
     super::server_order().lock().unwrap_or_else(|error| error.into_inner()).retain(|(name, _)| name != server);
     super::status_map().lock().unwrap_or_else(|error| error.into_inner()).remove(server);

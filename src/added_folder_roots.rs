@@ -479,7 +479,7 @@ fn read_root(state: &mut State, entry: &Entry) -> Option<PathBuf> {
     Some(root)
 }
 
-pub(crate) fn config_folder(dir: &Path, plain: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+pub fn config_folder(dir: &Path, plain: impl Fn(&Path) -> bool) -> Option<PathBuf> {
     with_state(|state| {
         refresh(state);
         let mode = not_applied(state);
@@ -510,7 +510,7 @@ fn not_applied(state: &mut State) -> Option<NotApplied> {
     mode
 }
 
-pub(crate) fn withheld(path: &Path) -> bool {
+pub fn withheld(path: &Path) -> bool {
     let folded = |path: &Path| path.to_string_lossy().to_lowercase();
     let lower = folded(path);
     let under = |left: &Path| {
@@ -520,7 +520,7 @@ pub(crate) fn withheld(path: &Path) -> bool {
     with_state(|state| state.withheld.values().flatten().any(|left| under(left)))
 }
 
-pub(crate) fn withheld_report() -> Vec<Value> {
+pub fn withheld_report() -> Vec<Value> {
     let dirs = crate::mcp::workspace_roots();
     if dirs.is_empty() {
         return Vec::new();

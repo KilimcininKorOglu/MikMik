@@ -9,7 +9,7 @@ const BACKGROUND: [&str; 2] = ["--bg", "--background"];
 
 const PEELED: [&str; 4] = ["-c", "-p", "-h", "-v"];
 
-pub(crate) const KEPT_VALUE: &[&str] = &[
+pub const KEPT_VALUE: &[&str] = &[
     "--model", "-m", "--permission-mode", "--inherit-permission-mode", "--launch-model-request", "--proactivity", "--agent", "--agents",
     "--routine", "--effort", "--fast-mode", "--add-dir", "--mcp-config", "--settings", "--setting-sources", "--managed-settings",
     "--client-data-url", "--system-prompt", "--system-prompt-file", "--append-system-prompt", "--append-system-prompt-file",
@@ -33,7 +33,7 @@ const MULTI_VALUE: &[&str] = &[
 
 const PLUGIN_SOURCES: [&str; 3] = ["--plugin-dir", "--plugin-dir-no-mcp", "--plugin-url"];
 
-pub(crate) const KEPT_BARE: &[&str] = &[
+pub const KEPT_BARE: &[&str] = &[
     "--dangerously-skip-permissions", "--allow-dangerously-skip-permissions", "--strict-mcp-config",
     "--dangerously-allow-browser-network-access", "--restricted", "--disable-slash-commands", "--include-unsupported-models", "--verbose",
     "--reply-on-resume", "--ide", "--chrome", "--no-chrome", "--bare", "--safe-mode", "--brief", "--remote-control", "--rc", "--local",
@@ -72,7 +72,7 @@ const HOME_PATH_FLAGS: [&str; 7] = [
     "--append-subagent-system-prompt-file", "--debug-file",
 ];
 
-pub(crate) fn expand_home_flags(args: &mut [String], home: impl FnOnce() -> String) {
+pub fn expand_home_flags(args: &mut [String], home: impl FnOnce() -> String) {
     let home = std::cell::LazyCell::new(home);
     for arg in args.iter_mut().take_while(|arg| arg.as_str() != "--") {
         let Some((flag, path)) = arg.split_once("=~") else { continue };
@@ -166,7 +166,7 @@ fn before_separator(args: &[String]) -> &[String] {
     &args[..separator(args).unwrap_or(args.len())]
 }
 
-pub(crate) fn without_background(args: &[String]) -> Vec<String> {
+pub fn without_background(args: &[String]) -> Vec<String> {
     let split = separator(args);
     let head = &args[..split.unwrap_or(args.len())];
     let taken = values(head);
@@ -190,7 +190,7 @@ fn pull_request(word: &str) -> bool {
     PATTERNS.iter().any(|pattern| pattern.is_match(word))
 }
 
-pub(crate) fn move_worktree_flag(args: &[String]) -> Vec<String> {
+pub fn move_worktree_flag(args: &[String]) -> Vec<String> {
     let head = before_separator(args);
     let taken = values(head);
     let mut kept = head.to_vec();
@@ -227,7 +227,7 @@ fn option_end(args: &[String], index: usize) -> usize {
     end
 }
 
-pub(crate) fn split_value_lists(args: &[String]) -> Vec<String> {
+pub fn split_value_lists(args: &[String]) -> Vec<String> {
     static DISALLOWED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^--disallowed-?[Tt]ools$").expect("valid pattern"));
     let head = before_separator(args);
     let taken = values(head);
@@ -253,7 +253,7 @@ pub(crate) fn split_value_lists(args: &[String]) -> Vec<String> {
     out
 }
 
-pub(crate) fn without_resume(args: &[String]) -> Vec<String> {
+pub fn without_resume(args: &[String]) -> Vec<String> {
     let taken = values(args);
     let mut out = Vec::new();
     let mut index = 0;
@@ -502,7 +502,7 @@ fn flag_values(args: &[String], flag: &str) -> Vec<(usize, String, String)> {
     found
 }
 
-pub(crate) fn add_dirs(args: &[String]) -> Vec<String> {
+pub fn add_dirs(args: &[String]) -> Vec<String> {
     flag_values(args, "--add-dir").into_iter().map(|(_, _, value)| value).collect()
 }
 
@@ -551,7 +551,7 @@ fn add_dir_value(raw: &str, cwd: &Path, worktree: bool) -> String {
     }
 }
 
-pub(crate) fn absolute_paths(args: &[String], cwd: &Path) -> Vec<String> {
+pub fn absolute_paths(args: &[String], cwd: &Path) -> Vec<String> {
     static WORKTREE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(-w|--worktree(=|$))").expect("valid pattern"));
     let taken = values(args);
     let worktree = before_separator(args).iter().enumerate().any(|(index, word)| !taken.contains(&index) && WORKTREE.is_match(&peel(word).1));
@@ -572,12 +572,12 @@ pub(crate) fn absolute_paths(args: &[String], cwd: &Path) -> Vec<String> {
     out
 }
 
-pub(crate) struct Rewritten {
+pub struct Rewritten {
     pub moved_worktree: bool,
     pub line: Vec<String>,
 }
 
-pub(crate) fn rewrite(typed: &[String], restricted: bool) -> Rewritten {
+pub fn rewrite(typed: &[String], restricted: bool) -> Rewritten {
     let moved = if crate::flags::on("tengu_mossy_ember") { move_worktree_flag(typed) } else { typed.to_vec() };
     let split = if crate::flags::on("tengu_serene_hare") { split_value_lists(&moved) } else { moved.clone() };
     let line = if restricted {
@@ -588,11 +588,11 @@ pub(crate) fn rewrite(typed: &[String], restricted: bool) -> Rewritten {
     Rewritten { moved_worktree: moved != typed, line }
 }
 
-pub(crate) fn joined(line: &[String], piped: &str) -> Vec<String> {
+pub fn joined(line: &[String], piped: &str) -> Vec<String> {
     if piped.is_empty() { line.to_vec() } else { with_piped_input(line, piped) }
 }
 
-pub(crate) fn read_piped_input() -> String {
+pub fn read_piped_input() -> String {
     use std::io::IsTerminal;
     if std::io::stdin().is_terminal() {
         return String::new();
@@ -653,24 +653,24 @@ pub(crate) fn read_piped_input() -> String {
     text.strip_suffix("\r\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text).to_string()
 }
 
-pub(crate) fn launch_args(session_id: &str, args: &[String]) -> Vec<String> {
+pub fn launch_args(session_id: &str, args: &[String]) -> Vec<String> {
     let mut out = vec!["--session-id".to_string(), session_id.to_string()];
     out.extend(without_session_id(args));
     out
 }
 
-pub(crate) fn resume_flag_args(args: &[String]) -> Vec<String> {
+pub fn resume_flag_args(args: &[String]) -> Vec<String> {
     let head = before_separator(args);
     let mut out = without_resume(head);
     out.extend(args[head.len()..].iter().cloned());
     out
 }
 
-pub(crate) fn respawn_flags(args: &[String]) -> Vec<String> {
+pub fn respawn_flags(args: &[String]) -> Vec<String> {
     without_resume(before_separator(args))
 }
 
-pub(crate) fn prompt_text(args: &[String]) -> String {
+pub fn prompt_text(args: &[String]) -> String {
     if let Some(split) = separator(args) {
         return args[split + 1..].join(" ");
     }
@@ -678,7 +678,7 @@ pub(crate) fn prompt_text(args: &[String]) -> String {
     last_positional(args, resumed.as_deref()).unwrap_or_default()
 }
 
-pub(crate) fn name(args: &[String]) -> Option<String> {
+pub fn name(args: &[String]) -> Option<String> {
     let head = before_separator(args);
     let taken = values(head);
     let mut found = None;
@@ -712,13 +712,13 @@ pub(crate) fn name(args: &[String]) -> Option<String> {
     found
 }
 
-pub(crate) fn gives_session_id(args: &[String]) -> bool {
+pub fn gives_session_id(args: &[String]) -> bool {
     let head = before_separator(args);
     let taken = values(head);
     head.iter().enumerate().any(|(index, word)| !taken.contains(&index) && (word == "--session-id" || word.starts_with("--session-id=")))
 }
 
-pub(crate) fn replies_on_resume(args: &[String]) -> bool {
+pub fn replies_on_resume(args: &[String]) -> bool {
     let head = before_separator(args);
     let taken = values(head);
     head.iter().enumerate().any(|(index, word)| !taken.contains(&index) && word == "--reply-on-resume")
@@ -857,7 +857,7 @@ fn held_to_auto(args: Vec<String>) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn saved_respawn_flags(args: &[String]) -> Vec<String> {
+pub fn saved_respawn_flags(args: &[String]) -> Vec<String> {
     let kept = respawn_flags(args);
     let kept = if separator(args).is_some() { kept } else { flags_only(&kept) };
     bypass_last(held_to_auto(restart_flags(&kept)))

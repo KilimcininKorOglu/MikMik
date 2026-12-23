@@ -9,7 +9,7 @@ const CELL_W: usize = 24;
 const CELL_H: usize = 48;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Rgb {
+pub struct Rgb {
     pub r: u8,
     pub g: u8,
     pub b: u8,
@@ -20,7 +20,7 @@ const fn rgb(r: u8, g: u8, b: u8) -> Rgb {
 }
 
 const FOREGROUND: Rgb = rgb(229, 229, 229);
-pub(crate) const BACKGROUND: Rgb = rgb(30, 30, 30);
+pub const BACKGROUND: Rgb = rgb(30, 30, 30);
 
 fn sgr_color(code: u32) -> Rgb {
     match code {
@@ -76,7 +76,7 @@ fn palette(index: u32) -> Rgb {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Segment {
+pub struct Segment {
     pub text: String,
     pub color: Rgb,
     pub bold: bool,
@@ -90,7 +90,7 @@ fn sgr_number(part: &str) -> Option<u32> {
     part.parse::<u32>().ok()
 }
 
-pub(crate) fn parse_ansi(text: &str) -> Vec<Vec<Segment>> {
+pub fn parse_ansi(text: &str) -> Vec<Vec<Segment>> {
     let mut out = Vec::new();
     for line in text.split('\n') {
         let chars: Vec<char> = line.chars().collect();
@@ -206,7 +206,7 @@ fn shade(code: u32) -> Option<f64> {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Options {
+pub struct Options {
     pub scale: usize,
     pub padding_x: usize,
     pub padding_y: usize,
@@ -295,7 +295,7 @@ fn cells(text: &str) -> usize {
     bun_width::width(text)
 }
 
-pub(crate) fn ansi_to_png(text: &str, options: Options) -> Vec<u8> {
+pub fn ansi_to_png(text: &str, options: Options) -> Vec<u8> {
     let Options { scale, padding_x, padding_y, border_radius, background } = options;
     let mut lines = parse_ansi(text);
     while lines.last().is_some_and(|line| line.iter().all(|segment| segment.text.trim().is_empty())) {
@@ -389,16 +389,16 @@ pub(super) fn encode_png(pixels: &[u8], width: usize, height: usize) -> Vec<u8> 
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct Ran {
+pub struct Ran {
     pub code: i32,
     pub stderr: String,
 }
 
-pub(crate) trait Runner {
+pub trait Runner {
     fn run(&self, program: &str, args: &[&str], timeout: Option<Duration>) -> Ran;
 }
 
-pub(crate) struct System;
+pub struct System;
 
 impl Runner for System {
     fn run(&self, program: &str, args: &[&str], timeout: Option<Duration>) -> Ran {
@@ -473,7 +473,7 @@ fn write_temp(bytes: &[u8]) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
-pub(crate) fn copy_screenshot(runner: &dyn Runner, text: &str) -> (bool, String) {
+pub fn copy_screenshot(runner: &dyn Runner, text: &str) -> (bool, String) {
     let bytes = ansi_to_png(text, Options::default());
     let path = match write_temp(&bytes) {
         Ok(path) => path,

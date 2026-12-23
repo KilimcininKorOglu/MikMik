@@ -16,33 +16,33 @@ use serde_json::{json, Value};
 const OAUTH_BETA: &str = "oauth-2025-04-20";
 pub const SEP: &str = " \u{b7} ";
 
-pub(crate) fn rollout(name: &str) -> serde_json::Map<String, Value> {
+pub fn rollout(name: &str) -> serde_json::Map<String, Value> {
     match crate::config::growthbook_feature(name) {
         Some(Value::Object(map)) => map,
         _ => serde_json::Map::new(),
     }
 }
 
-pub(crate) fn rollout_version(config: &serde_json::Map<String, Value>) -> f64 {
+pub fn rollout_version(config: &serde_json::Map<String, Value>) -> f64 {
     config.get("version").and_then(Value::as_f64).filter(|v| v.is_finite()).unwrap_or(0.0)
 }
 
-pub(crate) fn line(config: &serde_json::Map<String, Value>, key: &str, fallback: &str) -> String {
+pub fn line(config: &serde_json::Map<String, Value>, key: &str, fallback: &str) -> String {
     match config.get(key) {
         Some(Value::String(text)) if !text.trim().is_empty() => text.clone(),
         _ => fallback.to_string(),
     }
 }
 
-pub(crate) fn subscriber() -> bool {
+pub fn subscriber() -> bool {
     crate::tools::remote_trigger::claude_ai_subscriber()
 }
 
-pub(crate) fn plan() -> Option<String> {
+pub fn plan() -> Option<String> {
     crate::oauth::load().and_then(|stored| stored.subscription_type)
 }
 
-pub(crate) fn tier() -> Option<String> {
+pub fn tier() -> Option<String> {
     crate::oauth::load().and_then(|stored| stored.rate_limit_tier)
 }
 
@@ -50,31 +50,31 @@ fn account_field(key: &str) -> Option<String> {
     crate::config::global_oauth_account()?.get(key)?.as_str().filter(|v| !v.is_empty()).map(str::to_string)
 }
 
-pub(crate) fn account_uuid() -> Option<String> {
+pub fn account_uuid() -> Option<String> {
     account_field("accountUuid")
 }
 
-pub(crate) fn organization_uuid() -> Option<String> {
+pub fn organization_uuid() -> Option<String> {
     account_field("organizationUuid")
 }
 
-pub(crate) fn usage_based() -> bool {
+pub fn usage_based() -> bool {
     account_field("billingType").as_deref() == Some("usage_based")
 }
 
-pub(crate) fn profile_scope() -> bool {
+pub fn profile_scope() -> bool {
     crate::oauth::load().is_some_and(|stored| stored.scopes.iter().any(|s| s == "user:profile"))
 }
 
-pub(crate) fn essential_traffic() -> bool {
+pub fn essential_traffic() -> bool {
     crate::config::essential_traffic_only()
 }
 
-pub(crate) fn first_party() -> bool {
+pub fn first_party() -> bool {
     crate::tips::provider() == "firstParty"
 }
 
-pub(crate) fn claude_ai_login() -> bool {
+pub fn claude_ai_login() -> bool {
     let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     !set("ANTHROPIC_AUTH_TOKEN")
         && !set("CLAUDE_CODE_OAUTH_TOKEN")
@@ -82,19 +82,19 @@ pub(crate) fn claude_ai_login() -> bool {
         && crate::oauth::load().is_some_and(|stored| stored.scopes.iter().any(|s| s == "user:inference"))
 }
 
-pub(crate) fn session_ingress() -> bool {
+pub fn session_ingress() -> bool {
     crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").is_ok_and(|token| !token.is_empty())
 }
 
-pub(crate) fn background() -> bool {
+pub fn background() -> bool {
     crate::bg_rv::background_session()
 }
 
-pub(crate) fn hosted() -> bool {
+pub fn hosted() -> bool {
     crate::bridge::repl::claude_ai_enabled() || session_ingress()
 }
 
-pub(crate) fn wall_capable() -> bool {
+pub fn wall_capable() -> bool {
     subscriber()
         && !usage_based()
         && first_party()
@@ -102,18 +102,18 @@ pub(crate) fn wall_capable() -> bool {
         && !background()
 }
 
-pub(crate) use crate::util::now_ms_frac as now_ms;
+pub use crate::util::now_ms_frac as now_ms;
 
-pub(crate) fn parse_ms(text: Option<&str>) -> Option<f64> {
+pub fn parse_ms(text: Option<&str>) -> Option<f64> {
     let text = text?;
     chrono::DateTime::parse_from_rfc3339(text).ok().map(|at| at.timestamp_millis() as f64)
 }
 
-pub(crate) fn when(seconds: f64, zone: bool, hours: bool, date: bool) -> Option<String> {
+pub fn when(seconds: f64, zone: bool, hours: bool, date: bool) -> Option<String> {
     crate::quota_state::reset_time(seconds, zone, hours, date)
 }
 
-pub(crate) fn limit_name(window: &str) -> String {
+pub fn limit_name(window: &str) -> String {
     if window == "seven_day_sonnet" && matches!(plan().as_deref(), Some("pro" | "enterprise")) {
         return "weekly limit".into();
     }
@@ -198,7 +198,7 @@ pub fn fill_date(template: &str, date: Option<&str>) -> String {
     if kept.is_empty() { template.replace("{date}", "later") } else { kept.join(SEP) }
 }
 
-pub(crate) fn truncate(text: &str, width: usize) -> String {
+pub fn truncate(text: &str, width: usize) -> String {
     if text.chars().count() <= width {
         return text.to_string();
     }
@@ -355,15 +355,15 @@ pub async fn within<T>(ms: u64, future: impl Future<Output = T>) -> Option<T> {
     tokio::time::timeout(Duration::from_millis(ms), future).await.ok()
 }
 
-pub(crate) fn warn(message: &str) {
+pub fn warn(message: &str) {
     crate::skills::debug_log_at("WARN", message);
 }
 
-pub(crate) fn debug(message: &str) {
+pub fn debug(message: &str) {
     crate::skills::debug_log_line(message);
 }
 
-pub(crate) async fn reset_rate_limits(body: Value, timeout_ms: u64) -> Result<Answer, CallError> {
+pub async fn reset_rate_limits(body: Value, timeout_ms: u64) -> Result<Answer, CallError> {
     let Some(org) = organization_uuid() else { return Err(CallError::NoAuth("no OAuth organization".into())) };
     call(
         reqwest::Method::POST,
@@ -375,34 +375,34 @@ pub(crate) async fn reset_rate_limits(body: Value, timeout_ms: u64) -> Result<An
     .await
 }
 
-pub(crate) fn object_or_empty(value: Option<&Value>) -> Value {
+pub fn object_or_empty(value: Option<&Value>) -> Value {
     value.filter(|v| v.is_object()).cloned().unwrap_or_else(|| json!({}))
 }
 
-pub(crate) fn text<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+pub fn text<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value.get(key).and_then(Value::as_str)
 }
 
-pub(crate) fn whole(value: &Value, key: &str) -> Option<i64> {
+pub fn whole(value: &Value, key: &str) -> Option<i64> {
     value.get(key).and_then(Value::as_f64).filter(|n| n.fract() == 0.0 && *n >= 0.0).map(|n| n as i64)
 }
 
-pub(crate) fn one_of(value: Option<&Value>, values: &[&str], fallback: &str) -> String {
+pub fn one_of(value: Option<&Value>, values: &[&str], fallback: &str) -> String {
     match value.and_then(Value::as_str) {
         Some(text) if values.contains(&text) => text.to_string(),
         _ => fallback.to_string(),
     }
 }
 
-pub(crate) fn token_id(text: &str) -> bool {
+pub fn token_id(text: &str) -> bool {
     (1..=64).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
-pub(crate) fn grant_id(text: &str) -> bool {
+pub fn grant_id(text: &str) -> bool {
     (1..=40).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
-pub(crate) fn account_epoch() -> String {
+pub fn account_epoch() -> String {
     format!("{}:{}", account_uuid().unwrap_or_default(), organization_uuid().unwrap_or_default())
 }
 

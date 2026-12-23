@@ -830,13 +830,13 @@ fn once_key(event: HookEvent, hook: &crate::config::HookCommand) -> String {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum IfMatch {
+pub enum IfMatch {
     Holds,
     DenyOnly,
     Fails,
 }
 
-pub(crate) fn if_condition(event: HookEvent, query: Option<&str>, tool_input: Option<&Value>, rule: &str) -> IfMatch {
+pub fn if_condition(event: HookEvent, query: Option<&str>, tool_input: Option<&Value>, rule: &str) -> IfMatch {
     if !matches!(
         event,
         HookEvent::PreToolUse
@@ -1722,7 +1722,7 @@ pub fn replace_sdk_host_hooks(layer: Hooks) {
     *slot = (!hooks.is_empty()).then(|| std::sync::Arc::new(hooks));
 }
 
-pub(crate) fn skill_roots_under(prefix: &Path) -> std::collections::HashSet<PathBuf> {
+pub fn skill_roots_under(prefix: &Path) -> std::collections::HashSet<PathBuf> {
     SESSION_HOOKS.read().as_deref().map(|layer| roots_under(layer, prefix)).unwrap_or_default()
 }
 
@@ -1739,7 +1739,7 @@ fn roots_under(layer: &Hooks, prefix: &Path) -> std::collections::HashSet<PathBu
     roots
 }
 
-pub(crate) fn remove_skill_roots(roots: &std::collections::HashSet<PathBuf>) -> usize {
+pub fn remove_skill_roots(roots: &std::collections::HashSet<PathBuf>) -> usize {
     if roots.is_empty() {
         return 0;
     }
@@ -1829,7 +1829,7 @@ const SCRIPT_RUNNERS: [&str; 20] = [
 /// Whether `path` (absolute, or relative to `cwd`) is a script that one of
 /// the session's PreToolUse or PermissionRequest command hooks runs. A write
 /// to such a file changes what checks later calls, so auto mode reviews it.
-pub(crate) fn runs_guard_script(cwd: &Path, path: &Path) -> bool {
+pub fn runs_guard_script(cwd: &Path, path: &Path) -> bool {
     let target = crate::config::normalize_lexically(&cwd.join(path));
     let real = crate::platform::canonicalize(&target).ok();
     GUARD_HOOK_EVENTS
@@ -3498,7 +3498,7 @@ const MDM_POLL: Duration = Duration::from_secs(30 * 60);
 
 static SETTINGS_RING: std::sync::OnceLock<crate::fs_wake::Notifier> = std::sync::OnceLock::new();
 
-pub(crate) fn wake_settings_watch() {
+pub fn wake_settings_watch() {
     if let Some(ring) = SETTINGS_RING.get() {
         ring.notify();
     }
@@ -3518,7 +3518,7 @@ enum SettingsPending {
 type ConfigGate = (std::sync::Arc<HookRunner>, std::sync::Arc<dyn Fn() -> SessionFields + Send + Sync>, tokio::runtime::Handle);
 static CONFIG_CHANGE_GATE: std::sync::Mutex<Option<ConfigGate>> = std::sync::Mutex::new(None);
 
-pub(crate) fn config_change_gate(source: &str, path: &Path) -> Option<bool> {
+pub fn config_change_gate(source: &str, path: &Path) -> Option<bool> {
     let (runner, session, handle) = CONFIG_CHANGE_GATE.lock().ok()?.clone()?;
     std::thread::scope(|scope| scope.spawn(|| handle.block_on(runner.config_change_blocked(source, path, session()))).join().ok())
 }
@@ -4582,13 +4582,13 @@ fn note_summary(run: &mut HookRun, attachments: usize, blockings: usize, context
 
 const OUTPUT_CHARS: usize = 10_000;
 const SAVED_PREVIEW_CHARS: usize = 2_000;
-pub(crate) const NOT_SAVED: &str = "tool result was not saved";
+pub const NOT_SAVED: &str = "tool result was not saved";
 
 fn spill_output(dir: Option<&Path>, text: &str, name: &str, kind: &str) -> String {
     persist_output(dir, text, name, kind, OUTPUT_CHARS)
 }
 
-pub(crate) fn persist_output(dir: Option<&Path>, text: &str, name: &str, kind: &str, threshold: usize) -> String {
+pub fn persist_output(dir: Option<&Path>, text: &str, name: &str, kind: &str, threshold: usize) -> String {
     use sha2::{Digest, Sha256};
     let units = text.encode_utf16().count();
     if units <= threshold {
@@ -4744,13 +4744,13 @@ pub fn set_attended(attended: bool) {
     ATTENDED.store(attended, std::sync::atomic::Ordering::Relaxed);
 }
 
-pub(crate) fn attended() -> bool {
+pub fn attended() -> bool {
     ATTENDED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// Whether a child started by this session may read the folder's settings
 /// (`CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS`).
-pub(crate) fn reads_folder_settings() -> bool {
+pub fn reads_folder_settings() -> bool {
     if crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION") {
         crate::env_registry::env_tri("CLAUDE_CODE_STARTER_READS_FOLDER_SETTINGS") != Some(false)
     } else {
@@ -4765,7 +4765,7 @@ pub(crate) mod windows_child;
 /// child that runs user code (hooks and the shell tools): telemetry
 /// exporter settings, this session's own plumbing, withheld credentials,
 /// and the text encoding macOS changed before `main`.
-pub(crate) fn scrub_child_env(child: &mut std::process::Command) {
+pub fn scrub_child_env(child: &mut std::process::Command) {
     for (key, _) in crate::runtime_env::vars_os() {
         if key.to_str().is_some_and(|key| key.starts_with("OTEL_")) {
             child.env_remove(&key);
@@ -4832,7 +4832,7 @@ fn original_cf_encoding() -> std::io::Result<Option<std::ffi::OsString>> {
 /// `name`'s value in the environment this process was started with, before
 /// anything here (CoreFoundation, the session setup) changed it.
 #[cfg(target_os = "macos")]
-pub(crate) fn launch_env(name: &str) -> std::io::Result<Option<std::ffi::OsString>> {
+pub fn launch_env(name: &str) -> std::io::Result<Option<std::ffi::OsString>> {
     let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, std::process::id() as libc::c_int];
     let mut size = 0;
     if unsafe { libc::sysctl(mib.as_mut_ptr(), 3, std::ptr::null_mut(), &mut size, std::ptr::null_mut(), 0) } != 0 {
@@ -4878,7 +4878,7 @@ fn effort_of(payload: &Value) -> Option<String> {
     payload.pointer("/effort/level").and_then(Value::as_str).map(str::to_string)
 }
 
-pub(crate) fn plugin_var_misuse(hook: &crate::config::HookCommand) -> Option<String> {
+pub fn plugin_var_misuse(hook: &crate::config::HookCommand) -> Option<String> {
     let root = hook.plugin_root.is_some() || hook.skill_root.is_some();
     [("CLAUDE_PLUGIN_ROOT", root), ("CLAUDE_PLUGIN_DATA", hook.plugin_data.is_some())]
         .into_iter()
@@ -5181,7 +5181,7 @@ pub async fn run_simple(
     ))
 }
 
-pub(crate) fn git_bash_missing(command: &str) -> String {
+pub fn git_bash_missing(command: &str) -> String {
     format!(
         "Hook \"{command}\" requires bash but Git Bash was not found. {}, or {}.",
         crate::platform::shell::INSTALL_GIT,

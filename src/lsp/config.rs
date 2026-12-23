@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::skills::debug_log_at;
 
 #[derive(Clone, Debug)]
-pub(crate) struct ServerConfig {
+pub struct ServerConfig {
     pub command: String,
     pub args: Vec<String>,
     pub extension_to_language: IndexMap<String, String>,
@@ -22,7 +22,7 @@ pub(crate) struct ServerConfig {
     pub plugin_source: String,
 }
 
-pub(crate) struct Loaded {
+pub struct Loaded {
     pub servers: IndexMap<String, ServerConfig>,
     pub load_failed: bool,
 }
@@ -183,7 +183,7 @@ fn js_string(value: &Value) -> String {
     }
 }
 
-pub(crate) fn option_values(plugin_id: &str, declared: &Map<String, Value>) -> Map<String, Value> {
+pub fn option_values(plugin_id: &str, declared: &Map<String, Value>) -> Map<String, Value> {
     let mut values = Map::new();
     for (key, option) in declared {
         let default = option.get("default");
@@ -368,7 +368,7 @@ fn resolve_server(
     })
 }
 
-pub(crate) fn load(cwd: &Path) -> Loaded {
+pub fn load(cwd: &Path) -> Loaded {
     let project = cwd.to_string_lossy().into_owned();
     let mut servers = IndexMap::new();
     let mut load_failed = false;

@@ -8,7 +8,7 @@ use crate::config;
 const FAMILIES: [&str; 5] = ["Fable", "Haiku", "Mythos", "Opus", "Sonnet"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Billing {
+pub enum Billing {
     IncludedInPlan,
     PayPerRequest,
     AdminBilled,
@@ -19,7 +19,7 @@ pub(crate) enum Billing {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Choice {
+pub enum Choice {
     Consent,
     SwitchDefault,
     Cancelled,
@@ -36,7 +36,7 @@ fn family_of(model: &str) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn credits_family(model: &str) -> Option<&'static str> {
+pub fn credits_family(model: &str) -> Option<&'static str> {
     let family = family_of(model)?;
     if family == "Fable" {
         return Some(family);
@@ -47,7 +47,7 @@ pub(crate) fn credits_family(model: &str) -> Option<&'static str> {
     listed.then_some(family)
 }
 
-pub(crate) fn display_name(model: &str) -> String {
+pub fn display_name(model: &str) -> String {
     let family = family_of(model).unwrap_or("Fable");
     match crate::model::display(model) {
         Some(name) => {
@@ -86,7 +86,7 @@ fn admin_billed() -> bool {
     plan.is_some_and(|plan| tiers.contains(&plan))
 }
 
-pub(crate) fn billed_to_credits(model: &str) -> bool {
+pub fn billed_to_credits(model: &str) -> bool {
     let lattice = config::growthbook_feature("tengu_saffron_lattice").filter(Value::is_object).unwrap_or(Value::Null);
     let id = crate::model::canonical(model);
     let per_model = lattice.get("perModel").and_then(Value::as_object).and_then(|map| {
@@ -134,7 +134,7 @@ fn record_of(root: &Value, family: &str) -> Value {
     }
 }
 
-pub(crate) fn consented(family: &'static str) -> bool {
+pub fn consented(family: &'static str) -> bool {
     let Some(owner) = owner() else { return slots(|slots| slots.fallback.contains(&family)) };
     let account = account();
     let personal = account.get("accountUuid").and_then(Value::as_str).map(|uuid| format!("acct:{uuid}"));
@@ -148,7 +148,7 @@ pub(crate) fn consented(family: &'static str) -> bool {
         || personal.is_some_and(|key| record.get(&key) == Some(&Value::Bool(true)))
 }
 
-pub(crate) fn apply_record(root: &mut Value, family: &str, owner: &str) {
+pub fn apply_record(root: &mut Value, family: &str, owner: &str) {
     let Some(object) = root.as_object_mut() else { return };
     let slot = if family == "Fable" {
         object.entry("fableOverageConsentV2").or_insert_with(|| json!({}))
@@ -167,7 +167,7 @@ pub(crate) fn apply_record(root: &mut Value, family: &str, owner: &str) {
     }
 }
 
-pub(crate) fn record(family: &'static str) {
+pub fn record(family: &'static str) {
     let Some(owner) = owner() else {
         slots(|slots| slots.fallback.push(family));
         return;
@@ -191,7 +191,7 @@ fn record_session(family: &'static str) {
     }
 }
 
-pub(crate) fn overage_usable() -> bool {
+pub fn overage_usable() -> bool {
     match config::read_global_root().get("cachedExtraUsageDisabledReason") {
         None => false,
         Some(Value::Null) => true,
@@ -199,7 +199,7 @@ pub(crate) fn overage_usable() -> bool {
     }
 }
 
-pub(crate) fn remember_overage(reason: Option<&str>) {
+pub fn remember_overage(reason: Option<&str>) {
     let next = reason.map_or(Value::Null, |reason| json!(reason));
     if config::read_global_root().get("cachedExtraUsageDisabledReason") == Some(&next) {
         return;
@@ -212,12 +212,12 @@ pub(crate) fn remember_overage(reason: Option<&str>) {
     });
 }
 
-pub(crate) fn observe_response(headers: &reqwest::header::HeaderMap) {
+pub fn observe_response(headers: &reqwest::header::HeaderMap) {
     let reason = headers.get("anthropic-ratelimit-unified-overage-disabled-reason").and_then(|value| value.to_str().ok());
     remember_overage(reason);
 }
 
-pub(crate) fn billing(model: &str) -> Billing {
+pub fn billing(model: &str) -> Billing {
     let Some(family) = credits_family(model) else { return Billing::IncludedInPlan };
     if pay_per_request() {
         return Billing::PayPerRequest;
@@ -240,15 +240,15 @@ pub(crate) fn billing(model: &str) -> Billing {
     Billing::Consented
 }
 
-pub(crate) fn needs_prompt(model: &str) -> bool {
+pub fn needs_prompt(model: &str) -> bool {
     matches!(billing(model), Billing::NeedsConsent | Billing::NeedsCredits)
 }
 
-pub(crate) fn switch_needs_prompt(model: &str) -> bool {
+pub fn switch_needs_prompt(model: &str) -> bool {
     matches!(billing(model), Billing::NeedsConsent | Billing::NeedsCredits | Billing::OutOfCredits)
 }
 
-pub(crate) fn request_blocked(model: &str) -> bool {
+pub fn request_blocked(model: &str) -> bool {
     config::growthbook_feature("tengu-model-error-overrides")
         .and_then(|overrides| overrides.get(crate::model::canonical(model)).cloned())
         .and_then(|entry| entry.get("block").and_then(Value::as_str).map(str::to_string))
@@ -256,14 +256,14 @@ pub(crate) fn request_blocked(model: &str) -> bool {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Live {
+pub enum Live {
     Enabled,
     Blocked,
     Disabled,
     Unknown,
 }
 
-pub(crate) async fn live_check() -> Live {
+pub async fn live_check() -> Live {
     let Some(token) = crate::cloud::claude_ai_token() else { return Live::Unknown };
     let Ok(usage) = crate::usage_credits::usage_read(&token, "", false).await else { return Live::Unknown };
     let extra = usage.get("extra_usage").cloned().unwrap_or(Value::Null);
@@ -279,7 +279,7 @@ pub(crate) async fn live_check() -> Live {
     if extra.get("is_enabled") == Some(&Value::Bool(false)) { Live::Disabled } else { Live::Unknown }
 }
 
-pub(crate) async fn set_up_credits(skip_live_check: bool) -> bool {
+pub async fn set_up_credits(skip_live_check: bool) -> bool {
     if !skip_live_check && matches!(live_check().await, Live::Enabled | Live::Blocked) {
         return true;
     }
@@ -290,7 +290,7 @@ pub(crate) async fn set_up_credits(skip_live_check: bool) -> bool {
     ok
 }
 
-pub(crate) async fn give_consent(model: &str, session_only: bool) -> bool {
+pub async fn give_consent(model: &str, session_only: bool) -> bool {
     let family = credits_family(&crate::model::canonical(model)).unwrap_or("Fable");
     if session_only {
         record_session(family);
@@ -303,11 +303,11 @@ pub(crate) async fn give_consent(model: &str, session_only: bool) -> bool {
     !needs_prompt(model)
 }
 
-pub(crate) fn fallback_model() -> Option<String> {
+pub fn fallback_model() -> Option<String> {
     fallback_model_for(crate::env_registry::env_bool("CLAUDE_CODE_NO_MODEL_FALLBACK"))
 }
 
-pub(crate) fn fallback_model_for(no_fallback: bool) -> Option<String> {
+pub fn fallback_model_for(no_fallback: bool) -> Option<String> {
     if no_fallback {
         return None;
     }
@@ -330,7 +330,7 @@ fn fallback_of(resting: Option<&str>) -> Option<String> {
     }
 }
 
-pub(crate) struct Ask {
+pub struct Ask {
     pub model: String,
     pub fallback: Option<String>,
     pub reply: oneshot::Sender<Choice>,
@@ -338,13 +338,13 @@ pub(crate) struct Ask {
 
 static SERVER: Mutex<Option<mpsc::UnboundedSender<Ask>>> = Mutex::new(None);
 
-pub(crate) fn serve() -> mpsc::UnboundedReceiver<Ask> {
+pub fn serve() -> mpsc::UnboundedReceiver<Ask> {
     let (sender, receiver) = mpsc::unbounded_channel();
     *SERVER.lock().unwrap_or_else(|error| error.into_inner()) = Some(sender);
     receiver
 }
 
-pub(crate) fn served() -> bool {
+pub fn served() -> bool {
     SERVER.lock().unwrap_or_else(|error| error.into_inner()).as_ref().is_some_and(|sender| !sender.is_closed())
         || crate::sdk_control::host::supports_dialog(DIALOG_KIND)
 }
@@ -438,7 +438,7 @@ fn unanswered_text(model: &str, over_bridge: bool) -> String {
     }
 }
 
-pub(crate) enum Gate {
+pub enum Gate {
     Proceed,
     Switch { model: String, notice: Option<String> },
     Stop(String),
@@ -446,11 +446,11 @@ pub(crate) enum Gate {
 
 static SWITCHED: Mutex<Option<String>> = Mutex::new(None);
 
-pub(crate) fn take_switch() -> Option<String> {
+pub fn take_switch() -> Option<String> {
     SWITCHED.lock().unwrap_or_else(|error| error.into_inner()).take()
 }
 
-pub(crate) fn adopt_session_model(model: &str) {
+pub fn adopt_session_model(model: &str) {
     *SWITCHED.lock().unwrap_or_else(|error| error.into_inner()) = Some(model.to_string());
 }
 
@@ -495,7 +495,7 @@ fn decline(model: &str, fallback: &str, plan_only: bool, save: bool) -> String {
 
 /// Asks before a model that costs usage credits runs. `resting` is the
 /// execution model when `model` runs only because the session is in plan mode.
-pub(crate) async fn gate(model: &str, resting: Option<&str>, main_thread: bool, abort: &std::sync::atomic::AtomicBool) -> Gate {
+pub async fn gate(model: &str, resting: Option<&str>, main_thread: bool, abort: &std::sync::atomic::AtomicBool) -> Gate {
     if !served() || !needs_prompt(model) || request_blocked(model) {
         return Gate::Proceed;
     }
@@ -528,7 +528,7 @@ fn credits_required() -> bool {
     CREDITS_REQUIRED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
-pub(crate) fn observe_overage_in_use(model: &str, limits: &crate::quota_state::Limits) {
+pub fn observe_overage_in_use(model: &str, limits: &crate::quota_state::Limits) {
     if !limits.overage_in_use {
         return;
     }
@@ -541,7 +541,7 @@ pub(crate) fn observe_overage_in_use(model: &str, limits: &crate::quota_state::L
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct OverageEvent {
+pub struct OverageEvent {
     pub model: String,
     pub covered: bool,
     pub long_context: bool,
@@ -550,11 +550,11 @@ pub(crate) struct OverageEvent {
 static OVERAGE_LISTENING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static OVERAGE_EVENTS: std::sync::Mutex<Vec<OverageEvent>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn listen_overage_in_use() {
+pub fn listen_overage_in_use() {
     OVERAGE_LISTENING.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
-pub(crate) fn take_overage_events() -> Vec<OverageEvent> {
+pub fn take_overage_events() -> Vec<OverageEvent> {
     std::mem::take(&mut *OVERAGE_EVENTS.lock().unwrap_or_else(|error| error.into_inner()))
 }
 
@@ -566,7 +566,7 @@ fn emit_overage(event: OverageEvent) {
 
 const LONG_CONTEXT_TOKENS: u64 = 200_000;
 
-pub(crate) struct OverageWatch {
+pub struct OverageWatch {
     armed: Option<(String, bool)>,
     prompt_tokens: u64,
 }
@@ -601,7 +601,7 @@ fn long_context_model(model: &str) -> bool {
     suffixed || crate::model::access::native_1m(model)
 }
 
-pub(crate) fn credits_notice(event: &OverageEvent) -> Option<(String, bool)> {
+pub fn credits_notice(event: &OverageEvent) -> Option<(String, bool)> {
     let family = credits_family(&event.model)?;
     if event.covered || event.long_context {
         return None;
@@ -612,11 +612,11 @@ pub(crate) fn credits_notice(event: &OverageEvent) -> Option<(String, bool)> {
     Some((display_name(&event.model), consented(family)))
 }
 
-pub(crate) fn long_context_credits(message: &str) -> bool {
+pub fn long_context_credits(message: &str) -> bool {
     message.contains("Extra usage is required for long context") || message.contains("Usage credits are required for long context")
 }
 
-pub(crate) fn note_refusal(model: &str, refused: &crate::quota_state::Limits, header_reason: Option<&str>, message: &str) {
+pub fn note_refusal(model: &str, refused: &crate::quota_state::Limits, header_reason: Option<&str>, message: &str) {
     let credits = refused.rate_limit_type.as_deref() == Some("seven_day_overage_included")
         || refused.error_code.as_deref() == Some("credits_required");
     if credits_family(model).is_none() || long_context_credits(message) || !credits {
@@ -628,11 +628,11 @@ pub(crate) fn note_refusal(model: &str, refused: &crate::quota_state::Limits, he
     }
 }
 
-pub(crate) fn compaction_needs_fallback(model: &str) -> bool {
+pub fn compaction_needs_fallback(model: &str) -> bool {
     served() && needs_prompt(model) && !request_blocked(model)
 }
 
-pub(crate) fn compaction_unavailable(model: &str) -> String {
+pub fn compaction_unavailable(model: &str) -> String {
     if crate::env_registry::env_bool("CLAUDE_CODE_NO_MODEL_FALLBACK") {
         "Compaction unavailable: CLAUDE_CODE_NO_MODEL_FALLBACK is set and model substitution is disabled \u{b7} unset it to allow the swap".to_string()
     } else {
@@ -640,7 +640,7 @@ pub(crate) fn compaction_unavailable(model: &str) -> String {
     }
 }
 
-pub(crate) fn dimmed_picker_row(model: &str) -> Option<&'static str> {
+pub fn dimmed_picker_row(model: &str) -> Option<&'static str> {
     let dim = config::growthbook_feature("tengu_saffron_picker_dim") == Some(Value::Bool(true));
     let manages = crate::usage_credits::manages_own_credits(crate::usage_credits::plan().as_deref());
     let off = matches!(

@@ -10,13 +10,13 @@ const ASK_TIMEOUT: Duration = Duration::from_secs(12);
 const ANSWER_TTL_MS: f64 = 600_000.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum OfferKind {
+pub enum OfferKind {
     PctOff,
     ExtraCredit,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Status {
+pub struct Status {
     pub active: bool,
     pub kind: Option<OfferKind>,
     pub headline_pct: i64,
@@ -103,7 +103,7 @@ fn running() -> Option<Status> {
     (live && offers_on()).then_some(status)
 }
 
-pub(crate) fn offer_text(key: &str, fallback: &str, pct: i64, days_left: Option<i64>) -> Option<String> {
+pub fn offer_text(key: &str, fallback: &str, pct: i64, days_left: Option<i64>) -> Option<String> {
     let config = crate::config::growthbook_feature("tengu_starry_waterfall").filter(Value::is_object);
     let mut text = config
         .as_ref()
@@ -128,7 +128,7 @@ pub(crate) fn offer_text(key: &str, fallback: &str, pct: i64, days_left: Option<
     one_line(&text.replace("{pct}", &pct.to_string()))
 }
 
-pub(crate) fn one_line(text: &str) -> Option<String> {
+pub fn one_line(text: &str) -> Option<String> {
     let cleaned: String = text
         .chars()
         .map(|ch| {
@@ -151,7 +151,7 @@ fn wording(status: &Status, pct_off: (&str, &str), extra_credit: (&str, &str)) -
     offer_text(key, fallback, status.headline_pct, status.days_left)
 }
 
-pub(crate) fn menu_suffix() -> Option<String> {
+pub fn menu_suffix() -> Option<String> {
     let status = running()?;
     wording(
         &status,
@@ -160,7 +160,7 @@ pub(crate) fn menu_suffix() -> Option<String> {
     )
 }
 
-pub(crate) fn limit_hint() -> Option<String> {
+pub fn limit_hint() -> Option<String> {
     let status = running()?;
     wording(
         &status,
@@ -169,7 +169,7 @@ pub(crate) fn limit_hint() -> Option<String> {
     )
 }
 
-pub(crate) fn frame_offer() -> Option<Value> {
+pub fn frame_offer() -> Option<Value> {
     let status = running()?;
     let label = wording(
         &status,
@@ -180,11 +180,11 @@ pub(crate) fn frame_offer() -> Option<Value> {
     Some(json!({ "kind": kind, "headlinePct": status.headline_pct, "daysLeft": status.days_left, "label": label }))
 }
 
-pub(crate) fn failed() -> bool {
+pub fn failed() -> bool {
     with(|phase| matches!(phase, Phase::Failed { .. }))
 }
 
-pub(crate) fn ask_at_wall(limits: &Limits) {
+pub fn ask_at_wall(limits: &Limits) {
     if !offers_on() || !cli_surface() {
         return;
     }
@@ -193,7 +193,7 @@ pub(crate) fn ask_at_wall(limits: &Limits) {
     }
 }
 
-pub(crate) fn retry_at_wall(limits: &Limits) -> bool {
+pub fn retry_at_wall(limits: &Limits) -> bool {
     let Some(key) = wall_key(limits).filter(|_| offers_on() && cli_surface()) else { return false };
     let wall = wall(key.clone());
     let again = with(|phase| matches!(phase, Phase::Failed { wall: failed, failures } if *failed == wall && *failures < MAX_FAILURES));
@@ -203,7 +203,7 @@ pub(crate) fn retry_at_wall(limits: &Limits) -> bool {
     again
 }
 
-pub(crate) fn ask_for_banner(limits: &Limits) {
+pub fn ask_for_banner(limits: &Limits) {
     let vscode = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref() == Ok("claude-vscode");
     let surface = crate::tools::remote_trigger::claude_ai_subscriber()
         && crate::config::global_oauth_account().and_then(|account| account.get("billingType").cloned())
@@ -217,7 +217,7 @@ pub(crate) fn ask_for_banner(limits: &Limits) {
     }
 }
 
-pub(crate) fn purchased(used_offer: bool) {
+pub fn purchased(used_offer: bool) {
     let redeem = |status: &mut Status| {
         if used_offer && status.active {
             status.active = false;

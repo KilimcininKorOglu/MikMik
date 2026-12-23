@@ -58,7 +58,7 @@ fn posix_normalize(path: &str) -> String {
     if absolute { format!("/{out}") } else { out }
 }
 
-pub(crate) fn named_files(text: &str) -> Vec<String> {
+pub fn named_files(text: &str) -> Vec<String> {
     static PLAIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[\w.-]+$").expect("plain"));
     mentions(text).into_iter().filter(|name| PLAIN.is_match(name) && !name.contains("..") && name != ".").collect()
 }
@@ -86,7 +86,7 @@ fn kind_of(entry: &std::fs::DirEntry) -> Kind {
     }
 }
 
-pub(crate) fn review_md_files(repo: &Path) -> Result<Vec<RuleFile>, Fault> {
+pub fn review_md_files(repo: &Path) -> Result<Vec<RuleFile>, Fault> {
     let entries: Vec<std::fs::DirEntry> = std::fs::read_dir(repo)
         .map_err(|error| Fault::plain(crate::plugin_eval::io_message(&error, "scandir", repo)))?
         .flatten()
@@ -119,7 +119,7 @@ pub(crate) fn review_md_files(repo: &Path) -> Result<Vec<RuleFile>, Fault> {
     Ok(out)
 }
 
-pub(crate) fn folder_review_md_note(repo: &Path) -> Vec<String> {
+pub fn folder_review_md_note(repo: &Path) -> Vec<String> {
     let out = git_args(repo, &["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(icase,glob)*/**/REVIEW.md"], &GitOpts::default());
     let n = super::format::count(&out.stdout, "\0");
     if n > 0 {

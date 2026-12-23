@@ -11,25 +11,25 @@ use super::{errno_code, quote_name, resolve_lexically, strictly_inside, vet_repo
 use crate::editor_permissions::parse_rule;
 use crate::terminal_io::platform;
 
-pub(crate) const READ_TOOLS: [&str; 4] = ["Read", "Glob", "Grep", "LSP"];
-pub(crate) const EDIT_TOOLS: [&str; 3] = ["Write", "Edit", "NotebookEdit"];
-pub(crate) const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
-pub(crate) const NEVER_TOOLS: [&str; 3] = ["Monitor", "EnterWorktree", "ExitWorktree"];
+pub const READ_TOOLS: [&str; 4] = ["Read", "Glob", "Grep", "LSP"];
+pub const EDIT_TOOLS: [&str; 3] = ["Write", "Edit", "NotebookEdit"];
+pub const SHELL_TOOLS: [&str; 2] = ["Bash", "PowerShell"];
+pub const NEVER_TOOLS: [&str; 3] = ["Monitor", "EnterWorktree", "ExitWorktree"];
 const ALWAYS_WITHHELD: [&str; 3] = ["WaitForMcpServers", "RefreshMcpTools", "ToolSearch"];
-pub(crate) const UNGATED_TOOLS: [&str; 13] = [
+pub const UNGATED_TOOLS: [&str; 13] = [
     "Read", "Glob", "Grep", "NotebookRead", "Skill", "AskUserQuestion", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate",
     "TaskStop", "Agent", "TodoWrite",
 ];
 const GET_TASK: &str = "GetTask";
 const WEB_FETCH: &str = "WebFetch";
-pub(crate) const ARTIFACT_TOOL: &str = "Artifact";
+pub const ARTIFACT_TOOL: &str = "Artifact";
 const ARTIFACT_SERVER: &str = "claude-artifacts";
 const DELIMITER: char = if cfg!(windows) { ';' } else { ':' };
-pub(crate) const ARTIFACT_PUBLISH_TOOLS: [&str; 4] = ["publish_version", "edit_version", "publish_files", "create_from_type"];
+pub const ARTIFACT_PUBLISH_TOOLS: [&str; 4] = ["publish_version", "edit_version", "publish_files", "create_from_type"];
 const ARTIFACT_READ_TOOLS: [&str; 7] = ["guide", "get_artifact", "read_artifact", "list_artifacts", "list_files", "read_file", "list_types"];
 
-pub(crate) const PUBLISH_DIR: &str = ".eval-artifacts";
-pub(crate) const PROC_DENY: &str = "Read(//proc/**)";
+pub const PUBLISH_DIR: &str = ".eval-artifacts";
+pub const PROC_DENY: &str = "Read(//proc/**)";
 
 struct RegistryTool {
     name: &'static str,
@@ -93,7 +93,7 @@ fn dedup_paths(items: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
     items.into_iter().filter(|item| seen.insert(item.clone())).collect()
 }
 
-pub(crate) fn split_rules(entries: &[String]) -> Vec<String> {
+pub fn split_rules(entries: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for entry in entries.iter().filter(|entry| !entry.is_empty()) {
         let mut rule = String::new();
@@ -135,7 +135,7 @@ pub(crate) fn split_rules(entries: &[String]) -> Vec<String> {
     out
 }
 
-pub(crate) fn rule_tool(rule: &str) -> String {
+pub fn rule_tool(rule: &str) -> String {
     parse_rule(rule).tool
 }
 
@@ -196,24 +196,24 @@ fn grant_covers(grant: &crate::editor_permissions::RuleValue, rule: &crate::edit
     grant.content.is_none() || rule.content.is_none() || grant.content == rule.content
 }
 
-pub(crate) fn artifact_server_tools(tools: &[&str]) -> Vec<String> {
+pub fn artifact_server_tools(tools: &[&str]) -> Vec<String> {
     tools.iter().map(|tool| format!("mcp__{ARTIFACT_SERVER}__{tool}")).collect()
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GrantOptions {
+pub struct GrantOptions {
     pub(crate) artifact_publish_granted: bool,
     pub(crate) mocked_tools: Vec<String>,
     pub(crate) disallowed_tools: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Grants {
+pub struct Grants {
     pub(crate) allowed: Vec<String>,
     pub(crate) denied: Vec<String>,
 }
 
-pub(crate) fn resolve_grants(case_allowed: &[String], operator: &[String], opts: &GrantOptions) -> Grants {
+pub fn resolve_grants(case_allowed: &[String], operator: &[String], opts: &GrantOptions) -> Grants {
     let mut allowed: Vec<String> = Vec::new();
     let mut denied: Vec<String> = Vec::new();
     let mut grants = Vec::new();
@@ -273,11 +273,11 @@ pub(crate) fn resolve_grants(case_allowed: &[String], operator: &[String], opts:
     }
 }
 
-pub(crate) fn names_tool(rules: &[String], name: &str) -> bool {
+pub fn names_tool(rules: &[String], name: &str) -> bool {
     rules.iter().any(|rule| rule_tool(rule) == name)
 }
 
-pub(crate) fn withheld_tools(allowed: &[String], extra: &[String]) -> Vec<String> {
+pub fn withheld_tools(allowed: &[String], extra: &[String]) -> Vec<String> {
     let mut out: Vec<String> = SHELL_TOOLS.iter().filter(|shell| !names_tool(allowed, shell)).map(|s| s.to_string()).collect();
     out.extend(NEVER_TOOLS.iter().map(|s| s.to_string()));
     let seen: HashSet<String> = out.iter().cloned().collect();
@@ -318,12 +318,12 @@ fn unoffered_tools(allowed: &[String]) -> Vec<String> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Disallowed {
+pub struct Disallowed {
     pub(crate) tools: Vec<String>,
     pub(crate) rejected: Vec<String>,
 }
 
-pub(crate) fn parse_disallowed(entries: &[String]) -> Disallowed {
+pub fn parse_disallowed(entries: &[String]) -> Disallowed {
     let known: HashSet<&str> = REGISTRY
         .iter()
         .filter(|entry| !entry.hidden)
@@ -344,7 +344,7 @@ pub(crate) fn parse_disallowed(entries: &[String]) -> Disallowed {
     Disallowed { tools: dedup(tools), rejected: dedup(rejected) }
 }
 
-pub(crate) fn disallow_refusal(rejected: &[String]) -> String {
+pub fn disallow_refusal(rejected: &[String]) -> String {
     let names: Vec<String> = rejected.iter().map(|name| quote_name(name)).collect();
     let why = if rejected.len() == 1 { "it is not a built-in tool" } else { "they are not built-in tools" };
     format!(
@@ -353,7 +353,7 @@ pub(crate) fn disallow_refusal(rejected: &[String]) -> String {
     )
 }
 
-pub(crate) fn scope_edit_grants(rules: &[String], roots: &[PathBuf]) -> Vec<String> {
+pub fn scope_edit_grants(rules: &[String], roots: &[PathBuf]) -> Vec<String> {
     let mut bare: Vec<String> = Vec::new();
     let mut kept = Vec::new();
     for rule in rules {
@@ -378,7 +378,7 @@ pub(crate) fn scope_edit_grants(rules: &[String], roots: &[PathBuf]) -> Vec<Stri
     dedup(kept)
 }
 
-pub(crate) fn relative_rule_content(content: &str) -> bool {
+pub fn relative_rule_content(content: &str) -> bool {
     !content.starts_with('/')
         && !content.starts_with('~')
         && !content.starts_with('\\')
@@ -387,7 +387,7 @@ pub(crate) fn relative_rule_content(content: &str) -> bool {
         && !content.split(['\\', '/']).any(|part| part == "..")
 }
 
-pub(crate) fn anchor_relative_rules(rules: &[String], cwd: &Path) -> Vec<String> {
+pub fn anchor_relative_rules(rules: &[String], cwd: &Path) -> Vec<String> {
     rules
         .iter()
         .map(|rule| {
@@ -406,7 +406,7 @@ pub(crate) fn anchor_relative_rules(rules: &[String], cwd: &Path) -> Vec<String>
         .collect()
 }
 
-pub(crate) fn scope_read_grants(rules: &[String], roots: &[PathBuf], files: &[PathBuf]) -> Vec<String> {
+pub fn scope_read_grants(rules: &[String], roots: &[PathBuf], files: &[PathBuf]) -> Vec<String> {
     let mut bare = false;
     let mut kept = Vec::new();
     for rule in rules {
@@ -431,7 +431,7 @@ pub(crate) fn scope_read_grants(rules: &[String], roots: &[PathBuf], files: &[Pa
     dedup(kept)
 }
 
-pub(crate) fn rule_path(path: &Path) -> String {
+pub fn rule_path(path: &Path) -> String {
     let text = path.to_string_lossy();
     let text = if platform() == "windows" { text.replace('\\', "/") } else { text.into_owned() };
     let bytes = text.as_bytes();
@@ -441,7 +441,7 @@ pub(crate) fn rule_path(path: &Path) -> String {
     if text.starts_with('/') { format!("/{text}") } else { format!("//{text}") }
 }
 
-pub(crate) fn settings_path(path: &Path) -> String {
+pub fn settings_path(path: &Path) -> String {
     if platform() == "windows" { path.to_string_lossy().into_owned() } else { rule_path(path) }
 }
 
@@ -519,16 +519,16 @@ fn parent_unless_root(path: &Path) -> PathBuf {
     if is_fs_root(&parent) { path.to_path_buf() } else { parent }
 }
 
-pub(crate) fn has_glob_char(path: &Path) -> bool {
+pub fn has_glob_char(path: &Path) -> bool {
     path.to_string_lossy().contains(['*', '?', '[', ']'])
 }
 
-pub(crate) fn with_real_paths(paths: &[PathBuf]) -> Vec<PathBuf> {
+pub fn with_real_paths(paths: &[PathBuf]) -> Vec<PathBuf> {
     let real: Vec<PathBuf> = paths.iter().map(|path| realpath(path).unwrap_or_else(|_| path.clone())).collect();
     dedup_paths(paths.iter().cloned().chain(real))
 }
 
-pub(crate) fn require_rule_safe(path: &Path, label: &str) -> Result<(), Refusal> {
+pub fn require_rule_safe(path: &Path, label: &str) -> Result<(), Refusal> {
     let text = path.to_string_lossy();
     for part in text.split(['\\', '/']) {
         if part != part.trim() {
@@ -566,7 +566,7 @@ fn rule_safe(path: &Path) -> bool {
     require_rule_safe(path, "probe").is_ok()
 }
 
-pub(crate) fn shared_tmp_dirs() -> Vec<PathBuf> {
+pub fn shared_tmp_dirs() -> Vec<PathBuf> {
     let base = ["/tmp", "/var/tmp", "/dev/shm", "/run/shm"];
     match platform() {
         "windows" => Vec::new(),
@@ -575,7 +575,7 @@ pub(crate) fn shared_tmp_dirs() -> Vec<PathBuf> {
     }
 }
 
-pub(crate) fn xdg_config_home() -> PathBuf {
+pub fn xdg_config_home() -> PathBuf {
     match crate::runtime_env::var("XDG_CONFIG_HOME").ok().map(|value| value.trim().to_string()) {
         Some(value) if !value.is_empty() && crate::platform::is_absolute(&value) => PathBuf::from(value),
         _ => home_dir().join(".config"),
@@ -702,10 +702,10 @@ fn real_settings_paths(entries: Vec<String>) -> Vec<String> {
     out
 }
 
-pub(crate) const VCS_DIRS: [&str; 8] = [".git", ".hg", ".svn", ".jj", ".sl", ".bzr", "_darcs", "CVS"];
+pub const VCS_DIRS: [&str; 8] = [".git", ".hg", ".svn", ".jj", ".sl", ".bzr", "_darcs", "CVS"];
 const RESULT_FILES: [&str; 2] = ["aggregate-result.json", "report.html"];
-pub(crate) const GIT_PROTECTED: [&str; 4] = ["hooks", "config", "commondir", "glab-cli"];
-pub(crate) const GIT_MARKERS: [&str; 5] = [".git", "HEAD", "objects", "refs", "commondir"];
+pub const GIT_PROTECTED: [&str; 4] = ["hooks", "config", "commondir", "glab-cli"];
+pub const GIT_MARKERS: [&str; 5] = [".git", "HEAD", "objects", "refs", "commondir"];
 const SCAN_BUDGET: usize = 20000;
 const MANIFEST_SCAN_DEPTH: usize = 3;
 const VCS_STORE_BUDGET: usize = 4096;
@@ -782,7 +782,7 @@ fn kind_of(entry: &fs::DirEntry, fallback: &'static str) -> &'static str {
     }
 }
 
-pub(crate) fn vcs_dirs(tree: &Path, label: &str, fenced: &[PathBuf], spared: &mut dyn FnMut(PathBuf)) -> Result<Vec<PathBuf>, Refusal> {
+pub fn vcs_dirs(tree: &Path, label: &str, fenced: &[PathBuf], spared: &mut dyn FnMut(PathBuf)) -> Result<Vec<PathBuf>, Refusal> {
     let unresolvable = |error: &io::Error| -> Result<Option<PathBuf>, Refusal> {
         if missing_or_notdir(error) {
             return Ok(None);
@@ -1011,7 +1011,7 @@ fn is_missing_error(error: &io::Error) -> bool {
     code_of(error).as_deref() == Some("ENOENT")
 }
 
-pub(crate) fn resolve_inside(root: &Path, rel: &str, label: &str, root_label: &str) -> Result<PathBuf, Refusal> {
+pub fn resolve_inside(root: &Path, rel: &str, label: &str, root_label: &str) -> Result<PathBuf, Refusal> {
     vet_repo_path(root, rel, label, &[])?;
     let lexical = resolve_lexically(root, rel);
     let real_root = realpath(root).unwrap_or_else(|_| resolve_lexically(&super::cwd(), &root.to_string_lossy()));
@@ -1037,7 +1037,7 @@ pub(crate) fn resolve_inside(root: &Path, rel: &str, label: &str, root_label: &s
     })
 }
 
-pub(crate) fn case_path(case: &Case, rel: &str) -> Result<PathBuf, Refusal> {
+pub fn case_path(case: &Case, rel: &str) -> Result<PathBuf, Refusal> {
     resolve_inside(&case.case_dir, rel, &format!("case \"{}\"", case.name), "case directory")
 }
 
@@ -1048,7 +1048,7 @@ fn case_roots(case: &Case) -> Vec<PathBuf> {
         .collect()
 }
 
-pub(crate) fn case_file(case: &Case, rel: &str, what: &str) -> Result<PathBuf, Refusal> {
+pub fn case_file(case: &Case, rel: &str, what: &str) -> Result<PathBuf, Refusal> {
     let path = case_path(case, rel)?;
     let roots = case_roots(case);
     let meta = crate::platform::stat(&path).ok();
@@ -1070,7 +1070,7 @@ fn nlink(meta: &crate::platform::Stat) -> u64 {
     meta.nlink()
 }
 
-pub(crate) fn add_dirs(case: &Case) -> Result<Vec<PathBuf>, Refusal> {
+pub fn add_dirs(case: &Case) -> Result<Vec<PathBuf>, Refusal> {
     let resolved = case.context.add_dirs.iter().map(|dir| case_path(case, dir)).collect::<Result<Vec<_>, _>>()?;
     let roots = case_roots(case);
     for (index, dir) in resolved.iter().enumerate() {
@@ -1088,14 +1088,14 @@ pub(crate) fn add_dirs(case: &Case) -> Result<Vec<PathBuf>, Refusal> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ReadScope {
+pub struct ReadScope {
     pub(crate) read_roots: Vec<PathBuf>,
     pub(crate) read_files: Vec<PathBuf>,
     pub(crate) denies: Vec<String>,
     pub(crate) deny_paths: Vec<PathBuf>,
 }
 
-pub(crate) fn read_scope(case: &Case, add_dirs: &[PathBuf]) -> Result<ReadScope, Refusal> {
+pub fn read_scope(case: &Case, add_dirs: &[PathBuf]) -> Result<ReadScope, Refusal> {
     let label = format!("case \"{}\"", quote_name(&case.name));
     let label = label.as_str();
     let segments: Vec<String> = if case.eval_dir_segments.is_empty() {
@@ -1920,7 +1920,7 @@ impl Fence<'_> {
     }
 }
 
-pub(crate) const SHELL_UNCONFINED: &str = "A shell tool (Bash or PowerShell) was granted but this machine cannot confine it (no sandbox backend on this platform, or it is not installed), so the run was refused rather than run unconfined \u{2014} drop the shell grant, or on Linux/macOS install the backend.";
+pub const SHELL_UNCONFINED: &str = "A shell tool (Bash or PowerShell) was granted but this machine cannot confine it (no sandbox backend on this platform, or it is not installed), so the run was refused rather than run unconfined \u{2014} drop the shell grant, or on Linux/macOS install the backend.";
 
 const CREDENTIAL_POINTER_VARS: &[&str] = &[
     "CLAUDE_ENV_FILE", "SSL_CLIENT_CERT", "REGISTRY_AUTH_FILE", "RCLONE_CONFIG", "SOPS_AGE_KEY_FILE", "ANSIBLE_VAULT_PASSWORD_FILE", "BOTO_CONFIG",
@@ -2073,7 +2073,7 @@ fn git_env_config_text() -> Result<String, Refusal> {
     Ok(lines.join("\n"))
 }
 
-pub(crate) fn write_shell_sandbox_settings(
+pub fn write_shell_sandbox_settings(
     sandbox: &Sandbox,
     allowed: &[String],
     operator_allowed: &[String],
@@ -2815,7 +2815,7 @@ mod tests {
         items.iter().map(|item| item.to_string()).collect()
     }
 
-    pub(crate) fn case_at(dir: &Path, plugin: Option<&Path>) -> Case {
+    pub fn case_at(dir: &Path, plugin: Option<&Path>) -> Case {
         Case {
             schema_version: "1".into(),
             name: "demo".into(),

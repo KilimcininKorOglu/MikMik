@@ -392,12 +392,12 @@ pub(super) fn resend_unconfirmed(slug: &str, ver: &str, agent: &str, refused_bat
     })
 }
 
-pub(crate) struct ReadNote {
+pub struct ReadNote {
     pub viewed: Option<(String, String)>,
     pub note: Option<String>,
 }
 
-pub(crate) fn on_read(path: &Path, first_line: usize, line_count: usize, total_lines: usize, mtime_ms: i64, by: &Observer) -> ReadNote {
+pub fn on_read(path: &Path, first_line: usize, line_count: usize, total_lines: usize, mtime_ms: i64, by: &Observer) -> ReadNote {
     let none = ReadNote { viewed: None, note: None };
     let agent = by.agent.as_str();
     let snapshot = pending(|entries| {
@@ -467,6 +467,6 @@ pub(crate) fn on_read(path: &Path, first_line: usize, line_count: usize, total_l
     ReadNote { viewed, note }
 }
 
-pub(crate) fn is_pending(path: &Path) -> bool {
+pub fn is_pending(path: &Path) -> bool {
     pending(|entries| entries.contains_key(path))
 }

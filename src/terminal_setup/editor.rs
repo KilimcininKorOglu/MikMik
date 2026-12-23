@@ -157,13 +157,13 @@ impl Editor {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct WheelSensitivity {
+pub struct WheelSensitivity {
     pub editor: &'static str,
     pub sensitivity: Option<f64>,
     pub recommended: u64,
 }
 
-pub(crate) fn wheel_sensitivity() -> Option<WheelSensitivity> {
+pub fn wheel_sensitivity() -> Option<WheelSensitivity> {
     let editor = match crate::daemon_client::terminal_name().as_deref() {
         Some("vscode") => Editor::VSCode,
         Some("cursor") => Editor::Cursor,

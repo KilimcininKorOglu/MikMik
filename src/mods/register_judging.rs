@@ -47,18 +47,18 @@ thread_local! {
     static EVERY: Cell<bool> = const { Cell::new(false) };
 }
 
-pub(crate) fn every_plugin<T>(read: impl FnOnce() -> T) -> T {
+pub fn every_plugin<T>(read: impl FnOnce() -> T) -> T {
     let was = EVERY.with(|every| every.replace(true));
     let out = read();
     EVERY.with(|every| every.set(was));
     out
 }
 
-pub(crate) fn refused(source: &str) -> bool {
+pub fn refused(source: &str) -> bool {
     !EVERY.with(Cell::get) && matches!(store().verdicts.get(source), Some(Some(_)))
 }
 
-pub(crate) fn admits(source: &str, kind: &str, entry: Option<&Value>) -> bool {
+pub fn admits(source: &str, kind: &str, entry: Option<&Value>) -> bool {
     let store = store();
     store.narrowings.get(source).is_none_or(|roots| {
         roots.values().all(|narrowed| match narrowed.get(kind).and_then(Value::as_array) {
@@ -68,7 +68,7 @@ pub(crate) fn admits(source: &str, kind: &str, entry: Option<&Value>) -> bool {
     })
 }
 
-pub(crate) fn narrow_hooks(source: &str, mut config: Map<String, Value>) -> Map<String, Value> {
+pub fn narrow_hooks(source: &str, mut config: Map<String, Value>) -> Map<String, Value> {
     let narrowed = store().narrowings.get(source).is_some_and(|roots| roots.values().any(|kinds| kinds.contains_key("hooks") || kinds.contains_key("monitors")));
     if !narrowed {
         return config;
@@ -84,15 +84,15 @@ pub(crate) fn narrow_hooks(source: &str, mut config: Map<String, Value>) -> Map<
     config
 }
 
-pub(crate) fn admits_monitor(source: &str, name: &str, command: &str) -> bool {
+pub fn admits_monitor(source: &str, name: &str, command: &str) -> bool {
     admits(source, "monitors", Some(&json!({ "name": name, "command": command })))
 }
 
-pub(crate) fn list_server(source: &str, name: &str, entry: Value) {
+pub fn list_server(source: &str, name: &str, entry: Value) {
     store().listed.insert((source.to_string(), name.to_string()), entry);
 }
 
-pub(crate) fn admits_server(source: &str, name: &str) -> bool {
+pub fn admits_server(source: &str, name: &str) -> bool {
     let entry = store().listed.get(&(source.to_string(), name.to_string())).cloned();
     admits(source, "mcpServers", entry.as_ref())
 }
@@ -104,7 +104,7 @@ fn effects() -> (String, usize) {
 
 static RELOAD_OWED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn take_owed_reload() -> bool {
+pub fn take_owed_reload() -> bool {
     RELOAD_OWED.swap(false, std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -184,7 +184,7 @@ fn hook_entry(event: &str, matcher: Option<&Value>, hook: &Value) -> Option<Valu
     Some(Value::Object(entry))
 }
 
-pub(crate) fn hook_entries(config: &Map<String, Value>) -> Vec<Value> {
+pub fn hook_entries(config: &Map<String, Value>) -> Vec<Value> {
     config
         .iter()
         .flat_map(|(event, groups)| {
@@ -196,7 +196,7 @@ pub(crate) fn hook_entries(config: &Map<String, Value>) -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn server_entry(name: &str, config: &Value) -> Value {
+pub fn server_entry(name: &str, config: &Value) -> Value {
     if let Some(command) = config.get("command") {
         return json!({ "name": name, "type": "stdio", "target": command, "args": config.get("args").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default() });
     }
@@ -232,7 +232,7 @@ fn files_under(dir: &Path, extension: &str, deep: bool) -> Vec<Vec<String>> {
     out
 }
 
-pub(crate) fn lsp_servers(root: &Path, manifest: &Value) -> Vec<(String, Value)> {
+pub fn lsp_servers(root: &Path, manifest: &Value) -> Vec<(String, Value)> {
     let mut tables = Vec::new();
     match manifest.get("lspServers") {
         Some(Value::Object(table)) => tables.push(table.clone()),
@@ -271,7 +271,7 @@ fn module_entry(root: &Path, module: &str) -> Value {
     json!({ "path": path })
 }
 
-pub(crate) fn provides(name: &str, root: &Path, module: Option<&str>, manifest: &Value, configs: &Value) -> Value {
+pub fn provides(name: &str, root: &Path, module: Option<&str>, manifest: &Value, configs: &Value) -> Value {
     let names = |list: Vec<String>| sorted(list.into_iter().map(Value::String).collect());
     let namespaced = |dir: &str, extension: &str, deep: bool| names(files_under(&root.join(dir), extension, deep).into_iter().map(|parts| format!("{name}:{}", parts.join(":"))).collect());
     let hooks = crate::plugin_hooks::load(root).map(|config| hook_entries(&config)).unwrap_or_default();
@@ -348,9 +348,9 @@ fn uses(events: Vec<String>, calls: Vec<String>) -> Value {
 const PROCESS_CALLS: [&str; 4] = ["process.run", "process.spawn", "process.open", "process.send"];
 const RUNNING_CALLS: [&str; 4] = ["agent.call", "agent.register", "command.run", "tool.call"];
 
-pub(crate) const HOST_LIST_LIMIT: usize = 256;
+pub const HOST_LIST_LIMIT: usize = 256;
 
-pub(crate) fn valid_declared_host(entry: &str) -> bool {
+pub fn valid_declared_host(entry: &str) -> bool {
     use crate::sandbox::network;
     if !entry.is_ascii() || !network::valid_allowed_entry(entry) {
         return false;
@@ -365,7 +365,7 @@ pub(crate) fn valid_declared_host(entry: &str) -> bool {
         && network::canonical_host(bare).is_some_and(|canonical| canonical.eq_ignore_ascii_case(bare))
 }
 
-pub(crate) fn hosts(provides: &Value, uses: Option<&Value>, manifest: &Value, servers: &Value) -> Value {
+pub fn hosts(provides: &Value, uses: Option<&Value>, manifest: &Value, servers: &Value) -> Value {
     let list = |kind: &str| provides.get(kind).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
     fn text(entry: &Value, key: &str) -> String {
         entry.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
@@ -477,7 +477,7 @@ pub(crate) fn hosts(provides: &Value, uses: Option<&Value>, manifest: &Value, se
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Seat {
+pub struct Seat {
     pub name: String,
     pub root: PathBuf,
     pub source: String,
@@ -514,7 +514,7 @@ fn argument(seat: &Seat, tier: Tier, module: Option<(&str, &super::scan::ModuleS
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Refusal {
+pub struct Refusal {
     pub by: Option<String>,
     pub reason: Option<String>,
 }
@@ -528,7 +528,7 @@ fn refusal_text(refusal: &Refusal) -> String {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Judgment {
+pub struct Judgment {
     pub refusal: Option<Refusal>,
     pub narrowed: Map<String, Value>,
 }

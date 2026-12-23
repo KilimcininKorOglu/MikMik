@@ -11,7 +11,7 @@ const LSREGISTER: &str =
 
 static CLAIMED: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn register_once() {
+pub fn register_once() {
     if !cfg!(target_os = "macos") || CLAIMED.swap(true, Ordering::SeqCst) {
         return;
     }

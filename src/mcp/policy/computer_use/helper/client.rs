@@ -29,7 +29,7 @@ const TRIP_AFTER_CRASHES: u32 = 3;
 
 /// 337 `HelperUnavailableError`: `code` is the reason the session reports.
 #[derive(Debug, Clone)]
-pub(crate) struct HelperError {
+pub struct HelperError {
     pub(crate) code: String,
     pub(crate) message: String,
     /// The request never reached a helper, so nothing was sent.
@@ -52,7 +52,7 @@ fn unavailable(kind: &str, message: String) -> HelperError {
 }
 
 /// 337 `C` (`timeoutForRequest`).
-pub(crate) fn timeout_for(method: &str, params: &Value) -> Duration {
+pub fn timeout_for(method: &str, params: &Value) -> Duration {
     let mut ms = REQUEST_TIMEOUT_MS;
     if method == "dispatchRaw" {
         if let Some(text) = params["text"].as_str() {
@@ -223,21 +223,21 @@ impl Helper {
     }
 }
 
-pub(crate) fn call(method: &str, params: Value) -> Result<Value, HelperError> {
+pub fn call(method: &str, params: Value) -> Result<Value, HelperError> {
     let budget = timeout_for(method, &params);
     HELPER.lock().unwrap_or_else(|poison| poison.into_inner()).call(method, params, budget)
 }
 
 /// 337 `zp`: `probe` within 5 s says whether raw input can be offered; the
 /// helper is let go afterwards either way.
-pub(crate) fn probe_skylight() -> bool {
+pub fn probe_skylight() -> bool {
     let mut helper = HELPER.lock().unwrap_or_else(|poison| poison.into_inner());
     let answer = helper.call("probe", json!({}), Duration::from_millis(5_000));
     helper.cancel();
     answer.is_ok_and(|result| result["skylight"] == true)
 }
 
-pub(crate) fn cancel_all() {
+pub fn cancel_all() {
     HELPER.lock().unwrap_or_else(|poison| poison.into_inner()).cancel();
 }
 

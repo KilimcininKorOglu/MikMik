@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use crate::session_title::js_space;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Invocation {
+pub enum Invocation {
     Refused,
     UserOnly,
     Model,

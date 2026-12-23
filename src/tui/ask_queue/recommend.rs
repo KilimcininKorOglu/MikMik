@@ -116,7 +116,7 @@ fn extract(text: &str, command: &str) -> (Vec<Hint>, String) {
     (found, out)
 }
 
-pub(crate) fn take_hints(output: String, command: &str, main_thread: bool) -> String {
+pub fn take_hints(output: String, command: &str, main_thread: bool) -> String {
     if !output.contains(HINT_PREFIX) {
         return output;
     }

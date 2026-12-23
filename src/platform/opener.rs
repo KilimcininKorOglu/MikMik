@@ -4,7 +4,7 @@ use std::process::{Command, Stdio};
 use super::{platform, Platform};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Opened {
+pub enum Opened {
     Ok,
     Failed { reason: &'static str, detail: String },
 }
@@ -23,7 +23,7 @@ fn env(name: &str) -> Option<String> {
     crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
-pub(crate) fn validate(url: &str) -> Result<(), String> {
+pub fn validate(url: &str) -> Result<(), String> {
     let Some((scheme, _)) = url.split_once(':') else { return Err(format!("Invalid URL format: {url}")) };
     if scheme.is_empty() || !scheme.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.')) {
         return Err(format!("Invalid URL format: {url}"));
@@ -35,11 +35,11 @@ pub(crate) fn validate(url: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn no_display() -> bool {
+pub fn no_display() -> bool {
     platform() == Platform::Linux && env("DISPLAY").is_none() && env("WAYLAND_DISPLAY").is_none()
 }
 
-pub(crate) fn should_print_url() -> bool {
+pub fn should_print_url() -> bool {
     if !std::io::stdout().is_terminal() {
         return true;
     }
@@ -52,7 +52,7 @@ pub(crate) fn should_print_url() -> bool {
     no_display()
 }
 
-pub(crate) fn could_not_open(url: &str) -> String {
+pub fn could_not_open(url: &str) -> String {
     format!("Couldn't open your browser. Open {url} yourself.")
 }
 
@@ -110,7 +110,7 @@ fn finished(output: std::process::Output) -> Opened {
     Opened::Failed { reason, detail }
 }
 
-pub(crate) fn open_url(url: &str) -> Opened {
+pub fn open_url(url: &str) -> Opened {
     let mut command = match url_command(url) {
         Ok(command) => command,
         Err(failed) => return failed,
@@ -124,7 +124,7 @@ pub(crate) fn open_url(url: &str) -> Opened {
     }
 }
 
-pub(crate) async fn open_url_async(url: &str) -> Opened {
+pub async fn open_url_async(url: &str) -> Opened {
     let command = match url_command(url) {
         Ok(command) => command,
         Err(failed) => return failed,
@@ -139,21 +139,21 @@ pub(crate) async fn open_url_async(url: &str) -> Opened {
     }
 }
 
-pub(crate) fn spawn_url(url: &str) -> bool {
+pub fn spawn_url(url: &str) -> bool {
     match url_command(url) {
         Ok(mut command) => command.stderr(Stdio::null()).spawn().is_ok(),
         Err(_) => false,
     }
 }
 
-pub(crate) fn open_web(url: &str) -> Opened {
+pub fn open_web(url: &str) -> Opened {
     match validate(url) {
         Ok(()) => open_url(url),
         Err(detail) => Opened::Failed { reason: "invalid_url", detail },
     }
 }
 
-pub(crate) fn open_path(path: &std::path::Path) -> bool {
+pub fn open_path(path: &std::path::Path) -> bool {
     let program = match platform() {
         Platform::Macos => "open",
         Platform::Windows => "explorer",

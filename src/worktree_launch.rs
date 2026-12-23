@@ -272,13 +272,13 @@ fn git(cwd: &Path) -> Command {
     command
 }
 
-pub(crate) struct LazyFetch {
+pub struct LazyFetch {
     pub(crate) in_force: bool,
     promisors: Vec<String>,
     submodule: Option<String>,
 }
 
-pub(crate) fn lazy_fetch(root: &Path, worktree: Option<&Path>) -> LazyFetch {
+pub fn lazy_fetch(root: &Path, worktree: Option<&Path>) -> LazyFetch {
     let off = LazyFetch { in_force: false, promisors: vec![], submodule: None };
     if !crate::config::growthbook_safe_gate("tengu_eager_balloon", true) {
         return off;
@@ -384,8 +384,8 @@ fn promisor_remotes(root: &Path) -> Vec<String> {
     remotes
 }
 
-pub(crate) const PREFETCH_MINUTES: u64 = 10;
-pub(crate) const RESUME_PREFETCH_MINUTES: u64 = 2;
+pub const PREFETCH_MINUTES: u64 = 10;
+pub const RESUME_PREFETCH_MINUTES: u64 = 2;
 const EXTRA_FETCHES: usize = 2;
 const LISTING_LIMIT: usize = 67_108_864;
 
@@ -596,7 +596,7 @@ pub fn main_repo_root(cwd: &Path) -> Option<PathBuf> {
 /// another repository than the session's own (such as a submodule) and
 /// nothing trusts it: no saved Yes covers it and no folder in `named` (the
 /// ones named with --add-dir) holds it.
-pub(crate) fn untrusted_repository(session_root: &Path, target: &Path, named: &[PathBuf]) -> Option<PathBuf> {
+pub fn untrusted_repository(session_root: &Path, target: &Path, named: &[PathBuf]) -> Option<PathBuf> {
     if crate::env_registry::env_bool("CLAUDE_CODE_SANDBOXED") {
         return None;
     }
@@ -615,7 +615,7 @@ fn worktrees_dir(root: &Path) -> PathBuf {
     root.join(".claude").join("worktrees")
 }
 
-pub(crate) fn worktree_path(root: &Path, slug: &str) -> PathBuf {
+pub fn worktree_path(root: &Path, slug: &str) -> PathBuf {
     worktrees_dir(root).join(slug.replace('/', "+"))
 }
 
@@ -979,7 +979,7 @@ pub struct Created {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum BaseFrom<'a> {
+pub enum BaseFrom<'a> {
     Settings,
     Head(&'a Path),
     Fresh,
@@ -989,7 +989,7 @@ pub fn create(root: &Path, slug: &str, pr: Option<(u64, Forge)>) -> Result<Creat
     create_based(root, slug, pr, BaseFrom::Settings)
 }
 
-pub(crate) fn create_based(root: &Path, slug: &str, pr: Option<(u64, Forge)>, from: BaseFrom<'_>) -> Result<Created, String> {
+pub fn create_based(root: &Path, slug: &str, pr: Option<(u64, Forge)>, from: BaseFrom<'_>) -> Result<Created, String> {
     let path = worktree_path(root, slug);
     let branch = worktree_branch(slug);
     refuse_links(root, &path)?;
@@ -1341,7 +1341,7 @@ fn worktree_git_dir(path: &Path) -> Option<PathBuf> {
     Some(resolve(path, dir))
 }
 
-pub(crate) fn record_base(path: &Path, sha: &str) {
+pub fn record_base(path: &Path, sha: &str) {
     if let Some(dir) = worktree_git_dir(path) {
         let target = dir.join("CLAUDE_BASE");
         let staged = dir.join(format!("CLAUDE_BASE.{}", std::process::id()));
@@ -1351,7 +1351,7 @@ pub(crate) fn record_base(path: &Path, sha: &str) {
     }
 }
 
-pub(crate) fn recorded_base(path: &Path) -> Option<String> {
+pub fn recorded_base(path: &Path) -> Option<String> {
     let dir = worktree_git_dir(path)?;
     let sha = std::fs::read_to_string(dir.join("CLAUDE_BASE")).ok()?.trim().to_string();
     ((sha.len() == 40 || sha.len() == 64) && sha.bytes().all(|b| b.is_ascii_hexdigit())).then_some(sha)
@@ -1453,7 +1453,7 @@ fn upstream_gone_and_merged(root: &Path, path: &Path) -> bool {
         .is_ok_and(|out| out.trim().is_empty())
 }
 
-pub(crate) fn post_create(root: &Path, path: &Path) {
+pub fn post_create(root: &Path, path: &Path) {
     let local = root.join(".claude").join("settings.local.json");
     if std::fs::symlink_metadata(&local).is_ok_and(|meta| meta.file_type().is_file()) {
         let target_dir = path.join(".claude");
@@ -1720,7 +1720,7 @@ fn create_via_hook(name: &str, cwd: &Path, session_id: &str) -> Result<Option<Pa
     Ok(Some(resolve(cwd, &answer)))
 }
 
-pub(crate) fn dotted(path: &Path) -> bool {
+pub fn dotted(path: &Path) -> bool {
     let spelled = path.to_string_lossy();
     #[cfg(windows)]
     return spelled.split(['/', '\\']).any(|part| part.starts_with('.') && part.bytes().all(|b| b == b'.' || b == b' '));
@@ -2269,7 +2269,7 @@ fn registered_lock(root: &Path, path: &Path) -> Option<Option<String>> {
 
 const MOD_MADE_MARKER: &str = "CLAUDE_MOD_MADE";
 
-pub(crate) fn reap_job_worktree(path: &Path, branch: Option<&str>, origin_cwd: Option<&Path>, hook_based: bool, cutoff: std::time::SystemTime) -> bool {
+pub fn reap_job_worktree(path: &Path, branch: Option<&str>, origin_cwd: Option<&Path>, hook_based: bool, cutoff: std::time::SystemTime) -> bool {
     if hook_based {
         return false;
     }

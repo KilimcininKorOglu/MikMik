@@ -129,7 +129,7 @@ fn collapse(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub(crate) fn strip_ansi(text: &str) -> String {
+pub fn strip_ansi(text: &str) -> String {
     static ANSI: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"[\x1b\x{9b}][\[\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\d/#&.:=?%@~_]+)*|[a-zA-Z\d]+(?:;[-a-zA-Z\d/#&.:=?%@~_]*)*)?(?:\x07|\x1b\\|\x{9c}))|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-nq-uy=><~]))").expect("ANSI pattern")
     });
@@ -382,12 +382,12 @@ fn known_provider(name: &str) -> bool {
         })
 }
 
-pub(crate) fn plugin_only_problem(value: &Value) -> Option<String> {
+pub fn plugin_only_problem(value: &Value) -> Option<String> {
     (!matches!(value, Value::Null | Value::Bool(_) | Value::Array(_)))
         .then(|| format!("must be true, false, or an array of surface names; received {}", kind_of(value)))
 }
 
-pub(crate) fn providers_problem(value: &Value) -> Option<String> {
+pub fn providers_problem(value: &Value) -> Option<String> {
     match value {
         Value::Array(names) => match names.iter().find(|name| !name.is_string()) {
             Some(bad) => Some(format!("entries must be provider names (strings); received {}", kind_of(bad))),
@@ -417,7 +417,7 @@ fn validate_payload(raw: &Value, field: &str) -> Result<Payload, String> {
     checked_payload(raw, field, true)
 }
 
-pub(crate) fn payload_refusal(raw: &Value, field: &str) -> Option<String> {
+pub fn payload_refusal(raw: &Value, field: &str) -> Option<String> {
     checked_payload(raw, field, false).err()
 }
 
@@ -458,7 +458,7 @@ fn record(notices: &mut Vec<Notice>, file: &str, path: &str, message: String, st
     notices.push(Notice::new(file, path, message, status_only, startup_fatal));
 }
 
-pub(crate) fn validate_key(key: &str, value: Value, file: &str, notices: &mut Vec<Notice>) -> Option<Value> {
+pub fn validate_key(key: &str, value: Value, file: &str, notices: &mut Vec<Notice>) -> Option<Value> {
     match key {
         "policyHelper" => validate_singular(value, file, notices),
         _ => validate_map(value, file, notices),
@@ -1187,7 +1187,7 @@ fn interpreter_env(mut env: Vec<(String, String)>, plan: &Plan) -> Vec<(String, 
     }
 }
 
-pub(crate) const CREDENTIAL_VARS: &[&str] = &[
+pub const CREDENTIAL_VARS: &[&str] = &[
     "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_ARTIFACTS_API_TOKEN", "CLAUDE_CODE_MEMORY_API_TOKEN", "CLAUDE_CODE_SLACK_TAG_TOKEN",
     "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_FOUNDRY_API_KEY", "ANTHROPIC_FOUNDRY_AUTH_TOKEN", "ANTHROPIC_AWS_API_KEY", "ANTHROPIC_CUSTOM_HEADERS",
     "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_BEARER_TOKEN_BEDROCK", "GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_GHA_CREDS_PATH",
@@ -1239,13 +1239,13 @@ fn snake(name: &str) -> String {
     split_case(&name.replace("OAuth", "Oauth").replace("NextAuth", "Nextauth"))
 }
 
-pub(crate) fn connection_string(name: &str) -> bool {
+pub fn connection_string(name: &str) -> bool {
     static PATTERN: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"(?i)CONN(ECT(ION)?)?_?STR(ING)?S?($|[_0-9])").expect("conn pattern"));
     PATTERN.is_match(name) || PATTERN.is_match(&snake(name))
 }
 
-pub(crate) fn bundler_credential(name: &str) -> bool {
+pub fn bundler_credential(name: &str) -> bool {
     static MIRROR: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"(?i)^(?:[A-Za-z0-9]+(?:___[A-Za-z0-9]+)*__)+[A-Za-z]{2,}$").expect("mirror pattern")
     });
@@ -1258,14 +1258,14 @@ pub(crate) fn bundler_credential(name: &str) -> bool {
     !option && word.contains("__")
 }
 
-pub(crate) fn secret_name(name: &str) -> bool {
+pub fn secret_name(name: &str) -> bool {
     static GIT_CONFIG_KEY: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^GIT_CONFIG_KEY_[0-9][A-Za-z0-9_]*$").expect("git key pattern"));
     let trimmed = if name.len() >= 6 && name.is_char_boundary(6) && name[..6].eq_ignore_ascii_case("AUTH0_") { &name[6..] } else { name };
     let flat = trimmed.replace('-', "_");
     (secret_word(&flat) || secret_word(&snake(&flat)) || connection_string(&flat) || bundler_credential(&flat)) && !GIT_CONFIG_KEY.is_match(name)
 }
 
-pub(crate) fn registry_credential(name: &str) -> bool {
+pub fn registry_credential(name: &str) -> bool {
     let flat = name.replace('-', "_");
     let upper = flat.to_uppercase();
     let prefixed = ["INPUT_", "ORG_GRADLE_PROJECT_", "POETRY_PYPI_TOKEN_", "POETRY_HTTP_BASIC_", "CARGO_REGISTRIES_", "CONAN_LOGIN_USERNAME_", "CONAN_PASSWORD_"]
@@ -1320,9 +1320,9 @@ fn remote_env(env: Vec<(String, String)>) -> Vec<(String, String)> {
     env
 }
 
-pub(crate) use scrub::{credential, option_value, proxy_or_git_config, scrub_requested};
+pub use scrub::{credential, option_value, proxy_or_git_config, scrub_requested};
 
-pub(crate) mod scrub {
+pub mod scrub {
     use regex::Regex;
 
     use super::{secret_name, split_case};
@@ -1509,7 +1509,7 @@ pub(crate) mod scrub {
         })
     }
 
-    pub(crate) fn credential(text: &str) -> bool {
+    pub fn credential(text: &str) -> bool {
         re!(static USERINFO = r"^[^\s/@:]+:([^\s@]*)@[^\s/@]+");
         re!(static DRIVE = r"(?i)^[a-z]:[\\/]");
         re!(static ARTIFACT = r"(?i)^(?:[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)?@sha(?:256|384|512):[0-9a-f]{32,}|npm:(?:@[A-Za-z0-9_.-]+/)?[A-Za-z0-9_.-]+@[A-Za-z0-9_.^~<>=*|+-]*|[a-z_][A-Za-z0-9_.-]*:[A-Za-z0-9_.-]+:v?[0-9][A-Za-z0-9_.+\[\](),-]*@(?:jar|war|ear|aar|apk|aab|pom|zip|tar|tgz|module|klib|exe|dll|so|dylib)?)$");
@@ -1565,13 +1565,13 @@ pub(crate) mod scrub {
 
     // --- names whose values are reworded rather than dropped
 
-    pub(crate) fn proxy_or_git_config(name: &str) -> bool {
+    pub fn proxy_or_git_config(name: &str) -> bool {
         re!(static PROXY = r"(?i)^(?:(?:https?|ftp|all|no)_proxy|npm_config_(?:https?_)?proxy|npm_config_noproxy|yarn_proxy|(?:yarn|global_agent|docker|claude_code)_(?:https?|no)_proxy|cloudsdk_proxy_[a-z]+|electron_get_use_proxy)$");
         re!(static GIT_CONFIG = r"^GIT_CONFIG_(?:COUNT|PARAMETERS|(?:KEY|VALUE)_[0-9]+)$");
         GIT_CONFIG.is_match(name) || PROXY.is_match(name)
     }
 
-    pub(crate) fn index_var(name: &str) -> bool {
+    pub fn index_var(name: &str) -> bool {
         re!(static PER_REGISTRY = r"(?i)^(?:CARGO_REGISTRIES_[A-Z0-9_]+_INDEX|POETRY_REPOSITORIES_[A-Z0-9_]+_URL|NPM_CONFIG_@[^:]+:REGISTRY)$");
         let key = bare_key(name);
         [
@@ -1605,7 +1605,7 @@ pub(crate) mod scrub {
         !proxy_or_git_config(name) && !index_var(name) && key != "GOFLAGS" && !OPTION_VARS.contains(&key.as_str()) && credential(value)
     }
 
-    pub(crate) const CONFIG_VARS: &[&str] = &[
+    pub const CONFIG_VARS: &[&str] = &[
         "AWS_SHARED_CREDENTIALS_FILE", "AWS_CONFIG_FILE", "CLOUDSDK_CONFIG", "AZURE_CONFIG_DIR", "KUBECONFIG", "NETRC", "PGPASSFILE", "PGSERVICEFILE",
         "DOCKER_CONFIG", "GH_CONFIG_DIR", "GNUPGHOME", "NPM_CONFIG_USERCONFIG", "NPM_CONFIG_GLOBALCONFIG", "SSH_AUTH_SOCK", "GIT_SSH_COMMAND", "GIT_SSH",
         "GIT_ASKPASS", "SSH_ASKPASS", "SSH_AGENT_PID", "TF_CLI_CONFIG_FILE", "WGETRC", "PIP_CONFIG_FILE", "UV_CONFIG_FILE", "RCLONE_CONFIG", "BOTO_CONFIG",
@@ -1629,7 +1629,7 @@ pub(crate) mod scrub {
         value.is_some_and(|value| matches!(value.trim().to_lowercase().as_str(), "0" | "false" | "no" | "off"))
     }
 
-    pub(crate) fn scrub_requested() -> bool {
+    pub fn scrub_requested() -> bool {
         let scrub = crate::runtime_env::var("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB").ok();
         truthy(scrub.as_deref()) || (truthy(crate::runtime_env::var("GITHUB_ACTIONS").ok().as_deref()) && !falsy(scrub.as_deref()))
     }
@@ -1799,7 +1799,7 @@ pub(crate) mod scrub {
         Some((primary, origin))
     }
 
-    pub(crate) fn respelled(env: &[(String, String)]) -> Vec<(String, String)> {
+    pub fn respelled(env: &[(String, String)]) -> Vec<(String, String)> {
         let mut out: Vec<(String, String)> = Vec::new();
         let set = |out: &mut Vec<(String, String)>, name: &str, value: String| match out.iter_mut().find(|(existing, _)| existing == name) {
             Some(slot) => slot.1 = value,
@@ -1879,7 +1879,7 @@ pub(crate) mod scrub {
             || SHORT.is_match(word)
     }
 
-    pub(crate) fn words_credential(words: &[String]) -> bool {
+    pub fn words_credential(words: &[String]) -> bool {
         re!(static UP_TO_EQUALS = r"^[^=]*=");
         let text = words
             .iter()
@@ -1897,7 +1897,7 @@ pub(crate) mod scrub {
         word.strip_prefix("--define=").map_or_else(|| word.to_string(), |rest| format!("-D{rest}"))
     }
 
-    pub(crate) fn split_words(text: &str) -> Option<Vec<String>> {
+    pub fn split_words(text: &str) -> Option<Vec<String>> {
         let mut words = Vec::new();
         let mut word = String::new();
         let mut open = false;
@@ -1959,7 +1959,7 @@ pub(crate) mod scrub {
             && (!PLAIN.is_match(last) || (matches!(last, "ID" | "IDS") && matches!(before, "PASSWORD" | "PASSWORDS" | "PASSWD" | "SECRET" | "SECRETS")))
     }
 
-    pub(crate) fn secret_property(name: &str) -> bool {
+    pub fn secret_property(name: &str) -> bool {
         re!(static PARTS = r"[_-]+");
         re!(static SONAR = r"(?i)^sonar\.");
         re!(static SONAR_KEY = r"^(?:projectKey|moduleKey|componentKey|ruleKey|resourceKey)$");
@@ -1991,7 +1991,7 @@ pub(crate) mod scrub {
         last == "USERNAME" || (last == "USER" && words.len() > 1)
     }
 
-    pub(crate) fn harmless_value(name: &str, value: &str) -> bool {
+    pub fn harmless_value(name: &str, value: &str) -> bool {
         re!(static SCALAR = r"(?i)^(?:[0-9]+[a-z]{0,2}|true|false)$");
         let segment = name.rsplit('.').next().unwrap_or("");
         SCALAR.is_match(value) && !secret_name(&segment.replace('-', "_")) && !secret_segment(name)
@@ -2066,7 +2066,7 @@ pub(crate) mod scrub {
         nested_words(&word.word).unwrap_or_else(|| vec![word.word.clone()])
     }
 
-    pub(crate) fn option_value(name: &str, value: &str) -> Option<String> {
+    pub fn option_value(name: &str, value: &str) -> Option<String> {
         let key = option_key(name);
         if key == "GOFLAGS" {
             return Some(if utf16_len(value) > SCAN_MAX { String::new() } else { goflags(value) });

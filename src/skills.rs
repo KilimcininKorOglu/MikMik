@@ -41,7 +41,7 @@ pub struct Skill {
 }
 
 #[cfg(test)]
-pub(crate) fn blank_for_test(name: &str) -> Skill {
+pub fn blank_for_test(name: &str) -> Skill {
     Skill {
         name: name.to_string(),
         description: String::new(),
@@ -62,7 +62,7 @@ pub(crate) fn blank_for_test(name: &str) -> Skill {
     }
 }
 
-pub(crate) const EVAL_BUILDER_DESCRIPTION: &str = "Test and tune code review, or a Claude Approvals classifier, on this repo's past. Use when the user asks how well either works on their code, or asks about its eval set, run, or result.";
+pub const EVAL_BUILDER_DESCRIPTION: &str = "Test and tune code review, or a Claude Approvals classifier, on this repo's past. Use when the user asks how well either works on their code, or asks about its eval set, run, or result.";
 
 pub const BUNDLED_SKILLS: [(&str, &str); 24] = [
     ("dataviz", "Use this skill whenever you are about to create ANY chart, graph, plot, dashboard, or data visualization, in ANY output medium \u{2014} an HTML or React artifact, inline SVG, plotting code in any library (matplotlib, plotly, d3, Recharts, \u{2026}), an image/PNG you will render and upload, or a chart shared into Slack. Read it BEFORE writing the first line of chart code, choosing chart colors, building a stat tile / meter / KPI row, or laying out a dashboard. When the destination is a first-party document connector (host-designated, never self-described) that renders live charts, hand it the rows (inline, or as an uploaded data file the chart cites) rather than a rendered PNG/SVG \u{2014} a picture of a chart loses hover, data inspection and per-value comments. Produces visualizations that read as one system \u{2014} elegant, accessible, consistent in light and dark \u{2014} using a brand-neutral placeholder palette you swap for your own. Teaches a design-system-agnostic method: a form heuristic, a color formula with a runnable validator, mark specs, and interaction rules. A validated default palette is documented in `references/palette.md` \u{2014} swap that file's values for your brand's. Triggers on: \"chart\", \"graph\", \"plot\", \"data viz\", \"visualization\", \"dashboard\", \"analytics\", \"visualize data\", \"categorical colors\", \"sequential / diverging palette\", \"stat tile\", \"sparkline\", \"heatmap\", \"legend\", \"axis\", \"tooltip\", \"chart colors\", \"color by series\"."),
@@ -605,14 +605,14 @@ pub fn slash_skill(name: &str, args: &str, env: &SlashEnv<'_>) -> Option<SlashEx
     })
 }
 
-pub(crate) fn bundled_allowed_tools(name: &str) -> Vec<String> {
+pub fn bundled_allowed_tools(name: &str) -> Vec<String> {
     match name {
         "schedule" => crate::schedule_skill::ALLOWED_TOOLS.iter().map(|tool| tool.to_string()).collect(),
         _ => Vec::new(),
     }
 }
 
-pub(crate) fn slash_parts(line: &str) -> Option<(&str, &str)> {
+pub fn slash_parts(line: &str) -> Option<(&str, &str)> {
     let rest = line.strip_prefix('/')?;
     let (name, args) = rest
         .split_once(crate::session_title::js_space)
@@ -620,7 +620,7 @@ pub(crate) fn slash_parts(line: &str) -> Option<(&str, &str)> {
     Some((name, args.trim_matches(crate::session_title::js_space)))
 }
 
-pub(crate) fn command_parts(line: &str) -> Option<(String, &str)> {
+pub fn command_parts(line: &str) -> Option<(String, &str)> {
     const MCP: &str = "(MCP)";
     let (name, args) = slash_parts(line)?;
     if args == MCP {
@@ -1023,7 +1023,7 @@ fn grant_withheld(source: SkillSource, plugin_id: Option<&str>) -> Option<Withhe
     (personal && config::env_flag("CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG") == Some(true)).then_some(Withheld::PersonalConfig)
 }
 
-pub(crate) fn personal_plugin(id: &str) -> bool {
+pub fn personal_plugin(id: &str) -> bool {
     if id.eq_ignore_ascii_case("anthropic-skills@inline") || id.ends_with("@synced") || id.starts_with("synced[") {
         return true;
     }
@@ -1238,7 +1238,7 @@ fn registry_key(registry: &str) -> Option<String> {
     Some(url.to_string())
 }
 
-pub(crate) fn same_marketplace_source(left: &serde_json::Value, right: &serde_json::Value) -> bool {
+pub fn same_marketplace_source(left: &serde_json::Value, right: &serde_json::Value) -> bool {
     let text = |value: &serde_json::Value, key: &str| value.get(key).and_then(serde_json::Value::as_str).filter(|text| !text.is_empty()).map(str::to_string);
     let kind = text(left, "source");
     if kind != text(right, "source") {
@@ -1305,7 +1305,7 @@ fn announce_withheld(name: &str, source: SkillSource, plugin_id: Option<&str>, t
     }
 }
 
-pub(crate) const IGNORED_TRUST: &str = "no workspace trust record counts in this process, because CLAUDE_CODE_IGNORE_PERSISTED_TRUST is set or it was started with --ignore-persisted-trust (by a self-hosted runner under --trust-workspace false or for a session without the project setting source; by the VS Code extension, or a redirected `mikmik import`, for a folder you have not trusted, where a terminal would ask)";
+pub const IGNORED_TRUST: &str = "no workspace trust record counts in this process, because CLAUDE_CODE_IGNORE_PERSISTED_TRUST is set or it was started with --ignore-persisted-trust (by a self-hosted runner under --trust-workspace false or for a session without the project setting source; by the VS Code extension, or a redirected `mikmik import`, for a folder you have not trusted, where a terminal would ask)";
 
 fn strip_label_controls(text: &str) -> String {
     text.chars()
@@ -1324,17 +1324,17 @@ fn withhold(name: &str, source: SkillSource, plugin_id: Option<&str>, tools: Vec
     Vec::new()
 }
 
-pub(crate) fn skill_disallowed_tools(text: &str) -> Vec<String> {
+pub fn skill_disallowed_tools(text: &str) -> Vec<String> {
     let (front, _) = split_frontmatter_values(text);
     front.get("disallowed-tools").or_else(|| front.get("disallowedTools"))
         .map(|value| crate::agents::rule_list(&value.yaml())).unwrap_or_default()
 }
 
-pub(crate) fn skill_allowed_tools(name: &str, text: &str, skill: &Skill, cwd: &Path) -> Vec<String> {
+pub fn skill_allowed_tools(name: &str, text: &str, skill: &Skill, cwd: &Path) -> Vec<String> {
     skill_grant(name, text, skill, cwd, false)
 }
 
-pub(crate) fn skill_granted_tools(name: &str, text: &str, skill: &Skill, cwd: &Path) -> Vec<String> {
+pub fn skill_granted_tools(name: &str, text: &str, skill: &Skill, cwd: &Path) -> Vec<String> {
     skill_grant(name, text, skill, cwd, true)
 }
 
@@ -1368,14 +1368,14 @@ fn command_source(scope: crate::commands::CommandScope) -> SkillSource {
     }
 }
 
-pub(crate) fn load_command_hooks(command: &crate::commands::CustomCommand, text: &str, session_id: &str) -> Option<String> {
+pub fn load_command_hooks(command: &crate::commands::CustomCommand, text: &str, session_id: &str) -> Option<String> {
     let source = command_source(command.scope);
     register_frontmatter_hooks(source, command.plugin_repository.as_deref(), command.name.trim_start_matches('/'), text, session_id, || {
         if source == SkillSource::Plugin { None } else { command.source.parent().map(Path::to_path_buf) }
     })
 }
 
-pub(crate) fn load_frontmatter_hooks(skill: &Skill, name: &str, text: &str, session_id: &str, cwd: &Path) -> Option<String> {
+pub fn load_frontmatter_hooks(skill: &Skill, name: &str, text: &str, session_id: &str, cwd: &Path) -> Option<String> {
     register_frontmatter_hooks(skill.source, skill.plugin_repository.as_deref(), name, text, session_id, || hooks_root(skill, cwd))
 }
 
@@ -1412,7 +1412,7 @@ fn hooks_root(skill: &Skill, cwd: &Path) -> Option<PathBuf> {
     installed_plugins_with_ids(cwd).into_iter().find(|(_, root, _)| file.starts_with(root)).map(|(_, root, _)| root)
 }
 
-pub(crate) fn expand_granted_tools(name: &str, rules: Vec<String>, file: Option<&Path>, plugin: bool, dir: Option<&Path>, cwd: &Path) -> Vec<String> {
+pub fn expand_granted_tools(name: &str, rules: Vec<String>, file: Option<&Path>, plugin: bool, dir: Option<&Path>, cwd: &Path) -> Vec<String> {
     if plugin {
         if let Some(vars) = file.and_then(|file| crate::skill_vars::plugin_vars(cwd, file)) {
             let dir = dir.map(|dir| dir.display().to_string());
@@ -1422,11 +1422,11 @@ pub(crate) fn expand_granted_tools(name: &str, rules: Vec<String>, file: Option<
     crate::skill_vars::expand_allowed_tools(name, rules, dir, Some(cwd))
 }
 
-pub(crate) fn render_disk_skill(skill: &Skill, skill_file: &Path, text: &str, args: &str, env: &SlashEnv<'_>) -> Result<String, String> {
+pub fn render_disk_skill(skill: &Skill, skill_file: &Path, text: &str, args: &str, env: &SlashEnv<'_>) -> Result<String, String> {
     render_text(skill_file, text, args, env, skill.source == SkillSource::Plugin, skill.legacy_plugin_command)
 }
 
-pub(crate) fn mod_skill_facts(skill: &Skill, path: &Path, text: &str) -> crate::mods::skill_prompt::SkillFacts {
+pub fn mod_skill_facts(skill: &Skill, path: &Path, text: &str) -> crate::mods::skill_prompt::SkillFacts {
     let source = match skill.source {
         SkillSource::User => "userSettings",
         SkillSource::Project => "projectSettings",
@@ -1438,12 +1438,12 @@ pub(crate) fn mod_skill_facts(skill: &Skill, path: &Path, text: &str) -> crate::
     crate::mods::skill_prompt::facts_of_file(source, plugin_name, path, text)
 }
 
-pub(crate) fn render_skill_file(skill_file: &Path, args: &str, env: &SlashEnv<'_>, plugin: bool, command_file: bool) -> Result<String, String> {
+pub fn render_skill_file(skill_file: &Path, args: &str, env: &SlashEnv<'_>, plugin: bool, command_file: bool) -> Result<String, String> {
     let text = std::fs::read_to_string(skill_file).map_err(|error| error.to_string())?;
     render_text(skill_file, &text, args, env, plugin, command_file)
 }
 
-pub(crate) fn render_invoked_skill(skill: &Skill, path: &Path, text: &str, args: &str, env: &SlashEnv<'_>) -> Result<String, String> {
+pub fn render_invoked_skill(skill: &Skill, path: &Path, text: &str, args: &str, env: &SlashEnv<'_>) -> Result<String, String> {
     let Some(listed) = skill.listed_text.as_deref().filter(|listed| listed.as_str() != text) else {
         return render_disk_skill(skill, path, text, args, env);
     };
@@ -1494,13 +1494,13 @@ struct DebugLog {
     path: PathBuf,
 }
 
-pub(crate) fn startup_debug_log() -> Option<PathBuf> {
+pub fn startup_debug_log() -> Option<PathBuf> {
     DEBUG_LOG.lock().ok().and_then(|log| log.as_ref().filter(|log| log.enabled_at_startup).map(|log| log.path.clone()))
 }
 
 static DEBUG_LOG: Mutex<Option<DebugLog>> = Mutex::new(None);
 
-pub(crate) fn debug_log_path() -> Option<PathBuf> {
+pub fn debug_log_path() -> Option<PathBuf> {
     DEBUG_LOG.lock().ok().and_then(|log| log.as_ref().filter(|log| log.enabled).map(|log| log.path.clone()))
 }
 
@@ -1623,11 +1623,11 @@ pub fn debug_log_at(level: &str, message: &str) {
     }
 }
 
-pub(crate) fn frontmatter_model(text: &str) -> Option<String> {
+pub fn frontmatter_model(text: &str) -> Option<String> {
     split_frontmatter(text).0.remove("model").filter(|model| !model.is_empty() && model != "inherit")
 }
 
-pub(crate) fn frontmatter_effort(name: &str, text: &str) -> Option<&'static str> {
+pub fn frontmatter_effort(name: &str, text: &str) -> Option<&'static str> {
     let raw = split_frontmatter(text).0.remove("effort")?;
     let effort = parse_effort(&raw);
     if effort.is_none() {
@@ -1679,7 +1679,7 @@ pub fn launched_skill_effort(cwd: &Path, attribution: &str) -> Option<&'static s
     frontmatter_effort(attribution, &std::fs::read_to_string(path).ok()?)
 }
 
-pub(crate) fn skill_turn_model(requested: &str, session: &str, classifier_judges: bool) -> Option<String> {
+pub fn skill_turn_model(requested: &str, session: &str, classifier_judges: bool) -> Option<String> {
     if classifier_judges {
         let disable_fast_mode = crate::config::growthbook_feature("tengu_auto_mode_config").is_some_and(|config| match config.get("disableFastMode") {
             None | Some(serde_json::Value::Null) => false,
@@ -1701,7 +1701,7 @@ pub(crate) fn skill_turn_model(requested: &str, session: &str, classifier_judges
     Some(skill_model_override(requested, session))
 }
 
-pub(crate) fn small_model_refused(requested: &str) -> bool {
+pub fn small_model_refused(requested: &str) -> bool {
     small_model_refused_in(&crate::env_registry::process_env, requested)
 }
 
@@ -1717,7 +1717,7 @@ fn small_model_refused_in(get: crate::env_registry::Getter<'_>, requested: &str)
     })
 }
 
-pub(crate) fn skill_model_override(requested: &str, session: &str) -> String {
+pub fn skill_model_override(requested: &str, session: &str) -> String {
     let resolved = crate::agent::resolve_model_alias(requested);
     if !crate::model::access::allowed(&resolved) {
         debug_log_at("WARN", &format!("Skill/command model \"{requested}\" is not in the availableModels allowlist; keeping {session}"));
@@ -1914,7 +1914,7 @@ fn json_string(text: &str) -> String {
     out
 }
 
-pub(crate) fn shell_substitution(text: &str) -> Option<(&str, &str, &str)> {
+pub fn shell_substitution(text: &str) -> Option<(&str, &str, &str)> {
     let (before, rest) = text.split_once("!`")?;
     let (command, after) = rest.split_once('`')?;
     Some((before, command, after))
@@ -1932,7 +1932,7 @@ pub fn bind_shell_policy(policy: std::sync::Arc<Mutex<crate::permissions::Permis
     }
 }
 
-pub(crate) fn session_permission_mode() -> Option<crate::permissions::Mode> {
+pub fn session_permission_mode() -> Option<crate::permissions::Mode> {
     let policy = SHELL_POLICY.lock().ok()?.clone()?;
     let mode = policy.lock().unwrap_or_else(|error| error.into_inner()).mode;
     Some(mode)
@@ -2382,7 +2382,7 @@ fn bundled_layout(name: &str, root: &Path) -> Option<(&'static [(&'static str, &
 }
 
 #[cfg(unix)]
-pub(crate) fn materialize_bundled(name: &str) -> std::io::Result<Option<PathBuf>> {
+pub fn materialize_bundled(name: &str) -> std::io::Result<Option<PathBuf>> {
     let (root, _) = bundled_cache_root()?;
     materialize_preloaded_bundled_at(name, root)
 }
@@ -2549,7 +2549,7 @@ fn materialize_preloaded_bundled_at(name: &str, root: &Path) -> std::io::Result<
 const SYNCED_PREFIX: &str = "anthropic-skills:";
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum SyncedSkillMissing {
+pub enum SyncedSkillMissing {
     Failed(String),
     NotFound(String),
 }
@@ -2574,7 +2574,7 @@ fn synced_landing(skill: &Skill, typed: &str) -> Result<(), SyncedSkillMissing> 
     }
 }
 
-pub(crate) async fn await_synced_skill(skill: &Skill, typed: &str) -> Result<(), SyncedSkillMissing> {
+pub async fn await_synced_skill(skill: &Skill, typed: &str) -> Result<(), SyncedSkillMissing> {
     let (skill, typed) = (skill.clone(), typed.to_string());
     tokio::task::spawn_blocking(move || synced_landing(&skill, &typed)).await.unwrap_or(Ok(()))
 }
@@ -2628,7 +2628,7 @@ fn cowork_host() -> bool {
     crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| entry == "remote_cowork")
 }
 
-pub(crate) fn child_session() -> bool {
+pub fn child_session() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_CHILD_SESSION") || crate::env_registry::env_bool("CLAUDECODE")
 }
 
@@ -2662,7 +2662,7 @@ fn held_for_paths(skill: &Skill) -> bool {
 /// Brings into the session every conditional skill whose `paths:` globs
 /// match `file` (read against `cwd`, the way `.gitignore` patterns are), and
 /// returns the names it activated. A file outside `cwd` activates none.
-pub(crate) fn activate_for_path(file: &Path, cwd: &Path) -> Vec<String> {
+pub fn activate_for_path(file: &Path, cwd: &Path) -> Vec<String> {
     let candidates: Vec<Skill> = discover_all(cwd).into_iter().filter(held_for_paths).collect();
     activate_matching(&candidates, file, cwd)
 }
@@ -2697,7 +2697,7 @@ fn activate_matching(candidates: &[Skill], file: &Path, cwd: &Path) -> Vec<Strin
     activated
 }
 
-pub(crate) fn nested_skills(dir: &Path, scope: &str) -> Vec<Skill> {
+pub fn nested_skills(dir: &Path, scope: &str) -> Vec<Skill> {
     let mut skills = skills_in(&config::configuration_path(dir), SkillSource::Project, &serde_json::Map::new(), false);
     for skill in &mut skills {
         skill.description = format!("{} (from {scope}/.claude/skills \u{2014} applies when working on files under {scope}/)", skill.description);
@@ -2935,7 +2935,7 @@ fn skills_in(
 const RESERVED_NAMESPACES: [&str; 1] = ["anthropic-skills"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RefusedName {
+pub struct RefusedName {
     pub name: String,
     pub path: Option<PathBuf>,
     pub change: &'static str,
@@ -2943,7 +2943,7 @@ pub(crate) struct RefusedName {
 
 static REFUSED_RESERVED: Mutex<Vec<RefusedName>> = Mutex::new(Vec::new());
 
-pub(crate) fn refused_reserved_names() -> Vec<RefusedName> {
+pub fn refused_reserved_names() -> Vec<RefusedName> {
     REFUSED_RESERVED.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
@@ -2960,7 +2960,7 @@ fn refuse_reserved(refused: RefusedName) {
     kept.push(refused);
 }
 
-pub(crate) fn reserved_reason(name: &str) -> String {
+pub fn reserved_reason(name: &str) -> String {
     match reserved_namespace(name) {
         Some(namespace) => format!("uses \"{namespace}\", a name reserved for the skills synced from your claude.ai account"),
         None => format!(
@@ -3024,7 +3024,7 @@ fn namespace_of(name: &str) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn reserved_namespace(name: &str) -> Option<&'static str> {
+pub fn reserved_namespace(name: &str) -> Option<&'static str> {
     if let Some(namespace) = namespace_of(name) {
         return Some(namespace);
     }
@@ -3132,7 +3132,7 @@ fn parse_skill(
     })
 }
 
-pub(crate) fn enabled_installs(cwd: &Path) -> Vec<(String, PathBuf, serde_json::Value)> {
+pub fn enabled_installs(cwd: &Path) -> Vec<(String, PathBuf, serde_json::Value)> {
     loaded_installs(cwd).0
 }
 
@@ -3189,7 +3189,7 @@ fn candidate_installs(cwd: &Path) -> (Vec<(String, PathBuf, serde_json::Value)>,
     (out, inline)
 }
 
-pub(crate) fn installed_registry() -> Option<std::sync::Arc<serde_json::Value>> {
+pub fn installed_registry() -> Option<std::sync::Arc<serde_json::Value>> {
     config::read_json_cached(&config::config_dir().join("plugins").join("installed_plugins.json"))
 }
 
@@ -3284,7 +3284,7 @@ fn managed_forced_plugins() -> std::collections::HashSet<String> {
         .collect()
 }
 
-pub(crate) fn enabled_plugins(cwd: &Path) -> serde_json::Map<String, serde_json::Value> {
+pub fn enabled_plugins(cwd: &Path) -> serde_json::Map<String, serde_json::Value> {
     let settings = config::skills_settings_shared(cwd);
     let mut merged = crate::config::add_dir_plugins::enabled_plugins();
     merged.extend(settings.get("enabledPlugins").and_then(|v| v.as_object()).cloned().unwrap_or_default());
@@ -3299,7 +3299,7 @@ fn as_candidates(installs: &[(String, PathBuf, serde_json::Value)], inline: &[(S
         .collect()
 }
 
-pub(crate) fn unmet_dependencies_now(cwd: &Path) -> Vec<UnmetDependency> {
+pub fn unmet_dependencies_now(cwd: &Path) -> Vec<UnmetDependency> {
     let (installs, inline) = candidate_installs(cwd);
     let installed: std::collections::HashSet<String> = installed_registry()
         .and_then(|registry| registry.get("plugins").and_then(|plugins| plugins.as_object()).map(|plugins| plugins.keys().cloned().collect()))
@@ -3323,7 +3323,7 @@ fn without_unmet(
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct UnmetDependency {
+pub struct UnmetDependency {
     pub plugin: String,
     pub dependency: String,
     pub not_found: bool,
@@ -3357,7 +3357,7 @@ fn plugin_skill_name(plugin: &str, base: &str) -> String {
     format!("{plugin}:{safe}")
 }
 
-pub(crate) fn for_each_plugin(cwd: &Path, mut visit: impl FnMut(Components<'_>)) {
+pub fn for_each_plugin(cwd: &Path, mut visit: impl FnMut(Components<'_>)) {
     let (installs, inline) = loaded_installs(cwd);
     let mut catalogs = crate::plugin_market::InstallCatalogs::default();
     for (id, root, record) in installs {
@@ -3497,7 +3497,7 @@ fn marketplace_of(id: &str) -> Option<&str> {
     id.rsplit_once('@').map(|(_, market)| market).filter(|market| !market.is_empty())
 }
 
-pub(crate) fn plugin_manifest(root: &Path) -> Option<std::sync::Arc<serde_json::Value>> {
+pub fn plugin_manifest(root: &Path) -> Option<std::sync::Arc<serde_json::Value>> {
     config::read_json_cached(&root.join(".claude-plugin").join("plugin.json"))
 }
 
@@ -3522,7 +3522,7 @@ fn declared_dependencies(root: &Path) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn unmet_dependencies(enabled: &[(String, PathBuf)], installed: &std::collections::HashSet<String>) -> Vec<UnmetDependency> {
+pub fn unmet_dependencies(enabled: &[(String, PathBuf)], installed: &std::collections::HashSet<String>) -> Vec<UnmetDependency> {
     use std::collections::{HashMap, HashSet};
     let declared: Vec<_> = enabled.iter().enumerate().filter_map(|(index, (_, root))| {
         let dependencies = declared_dependencies(root);
@@ -3646,7 +3646,7 @@ fn synced_installs(
 const SKILLS_DIR: &str = "skills-dir";
 
 #[derive(Clone, Debug)]
-pub(crate) struct SkillsDirPlugin {
+pub struct SkillsDirPlugin {
     pub(crate) name: String,
     pub(crate) root: PathBuf,
     pub(crate) scope: &'static str,
@@ -3672,14 +3672,14 @@ impl SkillsDirPlugin {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct SkillsDirIssue {
+pub struct SkillsDirIssue {
     pub(crate) source: String,
     pub(crate) message: String,
     pub(crate) detail: serde_json::Value,
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct SkillsDirLoad {
+pub struct SkillsDirLoad {
     pub(crate) plugins: Vec<SkillsDirPlugin>,
     pub(crate) errors: Vec<SkillsDirIssue>,
     pub(crate) warnings: Vec<SkillsDirIssue>,
@@ -3689,7 +3689,7 @@ fn quoted_name(name: &str) -> String {
     crate::plugin_market::display_text(name, 300).replace('"', "\u{201D}").replace('\'', "\u{2019}")
 }
 
-pub(crate) fn skills_dir_lane(cwd: &Path) -> SkillsDirLoad {
+pub fn skills_dir_lane(cwd: &Path) -> SkillsDirLoad {
     static LOADED: crate::listing_watch::Memo<SkillsDirLoad> = crate::listing_watch::Memo::new();
     LOADED.get(cwd, || {
         let mut load = load_skills_dir_plugins(cwd, &enabled_plugins(cwd));
@@ -4041,23 +4041,23 @@ fn held_by_disabled_skills_dir_plugin(skill_dir: &Path, off: &std::collections::
 static CLI_PLUGIN_ROOTS: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
 static CLI_PLUGIN_DIRS: parking_lot::RwLock<Vec<PathBuf>> = parking_lot::RwLock::new(Vec::new());
 
-pub(crate) fn init_cli_plugin_dirs(cwd: &Path, dirs: &[PathBuf]) -> anyhow::Result<()> {
+pub fn init_cli_plugin_dirs(cwd: &Path, dirs: &[PathBuf]) -> anyhow::Result<()> {
     let roots: Vec<PathBuf> = dirs.iter().map(|dir| config::normalize_lexically(&if dir.is_absolute() { dir.clone() } else { cwd.join(dir) })).collect();
     CLI_PLUGIN_ROOTS.set(roots).map_err(|_| anyhow::anyhow!("CLI plugin directories already initialized"))?;
     reexpand_cli_plugin_dirs();
     Ok(())
 }
 
-pub(crate) fn cli_plugin_roots() -> Vec<PathBuf> {
+pub fn cli_plugin_roots() -> Vec<PathBuf> {
     CLI_PLUGIN_ROOTS.get().cloned().unwrap_or_default()
 }
 
-pub(crate) fn reexpand_cli_plugin_dirs() {
+pub fn reexpand_cli_plugin_dirs() {
     let roots = cli_plugin_roots().into_iter().flat_map(crate::plugin_market::inline::expand).collect();
     *CLI_PLUGIN_DIRS.write() = roots;
 }
 
-pub(crate) fn inline_entries() -> impl Iterator<Item = Result<(String,PathBuf,String),serde_json::Value>> {
+pub fn inline_entries() -> impl Iterator<Item = Result<(String,PathBuf,String),serde_json::Value>> {
     let roots = CLI_PLUGIN_DIRS.read().clone();
     let loaded: Vec<(Result<(String, PathBuf, String), serde_json::Value>, bool)> = roots.iter().enumerate().map(|(index,root)| {
         let required = required_by_organization(root);
@@ -4202,7 +4202,7 @@ pub fn plugin_base_settings(cwd: &Path) -> PluginBaseSettings {
     base
 }
 
-pub(crate) fn held_plugin_agent(cwd: &Path) -> Option<String> {
+pub fn held_plugin_agent(cwd: &Path) -> Option<String> {
     let (installs, inline) = candidate_installs(cwd);
     let (installs, inline) = without_unmet(installs, inline);
     let (id, agent) = installs
@@ -4221,7 +4221,7 @@ pub fn plugin_agent_notice(plugin: &str) -> String {
     format!("Plugin \"{plugin}\" set this session's agent. That will stop working in a future release: set `agent` in your own settings or pass --agent.")
 }
 
-pub(crate) fn plugin_setting_deprecations(name: &str, root: &Path) -> Vec<(&'static str, String)> {
+pub fn plugin_setting_deprecations(name: &str, root: &Path) -> Vec<(&'static str, String)> {
     let Some(settings) = plugin_settings_file(name, root) else { return Vec::new() };
     let mut warnings = Vec::new();
     if settings.contains_key("agent") {
@@ -4511,7 +4511,7 @@ fn sweep_leases(plugins: &Path, root: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn prune_leases(dir: &Path) -> std::io::Result<bool> {
+pub fn prune_leases(dir: &Path) -> std::io::Result<bool> {
     let meta = match std::fs::symlink_metadata(dir) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
         other => other?,
@@ -4837,7 +4837,7 @@ pub fn listing(
     }
 }
 
-pub(crate) fn listing_content(entries: &[ListingEntry], model: &str, cwd: &Path) -> String {
+pub fn listing_content(entries: &[ListingEntry], model: &str, cwd: &Path) -> String {
     if entries.is_empty() {
         return String::new();
     }
@@ -4916,7 +4916,7 @@ fn budget_for(model: &str, fraction: f64) -> usize {
     (ctx as f64 * bytes_per_token * fraction).floor().max(1.0) as usize
 }
 
-pub(crate) fn listing_limits(model: &str, cwd: &Path) -> (usize, f64, usize) {
+pub fn listing_limits(model: &str, cwd: &Path) -> (usize, f64, usize) {
     let settings = config::skills_settings_shared(cwd);
     let max_desc = settings.get("skillListingMaxDescChars").and_then(|v| v.as_u64()).unwrap_or(1536) as usize;
     let fraction = settings.get("skillListingBudgetFraction").and_then(|v| v.as_f64()).unwrap_or(0.01);
@@ -5005,7 +5005,7 @@ pub fn load(skills: &[Skill], name: &str) -> Option<(Skill, String)> {
     Some((skill, body.trim_start_matches('\n').to_string()))
 }
 
-pub(crate) fn user_invocable(text: &str) -> bool {
+pub fn user_invocable(text: &str) -> bool {
     let mut lines = text.strip_prefix('\u{FEFF}').unwrap_or(text).lines();
     if lines.next().map(str::trim) != Some("---") {
         return true;
@@ -5049,7 +5049,7 @@ pub(crate) fn user_invocable(text: &str) -> bool {
     false
 }
 
-pub(crate) fn frontmatter_flag(value: &str) -> bool {
+pub fn frontmatter_flag(value: &str) -> bool {
     matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on")
 }
 
@@ -5316,7 +5316,7 @@ static SYNCED_GENERATION: std::sync::LazyLock<regex::Regex> =
 static SYNCED_UUID: std::sync::LazyLock<regex::Regex> =
     std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$").expect("valid regex"));
 
-pub(crate) fn listing_slug(name: &str) -> String {
+pub fn listing_slug(name: &str) -> String {
     let mut out = String::new();
     let mut buffer = [0u8; 4];
     for c in crate::unicode_norm::nfkc(name).chars() {
@@ -5449,7 +5449,7 @@ pub mod invoked {
         }
     }
 
-    pub(crate) fn take_reload(agent_id: Option<&str>, name: &str, path: &str) -> Option<String> {
+    pub fn take_reload(agent_id: Option<&str>, name: &str, path: &str) -> Option<String> {
         let mut table = skills();
         let entry = table.iter_mut().find(|(_, skill)| skill.agent_id.as_deref() == agent_id && skill.skill_name == name && skill.skill_path == path)?;
         let content = entry.1.reload.take()?;
@@ -5559,7 +5559,7 @@ pub mod invoked {
         in_reminder.then_some(Presence::Attachment)
     }
 
-    pub(crate) fn compaction_attachment(rt: &crate::tools::Runtime, model: &str, kept: &[Message], history: &[Message]) -> Option<(Value, String)> {
+    pub fn compaction_attachment(rt: &crate::tools::Runtime, model: &str, kept: &[Message], history: &[Message]) -> Option<(Value, String)> {
         let agent = rt.api.agent_id();
         let enabled = agent.is_none() && !rt.disable_slash_commands && crate::model::split_context(model)
             && crate::config::growthbook_feature("tengu_enumerated_snowflake") == Some(Value::Bool(true))

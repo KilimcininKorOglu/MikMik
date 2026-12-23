@@ -52,7 +52,7 @@ pub fn note_launch_prompt(launch: LaunchPrompt) {
     STATE.lock().launch = launch;
 }
 
-pub(crate) fn set_claimed_prompt(system: Option<String>, append: Option<String>) {
+pub fn set_claimed_prompt(system: Option<String>, append: Option<String>) {
     let mut state = STATE.lock();
     if system.is_some() {
         state.system_prompt = system;
@@ -62,18 +62,18 @@ pub(crate) fn set_claimed_prompt(system: Option<String>, append: Option<String>)
     }
 }
 
-pub(crate) fn append_system_prompt() -> Option<String> {
+pub fn append_system_prompt() -> Option<String> {
     let state = STATE.lock();
     state.append_system_prompt.clone().or_else(|| state.launch.append.clone())
 }
 
-pub(crate) fn set_append_system_prompt(text: Option<String>) {
+pub fn set_append_system_prompt(text: Option<String>) {
     let mut state = STATE.lock();
     state.launch.append = None;
     state.append_system_prompt = text;
 }
 
-pub(crate) async fn rerender_system(session: &super::SessionHandle) {
+pub async fn rerender_system(session: &super::SessionHandle) {
     let session = session.clone();
     if session.turn_running() {
         tokio::spawn(async move {
@@ -621,7 +621,7 @@ fn rebuild_system(state: &mut LoopState<'_>) {
     state.opts.system = render_system(state.cwd, &state.rt, &state.opts.model);
 }
 
-pub(crate) fn render_system(cwd: &Path, rt: &Runtime, model: &str) -> Vec<crate::api::SystemBlock> {
+pub fn render_system(cwd: &Path, rt: &Runtime, model: &str) -> Vec<crate::api::SystemBlock> {
     let (custom, append, exclude_dynamic, output_style) = {
         let applied = STATE.lock();
         let custom = applied.system_prompt.clone().or_else(|| applied.launch.custom.clone());

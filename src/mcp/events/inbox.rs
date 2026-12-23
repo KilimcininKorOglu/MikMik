@@ -19,7 +19,7 @@ struct Entry {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct Inbox {
+pub struct Inbox {
     session: String,
     account: (Option<String>, Option<String>),
     entries: BTreeMap<String, Entry>,
@@ -96,7 +96,7 @@ pub(super) fn register(rt: &Runtime, session: &str, id: &str, server: &str, desc
     true
 }
 
-pub(crate) fn stop(rt: &Runtime, id: &str) -> Option<String> {
+pub fn stop(rt: &Runtime, id: &str) -> Option<String> {
     let session = rt.current_conversation_id().ok()?;
     let mut tasks = rt.tasks.lock().ok()?;
     let inbox = tasks.mcp_events.as_mut().filter(|q| q.session == session)?;
@@ -105,7 +105,7 @@ pub(crate) fn stop(rt: &Runtime, id: &str) -> Option<String> {
     Some(entry.description.clone())
 }
 
-pub(crate) fn review_save(rt: &Runtime, tool: &str, input: &Value) -> bool {
+pub fn review_save(rt: &Runtime, tool: &str, input: &Value) -> bool {
     if !matches!(tool, "Write" | "Edit" | "MultiEdit" | "NotebookEdit") { return false; }
     let Some(raw) = crate::permissions::edit_target(input) else { return false };
     if !rt.tasks.lock().is_ok_and(|tasks| tasks.mcp_events.as_ref().is_some_and(|q| q.read)) { return false; }
@@ -115,13 +115,13 @@ pub(crate) fn review_save(rt: &Runtime, tool: &str, input: &Value) -> bool {
         || crate::memory_stamp::is_note(&rt.cwd(), raw)
 }
 
-pub(crate) fn user_turn(rt: &Runtime) {
+pub fn user_turn(rt: &Runtime) {
     if let Ok(mut tasks) = rt.tasks.lock() {
         if let Some(inbox) = tasks.mcp_events.as_mut() { inbox.notices = 0; }
     }
 }
 
-pub(crate) fn reset(rt: &Runtime) {
+pub fn reset(rt: &Runtime) {
     if let Ok(mut tasks) = rt.tasks.lock() {
         // Dropping senders also cancels a long poll or a stream awaiting its first heartbeat.
         tasks.mcp_events = None;
@@ -200,7 +200,7 @@ pub(super) fn finish(rt: &Runtime, sub: &Subscription, reason: &str) {
     }
 }
 
-pub(crate) fn read(rt: &Runtime) -> Option<ToolOutput> {
+pub fn read(rt: &Runtime) -> Option<ToolOutput> {
     if rt.depth != 0 || rt.agent_task_id().is_some() || !available(rt) { return None; }
     let session = rt.current_conversation_id().ok()?;
     let owner = account();

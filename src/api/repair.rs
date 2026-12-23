@@ -77,11 +77,11 @@ fn mark(list: &mut Vec<String>, model: &str) {
     }
 }
 
-pub(crate) fn disabled_thinking_refused(model: &str) -> bool {
+pub fn disabled_thinking_refused(model: &str) -> bool {
     latches().disabled_thinking_refused.iter().any(|m| m == latch_key(model))
 }
 
-pub(crate) fn temperature_refused(model: &str) -> bool {
+pub fn temperature_refused(model: &str) -> bool {
     latches().temperature_refused.iter().any(|m| m == latch_key(model))
 }
 

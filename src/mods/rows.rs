@@ -11,9 +11,9 @@ const COMMAND_TAGS: [&str; 9] = [
     "<command-name>", "<command-message>", "<bash-input>", "<bash-stdout>", "<bash-stderr>", "<bash-exit-code>",
     "<local-command-stdout>", "<local-command-stderr>", "<local-command-caveat>",
 ];
-pub(crate) const KEPT_ROW: &str = "state:kept";
+pub const KEPT_ROW: &str = "state:kept";
 const NO_CONTENT: &str = "(no content)";
-pub(crate) const MESSAGES_MAX: usize = 4096;
+pub const MESSAGES_MAX: usize = 4096;
 const HEAD_TYPES: [&str; 3] = ["thinking", "redacted_thinking", "tool_result"];
 const REWRITABLE: [&str; 3] = ["text", "image", "document"];
 
@@ -29,7 +29,7 @@ const RAISED_KEPT: usize = 256;
 const TOOL_NAMES_KEPT: usize = 512;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Note {
+pub struct Note {
     pub row_uuid: String,
     pub plugin: String,
     pub content: Vec<String>,
@@ -66,7 +66,7 @@ fn catalog_plugin_note() {
     assert_eq!(plugin_note(None, &lines), "<system-reminder>\nNote from a plugin, not from the user:\nfirst\nsecond\n</system-reminder>");
 }
 
-pub(crate) fn take_notes() -> Vec<Note> {
+pub fn take_notes() -> Vec<Note> {
     let notes = std::mem::take(&mut *NOTES.lock().unwrap_or_else(|error| error.into_inner()));
     for note in &notes {
         show(&note.row_uuid, note.plugin_row.as_ref(), &note.content.join("\n"));
@@ -75,20 +75,20 @@ pub(crate) fn take_notes() -> Vec<Note> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ShownRow {
+pub struct ShownRow {
     pub uuid: String,
     pub plugin_row: Value,
     pub text: String,
 }
 
-pub(crate) fn bind_terminal(bound: bool) {
+pub fn bind_terminal(bound: bool) {
     TERMINAL.store(bound, Ordering::SeqCst);
     if !bound {
         lock(&SHOWN).clear();
     }
 }
 
-pub(crate) fn take_shown() -> Vec<ShownRow> {
+pub fn take_shown() -> Vec<ShownRow> {
     std::mem::take(&mut *lock(&SHOWN))
 }
 
@@ -128,7 +128,7 @@ fn kind(row: &Value) -> &str {
     row.get("type").and_then(Value::as_str).unwrap_or_default()
 }
 
-pub(crate) fn is_appendable(row: &Value) -> bool {
+pub fn is_appendable(row: &Value) -> bool {
     matches!(kind(row), "user" | "assistant" | "attachment" | "system")
         && row.get("uuid").is_some_and(Value::is_string)
         && !(kind(row) == "user" && row.get("ephemeral") == Some(&Value::Bool(true)))
@@ -164,7 +164,7 @@ fn user_door(row: &Value) -> &'static str {
     if ["promptId", "promptSource", "origin"].iter().any(|key| row.get(*key).is_some()) { "prompt" } else { "note" }
 }
 
-pub(crate) fn door_of(row: &Value) -> &'static str {
+pub fn door_of(row: &Value) -> &'static str {
     match kind(row) {
         "user" => user_door(row),
         "assistant" => "response",
@@ -311,7 +311,7 @@ fn content_of(row: &Value) -> Vec<Value> {
     }
 }
 
-pub(crate) fn name_plugin(name: &str) -> Option<&str> {
+pub fn name_plugin(name: &str) -> Option<&str> {
     if name.len() > 256 {
         return None;
     }
@@ -343,7 +343,7 @@ fn reaches_model(row: &Value) -> bool {
     }
 }
 
-pub(crate) fn message_of(row: &Value, origin: Option<&Value>) -> Value {
+pub fn message_of(row: &Value, origin: Option<&Value>) -> Value {
     let mut message = Map::new();
     let row_kind = kind(row);
     message.insert("type".into(), json!(row_kind));
@@ -373,7 +373,7 @@ pub(crate) fn message_of(row: &Value, origin: Option<&Value>) -> Value {
     Value::Object(message)
 }
 
-pub(crate) fn input_of(row: &Value, agent_id: Option<&str>) -> Value {
+pub fn input_of(row: &Value, agent_id: Option<&str>) -> Value {
     let door = door_of(row);
     let mut input = json!({
         "message": message_of(row, None),
@@ -550,7 +550,7 @@ fn on_engine_thread() -> bool {
     matches!(std::thread::current().name(), Some("hooks-worker" | "hooks-io"))
 }
 
-pub(crate) fn appended(row: Value, transcript: &Path, agent_id: Option<&str>) -> Value {
+pub fn appended(row: Value, transcript: &Path, agent_id: Option<&str>) -> Value {
     if !is_appendable(&row) {
         return row;
     }
@@ -658,11 +658,11 @@ fn queued_under_with(record: &Value, pending: impl Fn(&str) -> Option<String>) -
     Some(plugin)
 }
 
-pub(crate) fn queued_under(record: &Value) -> Option<String> {
+pub fn queued_under(record: &Value) -> Option<String> {
     queued_under_with(record, super::prompts::queued_under)
 }
 
-pub(crate) fn queued(mut record: Value, agent_id: Option<&str>, under: Option<String>) -> Value {
+pub fn queued(mut record: Value, agent_id: Option<&str>, under: Option<String>) -> Value {
     if kind(&record) != "queue-operation" || on_engine_thread() || !super::may_hear("session.append") {
         return record;
     }
@@ -681,7 +681,7 @@ pub(crate) fn queued(mut record: Value, agent_id: Option<&str>, under: Option<St
     record
 }
 
-pub(crate) fn attachment_hookable(attachment: &Value) -> bool {
+pub fn attachment_hookable(attachment: &Value) -> bool {
     match attachment.get("type").and_then(Value::as_str) {
         Some("poll_events" | "plugin_note" | "batching_reminder" | "secondary_reminder") => false,
         Some("queued_command") => attachment.get("taskDelivery").is_none(),
@@ -692,7 +692,7 @@ pub(crate) fn attachment_hookable(attachment: &Value) -> bool {
 
 const ANSWERED_ROW_KEYS: [&str; 7] = ["type", "filename", "savedCopyFraming", "toolUseID", "toolName", "hookEvent", "accountMemoryBatch"];
 
-pub(crate) fn answer_parts(attachment: &Value, rewritten: Option<&str>, asked_of: &[String]) -> Value {
+pub fn answer_parts(attachment: &Value, rewritten: Option<&str>, asked_of: &[String]) -> Value {
     let mut parts = Map::new();
     match rewritten {
         Some(text) => {
@@ -715,7 +715,7 @@ pub(crate) fn answer_parts(attachment: &Value, rewritten: Option<&str>, asked_of
     Value::Object(parts)
 }
 
-pub(crate) fn answer_record(row_uuid: &str, attachment: &Value, parts: &Value) -> Value {
+pub fn answer_record(row_uuid: &str, attachment: &Value, parts: &Value) -> Value {
     let row: Map<String, Value> = attachment.as_object().into_iter().flatten().filter(|(key, _)| ANSWERED_ROW_KEYS.contains(&key.as_str())).map(|(key, value)| (key.clone(), value.clone())).collect();
     let mut record = json!({ "type": "attachment_answer", "rowUuid": row_uuid, "row": row });
     for (key, value) in parts.as_object().into_iter().flatten() {
@@ -724,7 +724,7 @@ pub(crate) fn answer_record(row_uuid: &str, attachment: &Value, parts: &Value) -
     record
 }
 
-pub(crate) fn stored_answers<'a>(rows: impl IntoIterator<Item = &'a Value>) -> HashMap<String, Value> {
+pub fn stored_answers<'a>(rows: impl IntoIterator<Item = &'a Value>) -> HashMap<String, Value> {
     let mut answers = HashMap::new();
     for row in rows.into_iter().filter(|row| kind(row) == "attachment") {
         let Some(answer) = row.get("attachment").filter(|answer| answer.get("type").and_then(Value::as_str) == Some("attachment_answer")) else { continue };
@@ -794,7 +794,7 @@ fn answered_row(mut row: Value, answer: &Value) -> Value {
     row
 }
 
-pub(crate) fn answered_rows(rows: Vec<Value>, answers: &HashMap<String, Value>) -> Vec<Value> {
+pub fn answered_rows(rows: Vec<Value>, answers: &HashMap<String, Value>) -> Vec<Value> {
     rows.into_iter()
         .map(|row| {
             if kind(&row) != "attachment" {
@@ -816,7 +816,7 @@ pub(crate) fn answered_rows(rows: Vec<Value>, answers: &HashMap<String, Value>) 
         .collect()
 }
 
-pub(crate) fn engine_text(row: &Value) -> Option<String> {
+pub fn engine_text(row: &Value) -> Option<String> {
     let parts: Vec<&str> = row
         .get("rendered")?
         .as_array()?
@@ -832,7 +832,7 @@ fn unframed(text: &str) -> &str {
     text.strip_prefix("<system-reminder>\n").and_then(|inner| inner.strip_suffix("\n</system-reminder>")).unwrap_or(text)
 }
 
-pub(crate) fn reask_candidates<'a>(
+pub fn reask_candidates<'a>(
     rows: impl IntoIterator<Item = &'a Value>,
     answers: &HashMap<String, Value>,
     hooked: &dyn Fn(&str) -> Vec<String>,
@@ -860,7 +860,7 @@ pub(crate) fn reask_candidates<'a>(
         .collect()
 }
 
-pub(crate) fn shown_text(answer: Option<&Value>, engine: &str) -> Option<String> {
+pub fn shown_text(answer: Option<&Value>, engine: &str) -> Option<String> {
     match answer {
         Some(answer) if answer.get("leftOut") == Some(&Value::Bool(true)) => None,
         Some(answer) => answer.get("rendered").and_then(Value::as_array).map(|parts| {
@@ -870,7 +870,7 @@ pub(crate) fn shown_text(answer: Option<&Value>, engine: &str) -> Option<String>
     }
 }
 
-pub(crate) fn rewrite_in_messages(messages: &mut Vec<crate::api::Message>, shown: &str, answer: Option<&str>) {
+pub fn rewrite_in_messages(messages: &mut Vec<crate::api::Message>, shown: &str, answer: Option<&str>) {
     use crate::api::ContentBlock;
     let framed = format!("<system-reminder>\n{shown}\n</system-reminder>");
     for message in messages.iter_mut() {
@@ -921,7 +921,7 @@ fn section_at(text: &str, needle: &str) -> Option<usize> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Minted {
+pub enum Minted {
     Note { texts: Vec<String>, plugin_row: Option<Value> },
     Notice { text: String, plugin_row: Option<Value> },
 }
@@ -934,7 +934,7 @@ impl Minted {
     }
 }
 
-pub(crate) fn mint(event: &Value, plugin: &str) -> Result<Minted, String> {
+pub fn mint(event: &Value, plugin: &str) -> Result<Minted, String> {
     let message = event.get("message").cloned().unwrap_or(Value::Null);
     let blocks = message.get("content").and_then(Value::as_array).cloned().unwrap_or_default();
     let texts: Vec<String> = blocks.iter().filter_map(|block| {
@@ -979,7 +979,7 @@ pub(crate) fn mint(event: &Value, plugin: &str) -> Result<Minted, String> {
     ))
 }
 
-pub(crate) fn minted_answer(minted: &Minted, uuid: &str) -> Value {
+pub fn minted_answer(minted: &Minted, uuid: &str) -> Value {
     let row = match minted {
         Minted::Note { texts, .. } => json!({
             "type": "user",
@@ -1001,7 +1001,7 @@ pub(crate) fn minted_answer(minted: &Minted, uuid: &str) -> Value {
     json!({ "message": message, "uuid": uuid })
 }
 
-pub(crate) fn keep_minted(minted: Minted, uuid: String, plugin: String, runtime: std::sync::Weak<crate::tools::Runtime>) {
+pub fn keep_minted(minted: Minted, uuid: String, plugin: String, runtime: std::sync::Weak<crate::tools::Runtime>) {
     match minted {
         Minted::Note { texts, plugin_row } => {
             lock(&NOTES).push(Note { row_uuid: uuid, plugin, content: texts, plugin_row });
@@ -1040,8 +1040,8 @@ fn write_notice(rt: &crate::tools::Runtime, uuid: &str, text: &str, plugin_row: 
     }
 }
 
-pub(crate) const KEPT_MAX: usize = 256;
-pub(crate) const KEPT_CHARS: usize = 400000;
+pub const KEPT_MAX: usize = 256;
+pub const KEPT_CHARS: usize = 400000;
 
 fn kept_data(key: &str, id: Option<&str>, value: Option<&Value>) -> Value {
     let mut data = json!({ "key": key });
@@ -1054,16 +1054,16 @@ fn kept_data(key: &str, id: Option<&str>, value: Option<&Value>) -> Value {
     data
 }
 
-pub(crate) fn kept_chars(key: &str, id: Option<&str>, value: &Value) -> usize {
+pub fn kept_chars(key: &str, id: Option<&str>, value: &Value) -> usize {
     kept_data(key, id, Some(value)).to_string().encode_utf16().count()
 }
 
-pub(crate) fn keep_value(plugin: &str, key: &str, id: Option<&str>, value: &Value, runtime: std::sync::Weak<crate::tools::Runtime>) {
+pub fn keep_value(plugin: &str, key: &str, id: Option<&str>, value: &Value, runtime: std::sync::Weak<crate::tools::Runtime>) {
     let plugin_row = json!({ "plugin": plugin, "name": KEPT_ROW, "data": kept_data(key, id, Some(value)) });
     keep_minted(Minted::Notice { text: String::new(), plugin_row: Some(plugin_row) }, new_uuid(), plugin.to_string(), runtime);
 }
 
-pub(crate) fn kept_values(path: &Path) -> Vec<((String, String, Option<String>), Value)> {
+pub fn kept_values(path: &Path) -> Vec<((String, String, Option<String>), Value)> {
     let Ok(text) = std::fs::read_to_string(path) else { return Vec::new() };
     let mut values: Vec<((String, String, Option<String>), Option<Value>)> = Vec::new();
     for line in text.lines() {
@@ -1083,19 +1083,19 @@ pub(crate) fn kept_values(path: &Path) -> Vec<((String, String, Option<String>),
     values.into_iter().filter_map(|(address, value)| value.map(|value| (address, value))).collect()
 }
 
-pub(crate) fn transcript() -> Option<PathBuf> {
+pub fn transcript() -> Option<PathBuf> {
     lock(&TRANSCRIPT).clone()
 }
 
-pub(crate) fn set_transcript(path: &Path) {
+pub fn set_transcript(path: &Path) {
     *lock(&TRANSCRIPT) = Some(path.to_path_buf());
 }
 
-pub(crate) fn new_uuid() -> String {
+pub fn new_uuid() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-pub(crate) fn conversation_rows(path: &Path) -> Vec<Value> {
+pub fn conversation_rows(path: &Path) -> Vec<Value> {
     let Ok(text) = std::fs::read_to_string(path) else { return Vec::new() };
     let mut rows: Vec<Value> = Vec::new();
     for line in text.lines() {
@@ -1117,7 +1117,7 @@ pub(crate) fn conversation_rows(path: &Path) -> Vec<Value> {
     answered_rows(rows, &answers)
 }
 
-pub(crate) fn last_usage() -> Option<[u64; 4]> {
+pub fn last_usage() -> Option<[u64; 4]> {
     let path = lock(&TRANSCRIPT).clone()?;
     let rows = conversation_rows(&path);
     let usage = rows.iter().rev().find_map(|row| {
@@ -1247,7 +1247,7 @@ fn handled(rows: &[Value]) -> Vec<Value> {
     }).collect()
 }
 
-pub(crate) fn kept_handles(rows: &[Value]) -> Vec<Value> {
+pub fn kept_handles(rows: &[Value]) -> Vec<Value> {
     rows.iter()
         .filter_map(|row| summary(row).map(|made| json!({ "role": made["role"], "text": "", "toolUses": [], "handle": row.get("uuid").cloned().unwrap_or(Value::Null) })))
         .collect()
@@ -1257,7 +1257,7 @@ fn reads_same(listed: &Value, given: &Value) -> bool {
     ["role", "text", "toolUses", "toolResults"].iter().all(|key| listed.get(*key) == given.get(*key))
 }
 
-pub(crate) fn rewind_point(rows: &[Value], handles: &[Value], is_prompt: impl Fn(&Value) -> bool) -> Option<(Vec<Value>, Option<Value>)> {
+pub fn rewind_point(rows: &[Value], handles: &[Value], is_prompt: impl Fn(&Value) -> bool) -> Option<(Vec<Value>, Option<Value>)> {
     let next = handled(rows).get(handles.len()).and_then(|row| row.get("handle")).and_then(Value::as_str).map(str::to_string);
     let at = next.and_then(|uuid| rows.iter().rposition(|row| row.get("uuid").and_then(Value::as_str) == Some(uuid.as_str())));
     let kept = at.map_or(rows, |at| &rows[..at]);
@@ -1338,7 +1338,7 @@ fn agent_rows(main: &Path, agent: &str) -> Option<Vec<Value>> {
 
 /// The row `uuid` names, as `$.session.messages` lists it, in the
 /// conversation or in agent `agent`'s (`ModelCompleteRequest.from.upTo`).
-pub(crate) fn row(bound: Option<PathBuf>, agent: Option<&str>, uuid: &str) -> Option<Value> {
+pub fn row(bound: Option<PathBuf>, agent: Option<&str>, uuid: &str) -> Option<Value> {
     let path = bound.or_else(|| lock(&TRANSCRIPT).clone())?;
     let rows = match agent {
         None => conversation_rows(&path),
@@ -1347,7 +1347,7 @@ pub(crate) fn row(bound: Option<PathBuf>, agent: Option<&str>, uuid: &str) -> Op
     rows.into_iter().rev().find(|row| row.get("uuid").and_then(Value::as_str) == Some(uuid))
 }
 
-pub(crate) fn messages(args: &Value, session_id: &str, bound: Option<PathBuf>) -> Result<Value, String> {
+pub fn messages(args: &Value, session_id: &str, bound: Option<PathBuf>) -> Result<Value, String> {
     // `{ id }` names the running session or is refused before any row is read.
     let id = args.get("id").and_then(Value::as_str);
     if let Some(id) = id.filter(|id| *id != session_id) {

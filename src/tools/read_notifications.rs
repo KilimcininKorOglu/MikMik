@@ -56,7 +56,7 @@ struct Nudge {
 }
 
 #[derive(Default)]
-pub(crate) struct Buffer {
+pub struct Buffer {
     pending: Vec<Queued>,
     drained_ids: VecDeque<String>,
     nudge: Option<Nudge>,

@@ -22,7 +22,7 @@ const GH_PR_FIELDS: &str = "number,title,state,isDraft,statusCheckRollup,reviewD
 
 string_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-    pub(crate) enum PrState {
+    pub enum PrState {
         Open = "OPEN",
         Merged = "MERGED",
         Closed = "CLOSED",
@@ -43,7 +43,7 @@ impl PrState {
 
 string_enum! {
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-    pub(crate) enum Review {
+    pub enum Review {
         Approved = "APPROVED",
         ChangesRequested = "CHANGES_REQUESTED",
         ReviewRequired = "REVIEW_REQUIRED",
@@ -51,14 +51,14 @@ string_enum! {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub(crate) struct Checks {
+pub struct Checks {
     passed: u64,
     failed: u64,
     pending: u64,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(crate) struct PrStatus {
+pub struct PrStatus {
     number: u64,
     title: String,
     state: PrState,
@@ -87,7 +87,7 @@ pub enum Tone {
 
 /// A status chip's colour (`tw`, 350529928).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum ChipColor {
+pub enum ChipColor {
     Merged,
     Inactive,
     Error,
@@ -97,7 +97,7 @@ pub(crate) enum ChipColor {
 
 /// One pull request row under a session's peek.
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(crate) struct ChildPr {
+pub struct ChildPr {
     pub(crate) number: Option<u64>,
     pub(crate) label: String,
     pub(crate) draft: bool,
@@ -364,7 +364,7 @@ fn now_ms() -> u128 {
 
 type Answers = Vec<(String, Option<PrStatus>)>;
 
-pub(crate) struct FleetPrs {
+pub struct FleetPrs {
     statuses: Vec<(String, Option<PrStatus>)>,
     last_fetch_ms: u128,
     focused: bool,

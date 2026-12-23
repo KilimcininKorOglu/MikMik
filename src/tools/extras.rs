@@ -70,7 +70,7 @@ struct NameParts {
     full: String,
 }
 
-pub(crate) fn search_hint(name: &str) -> &'static str {
+pub fn search_hint(name: &str) -> &'static str {
     match name {
         "CronCreate" => "schedule a recurring or one-shot prompt",
         "CronDelete" => "cancel a scheduled cron job",
@@ -116,7 +116,7 @@ fn name_parts(name: &str) -> NameParts {
     }
 }
 
-pub(crate) fn search_text(name: &str, description: &str) -> String {
+pub fn search_text(name: &str, description: &str) -> String {
     match name {
         "WebFetch" => super::web_prompt::fetch_description(false, super::web_prompt::artifact_routing(false)),
         "WebSearch" => super::web_prompt::search_description(false),
@@ -190,7 +190,7 @@ pub fn tool_search(rt: &Runtime, input: &Value) -> ToolOutput {
     tool_search_for_agent(rt, input, None)
 }
 
-pub(crate) fn tool_search_for_agent(rt: &Runtime, input: &Value, agent: Option<&crate::agents::AgentDef>) -> ToolOutput {
+pub fn tool_search_for_agent(rt: &Runtime, input: &Value, agent: Option<&crate::agents::AgentDef>) -> ToolOutput {
     let allowed = |name: &str| !(rt.disable_slash_commands && name == "Skill")
         && agent.is_none_or(|agent| crate::agent::agent_tool_allowed(agent, name));
     let raw = input.get("query").and_then(|v| v.as_str()).unwrap_or("");
@@ -338,7 +338,7 @@ fn loaded_def(deferred: &[ToolDef], name: &str) -> Option<ToolDef> {
     Some(def)
 }
 
-pub(crate) fn loaded_defs(rt: &Runtime, names: &[String]) -> Vec<ToolDef> {
+pub fn loaded_defs(rt: &Runtime, names: &[String]) -> Vec<ToolDef> {
     let model = rt.model.lock().map(|model| model.clone()).unwrap_or_default();
     let deferred = searchable_defs(rt.interactive, &model);
     names.iter().filter_map(|name| loaded_def(&deferred, name)).collect()
@@ -750,7 +750,7 @@ fn blocked_skill(name: &str) -> ToolOutput {
     ))
 }
 
-pub(crate) async fn mcp_instructions(name: &str, args: &str, model: &str, effort: &str, by_address: bool) -> Option<Result<(String, String), ToolOutput>> {
+pub async fn mcp_instructions(name: &str, args: &str, model: &str, effort: &str, by_address: bool) -> Option<Result<(String, String), ToolOutput>> {
     let skill = if by_address {
         match crate::mcp::skills::load_by_address(name).await? {
             Ok(skill) => skill,
@@ -801,7 +801,7 @@ fn fork_launch(skill: &crate::skills::Skill, name: &str, args: &str, companion: 
     })
 }
 
-pub(crate) fn user_slash_fork_prepare(rt: &super::Runtime, name: &str, args: &str) -> Option<Result<ForkLaunch, String>> {
+pub fn user_slash_fork_prepare(rt: &super::Runtime, name: &str, args: &str) -> Option<Result<ForkLaunch, String>> {
     let cwd = rt.cwd();
     let session_id = rt.current_conversation_id().ok()?;
     let skills = crate::skills::discover(&cwd);
@@ -821,11 +821,11 @@ pub(crate) fn user_slash_fork_prepare(rt: &super::Runtime, name: &str, args: &st
     })
 }
 
-pub(crate) fn user_slash_fork_launch(rt: &super::Runtime, name: &str, args: &str) -> Option<ForkLaunch> {
+pub fn user_slash_fork_launch(rt: &super::Runtime, name: &str, args: &str) -> Option<ForkLaunch> {
     user_slash_fork_prepare(rt, name, args)?.ok()
 }
 
-pub(crate) fn fork_hook_messages(
+pub fn fork_hook_messages(
     expansion: &[crate::hooks::HookAttachment],
     submit: &[crate::hooks::HookAttachment],
 ) -> Vec<crate::api::Message> {
@@ -1026,7 +1026,7 @@ struct Pending {
     scheduled_for: i64,
 }
 
-pub(crate) fn wakeup_carry() -> Option<Value> {
+pub fn wakeup_carry() -> Option<Value> {
     let pending = WAKEUP.lock().unwrap();
     let pending = pending.as_ref()?;
     Some(json!({"prompt":pending.prompt, "scheduledFor":pending.scheduled_for, "reason":pending.reason}))

@@ -362,7 +362,7 @@ fn background_property(settings: &Settings) -> String {
 
 /// The PowerShell the tool runs, or the edition's usual name when none was
 /// found on this machine.
-pub(crate) fn shell_or_default() -> std::path::PathBuf {
+pub fn shell_or_default() -> std::path::PathBuf {
     shell_path().unwrap_or_else(|| std::path::PathBuf::from(if cfg!(windows) { "powershell" } else { "pwsh" }))
 }
 
@@ -394,7 +394,7 @@ fn launch_flags(respect_execution_policy: bool) -> Vec<&'static str> {
     flags
 }
 
-pub(crate) fn shell_argv(shell: &std::path::Path, script: &str) -> Vec<std::ffi::OsString> {
+pub fn shell_argv(shell: &std::path::Path, script: &str) -> Vec<std::ffi::OsString> {
     let respect = crate::env_registry::js_truthy("CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY");
     std::iter::once(shell.as_os_str().to_owned())
         .chain(launch_flags(respect).into_iter().map(std::ffi::OsString::from))
@@ -452,7 +452,7 @@ fn single_quoted(text: &str, what: &str) -> Result<String, String> {
 /// The script PowerShell runs for `command`: UTF-8 output, the command's own
 /// exit code kept, and the final location written to `cwd_file` so the next
 /// command starts there.
-pub(crate) fn command_string(command: &str, cwd_file: Option<&std::path::Path>) -> Result<String, String> {
+pub fn command_string(command: &str, cwd_file: Option<&std::path::Path>) -> Result<String, String> {
     command_with_prelude(command, cwd_file, UTF8_PRELUDE)
 }
 
@@ -479,7 +479,7 @@ fn env_defaults(set: impl Fn(&str) -> bool) -> Vec<(&'static str, &'static str)>
 
 /// Output settings a PowerShell command gets unless this session's
 /// environment already chose them.
-pub(crate) fn apply_env(command: &mut tokio::process::Command) {
+pub fn apply_env(command: &mut tokio::process::Command) {
     #[cfg(windows)]
     command.env_remove("SHELL");
     for (name, value) in env_defaults(|name| crate::runtime_env::var_os(name).is_some()) {

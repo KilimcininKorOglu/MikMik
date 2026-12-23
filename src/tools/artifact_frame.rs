@@ -1725,14 +1725,14 @@ pub async fn publish(rt: &Runtime, input: &Value, tool_use_id: &str, create_conf
     }
 }
 
-pub(crate) struct FreshPage<'a> {
+pub struct FreshPage<'a> {
     pub title: &'a str,
     pub favicon: &'a str,
     pub icon: &'a str,
     pub description: &'a str,
 }
 
-pub(crate) async fn publish_fresh_page(fragment: &str, meta: FreshPage<'_>) -> Result<String, String> {
+pub async fn publish_fresh_page(fragment: &str, meta: FreshPage<'_>) -> Result<String, String> {
     let mut prep = super::artifact_page::prepare(fragment, false, true)?;
     let mut page = super::artifact_page::skeleton(&prep.body, prep.lang.as_deref(), prep.cover);
     if page.len() > MAX_PAGE_BYTES && prep.block_id_bytes > 0 && page.len() - prep.block_id_bytes <= MAX_PAGE_BYTES {
@@ -2290,7 +2290,7 @@ fn persist_base(slug: &str, ver: &str) -> String {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum SavedPageFraming {
+pub enum SavedPageFraming {
     Unvouched,
     ArtifactFile,
     Cowritten,
@@ -2347,7 +2347,7 @@ impl CopyNotice {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct SavedReadFraming {
+pub struct SavedReadFraming {
     notice: CopyNotice,
     page: Option<SavedPageFraming>,
 }

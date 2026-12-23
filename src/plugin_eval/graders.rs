@@ -11,13 +11,13 @@ use super::results::{js_json, Advisory};
 use super::Refusal;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct MockMark {
+pub struct MockMark {
     pub responder: String,
     pub verdict: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct ToolCall {
+pub struct ToolCall {
     pub name: String,
     pub input: Value,
     pub input_text: String,
@@ -29,14 +29,14 @@ pub(crate) struct ToolCall {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Aborted {
+pub struct Aborted {
     pub server: String,
     pub tool: String,
     pub reason: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct RunTrace {
+pub struct RunTrace {
     pub trace: Vec<Value>,
     pub tool_calls: Vec<ToolCall>,
     pub artifact_publishes: Vec<Value>,
@@ -58,7 +58,7 @@ pub(crate) struct RunTrace {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Arm {
+pub enum Arm {
     With,
     Without,
 }
@@ -73,7 +73,7 @@ impl Arm {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GraderResult {
+pub struct GraderResult {
     pub name: String,
     pub passed: bool,
     pub weight: f64,
@@ -104,43 +104,43 @@ fn failed(grader: &Grader, reason: impl Into<String>) -> GraderResult {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GradeOutcome {
+pub struct GradeOutcome {
     pub results: Vec<GraderResult>,
     pub judge_cost_usd: f64,
     pub paid_graders_skipped: bool,
 }
 
-pub(crate) const JUDGE_SYSTEM: &str = "You are a strict, terse evaluation judge for coding-agent traces.";
+pub const JUDGE_SYSTEM: &str = "You are a strict, terse evaluation judge for coding-agent traces.";
 const JUDGE_VOTES: usize = 3;
 const RESPOND: &str = "Respond with exactly one word: PASS or FAIL.";
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum JudgePrompt {
+pub enum JudgePrompt {
     Text(String),
     Blocks(Vec<Value>),
 }
 
-pub(crate) struct JudgeRequest<'a> {
+pub struct JudgeRequest<'a> {
     pub system: &'a str,
     pub prompt: &'a JudgePrompt,
     pub model: Option<&'a str>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct JudgeAnswer {
+pub struct JudgeAnswer {
     pub text: String,
     pub api_error: bool,
     pub media_stripped: Option<String>,
     pub cost_usd: f64,
 }
 
-pub(crate) type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
-pub(crate) trait Judge: Send + Sync {
+pub trait Judge: Send + Sync {
     fn ask<'a>(&'a self, request: JudgeRequest<'a>) -> BoxFuture<'a, Result<JudgeAnswer, String>>;
 }
 
-pub(crate) fn judge_model(model: Option<&str>) -> Option<String> {
+pub fn judge_model(model: Option<&str>) -> Option<String> {
     let model = model?;
     if model.is_empty() {
         return Some(String::new());
@@ -157,14 +157,14 @@ fn is_alias(name: &str) -> bool {
     matches!(name.trim_end_matches("[1m]"), "sonnet" | "opus" | "haiku" | "fable") && crate::model::family_alias(name).is_some()
 }
 
-pub(crate) fn small_fast_model() -> String {
+pub fn small_fast_model() -> String {
     match crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL") {
         Ok(model) if !model.trim().is_empty() => model,
         _ => crate::model::family_default("haiku"),
     }
 }
 
-pub(crate) struct ApiJudge {
+pub struct ApiJudge {
     pub api: Arc<crate::api::ApiClient>,
 }
 
@@ -246,7 +246,7 @@ impl Judge for ApiJudge {
     }
 }
 
-pub(crate) struct GradeCtx<'a> {
+pub struct GradeCtx<'a> {
     pub case_: &'a Case,
     pub run: &'a RunTrace,
     pub arm: Option<Arm>,
@@ -266,7 +266,7 @@ fn skill_grader(grader: &Grader) -> bool {
     grader.arm.is_none() && matches!(&grader.kind, GraderKind::ToolUsed { tool, .. } if tool == SKILL_TOOL)
 }
 
-pub(crate) async fn grade(ctx: &GradeCtx<'_>) -> GradeOutcome {
+pub async fn grade(ctx: &GradeCtx<'_>) -> GradeOutcome {
     let mock_calls_only = |grader: &Grader| {
         ctx.mock_calls_with_only
             && grader.arm.is_none()
@@ -485,7 +485,7 @@ const LONG_FILE: usize = 8000;
 const MAX_FILE: u64 = 10_485_760;
 const JUDGE_TEXT: usize = 100_000;
 const JUDGE_TAIL: usize = 20_000;
-pub(crate) const PUBLISH_DIR: &str = ".eval-artifacts";
+pub const PUBLISH_DIR: &str = ".eval-artifacts";
 
 enum FocusRead {
     Unavailable(String),
@@ -705,7 +705,7 @@ fn opened_path(_file: &std::fs::File) -> Option<PathBuf> {
     None
 }
 
-pub(crate) fn format_bytes(bytes: u64) -> String {
+pub fn format_bytes(bytes: u64) -> String {
     let kib = bytes as f64 / 1024.0;
     if kib < 1.0 {
         return format!("{bytes} bytes");
@@ -1211,7 +1211,7 @@ fn unicode_escape(chars: &[char], unicode: bool) -> (Option<u32>, usize) {
     (None, 0)
 }
 
-pub(crate) struct LintInputs<'a> {
+pub struct LintInputs<'a> {
     pub allowed: &'a [String],
     pub withheld: &'a [String],
     pub disallowed: &'a [String],
@@ -1265,7 +1265,7 @@ fn with_families(tools: &[&str]) -> HashSet<String> {
     set
 }
 
-pub(crate) fn unsatisfiable_graders(case_: &Case, lint: &LintInputs<'_>) -> Vec<Advisory> {
+pub fn unsatisfiable_graders(case_: &Case, lint: &LintInputs<'_>) -> Vec<Advisory> {
     let mut advisories = Vec::new();
     let creators: Vec<&Grader> = case_.graders.iter().filter(|grader| checks_created_file(grader, lint.scaffolded)).collect();
     let can_create = lint.allowed.iter().any(|rule| {

@@ -76,7 +76,7 @@ pub(super) async fn served(plugin: &str, count: usize) -> Result<crate::mcp::Ser
     })
 }
 
-pub(crate) fn serves(config: &crate::mcp::ServerConfig) -> bool {
+pub fn serves(config: &crate::mcp::ServerConfig) -> bool {
     let Some(bound) = BOUND.get() else { return false };
     config.transport_name() == "http"
         && config.url.as_deref().and_then(|url| reqwest::Url::parse(url).ok()).is_some_and(|url| {

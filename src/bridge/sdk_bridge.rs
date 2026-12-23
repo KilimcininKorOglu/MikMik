@@ -13,7 +13,7 @@ use super::repl::{self, Author, Event, Extra, Failure, FailureKind, ReplBridge, 
 use crate::sdk_control::{transport, ControlError, Ctx, HandlerResult, Reply, Request, SessionHandle};
 use crate::tools::Runtime;
 
-pub(crate) const TAG: &str = "remote-control-sdk";
+pub const TAG: &str = "remote-control-sdk";
 const HISTORY_CAP: usize = 200;
 const TITLE_CHARS: usize = 50;
 const WORK_SECRET_WAIT: std::time::Duration = std::time::Duration::from_millis(45_000);
@@ -43,7 +43,7 @@ static FORWARDED: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(Default::defa
 static TURN_USER: Mutex<Option<String>> = parking_lot::const_mutex(None);
 static HELD_SECRET: Mutex<Option<(String, Option<i64>)>> = parking_lot::const_mutex(None);
 
-pub(crate) fn attached() -> bool {
+pub fn attached() -> bool {
     ATTACHED.load(Ordering::SeqCst)
 }
 
@@ -461,7 +461,7 @@ fn capped(rows: Vec<&Value>, cap: usize) -> Vec<&Value> {
 
 /// The automatic title is derived from a prompt, so it must use the same
 /// history as the initial event upload. A later pointer cannot clear a hold.
-pub(crate) fn shareable_history<'a>(rows: &'a [Value], login: &repl::Owner, host_target: bool) -> &'a [Value] {
+pub fn shareable_history<'a>(rows: &'a [Value], login: &repl::Owner, host_target: bool) -> &'a [Value] {
     for row in rows {
         let (account, org) = match row.str_at("type") {
             Some("history-suppression") => return &[],
@@ -563,7 +563,7 @@ async fn serve_as_host(ctx: Ctx, subtype: &str, request: Map<String, Value>) -> 
     handler(ctx, request).await
 }
 
-pub(crate) fn consumed(uuid: &str) {
+pub fn consumed(uuid: &str) {
     let mut state = STATE.lock();
     if let Some(link) = state.link.as_mut() {
         if let Some(event_id) = link.unread.remove(uuid) {
@@ -700,7 +700,7 @@ async fn handle(rt: &Arc<Runtime>, session: &SessionHandle, event: Event, epoch:
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum BridgeLine {
+pub enum BridgeLine {
     Text,
     Run,
     Refused(String),
@@ -724,7 +724,7 @@ fn custom_or_skill(name: &str, rt: &Runtime) -> bool {
             .any(|skill| skill.path.is_some() && (skill.name == name || skill.front_name.as_deref() == Some(name)))
 }
 
-pub(crate) fn bridge_line(line: &str, typed: bool, rt: &Runtime) -> BridgeLine {
+pub fn bridge_line(line: &str, typed: bool, rt: &Runtime) -> BridgeLine {
     use super::commands::{self, Dispatch};
     if !typed || rt.disable_slash_commands {
         return BridgeLine::Text;
@@ -784,7 +784,7 @@ fn remember(frame: &Value) {
     }
 }
 
-pub(crate) fn turn_started(rt: &Runtime, items: &[crate::transcript::Queued]) {
+pub fn turn_started(rt: &Runtime, items: &[crate::transcript::Queued]) {
     if !rt.session_persistence {
         let mut unsaved = UNSAVED.lock();
         unsaved.get_or_insert_with(Vec::new).extend(items.iter().map(crate::sdk_control::session::lifecycle::prompt_replay));
@@ -812,7 +812,7 @@ pub(crate) fn turn_started(rt: &Runtime, items: &[crate::transcript::Queued]) {
     });
 }
 
-pub(crate) fn tee(frame: &Value) {
+pub fn tee(frame: &Value) {
     remember(frame);
     if !attached() {
         return;
@@ -867,7 +867,7 @@ fn partial_delta(frame: &Value, cse: &str, turn_user: Option<&str>) -> Value {
     event
 }
 
-pub(crate) fn fallback_notice(frame: &Value, cse: &str) -> Option<Value> {
+pub fn fallback_notice(frame: &Value, cse: &str) -> Option<Value> {
     (frame["type"] == "system"
         && matches!(frame["subtype"].as_str(), Some("model_fallback" | "model_refusal_fallback"))
         && frame["scope"] != "local" && frame["parent_tool_use_id"].is_null())
@@ -962,7 +962,7 @@ fn result_event(result: &Value, cse: &str, turn_user: Option<&str>) -> Value {
     Value::Object(event)
 }
 
-pub(crate) fn request_sent(frame: &Value) {
+pub fn request_sent(frame: &Value) {
     if !attached() || frame.pointer("/request/subtype").and_then(Value::as_str) != Some("can_use_tool") {
         return;
     }
@@ -971,13 +971,13 @@ pub(crate) fn request_sent(frame: &Value) {
     }
 }
 
-pub(crate) fn request_resolved(request_id: &str) {
+pub fn request_resolved(request_id: &str) {
     if FORWARDED.lock().remove(request_id) {
         permission_forward::settle(request_id, None);
     }
 }
 
-pub(crate) fn answer(payload: &Value) -> bool {
+pub fn answer(payload: &Value) -> bool {
     let Some(request_id) = payload.pointer("/response/request_id").and_then(Value::as_str) else { return false };
     if !FORWARDED.lock().contains(request_id) {
         return false;

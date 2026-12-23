@@ -21,7 +21,7 @@ const TOOL_NAME_LIMIT: usize = 80;
 const RECORDINGS_PER_RUN: usize = 200;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AgentSpec {
+pub struct AgentSpec {
     pub(crate) prompt: String,
     pub(crate) abort_when: Option<String>,
     pub(crate) expect: Option<Map<String, Value>>,
@@ -32,16 +32,16 @@ pub(crate) struct AgentSpec {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct RelaySpec {
+pub struct RelaySpec {
     pub(crate) registered_name: String,
     pub(crate) server: String,
     pub(crate) responders: IndexMap<String, Option<AgentSpec>>,
 }
 
-pub(crate) use crate::plugin_eval::graders::Aborted;
+pub use crate::plugin_eval::graders::Aborted;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RelayAnswer {
+pub struct RelayAnswer {
     pub(crate) server: String,
     pub(crate) tool: String,
     pub(crate) input_key: String,
@@ -50,13 +50,13 @@ pub(crate) struct RelayAnswer {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct ReplayTally {
+pub struct ReplayTally {
     pub(crate) hits: usize,
     pub(crate) misses: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct RunState {
+pub struct RunState {
     pub(crate) aborted: Option<Aborted>,
     pub(crate) cost_usd: f64,
     pub(crate) agent_calls: usize,
@@ -86,7 +86,7 @@ struct Run {
     settled: Condvar,
 }
 
-pub(crate) struct AgentService {
+pub struct AgentService {
     socket_path: PathBuf,
     dir: Option<PathBuf>,
     runs: Arc<Mutex<Vec<Arc<Run>>>>,
@@ -96,7 +96,7 @@ pub(crate) struct AgentService {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RelayAddr {
+pub struct RelayAddr {
     pub(crate) socket_path: String,
     pub(crate) token: String,
 }
@@ -213,7 +213,7 @@ fn make_private_dir(base: &Path, prefix: &str) -> std::io::Result<PathBuf> {
     Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "could not create a unique temporary directory"))
 }
 
-pub(crate) struct AgentRun {
+pub struct AgentRun {
     relay: RelayAddr,
     run: Arc<Run>,
     runs: Arc<Mutex<Vec<Arc<Run>>>>,
@@ -359,12 +359,12 @@ fn history_input(input: &Value) -> Value {
     if js::units(&text) > HISTORY_FIELD_LIMIT { Value::String(cut_field(&text)) } else { input.clone() }
 }
 
-pub(crate) fn output_key(text: &str, verdict: Verdict) -> String {
+pub fn output_key(text: &str, verdict: Verdict) -> String {
     let trimmed = js::trim(text);
     if verdict == Verdict::ToolError { crate::tools::persist::error_text(trimmed) } else { trimmed.to_string() }
 }
 
-pub(crate) fn input_key(input: &Value) -> Result<String, String> {
+pub fn input_key(input: &Value) -> Result<String, String> {
     js::canonical(input).map(js::sha256_hex)
 }
 
@@ -462,7 +462,7 @@ fn answer_agent(run: &Run, server: &str, tool: &str, input: &Value, agent: &Agen
     Ok((answer.verdict, answer.text, Some("miss")))
 }
 
-pub(crate) fn ask(addr: &RelayAddr, registered: &str, tool: &str, input: &Value) -> (Verdict, String, Option<String>) {
+pub fn ask(addr: &RelayAddr, registered: &str, tool: &str, input: &Value) -> (Verdict, String, Option<String>) {
     let fail = |error: String| {
         eprintln!("eval mock stand-in: agent relay failed: {error}");
         (Verdict::Abort, format!("{RELAY_FAILED} (harness_unreachable) \u{2014} see the eval debug log"), None)

@@ -10,8 +10,8 @@ use serde_json::{json, Map, Value};
 
 use crate::config;
 
-pub(crate) const DIRECTORY: &str = "anthropic-plugin-directory";
-pub(crate) const DIRECTORY_TITLE: &str = "Anthropic Directory";
+pub const DIRECTORY: &str = "anthropic-plugin-directory";
+pub const DIRECTORY_TITLE: &str = "Anthropic Directory";
 const PREFIX: &str = "claudeai-";
 const SYNC_FLAG: &str = "tengu_claudeai_plugins_sync_enabled";
 const NAME_MAX: usize = 128;
@@ -98,7 +98,7 @@ fn dashed(name: &str) -> String {
     out
 }
 
-pub(crate) fn uri_component(text: &str) -> String {
+pub fn uri_component(text: &str) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
         if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
@@ -143,7 +143,7 @@ fn read_json(path: &Path, limit: u64) -> Option<Value> {
     serde_json::from_slice(&read_capped(path, limit)?).ok()
 }
 
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8], mode: Option<u32>) -> std::io::Result<()> {
+pub fn write_atomic(path: &Path, bytes: &[u8], mode: Option<u32>) -> std::io::Result<()> {
     use crate::platform::OpenOptionsExt;
     let parent = path.parent().ok_or_else(|| std::io::Error::other("no parent folder"))?;
     std::fs::create_dir_all(parent)?;
@@ -278,7 +278,7 @@ fn lacks_plugins_scope() -> bool {
     })
 }
 
-pub(crate) fn claude_ai_sign_in() -> bool {
+pub fn claude_ai_sign_in() -> bool {
     if config::bare_session() || crate::tips::provider() != "firstParty" {
         return false;
     }
@@ -304,7 +304,7 @@ fn sync_off() -> bool {
     switched_off || denied || crate::managed_settings::policy_unreadable() || unparsed
 }
 
-pub(crate) fn plugins_usable() -> bool {
+pub fn plugins_usable() -> bool {
     config::growthbook_feature(SYNC_FLAG) == Some(Value::Bool(true))
         && claude_ai_sign_in()
         && !(config::safe_mode() || config::bare_session())
@@ -312,7 +312,7 @@ pub(crate) fn plugins_usable() -> bool {
         && !sync_off()
 }
 
-pub(crate) fn sync_enabled() -> bool {
+pub fn sync_enabled() -> bool {
     config::growthbook_feature(SYNC_FLAG) == Some(Value::Bool(true))
         && !env_set("CLAUDE_CODE_OAUTH_TOKEN")
         && crate::tools::remote_trigger::claude_ai_subscriber()
@@ -457,26 +457,26 @@ fn hosted_names(rows: &[(String, String)]) -> HashMap<String, String> {
     chosen.into_iter().filter(|(_, name)| counts.get(name) == Some(&1)).collect()
 }
 
-pub(crate) struct Hosted {
+pub struct Hosted {
     pub(crate) name: String,
     pub(crate) display_name: String,
     marketplace_id: String,
     pub(crate) scope: Option<String>,
 }
 
-pub(crate) struct Available {
+pub struct Available {
     pub(crate) name: String,
     pub(crate) source: Value,
     pub(crate) scope: Option<String>,
 }
 
-pub(crate) struct HostedList {
+pub struct HostedList {
     pub(crate) available: Vec<Available>,
     pub(crate) hosted: Vec<Hosted>,
     pub(crate) browse_only: Vec<String>,
 }
 
-pub(crate) fn hosted_list() -> Option<HostedList> {
+pub fn hosted_list() -> Option<HostedList> {
     if !sync_enabled() {
         return None;
     }
@@ -507,7 +507,7 @@ pub(crate) fn hosted_list() -> Option<HostedList> {
     Some(list)
 }
 
-pub(crate) fn not_added(list: HostedList, known: &Map<String, Value>) -> HostedList {
+pub fn not_added(list: HostedList, known: &Map<String, Value>) -> HostedList {
     let names: HashSet<String> = known.keys().map(|name| name_key(name)).collect();
     let ids: HashSet<&str> = known.values().filter_map(|entry| {
         let source = entry.get("source")?;
@@ -539,7 +539,7 @@ fn lookup<'a>(hosted: &'a [Hosted], name: &str) -> Lookup<'a> {
     }
 }
 
-pub(crate) fn scope_label(scope: Option<&str>) -> &'static str {
+pub fn scope_label(scope: Option<&str>) -> &'static str {
     match scope {
         Some("org") => "org library",
         Some("account") => "your uploads",
@@ -552,15 +552,15 @@ fn quoted(name: &str) -> String {
     format!("\"{plain}\"")
 }
 
-pub(crate) fn hosted_title(name: &str, display: &str) -> String {
+pub fn hosted_title(name: &str, display: &str) -> String {
     if display == name { name.to_string() } else { format!("{name} (listed as {})", quoted(display)) }
 }
 
-pub(crate) fn browse_title(display: &str) -> String {
+pub fn browse_title(display: &str) -> String {
     format!("(no CLI name) \u{b7} listed as {}", quoted(display))
 }
 
-pub(crate) fn suggested_source(source: &Value) -> String {
+pub fn suggested_source(source: &Value) -> String {
     let reference = source.get("ref").and_then(Value::as_str);
     if source["source"] == "github" {
         format!("{}{}", source["repo"].as_str().unwrap_or(""), reference.map(|r| format!("@{r}")).unwrap_or_default())
@@ -618,7 +618,7 @@ fn load_registry() -> Result<Map<String, Value>, String> {
     Ok(entries.iter().filter(|(name, _)| registry_key(name)).filter_map(|(name, entry)| Some((name.clone(), parse_registry_entry(entry)?))).collect())
 }
 
-pub(crate) fn registry() -> Map<String, Value> {
+pub fn registry() -> Map<String, Value> {
     load_registry().unwrap_or_default()
 }
 
@@ -630,7 +630,7 @@ fn edit_registry(change: impl FnOnce(Map<String, Value>) -> Result<Option<Map<St
     Ok(())
 }
 
-pub(crate) fn set_registry_auto_update(name: &str, on: bool) -> Result<(), String> {
+pub fn set_registry_auto_update(name: &str, on: bool) -> Result<(), String> {
     edit_registry(|mut entries| {
         let Some(entry) = entries.get_mut(name).and_then(Value::as_object_mut) else { return Ok(None) };
         entry.insert("autoUpdate".into(), json!(on));
@@ -650,7 +650,7 @@ fn as_known(name: &str, entry: &Value) -> Value {
     out
 }
 
-pub(crate) fn with_hosted(mut known: Map<String, Value>) -> Map<String, Value> {
+pub fn with_hosted(mut known: Map<String, Value>) -> Map<String, Value> {
     for (name, entry) in registry() {
         if !known.contains_key(&name) {
             let value = as_known(&name, &entry);
@@ -663,15 +663,15 @@ pub(crate) fn with_hosted(mut known: Map<String, Value>) -> Map<String, Value> {
     known
 }
 
-pub(crate) fn is_hosted(entry: &Value) -> bool {
+pub fn is_hosted(entry: &Value) -> bool {
     entry.pointer("/source/source").and_then(Value::as_str) == Some("claudeai")
 }
 
-pub(crate) fn is_directory(entry: &Value) -> bool {
+pub fn is_directory(entry: &Value) -> bool {
     entry.pointer("/source/source").and_then(Value::as_str) == Some("pluginDirectory")
 }
 
-pub(crate) fn source_label(name: &str) -> String {
+pub fn source_label(name: &str) -> String {
     let registry = registry();
     let entry = registry.get(name);
     let scope = entry.and_then(|entry| entry.get("scope")).and_then(Value::as_str);
@@ -682,18 +682,18 @@ pub(crate) fn source_label(name: &str) -> String {
     }
 }
 
-pub(crate) fn registry_scope(name: &str) -> Option<String> {
+pub fn registry_scope(name: &str) -> Option<String> {
     registry().get(name)?.get("scope")?.as_str().map(str::to_string)
 }
 
-pub(crate) fn is_hosted_market(name: &str) -> bool {
+pub fn is_hosted_market(name: &str) -> bool {
     name == DIRECTORY || registry().contains_key(name)
 }
 
 const BINDINGS: &str = "plugin-directory-bindings.json";
 const BINDINGS_LIMIT: u64 = 1_048_576;
 
-pub(crate) fn bind_directory_install(id: &str, repository_key: &str) {
+pub fn bind_directory_install(id: &str, repository_key: &str) {
     if !directory_built_in() || id.len() > 1024 || repository_key.is_empty() {
         return;
     }
@@ -725,7 +725,7 @@ pub(crate) fn bind_directory_install(id: &str, repository_key: &str) {
 }
 
 #[derive(Clone)]
-pub(crate) enum Status {
+pub enum Status {
     Fresh { truncated: bool },
     Cached { truncated: bool },
     Offline { fetched_at: String },
@@ -873,7 +873,7 @@ fn catalog_marketplace(name: &str, rows: &[Value]) -> Value {
     json!({"name": name, "owner": {"name": "claude.ai"}, "plugins": plugins})
 }
 
-pub(crate) struct Catalog {
+pub struct Catalog {
     pub(crate) marketplace: Option<Value>,
     pub(crate) status: Status,
 }
@@ -1016,11 +1016,11 @@ fn catalog(name: &str, source: &Value, mode: Mode, recheck_gone: bool, fresh_wit
     }
 }
 
-pub(crate) fn saved_catalog(name: &str, source: &Value) -> Catalog {
+pub fn saved_catalog(name: &str, source: &Value) -> Catalog {
     catalog(name, source, Mode::CacheOnly, false, 0)
 }
 
-pub(crate) fn add(arg: &str, configured: &Map<String, Value>) -> Result<Vec<String>, String> {
+pub fn add(arg: &str, configured: &Map<String, Value>) -> Result<Vec<String>, String> {
     let Some(list) = hosted_list() else {
         return Err("claude.ai marketplaces are not available here \u{2014} sign in to claude.ai (mikmik /login) with plugin sync on, then run: mikmik plugin marketplace list".into());
     };
@@ -1086,7 +1086,7 @@ pub(crate) fn add(arg: &str, configured: &Map<String, Value>) -> Result<Vec<Stri
     ])
 }
 
-pub(crate) fn refresh(name: &str, source: &Value, skip_if_recent: bool) -> Result<(), String> {
+pub fn refresh(name: &str, source: &Value, skip_if_recent: bool) -> Result<(), String> {
     let fetched = catalog(name, source, Mode::Refresh, !skip_if_recent, if skip_if_recent { CATALOG_RECENT_MS } else { 0 });
     if !matches!(fetched.status, Status::Fresh { .. } | Status::Cached { .. }) {
         return Err(format!("Marketplace \"{name}\" was not refreshed: {}", fetched.status.note().unwrap_or_else(|| "claude.ai did not serve its plugins".into())));
@@ -1102,7 +1102,7 @@ fn recent(stamp: Option<&str>) -> bool {
     stamp.and_then(parse_ms).is_some_and(|at| (0..RECENT_MS).contains(&(now_ms() - at)))
 }
 
-pub(crate) fn refresh_before_install(name: &str, entry: &Value) -> Option<Result<(), String>> {
+pub fn refresh_before_install(name: &str, entry: &Value) -> Option<Result<(), String>> {
     if crate::env_registry::js_truthy("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") {
         return None;
     }
@@ -1121,7 +1121,7 @@ pub(crate) fn refresh_before_install(name: &str, entry: &Value) -> Option<Result
     None
 }
 
-pub(crate) fn forget(name: &str, source: &Value) -> Result<(), String> {
+pub fn forget(name: &str, source: &Value) -> Result<(), String> {
     edit_registry(|mut entries| Ok(entries.shift_remove(name).map(|_| entries)))?;
     if let (Ready::Ready(identity), Some(id)) = (ready(source), source.get("marketplaceId").and_then(Value::as_str).filter(|id| TAGGED_ID.is_match(id))) {
         if bucket_ready(&identity.bucket) {
@@ -1131,7 +1131,7 @@ pub(crate) fn forget(name: &str, source: &Value) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn fetch_plugin(source: &Value, temp: &Path) -> Result<(PathBuf, String), (String, &'static str)> {
+pub fn fetch_plugin(source: &Value, temp: &Path) -> Result<(PathBuf, String), (String, &'static str)> {
     use sha2::{Digest, Sha256};
     if source.get("installable").and_then(Value::as_bool) != Some(true) {
         return Err(("This plugin is listed on claude.ai but cannot be installed (no published version, or its content scan blocks it).".into(), "not_installable"));
@@ -1739,7 +1739,7 @@ fn loaded_synced_dirs() -> HashSet<PathBuf> {
 }
 
 #[derive(Clone)]
-pub(crate) struct SyncedPlugin {
+pub struct SyncedPlugin {
     pub(crate) dir: PathBuf,
     pub(crate) required: bool,
 }
@@ -1766,7 +1766,7 @@ fn register(root: &Path, rows: &[Value]) {
     }
 }
 
-pub(crate) fn synced_plugins() -> Vec<SyncedPlugin> {
+pub fn synced_plugins() -> Vec<SyncedPlugin> {
     if !sync_enabled() {
         return Vec::new();
     }
@@ -1877,13 +1877,13 @@ fn sync_list() -> bool {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DirectoryState {
+pub enum DirectoryState {
     Unavailable,
     Off,
     On,
 }
 
-pub(crate) fn directory_built_in() -> bool {
+pub fn directory_built_in() -> bool {
     directory_default() || config::growthbook_pinned("tengu_spicy_blossom") == Some(Value::Bool(true))
 }
 
@@ -1899,18 +1899,18 @@ fn saved_choice() -> Option<bool> {
     read_json(&choice_path(), 4096)?.get("enabled")?.as_bool()
 }
 
-pub(crate) fn directory_state() -> DirectoryState {
+pub fn directory_state() -> DirectoryState {
     if !directory_built_in() {
         return DirectoryState::Unavailable;
     }
     if saved_choice().unwrap_or_else(directory_default) { DirectoryState::On } else { DirectoryState::Off }
 }
 
-pub(crate) fn set_directory_enabled(enabled: bool) -> std::io::Result<()> {
+pub fn set_directory_enabled(enabled: bool) -> std::io::Result<()> {
     write_atomic(&choice_path(), json!({"enabled": enabled}).to_string().as_bytes(), Some(0o600))
 }
 
-pub(crate) fn keep_directory_choice(enabled: bool) {
+pub fn keep_directory_choice(enabled: bool) {
     if saved_choice().is_none() && directory_default() == enabled {
         let _ = set_directory_enabled(enabled);
     }
@@ -1920,7 +1920,7 @@ fn directory_cache_path() -> PathBuf {
     plugins_dir().join(DIRECTORY_CACHE)
 }
 
-pub(crate) fn directory_entry() -> Value {
+pub fn directory_entry() -> Value {
     let updated = std::fs::metadata(directory_cache_path()).ok().filter(std::fs::Metadata::is_file)
         .and_then(|meta| meta.modified().ok())
         .map(|time| chrono::DateTime::<chrono::Utc>::from(time).timestamp_millis())
@@ -2065,7 +2065,7 @@ fn trim_slashes(text: &str) -> &str {
     text.trim_end_matches('/')
 }
 
-pub(crate) fn repository_key(url: &str, folder: Option<&str>) -> Option<String> {
+pub fn repository_key(url: &str, folder: Option<&str>) -> Option<String> {
     static SHORT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$").expect("valid regex"));
     static SCP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^git@([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.?):([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*)/?$").expect("valid regex"));
     static HTTPS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^https://(?:[A-Za-z0-9._~-]+(?::[A-Za-z0-9._~-]*)?@)?([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.?)(?::[1-9][0-9]{0,4})?((?:/(?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})*)*)$").expect("valid regex"));
@@ -2368,7 +2368,7 @@ fn listing_entry(listing: &Value, name: &str) -> Result<Value, Skip> {
     Ok(entry)
 }
 
-pub(crate) fn directory_marketplace() -> Option<Value> {
+pub fn directory_marketplace() -> Option<Value> {
     let cache = read_directory_cache().filter(|cache| !cache.names_only)?;
     let names = listing_names(&cache.listings, &cache.names);
     let plugins: Vec<Value> = cache.listings.iter().zip(&names).filter_map(|(listing, name)| listing_entry(listing, name).ok()).collect();
@@ -2380,7 +2380,7 @@ pub(crate) fn directory_marketplace() -> Option<Value> {
     }))
 }
 
-pub(crate) fn not_installable_message(name: &str) -> Option<String> {
+pub fn not_installable_message(name: &str) -> Option<String> {
     let cache = read_directory_cache()?;
     let names = listing_names(&cache.listings, &cache.names);
     let (listing, _) = cache.listings.iter().zip(&names).find(|(_, listed)| listed.as_str() == name)?;
@@ -2467,7 +2467,7 @@ fn installed_directory_names() -> Option<HashSet<String>> {
     Some(plugins.keys().filter_map(|id| id.strip_suffix(&suffix).map(str::to_string)).collect())
 }
 
-pub(crate) fn refresh_directory() -> Result<(), String> {
+pub fn refresh_directory() -> Result<(), String> {
     let cached = read_directory_cache();
     let usable = cached.as_ref().filter(|cache| !cache.names_only);
     let listings = match walk_directory() {

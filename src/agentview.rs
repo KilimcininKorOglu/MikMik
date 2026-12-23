@@ -194,7 +194,7 @@ impl Args {
     }
 }
 
-pub(crate) fn fleet_template(agent: Option<&str>, cwd: &Path) -> String {
+pub fn fleet_template(agent: Option<&str>, cwd: &Path) -> String {
     const DEFAULT: &str = "claude";
     let Some(agent) = agent else { return DEFAULT.to_string() };
     let wanted = agent.to_lowercase();
@@ -466,14 +466,14 @@ fn read_job_dir(root: &Path) -> std::io::Result<Vec<Job>> {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct FleetCounts {
+pub struct FleetCounts {
     pub needs_input: usize,
     pub done: usize,
     pub succeeded: usize,
     pub open: usize,
 }
 
-pub(crate) fn fleet_counts(current: &str) -> Option<FleetCounts> {
+pub fn fleet_counts(current: &str) -> Option<FleetCounts> {
     let jobs = match read_job_dir(&config::config_dir()) {
         Ok(jobs) => jobs,
         Err(error) => {
@@ -925,7 +925,7 @@ fn sidecar_record(path: &Path) -> Option<Map<String, Value>> {
     serde_json::from_str::<Value>(&text).ok()?.as_object().cloned()
 }
 
-pub(crate) fn live_job_session(id: &str) -> bool {
+pub fn live_job_session(id: &str) -> bool {
     let root = config::config_dir();
     let Ok(entries) = std::fs::read_dir(root.join("sessions")) else { return false };
     let mut live = Liveness::default();
@@ -944,7 +944,7 @@ pub(crate) fn live_job_session(id: &str) -> bool {
 
 /// Check both spellings before removing a worktree: a session can have
 /// entered it through a symlink or moved to the background in this process.
-pub(crate) fn worktree_occupant(root: &Path, job_id: &str, real: &Path, recorded: &Path) -> Option<String> {
+pub fn worktree_occupant(root: &Path, job_id: &str, real: &Path, recorded: &Path) -> Option<String> {
     let sessions = collect_sessions(root);
     let short_id = |text: &str| text.len() == 8 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
     let own: HashSet<i64> = sessions.iter()
@@ -993,12 +993,12 @@ fn has_job(root: &Path, id: &str) -> bool {
     }
 }
 
-pub(crate) struct Holder {
+pub struct Holder {
     pub interactive: bool,
     pub job: Option<String>,
 }
 
-pub(crate) fn session_holders(session_id: &str) -> Vec<Holder> {
+pub fn session_holders(session_id: &str) -> Vec<Holder> {
     let me = i64::from(std::process::id());
     collect_sessions(&config::config_dir())
         .into_iter()
@@ -1011,7 +1011,7 @@ pub(crate) fn session_holders(session_id: &str) -> Vec<Holder> {
         .collect()
 }
 
-pub(crate) fn background_conversations() -> Option<Vec<(String, bool)>> {
+pub fn background_conversations() -> Option<Vec<(String, bool)>> {
     let Ok(entries) = std::fs::read_dir(config::config_dir().join("sessions")) else { return Some(Vec::new()) };
     let own = crate::peer::pid_domain();
     let mut live = Liveness::default();
@@ -1149,7 +1149,7 @@ pub fn note_origin_job(short: Option<&str>) {
     }
 }
 
-pub(crate) fn note_current_session(session_id: &str) {
+pub fn note_current_session(session_id: &str) {
     let job_id = collect_jobs(&config::config_dir())
         .into_iter()
         .find(|job| job.id == session_id || job.session_id == session_id)
@@ -1165,7 +1165,7 @@ fn is_current(job: &Job) -> bool {
     row_is_current(&job.id) || session == Some(job.session_id.as_str())
 }
 
-pub(crate) fn row_is_current(id: &str) -> bool {
+pub fn row_is_current(id: &str) -> bool {
     ORIGIN_JOB.get().is_some_and(|short| short == id)
         || CURRENT_JOB.get().is_some_and(|job_id| job_id == id)
         || CURRENT_SESSION.get().is_some_and(|session| session == id)
@@ -1381,7 +1381,7 @@ fn plain_text(text: &str) -> String {
 
 /// `Ki` (2.1.337 @350471133): the details a session carries before its first
 /// turn (`yet`/`Sin`).
-pub(crate) fn placeholder_detail(text: &str) -> bool {
+pub fn placeholder_detail(text: &str) -> bool {
     const STARTING: &str = "starting\u{2026}";
     const IDLE: &str = "(idle \u{2014} send a prompt to start)";
     text == STARTING || text == IDLE
@@ -1997,11 +1997,11 @@ fn secret_spans(text: &str) -> impl Iterator<Item = (usize, usize)> + '_ {
     })
 }
 
-pub(crate) fn contains_secret(text: &str) -> bool {
+pub fn contains_secret(text: &str) -> bool {
     secret_spans(text).next().is_some()
 }
 
-pub(crate) fn redact(text: &str) -> String {
+pub fn redact(text: &str) -> String {
     let mut spans: Vec<_> = secret_spans(text).collect();
     if spans.is_empty() {
         return text.to_string();

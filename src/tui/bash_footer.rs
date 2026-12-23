@@ -1,4 +1,4 @@
-pub(crate) fn duration_text(ms: u64, hide_trailing_zeros: bool) -> String {
+pub fn duration_text(ms: u64, hide_trailing_zeros: bool) -> String {
     if ms < 60_000 {
         return format!("{}s", ms / 1000);
     }
@@ -41,7 +41,7 @@ pub(crate) fn duration_text(ms: u64, hide_trailing_zeros: bool) -> String {
     format!("{seconds}s")
 }
 
-pub(crate) fn footer(elapsed_secs: Option<u64>, timeout_ms: Option<u64>) -> Option<String> {
+pub fn footer(elapsed_secs: Option<u64>, timeout_ms: Option<u64>) -> Option<String> {
     let timeout = timeout_ms.filter(|ms| *ms > 0);
     if elapsed_secs.is_none() && timeout.is_none() {
         return None;

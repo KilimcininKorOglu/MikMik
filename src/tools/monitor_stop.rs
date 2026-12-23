@@ -6,12 +6,12 @@ use std::sync::{Arc, LazyLock};
 use super::monitor::{emit_event_with, emit_task_end};
 use super::Runtime;
 
-pub(crate) enum Source {
+pub enum Source {
     Shell { pid: u32, command: String },
     Socket { close: tokio::sync::oneshot::Sender<()> },
 }
 
-pub(crate) struct Running {
+pub struct Running {
     pub source: Source,
     pub session_id: String,
     pub run_id: String,
@@ -31,13 +31,13 @@ static RUNNING: LazyLock<parking_lot::Mutex<HashMap<String, Entry>>> = LazyLock:
 /// runtime: they stop at its final response (`endsWithFinalResponse`).
 static ENDS_WITH_OWNER: LazyLock<parking_lot::Mutex<HashMap<String, Arc<Runtime>>>> = LazyLock::new(Default::default);
 
-pub(crate) fn end_with_owner(task_id: &str, owner: Arc<Runtime>) {
+pub fn end_with_owner(task_id: &str, owner: Arc<Runtime>) {
     ENDS_WITH_OWNER.lock().insert(task_id.to_string(), owner);
 }
 
 /// Stops every monitor the synchronous subagent `agent_id` started, once it
 /// has given its final response.
-pub(crate) fn stop_owned_by(agent_id: &str, tx: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>) {
+pub fn stop_owned_by(agent_id: &str, tx: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>) {
     let owned: Vec<(String, Arc<Runtime>)> = {
         let mut owners = ENDS_WITH_OWNER.lock();
         let ids: Vec<String> = owners.iter().filter(|(_, owner)| owner.agent_task_id() == Some(agent_id)).map(|(id, _)| id.clone()).collect();
@@ -82,13 +82,13 @@ fn final_response_reports_the_stopped_monitor_to_the_parent() {
     assert_eq!(next()["tasks"], serde_json::json!([]));
 }
 
-pub(crate) fn register(task_id: &str, running: Running) -> Arc<AtomicBool> {
+pub fn register(task_id: &str, running: Running) -> Arc<AtomicBool> {
     let stopped = Arc::new(AtomicBool::new(false));
     RUNNING.lock().insert(task_id.to_string(), Entry { running, stopped: stopped.clone() });
     stopped
 }
 
-pub(crate) fn running_shells(session: &str, agent: Option<&str>) -> Vec<super::bash::RunningShell> {
+pub fn running_shells(session: &str, agent: Option<&str>) -> Vec<super::bash::RunningShell> {
     let watches = RUNNING.lock();
     let owners = ENDS_WITH_OWNER.lock();
     let mut shells: Vec<_> = watches.iter().filter_map(|(id, entry)| {
@@ -110,25 +110,25 @@ pub(crate) fn running_shells(session: &str, agent: Option<&str>) -> Vec<super::b
     shells
 }
 
-pub(crate) fn shell_command(task_id: &str) -> Option<String> {
+pub fn shell_command(task_id: &str) -> Option<String> {
     match &RUNNING.lock().get(task_id)?.running.source {
         Source::Shell { command, .. } => Some(command.clone()),
         Source::Socket { .. } => None,
     }
 }
 
-pub(crate) fn claim(task_id: &str) -> Option<Running> {
+pub fn claim(task_id: &str) -> Option<Running> {
     let claimed = RUNNING.lock().remove(task_id).map(|entry| entry.running);
     ENDS_WITH_OWNER.lock().remove(task_id);
     claimed
 }
 
-pub(crate) struct Stopped {
+pub struct Stopped {
     pub task_type: &'static str,
     pub command: String,
 }
 
-pub(crate) fn stop(rt: &Runtime, task_id: &str) -> Option<Stopped> {
+pub fn stop(rt: &Runtime, task_id: &str) -> Option<Stopped> {
     let running = {
         let mut watches = RUNNING.lock();
         let entry = watches.remove(task_id)?;

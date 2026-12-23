@@ -54,7 +54,7 @@ impl Endpoint {
     }
 }
 
-pub(crate) fn check(value: &Value) -> Option<(bool, bool)> {
+pub fn check(value: &Value) -> Option<(bool, bool)> {
     compare_range(value.as_str()?, crate::config::VERSION)
 }
 

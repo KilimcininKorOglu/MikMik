@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-pub(crate) enum Outcome {
+pub enum Outcome {
     Valid,
     Mismatch(String),
     Invalid(String),
@@ -19,7 +19,7 @@ const STRING_KEYS: &[&str] = &["maxLength", "minLength", "pattern"];
 const ARRAY_KEYS: &[&str] = &["maxItems", "minItems", "uniqueItems", "additionalItems", "items", "contains"];
 const OBJECT_KEYS: &[&str] = &["maxProperties", "minProperties", "required", "dependencies", "propertyNames", "additionalProperties", "properties", "patternProperties"];
 
-pub(crate) fn check(schema: &Value, value: &Value, warnings: &mut Vec<String>) -> Outcome {
+pub fn check(schema: &Value, value: &Value, warnings: &mut Vec<String>) -> Outcome {
     if let Err(message) = compile(schema, schema, "#", None, warnings) {
         return Outcome::Invalid(message);
     }

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use super::signal::Signal;
 
-pub(crate) struct Exec<'a> {
+pub struct Exec<'a> {
     pub(crate) program: &'a Path,
     pub(crate) args: &'a [String],
     pub(crate) cwd: &'a Path,
@@ -19,7 +19,7 @@ pub(crate) struct Exec<'a> {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ExecResult {
+pub struct ExecResult {
     pub(crate) code: i32,
     pub(crate) exit_code: Option<i32>,
     pub(crate) stdout: Vec<u8>,
@@ -52,7 +52,7 @@ fn drain(mut source: impl Read + Send + 'static, cap: usize) -> std::thread::Joi
     })
 }
 
-pub(crate) fn exec(request: &Exec<'_>) -> ExecResult {
+pub fn exec(request: &Exec<'_>) -> ExecResult {
     let mut command = crate::platform::command(request.program);
     command
         .args(request.args)
@@ -121,10 +121,10 @@ pub(crate) fn exec(request: &Exec<'_>) -> ExecResult {
     ExecResult { code, exit_code, stdout: out, stderr: err, error: Some(error), timed_out, max_buffer_exceeded: over }
 }
 
-pub(crate) fn latin1(bytes: &[u8]) -> String {
+pub fn latin1(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| *byte as char).collect()
 }
 
-pub(crate) fn latin1_bytes(text: &str) -> Vec<u8> {
+pub fn latin1_bytes(text: &str) -> Vec<u8> {
     text.chars().map(|ch| ch as u32 as u8).collect()
 }

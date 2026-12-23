@@ -3,7 +3,7 @@ use std::sync::LazyLock;
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum Platform {
+    pub enum Platform {
         Macos = "macos",
         Windows = "windows",
         Wsl = "wsl",
@@ -12,7 +12,7 @@ string_enum! {
     }
 }
 
-pub(crate) fn platform() -> Platform {
+pub fn platform() -> Platform {
     static PLATFORM: LazyLock<Platform> = LazyLock::new(|| {
         detect(
             std::env::consts::OS,
@@ -23,7 +23,7 @@ pub(crate) fn platform() -> Platform {
     *PLATFORM
 }
 
-pub(crate) fn detect(os: &str, env_set: impl Fn(&str) -> bool, proc_version: impl FnOnce() -> Option<String>) -> Platform {
+pub fn detect(os: &str, env_set: impl Fn(&str) -> bool, proc_version: impl FnOnce() -> Option<String>) -> Platform {
     match os {
         "macos" => Platform::Macos,
         "windows" => Platform::Windows,
@@ -44,7 +44,7 @@ fn kernel_is_wsl(kernel: &str) -> bool {
     kernel.contains("microsoft") || kernel.contains("wsl")
 }
 
-pub(crate) fn node_platform() -> &'static str {
+pub fn node_platform() -> &'static str {
     match std::env::consts::OS {
         "macos" => "darwin",
         "windows" => "win32",
@@ -52,7 +52,7 @@ pub(crate) fn node_platform() -> &'static str {
     }
 }
 
-pub(crate) fn node_arch() -> &'static str {
+pub fn node_arch() -> &'static str {
     match std::env::consts::ARCH {
         "aarch64" => "arm64",
         "x86_64" => "x64",
@@ -61,7 +61,7 @@ pub(crate) fn node_arch() -> &'static str {
     }
 }
 
-pub(crate) fn os_version() -> &'static str {
+pub fn os_version() -> &'static str {
     static VERSION: LazyLock<String> = LazyLock::new(read_os_version);
     &VERSION
 }

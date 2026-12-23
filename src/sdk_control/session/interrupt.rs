@@ -112,7 +112,7 @@ pub(super) fn stop_turn(ctx: &Ctx, label: Option<crate::interrupt_hook::Label>) 
     stop_running_turn(&ctx.rt, &ctx.session, label)
 }
 
-pub(crate) fn stop_running_turn(
+pub fn stop_running_turn(
     rt: &std::sync::Arc<crate::tools::Runtime>,
     session: &crate::sdk_control::SessionHandle,
     label: Option<crate::interrupt_hook::Label>,
@@ -403,7 +403,7 @@ pub async fn cancel_async_message(ctx: Ctx, request: Request) -> HandlerResult {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum UpdateOutcome {
+pub enum UpdateOutcome {
     Applied,
     Already,
     TooLate,
@@ -422,20 +422,20 @@ impl UpdateOutcome {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum BeforeTarget {
+pub enum BeforeTarget {
     Absent,
     End,
     Named(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct QueuedUpdate {
+pub struct QueuedUpdate {
     pub uuid: String,
     pub priority: Option<crate::transcript::QueuePriority>,
     pub before: BeforeTarget,
 }
 
-pub(crate) fn parse_update(request: &Request) -> Option<QueuedUpdate> {
+pub fn parse_update(request: &Request) -> Option<QueuedUpdate> {
     let uuid = request.get("message_uuid")?.as_str().filter(|uuid| !uuid.is_empty())?;
     let priority = match request.get("priority") {
         None => None,

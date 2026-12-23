@@ -26,7 +26,7 @@ enum Source {
     Fixed(Read),
 }
 
-pub(crate) struct Item {
+pub struct Item {
     attachment: Value,
     source: Source,
 }
@@ -117,7 +117,7 @@ fn held() -> std::sync::MutexGuard<'static, HashMap<String, Arc<Held>>> {
     HELD.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-pub(crate) struct Holding {
+pub struct Holding {
     ids: Vec<String>,
 }
 
@@ -130,7 +130,7 @@ impl Drop for Holding {
     }
 }
 
-pub(crate) fn hold(items: Vec<Item>) -> (Vec<Value>, Holding) {
+pub fn hold(items: Vec<Item>) -> (Vec<Value>, Holding) {
     let mut attachments = Vec::with_capacity(items.len());
     let mut ids = Vec::with_capacity(items.len());
     let mut map = held();

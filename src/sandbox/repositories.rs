@@ -79,7 +79,7 @@ mod checkout {
     // owners, even if one is cancelled or exits before the other.
     static ACTIVE: LazyLock<parking_lot::Mutex<std::collections::HashMap<Identity, (usize, bool)>>> = LazyLock::new(Default::default);
 
-    pub(crate) struct Checkout {
+    pub struct Checkout {
         dir: fs::File,
         cwd: PathBuf,
         id: Identity,
@@ -187,7 +187,7 @@ mod checkout {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) use checkout::Checkout;
+pub use checkout::Checkout;
 
 #[cfg(all(test, unix))]
 mod tests {

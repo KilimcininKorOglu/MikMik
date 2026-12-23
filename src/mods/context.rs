@@ -60,7 +60,7 @@ fn additions(answer: &Value, known: &HashSet<PathBuf>) -> Vec<MemoryFile> {
 
 // Only additions travel with a move. Neither the stored context nor the
 // instruction files collected under the destination's policy are replaced.
-pub(crate) fn directory_files(
+pub fn directory_files(
     cwd: &Path,
     loaded: &[PathBuf],
     destination: &[MemoryFile],

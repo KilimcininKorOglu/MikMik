@@ -182,7 +182,7 @@ impl Hook {
     }
 }
 
-pub(crate) fn visible(text: &str) -> String {
+pub fn visible(text: &str) -> String {
     use regex::Regex;
     use std::sync::LazyLock;
     static HIDDEN: LazyLock<Regex> = LazyLock::new(|| {
@@ -224,7 +224,7 @@ pub(crate) fn visible(text: &str) -> String {
     out
 }
 
-pub(crate) fn single_line(text: &str) -> String {
+pub fn single_line(text: &str) -> String {
     visible(text).replace('\n', "\u{2424}").replace('\t', "\u{2409}")
 }
 

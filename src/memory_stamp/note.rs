@@ -1,6 +1,6 @@
 use super::yaml::{self, Yaml, js_order, same, set};
 
-pub(crate) fn stamp(content: &str, session: &str, now: &str) -> String {
+pub fn stamp(content: &str, session: &str, now: &str) -> String {
     let Some(loaded) = load(content) else { return content.to_string() };
     match &loaded.fm {
         Some(fm) if !loaded.hazard && !fm.has_session() => return rewritten(fm, &loaded.body, session, now),

@@ -10,11 +10,11 @@ use tokio::sync::watch;
 use super::{Creds, Lane};
 
 mod aws;
-pub(crate) use aws::AWS_SOURCE_WARNING;
+pub use aws::AWS_SOURCE_WARNING;
 
-pub(crate) const AWS_AUTH_REFRESH: &str = "awsAuthRefresh";
-pub(crate) const AWS_CREDENTIAL_EXPORT: &str = "awsCredentialExport";
-pub(crate) const GCP_AUTH_REFRESH: &str = "gcpAuthRefresh";
+pub const AWS_AUTH_REFRESH: &str = "awsAuthRefresh";
+pub const AWS_CREDENTIAL_EXPORT: &str = "awsCredentialExport";
+pub const GCP_AUTH_REFRESH: &str = "gcpAuthRefresh";
 
 const REFRESH_TIMEOUT: Duration = Duration::from_secs(180);
 const EXPORT_TIMEOUT: Duration = Duration::from_secs(600);
@@ -36,7 +36,7 @@ const GCP_FAILED: &str = "Error running gcpAuthRefresh (in settings or ~/.claude
 const EXPORT_FAILED: &str = "Error getting AWS credentials from awsCredentialExport (in settings or ~/.claude.json):";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct AuthStatus {
+pub struct AuthStatus {
     pub(crate) authenticating: bool,
     pub(crate) output: Vec<String>,
     pub(crate) error: Option<String>,
@@ -65,11 +65,11 @@ fn status_cell() -> &'static StatusCell {
     &STATUS
 }
 
-pub(crate) fn subscribe() -> watch::Receiver<AuthStatus> {
+pub fn subscribe() -> watch::Receiver<AuthStatus> {
     status_cell().tx.subscribe()
 }
 
-pub(crate) fn auth_status_frame(status: &AuthStatus, session_id: &str) -> serde_json::Value {
+pub fn auth_status_frame(status: &AuthStatus, session_id: &str) -> serde_json::Value {
     let mut frame = serde_json::json!({
         "type": "auth_status",
         "isAuthenticating": status.authenticating,
@@ -86,7 +86,7 @@ pub(crate) fn auth_status_frame(status: &AuthStatus, session_id: &str) -> serde_
     frame
 }
 
-pub(crate) fn stream_auth_status(session_id: String) {
+pub fn stream_auth_status(session_id: String) {
     let mut changes = subscribe();
     tokio::spawn(async move {
         let current = changes.borrow_and_update().clone();
@@ -155,7 +155,7 @@ fn status_dismiss() {
     cell.tx.send_replace(AuthStatus::default());
 }
 
-pub(crate) fn status_entry(text: &str) -> String {
+pub fn status_entry(text: &str) -> String {
     let mut clean = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(ch) = chars.next() {
@@ -447,7 +447,7 @@ struct Aws {
 static AWS: Aws = Aws { last_refresh_at: Mutex::new(None), helper: Memo::new(), refreshed: AtomicU64::new(0) };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Exported {
+pub struct Exported {
     pub(crate) creds: Creds,
     pub(crate) expires_at_ms: Option<i64>,
 }
@@ -576,7 +576,7 @@ fn sts_credentials(value: &serde_json::Value) -> Option<&serde_json::Value> {
     }
 }
 
-pub(crate) fn parse_export(stdout: &str) -> Result<Exported, String> {
+pub fn parse_export(stdout: &str) -> Result<Exported, String> {
     let value: serde_json::Value = serde_json::from_str(stdout.trim()).map_err(|error| error.to_string())?;
     let credentials = sts_credentials(&value).ok_or("awsCredentialExport did not return valid AWS STS output structure")?;
     let text = |key: &str| credentials.get(key).and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
@@ -732,14 +732,14 @@ fn gcp_helper() -> BoxFuture<'static, bool> {
     .boxed()
 }
 
-pub(crate) fn note_gcp_rejected() {
+pub fn note_gcp_rejected() {
     GCP.memo.clear();
     GCP.rejected_by_api.store(true, Ordering::SeqCst);
 }
 
 static BEDROCK_PROVIDER: tokio::sync::Mutex<Option<Exported>> = tokio::sync::Mutex::const_new(None);
 
-pub(crate) fn note_aws_refused() {
+pub fn note_aws_refused() {
     AWS.helper.clear();
     if let Ok(mut cached) = BEDROCK_PROVIDER.try_lock() {
         *cached = None;
@@ -769,7 +769,7 @@ enum AwsCurrent {
 
 static CURRENT: Mutex<Current> = Mutex::new(Current { aws: None, gcp: None });
 
-pub(crate) fn current_aws() -> Option<Creds> {
+pub fn current_aws() -> Option<Creds> {
     match &CURRENT.lock().aws {
         Some(AwsCurrent::Exported(creds)) => Some(creds.clone()),
         Some(AwsCurrent::Chain { creds, .. }) => creds.clone(),
@@ -777,17 +777,17 @@ pub(crate) fn current_aws() -> Option<Creds> {
     }
 }
 
-pub(crate) fn current_gcp_token() -> Option<String> {
+pub fn current_gcp_token() -> Option<String> {
     CURRENT.lock().gcp.as_ref().and_then(|(_, token)| token.clone())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Waits {
+pub enum Waits {
     Aws,
     Gcp,
 }
 
-pub(crate) fn waits(lane: &Lane) -> Option<Waits> {
+pub fn waits(lane: &Lane) -> Option<Waits> {
     if host_managed() || (matches!(lane, Lane::Vertex(..)) && crate::gateway_signin::idp::active().is_some()) {
         return None;
     }
@@ -810,7 +810,7 @@ pub(crate) fn waits(lane: &Lane) -> Option<Waits> {
     }
 }
 
-pub(crate) async fn prepare(lane: &Lane) {
+pub async fn prepare(lane: &Lane) {
     match waits(lane) {
         Some(Waits::Aws) => {
             let mut exported = AWS.helper.get(aws_helper, aws_helper_lifetime).await;
@@ -853,7 +853,7 @@ pub(crate) async fn prepare(lane: &Lane) {
     }
 }
 
-pub(crate) fn prefetch() {
+pub fn prefetch() {
     if crate::gateway_signin::idp::active().is_some() {
         return;
     }

@@ -47,7 +47,7 @@ fn spawn_args(os: &str, parent: u32) -> Option<Launch> {
 
 // With no feature payload the macOS terminal runs caffeinate directly:
 // it neither offers the preference nor reads it on settings changes.
-pub(crate) fn offers_setting() -> bool {
+pub fn offers_setting() -> bool {
     !cfg!(target_os = "macos") && has_inhibitor(std::env::consts::OS)
 }
 

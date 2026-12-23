@@ -173,7 +173,7 @@ pub fn configure_for(builder: reqwest::ClientBuilder, gate: &str) -> reqwest::Cl
     tunnelled(builder, env)
 }
 
-pub(crate) fn tunnelled(builder: reqwest::ClientBuilder, get: fn(&str) -> Option<String>) -> reqwest::ClientBuilder {
+pub fn tunnelled(builder: reqwest::ClientBuilder, get: fn(&str) -> Option<String>) -> reqwest::ClientBuilder {
     tunnelled_with(builder, get, None)
 }
 

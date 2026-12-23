@@ -740,7 +740,7 @@ fn take_restart() -> (Option<String>, Option<String>) {
 static PENDING: std::sync::Mutex<Option<tokio::process::Child>> = std::sync::Mutex::new(None);
 
 #[cfg(unix)]
-pub(crate) struct EarlyProbe(());
+pub struct EarlyProbe(());
 
 #[cfg(unix)]
 extern "C" fn discard_probe() {

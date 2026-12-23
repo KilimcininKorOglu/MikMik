@@ -974,7 +974,7 @@ fn powershell_rule_bypasses(content: &str) -> bool {
     })
 }
 
-pub(crate) fn bypasses_classifier(tool: &str, content: Option<&str>) -> bool {
+pub fn bypasses_classifier(tool: &str, content: Option<&str>) -> bool {
     match tool {
         "Bash" => content.is_none_or(|content| {
             content.is_empty() || grants_launcher(content, &bash_bypass_prefixes()) || bash_rule_bypasses(content)

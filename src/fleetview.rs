@@ -2141,7 +2141,7 @@ fn row_label(rows: &[ViewRow], args: &Args, id: &str) -> String {
 }
 
 /// The handed-off session's short id, which the view treats as its origin.
-pub(crate) fn origin_short() -> Option<String> {
+pub fn origin_short() -> Option<String> {
     ORIGIN.lock().unwrap_or_else(|error| error.into_inner()).as_ref().map(|state| state.origin.short.clone())
 }
 
@@ -2214,7 +2214,7 @@ fn launcher_folder(follows_session: bool, handed: Option<std::path::PathBuf>) ->
     handed.filter(|_| follows_session)
 }
 
-pub(crate) fn run_selected(args: &Args, id: &str) -> i32 {
+pub fn run_selected(args: &Args, id: &str) -> i32 {
     run_inner(args, Some(id), None)
 }
 

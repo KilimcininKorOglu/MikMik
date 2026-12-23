@@ -1,5 +1,5 @@
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(crate) fn quote_cmd_arg(arg: &str, out: &mut String) {
+pub fn quote_cmd_arg(arg: &str, out: &mut String) {
     if arg.is_empty() {
         out.push_str("\"\"");
         return;

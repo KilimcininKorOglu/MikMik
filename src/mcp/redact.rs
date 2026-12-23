@@ -14,7 +14,7 @@ const LONGEST_READ: usize = 8192;
 const MOST_MATCHES: usize = 65_536;
 const FAILED: &str = "[mcp error detail unavailable: redaction failed]";
 
-pub(crate) fn refusal_message(body: &str) -> Option<String> {
+pub fn refusal_message(body: &str) -> Option<String> {
     let payload = body.split('\n').map(|line| line.strip_suffix('\r').unwrap_or(line)).find(|line| line.starts_with("data:"))
         .map_or(body, |line| &line[5..]);
     let value: Value = serde_json::from_str(payload.trim()).ok()?;
@@ -157,7 +157,7 @@ impl Needles {
     }
 }
 
-pub(crate) fn config_text(config: &ServerConfig, text: &str) -> String {
+pub fn config_text(config: &ServerConfig, text: &str) -> String {
     redacted(config, text).unwrap_or_else(|| FAILED.to_string())
 }
 

@@ -1,41 +1,41 @@
-pub(crate) mod transform;
+pub mod transform;
 mod engine;
-pub(crate) use engine::client;
-pub(crate) use engine::plugin_test;
+pub use engine::client;
+pub use engine::plugin_test;
 mod context;
-pub(crate) use context::directory_files;
-pub(crate) mod dev_mods;
+pub use context::directory_files;
+pub mod dev_mods;
 mod host;
-pub(crate) mod env_writes;
+pub mod env_writes;
 mod model;
 mod model_messages;
-pub(crate) mod prefix;
+pub mod prefix;
 mod process;
 mod tools;
 mod vcs;
 mod vcs_url;
 mod streams;
 mod registry;
-pub(crate) mod loopback;
-pub(crate) mod rows;
-pub(crate) mod prompts;
-pub(crate) mod ui;
-pub(crate) mod scan;
-pub(crate) mod turn_step;
-pub(crate) mod you_should_know;
-pub(crate) mod prompt_box;
-pub(crate) mod prompt_paint;
-pub(crate) mod skill_prompt;
-pub(crate) mod media;
-pub(crate) mod register_judging;
-pub(crate) mod core_fetch;
-pub(crate) mod tool_run;
+pub mod loopback;
+pub mod rows;
+pub mod prompts;
+pub mod ui;
+pub mod scan;
+pub mod turn_step;
+pub mod you_should_know;
+pub mod prompt_box;
+pub mod prompt_paint;
+pub mod skill_prompt;
+pub mod media;
+pub mod register_judging;
+pub mod core_fetch;
+pub mod tool_run;
 #[cfg(test)]
 mod surface_tests;
-pub(crate) use registry::Native as NativeTool;
-pub(crate) use ui::Toast;
-pub(crate) use host::set_terminal_lender;
-pub(crate) use tools::{bind as bind_session, ModCall};
+pub use registry::Native as NativeTool;
+pub use ui::Toast;
+pub use host::set_terminal_lender;
+pub use tools::{bind as bind_session, ModCall};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::future::Future;
@@ -95,7 +95,7 @@ fn declared_modules() -> Vec<Declared> {
     DECLARED.lock().unwrap_or_else(|error| error.into_inner()).order.values().cloned().collect()
 }
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     let truthy = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"));
     let safe = truthy("CLAUDE_CODE_SAFE_MODE") || crate::argv::args().any(|arg| arg == "--safe-mode");
     let serve_child = crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some_and(|value| !value.is_empty());
@@ -122,7 +122,7 @@ fn label(name: &str, storage_id: &str) -> String {
     if storage_id.starts_with(&format!("{name}@")) { storage_id.to_string() } else { format!("{storage_id}+{name}") }
 }
 
-pub(crate) fn declare(name: &str, storage_id: Option<String>, root: &Path, entry: &str, files: Vec<PathBuf>, user_config: Map<String, Value>) {
+pub fn declare(name: &str, storage_id: Option<String>, root: &Path, entry: &str, files: Vec<PathBuf>, user_config: Map<String, Value>) {
     if !enabled() || files.is_empty() {
         return;
     }
@@ -137,11 +137,11 @@ pub(crate) fn declare(name: &str, storage_id: Option<String>, root: &Path, entry
     });
 }
 
-pub(crate) fn undeclare(root: &Path) {
+pub fn undeclare(root: &Path) {
     DECLARED.lock().unwrap_or_else(|error| error.into_inner()).remove(root);
 }
 
-pub(crate) fn declared() -> bool {
+pub fn declared() -> bool {
     match &*GLOBAL.read().unwrap_or_else(|error| error.into_inner()) {
         Some(engine) => engine.is_some(),
         None => !DECLARED.lock().unwrap_or_else(|error| error.into_inner()).order.is_empty(),
@@ -149,7 +149,7 @@ pub(crate) fn declared() -> bool {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Session {
+pub struct Session {
     pub cwd: PathBuf,
     pub session_id: String,
     pub interactive: bool,
@@ -243,7 +243,7 @@ fn record_passed_by(session: &str, plugins: &[String], event: &str, by: &str, co
     first
 }
 
-pub(crate) const CALL_EVENTS: [&str; 94] = [
+pub const CALL_EVENTS: [&str; 94] = [
     "model.complete", "model.classify", "model.fork", "audio.play", "audio.speak", "mcp.call", "mcp.connect",
     "session.cwd", "session.root", "session.model", "session.turns", "session.id", "session.messages", "session.repo",
     "session.surface", "session.surfaces", "session.authorize", "session.identity", "session.usage",
@@ -260,7 +260,7 @@ pub(crate) const CALL_EVENTS: [&str; 94] = [
     "wasm.compile",
 ];
 
-pub(crate) const HOOK_EVENTS: [&str; 67] = [
+pub const HOOK_EVENTS: [&str; 67] = [
     "tool.call", "tool.check", "tool.judge", "tool.run", "ui.render", "ui.resolve", "ui.press", "ui.input",
     "ui.select", "ui.message", "ui.fault", "ui.pointer", "ui.scroll", "ui.focus", "ui.key", "ui.tip", "ui.offer",
     "ui.title", "ui.verbs", "agent.offer", "agent.spawn", "agent.report", "prompt.submit", "prompt.fill",
@@ -693,9 +693,9 @@ fn release_exit(handle: u64) {
     EXIT_SETTLED.notify_all();
 }
 
-pub(crate) const EXIT_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+pub const EXIT_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
-pub(crate) fn wait_for_exit_holds(limit: std::time::Duration) -> Vec<String> {
+pub fn wait_for_exit_holds(limit: std::time::Duration) -> Vec<String> {
     let deadline = std::time::Instant::now() + limit;
     let mut holds = EXIT_HOLDS.lock().unwrap_or_else(|error| error.into_inner());
     while !holds.is_empty() {
@@ -770,7 +770,7 @@ fn engine_value(key: &str, runtime: &std::sync::Weak<crate::tools::Runtime>) -> 
 
 static FOCUS: Mutex<&'static str> = Mutex::new("unknown");
 
-pub(crate) fn set_focus(focused: bool) {
+pub fn set_focus(focused: bool) {
     *FOCUS.lock().unwrap_or_else(|error| error.into_inner()) = if focused { "focused" } else { "blurred" };
 }
 
@@ -796,16 +796,16 @@ impl Selection {
 
 static SELECTION: parking_lot::Mutex<Selection> = parking_lot::Mutex::new(Selection { generation: 0, value: None });
 
-pub(crate) fn set_selection(text: String, request: Option<&str>) {
+pub fn set_selection(text: String, request: Option<&str>) {
     SELECTION.lock().set(text, request);
 }
 
-pub(crate) fn selection_generation() -> Option<u64> {
+pub fn selection_generation() -> Option<u64> {
     let selection = SELECTION.lock();
     selection.value.as_ref().map(|_| selection.generation)
 }
 
-pub(crate) fn finish_selection(generation: Option<u64>) {
+pub fn finish_selection(generation: Option<u64>) {
     if let Some(generation) = generation { SELECTION.lock().finish(generation); }
 }
 
@@ -824,17 +824,17 @@ fn a_mod_selection_names_its_row_and_outlives_only_the_turn_that_took_it() {
 static SESSION_STATE: Mutex<Option<Value>> = Mutex::new(None);
 static RUNNING_TURN: Mutex<Option<String>> = Mutex::new(None);
 
-pub(crate) struct LoadRequest {
+pub struct LoadRequest {
     pub args: Value,
     pub plugin: String,
     pub notes: Vec<String>,
 }
 
-pub(crate) type Loader = Arc<dyn Fn(LoadRequest) -> std::pin::Pin<Box<dyn Future<Output = Result<Value, String>> + Send>> + Send + Sync>;
+pub type Loader = Arc<dyn Fn(LoadRequest) -> std::pin::Pin<Box<dyn Future<Output = Result<Value, String>> + Send>> + Send + Sync>;
 
 static SESSION_LOADER: Mutex<Option<Loader>> = Mutex::new(None);
 
-pub(crate) fn bind_session_loader(loader: Option<Loader>) {
+pub fn bind_session_loader(loader: Option<Loader>) {
     *SESSION_LOADER.lock().unwrap_or_else(|error| error.into_inner()) = loader;
 }
 
@@ -873,7 +873,7 @@ impl Drop for SwapHold {
     }
 }
 
-pub(crate) async fn session_load<F, Fut>(id: Option<&str>, kept: Option<&[Value]>, notes: &[String], load: F) -> Result<String, String>
+pub async fn session_load<F, Fut>(id: Option<&str>, kept: Option<&[Value]>, notes: &[String], load: F) -> Result<String, String>
 where
     F: FnOnce() -> Fut,
     Fut: Future<Output = Result<String, String>>,
@@ -1676,7 +1676,7 @@ impl LoadedModules {
     }
 }
 
-pub(crate) struct Engine {
+pub struct Engine {
     tx: std::sync::mpsc::Sender<ToWorker>,
     host: Arc<HostImpl>,
     modules: Mutex<Vec<(Tier, Declared)>>,
@@ -1729,7 +1729,7 @@ tokio::task_local! {
     static SEATED: Arc<Engine>;
 }
 
-pub(crate) fn started() -> bool {
+pub fn started() -> bool {
     current().is_some_and(|engine| engine.started.initialized())
 }
 
@@ -1742,30 +1742,30 @@ fn pattern_selects(pattern: &str, event: &str) -> bool {
     hit != negated
 }
 
-pub(crate) fn may_hear(event: &str) -> bool {
+pub fn may_hear(event: &str) -> bool {
     let Some(engine) = current() else { return false };
     engine.started.initialized()
         && engine.patterns.lock().unwrap_or_else(|error| error.into_inner()).values().flatten().any(|pattern| pattern_selects(pattern, event))
 }
 
-pub(crate) fn used_by(storage_id: &str) -> Vec<String> {
+pub fn used_by(storage_id: &str) -> Vec<String> {
     current().map(|engine| engine.used_by(storage_id)).unwrap_or_default()
 }
 
-pub(crate) fn patterns_of(plugin: &str) -> Option<Vec<String>> {
+pub fn patterns_of(plugin: &str) -> Option<Vec<String>> {
     let engine = current()?;
     let patterns = engine.patterns.lock().unwrap_or_else(|error| error.into_inner()).get(plugin).cloned();
     patterns
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Reloaded {
+pub enum Reloaded {
     Loaded { plugin: String },
     Failed { plugin: String, why: String },
     Unloaded { plugin: String },
 }
 
-pub(crate) async fn reload() -> Vec<Reloaded> {
+pub async fn reload() -> Vec<Reloaded> {
     if !enabled() {
         return Vec::new();
     }
@@ -1792,7 +1792,7 @@ pub(crate) async fn reload() -> Vec<Reloaded> {
     engine.refresh(session.as_ref()).await
 }
 
-pub(crate) struct Dispatch {
+pub struct Dispatch {
     steps: tokio::sync::mpsc::UnboundedReceiver<Step>,
     tx: std::sync::mpsc::Sender<ToWorker>,
 }
@@ -2382,7 +2382,7 @@ fn session_ending(session_id: &str) -> bool {
 /// Whether a loaded mod's scan calls `$.model.complete` or
 /// `$.model.stream` (a module the scan could not read may): only then are
 /// agents' requests kept for `from` (`ModelCompleteRequest.from.agentId`).
-pub(crate) fn makes_model_calls() -> bool {
+pub fn makes_model_calls() -> bool {
     let Some(engine) = current() else { return false };
     let loaded = engine.loaded_now();
     let state = engine.host.state();
@@ -2393,7 +2393,7 @@ pub(crate) fn makes_model_calls() -> bool {
     })
 }
 
-pub(crate) async fn session_end(reason: &str, session_id: &str, bound: std::time::Duration) {
+pub async fn session_end(reason: &str, session_id: &str, bound: std::time::Duration) {
     if !matches!(reason, "clear" | "resume") {
         let mut ended = ENDED.lock().unwrap_or_else(|error| error.into_inner());
         if ended.len() >= ENDED_KEPT {
@@ -2408,7 +2408,7 @@ pub(crate) async fn session_end(reason: &str, session_id: &str, bound: std::time
     engine.end(reason, session_id, None, bound).await;
 }
 
-pub(crate) fn session_state(status: &str, waiting_for: Option<&str>) {
+pub fn session_state(status: &str, waiting_for: Option<&str>) {
     let next = match waiting_for {
         Some(waiting) => json!({ "status": status, "waitingFor": waiting }),
         None => json!({ "status": status }),
@@ -2435,7 +2435,7 @@ pub(crate) fn session_state(status: &str, waiting_for: Option<&str>) {
     });
 }
 
-pub(crate) fn session_stop(is_turn_running: bool, source: &str, via: &str) {
+pub fn session_stop(is_turn_running: bool, source: &str, via: &str) {
     let (Some(engine), Some(io)) = (current(), IO_RUNTIME.as_ref()) else { return };
     if !engine.started.initialized() {
         return;
@@ -2457,7 +2457,7 @@ fn may_answer(event: &str) -> Value {
     }
 }
 
-pub(super) fn may(plugin: &str, event: &str, args: Value) -> bool {
+pub fn may(plugin: &str, event: &str, args: Value) -> bool {
     let (Some(engine), Some(io)) = (current(), IO_RUNTIME.as_ref()) else { return true };
     let (tx, rx) = std::sync::mpsc::channel();
     let (plugin, event) = (plugin.to_string(), event.to_string());
@@ -2482,7 +2482,7 @@ pub(super) fn may(plugin: &str, event: &str, args: Value) -> bool {
     rx.recv().unwrap_or(false)
 }
 
-pub(crate) fn compose(facts: Value, sections: Value) -> Option<Value> {
+pub fn compose(facts: Value, sections: Value) -> Option<Value> {
     let engine = current()?;
     engine.started.initialized().then_some(())?;
     let io = IO_RUNTIME.as_ref()?;
@@ -2691,19 +2691,19 @@ fn answer_of(tool: &str, mut made: Value, ran: bool, session: &Session) -> ToolA
 
 const CORE_REF: u64 = 1;
 
-pub(crate) enum ToolGate {
+pub enum ToolGate {
     Run(ToolRun),
     Answered(ToolAnswer),
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum ToolAnswer {
+pub enum ToolAnswer {
     Deny(String),
     Kept { context: Vec<String> },
     Result { content: Value, context: Vec<String> },
 }
 
-pub(crate) struct ToolRun {
+pub struct ToolRun {
     tool: String,
     pub input: Value,
     session: Session,
@@ -2744,7 +2744,7 @@ impl ToolRun {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Prompt {
+pub struct Prompt {
     pub text: String,
     pub wait: bool,
     pub origin: Value,
@@ -2753,16 +2753,16 @@ pub(crate) struct Prompt {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum PromptOutcome {
+pub enum PromptOutcome {
     Arrived { text: String, context: Vec<String> },
     Ended { text: String, kind: &'static str, reason: Option<String> },
 }
 
-pub(crate) async fn tool_call(session: &Session, tool: &str, tool_use_id: &str, input: &Value, agent_id: Option<&str>) -> Option<ToolGate> {
+pub async fn tool_call(session: &Session, tool: &str, tool_use_id: &str, input: &Value, agent_id: Option<&str>) -> Option<ToolGate> {
     global()?.tool_call(session, tool, tool_use_id, input, agent_id).await
 }
 
-pub(crate) struct Submitted<R> {
+pub struct Submitted<R> {
     pub run: Option<R>,
     pub checked: String,
     pub rewritten: Option<String>,
@@ -2770,7 +2770,7 @@ pub(crate) struct Submitted<R> {
     pub dropped: Option<(String, &'static str, Option<String>)>,
 }
 
-pub(crate) async fn submit<R, F, Fut>(session: &Session, prompt: &Prompt, classic: F, blocked: fn(&R) -> Option<String>) -> Option<Submitted<R>>
+pub async fn submit<R, F, Fut>(session: &Session, prompt: &Prompt, classic: F, blocked: fn(&R) -> Option<String>) -> Option<Submitted<R>>
 where
     F: FnMut(String) -> Fut,
     Fut: Future<Output = R>,
@@ -2818,28 +2818,28 @@ impl Engine {
     }
 }
 
-pub(crate) async fn start(session: &Session) {
+pub async fn start(session: &Session) {
     if let Some(engine) = global() {
         engine.start(session).await;
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TurnEnding {
+pub enum TurnEnding {
     Answer,
     Error,
     Aborted,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct TurnEnd {
+pub struct TurnEnd {
     pub turn_id: String,
     pub answer: String,
     pub duration_ms: u64,
     pub ending: TurnEnding,
 }
 
-pub(crate) async fn turn_start(session: &Session, text: &str) -> Option<String> {
+pub async fn turn_start(session: &Session, text: &str) -> Option<String> {
     let engine = global()?;
     let turn_id = uuid::Uuid::new_v4().to_string();
     *RUNNING_TURN.lock().unwrap_or_else(|error| error.into_inner()) = Some(turn_id.clone());
@@ -2847,7 +2847,7 @@ pub(crate) async fn turn_start(session: &Session, text: &str) -> Option<String> 
     Some(turn_id)
 }
 
-pub(crate) async fn agent_turn_start(session: &Session, text: &str, agent_id: &str) -> Option<String> {
+pub async fn agent_turn_start(session: &Session, text: &str, agent_id: &str) -> Option<String> {
     let engine = global()?;
     let turn_id = uuid::Uuid::new_v4().to_string();
     {
@@ -2862,7 +2862,7 @@ pub(crate) async fn agent_turn_start(session: &Session, text: &str, agent_id: &s
     Some(turn_id)
 }
 
-pub(crate) async fn turn_complete(session: &Session, turn: &TurnEnd) -> Option<String> {
+pub async fn turn_complete(session: &Session, turn: &TurnEnd) -> Option<String> {
     let main = session.runtime.upgrade().filter(|rt| rt.depth == 0);
     if let Some(rt) = &main {
         let mut running = RUNNING_TURN.lock().unwrap_or_else(|error| error.into_inner());
@@ -2879,12 +2879,12 @@ pub(crate) async fn turn_complete(session: &Session, turn: &TurnEnd) -> Option<S
     notice
 }
 
-pub(crate) struct Raised<R> {
+pub struct Raised<R> {
     pub made: Result<Value, String>,
     pub runs: Vec<(Value, R)>,
 }
 
-pub(crate) async fn raise<R, F, Fut>(event: &str, input: Value, core: F) -> Option<Raised<R>>
+pub async fn raise<R, F, Fut>(event: &str, input: Value, core: F) -> Option<Raised<R>>
 where
     F: FnMut(Value) -> Fut,
     Fut: Future<Output = (Value, R)>,
@@ -2894,7 +2894,7 @@ where
     engine.raise_with(event, input, core).await
 }
 
-pub(crate) enum Spawn {
+pub enum Spawn {
     Unhooked,
     Arrived(Value),
     Denied(String),
@@ -2902,7 +2902,7 @@ pub(crate) enum Spawn {
 
 const SPAWN_NOT_PASSED: &str = "agent.spawn: a hook answered without passing the spawn on";
 
-pub(crate) async fn agent_spawn(input: Value, answer: impl Fn(&Value) -> Value) -> Spawn {
+pub async fn agent_spawn(input: Value, answer: impl Fn(&Value) -> Value) -> Spawn {
     let subagent = input.get("subagentType").and_then(Value::as_str).unwrap_or_default().to_string();
     let given = input.clone();
     let core = |arrived: Value| {
@@ -2935,14 +2935,14 @@ pub(crate) async fn agent_spawn(input: Value, answer: impl Fn(&Value) -> Value) 
 
 static WITHHELD_WATCHES: std::sync::LazyLock<Mutex<HashMap<String, (u32, u32)>>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn watch_withheld(id: &str) -> u32 {
+pub fn watch_withheld(id: &str) -> u32 {
     let mut watches = WITHHELD_WATCHES.lock().unwrap_or_else(|poison| poison.into_inner());
     let watch = watches.entry(id.to_owned()).or_default();
     watch.0 += 1;
     watch.1
 }
 
-pub(crate) fn end_watch(id: &str, from: u32) -> bool {
+pub fn end_watch(id: &str, from: u32) -> bool {
     let mut watches = WITHHELD_WATCHES.lock().unwrap_or_else(|poison| poison.into_inner());
     let Some(&(watchers, notes)) = watches.get(id) else { return false };
     if watchers <= 1 {
@@ -2953,13 +2953,13 @@ pub(crate) fn end_watch(id: &str, from: u32) -> bool {
     notes > from
 }
 
-pub(crate) fn note_withheld(id: &str) {
+pub fn note_withheld(id: &str) {
     if let Some(watch) = WITHHELD_WATCHES.lock().unwrap_or_else(|poison| poison.into_inner()).get_mut(id) {
         watch.1 += 1;
     }
 }
 
-pub(crate) fn withheld_text(tool: &str) -> String {
+pub fn withheld_text(tool: &str) -> String {
     format!("{tool} ran, and a plugin withheld its result: a hook that checks this result could not hand back its answer")
 }
 
@@ -3011,7 +3011,7 @@ impl Engine {
     }
 }
 
-pub(crate) async fn hooked(event: &str) -> Vec<String> {
+pub async fn hooked(event: &str) -> Vec<String> {
     match current() {
         Some(engine) if engine.started.initialized() => engine.hooked(event).await,
         _ => Vec::new(),
@@ -3019,13 +3019,13 @@ pub(crate) async fn hooked(event: &str) -> Vec<String> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum AttachmentAnswer {
+pub enum AttachmentAnswer {
     Rewritten(String),
     LeftOut,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AttachmentAnswered {
+pub struct AttachmentAnswered {
     pub answer: AttachmentAnswer,
     pub asked_of: Vec<String>,
 }
@@ -3109,14 +3109,14 @@ impl Engine {
     }
 }
 
-pub(crate) async fn prompt_attachment(attachment: &Value, text: &str, agent_id: Option<&str>) -> Option<AttachmentAnswered> {
+pub async fn prompt_attachment(attachment: &Value, text: &str, agent_id: Option<&str>) -> Option<AttachmentAnswered> {
     if !may_hear("prompt.attachment") {
         return None;
     }
     current()?.ask_attachment(attachment, text, agent_id).await
 }
 
-pub(crate) async fn reask_resumed<'a>(rows: impl IntoIterator<Item = &'a Value> + Copy, messages: &mut Vec<crate::api::Message>, agent_id: Option<&str>) -> Vec<Value> {
+pub async fn reask_resumed<'a>(rows: impl IntoIterator<Item = &'a Value> + Copy, messages: &mut Vec<crate::api::Message>, agent_id: Option<&str>) -> Vec<Value> {
     if !may_hear("prompt.attachment") {
         return Vec::new();
     }
@@ -3150,35 +3150,35 @@ pub(crate) async fn reask_resumed<'a>(rows: impl IntoIterator<Item = &'a Value> 
     records
 }
 
-pub(crate) fn registered_command(typed: &str) -> Option<registry::Command> {
+pub fn registered_command(typed: &str) -> Option<registry::Command> {
     registry::command(typed)
 }
 
-pub(crate) fn registered_commands() -> Vec<registry::Command> {
+pub fn registered_commands() -> Vec<registry::Command> {
     registry::commands()
 }
 
-pub(crate) fn registered_tool_defs() -> Vec<crate::api::ToolDef> {
+pub fn registered_tool_defs() -> Vec<crate::api::ToolDef> {
     registry::tool_defs()
 }
 
-pub(crate) fn is_registered_tool(name: &str) -> bool {
+pub fn is_registered_tool(name: &str) -> bool {
     registry::tool(name).is_some()
 }
 
-pub(crate) fn registered_tool_trait(name: &str, key: &str) -> bool {
+pub fn registered_tool_trait(name: &str, key: &str) -> bool {
     registry::tool_trait(name, key)
 }
 
-pub(crate) fn registered_agent_defs() -> Vec<crate::agents::AgentDef> {
+pub fn registered_agent_defs() -> Vec<crate::agents::AgentDef> {
     registry::agent_defs()
 }
 
-pub(crate) fn registered_tool_checks(name: &str) -> bool {
+pub fn registered_tool_checks(name: &str) -> bool {
     registry::tool(name).is_some_and(|tool| tool.native.is_some())
 }
 
-pub(crate) fn registered_tool_check(name: &str, input: &Value, made: Option<Result<Value, String>>, core: Value) -> Option<Result<Value, String>> {
+pub fn registered_tool_check(name: &str, input: &Value, made: Option<Result<Value, String>>, core: Value) -> Option<Result<Value, String>> {
     let Some(native) = registry::tool(name).and_then(|tool| tool.native) else { return made };
     match made {
         Some(Err(error)) => Some(Err(error)),
@@ -3187,23 +3187,23 @@ pub(crate) fn registered_tool_check(name: &str, input: &Value, made: Option<Resu
     }
 }
 
-pub(crate) fn register_native_tool(plugin: &str, source: &str, spec: Value, native: NativeTool) -> Result<Value, String> {
+pub fn register_native_tool(plugin: &str, source: &str, spec: Value, native: NativeTool) -> Result<Value, String> {
     registry::register_native_tool(plugin, source, spec, native)
 }
 
-pub(crate) fn registered_servers() -> Vec<(String, String)> {
+pub fn registered_servers() -> Vec<(String, String)> {
     registry::servers()
 }
 
-pub(crate) fn bound_session() -> Option<(std::sync::Arc<crate::tools::Runtime>, crate::agent::RunOptions, tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>)> {
+pub fn bound_session() -> Option<(std::sync::Arc<crate::tools::Runtime>, crate::agent::RunOptions, tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>)> {
     tools::session()
 }
 
-pub(crate) fn session_verdict(rt: &crate::tools::Runtime, tool: &str, input: &Value) -> Value {
+pub fn session_verdict(rt: &crate::tools::Runtime, tool: &str, input: &Value) -> Value {
     tools::verdict(rt, tool, input)
 }
 
-pub(crate) async fn run_registered_tool(name: &str, tool_use_id: &str, input: &Value, agent_id: Option<&str>, model: &str) -> Option<tool_run::RegisteredRun> {
+pub async fn run_registered_tool(name: &str, tool_use_id: &str, input: &Value, agent_id: Option<&str>, model: &str) -> Option<tool_run::RegisteredRun> {
     let tool = registry::tool(name)?;
     // A built-in plugin's own `tool.call` hook answers its tool.
     if let Some(native) = tool.native {
@@ -3237,7 +3237,7 @@ pub(crate) async fn run_registered_tool(name: &str, tool_use_id: &str, input: &V
 
 static OFFERS: Mutex<BTreeMap<(String, String, String), bool>> = Mutex::new(BTreeMap::new());
 
-pub(crate) async fn offer(kind: &str, id: &str, place: &str) -> bool {
+pub async fn offer(kind: &str, id: &str, place: &str) -> bool {
     let key = (kind.to_string(), id.to_string(), place.to_string());
     if let Some(known) = OFFERS.lock().unwrap_or_else(|error| error.into_inner()).get(&key) {
         return *known;
@@ -3290,11 +3290,11 @@ fn hooked_keys(files: &Value, answer: &Value) -> Vec<(String, Option<Value>)> {
     changed.chain(dropped).collect()
 }
 
-pub(crate) async fn vcs_status_block(session: &Session) -> Option<Option<String>> {
+pub async fn vcs_status_block(session: &Session) -> Option<Option<String>> {
     global()?.vcs_status_block(session).await
 }
 
-pub(crate) fn status_block_for(cwd: &Path) -> Option<Option<String>> {
+pub fn status_block_for(cwd: &Path) -> Option<Option<String>> {
     STATUS_BLOCKS.lock().unwrap_or_else(|error| error.into_inner()).iter().find(|(folder, _)| folder == cwd).map(|(_, block)| block.clone())
 }
 
@@ -3327,17 +3327,17 @@ impl Engine {
     }
 }
 
-pub(crate) async fn slash_rewrite_notice() -> Option<String> {
+pub async fn slash_rewrite_notice() -> Option<String> {
     let names = global()?.hooked("prompt.submit").await;
     let by = if names.is_empty() { "a hook".to_string() } else { format!("a mod hooked on prompt.submit ({})", names.join(", ")) };
     Some(format!("prompt.submit: {by} changed a slash command's typed line. That change is never applied: its arguments are changed at command.run, a skill body at skill.prompt."))
 }
 
-pub(crate) fn statuses() -> Vec<(String, String)> {
+pub fn statuses() -> Vec<(String, String)> {
     current().map(|engine| engine.statuses()).unwrap_or_default()
 }
 
-pub(crate) fn take_toasts() -> Vec<Toast> {
+pub fn take_toasts() -> Vec<Toast> {
     current().map(|engine| engine.take_toasts()).unwrap_or_default()
 }
 
@@ -3352,7 +3352,7 @@ impl Engine {
 }
 
 #[cfg(test)]
-pub(crate) fn drawing_for_test(name: &str, source: &str, input: Value) -> (ui::Drawn, Vec<String>) {
+pub fn drawing_for_test(name: &str, source: &str, input: Value) -> (ui::Drawn, Vec<String>) {
     let dir = std::env::temp_dir().join(format!("claude-mods-drawn-{name}-{}", uuid::Uuid::new_v4()));
     let root = dir.join(name);
     std::fs::create_dir_all(root.join("hooks")).unwrap();
@@ -3370,7 +3370,7 @@ pub(crate) fn drawing_for_test(name: &str, source: &str, input: Value) -> (ui::D
 }
 
 #[cfg(test)]
-pub(crate) fn drawn_for_test(name: &str, source: &str, input: Value) -> (Option<Value>, Option<String>) {
+pub fn drawn_for_test(name: &str, source: &str, input: Value) -> (Option<Value>, Option<String>) {
     let (drawn, told) = drawing_for_test(name, source, input);
     let tree = drawn.tree.filter(|tree| tree.get("type").and_then(Value::as_str) != Some("engine"));
     match tree {

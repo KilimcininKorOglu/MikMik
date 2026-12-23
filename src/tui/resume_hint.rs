@@ -82,7 +82,7 @@ fn lookup(command: &clap::Command, token: &str) -> Option<Opt> {
     Some(Opt { names, required, optional, variadic })
 }
 
-pub(crate) fn repeatable(command: &clap::Command, args: &[String]) -> String {
+pub fn repeatable(command: &clap::Command, args: &[String]) -> String {
     let mut out: Vec<String> = Vec::new();
     let mut t = 0;
     while t < args.len() {
@@ -155,7 +155,7 @@ static LAUNCH_FLAGS: LazyLock<String> = LazyLock::new(|| {
     }
 });
 
-pub(crate) fn launch_flags() -> &'static str {
+pub fn launch_flags() -> &'static str {
     &LAUNCH_FLAGS
 }
 

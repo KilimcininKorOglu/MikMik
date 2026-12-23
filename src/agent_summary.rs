@@ -12,9 +12,9 @@ use crate::agent::{AgentEvent, RunOptions};
 use crate::api::{ContentBlock, Message, RequestScope};
 use crate::tools::Runtime;
 
-pub(crate) mod markers;
+pub mod markers;
 mod notes;
-pub(crate) use notes::label_lines;
+pub use notes::label_lines;
 
 const INTERVAL: Duration = Duration::from_millis(30_000);
 const HOLD_STEP: Duration = Duration::from_millis(2_000);
@@ -58,7 +58,7 @@ fn js_blank(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
 }
 
-pub(crate) fn one_line(text: &str) -> String {
+pub fn one_line(text: &str) -> String {
     let mut text = text.to_string();
     for _ in 0..10 {
         let next = INVISIBLE.replace_all(&text, "").into_owned();

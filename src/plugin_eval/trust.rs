@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use super::{errno_code, is_within, quote_name, resolve_lexically, strictly_inside, vet_repo_path};
 
-pub(crate) const NOT_OWNED: &str =
+pub const NOT_OWNED: &str =
     "is not owned by you, is writable by other users, is a symlink, or could not be fully examined (see --debug)";
 
 const TREE_MAX_DEPTH: usize = 12;
@@ -12,7 +12,7 @@ const GIT_DEPTH: usize = 100;
 const GIT_MAX_DEPTH: usize = GIT_DEPTH + 8;
 const OBJECT_STORE_MAX_ENTRIES: usize = 200_000;
 const OBJECT_STORE_MAX_DEPTH: usize = 8;
-pub(crate) const TREE_MAX_ENTRIES: usize = 20_000;
+pub const TREE_MAX_ENTRIES: usize = 20_000;
 const MODE_PROBE_PREFIX: &str = ".claude-eval-modes-";
 const MODE_PROBE_STALE_MS: u128 = 600_000;
 
@@ -22,7 +22,7 @@ const USERDB_DEFAULT_SERVICES: [&str; 4] =
     ["io.systemd.NameServiceSwitch", "io.systemd.Multiplexer", "io.systemd.DynamicUser", "io.systemd.DropIn"];
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GroupEntry {
+pub struct GroupEntry {
     pub(crate) name: String,
     pub(crate) members: Vec<String>,
     pub(crate) primary_members: Vec<String>,
@@ -36,7 +36,7 @@ struct SudoInvoker {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct TrustCtx {
+pub struct TrustCtx {
     pub(crate) consent_root: Option<PathBuf>,
     pub(crate) real_cwd: Option<PathBuf>,
     pub(crate) tree_max_entries: usize,
@@ -70,13 +70,13 @@ impl TrustCtx {
     }
 }
 
-pub(crate) fn display_path(text: &str) -> String {
+pub fn display_path(text: &str) -> String {
     static ESCAPE_LIKE: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"\\(u[0-9a-fA-F]{4})").expect("static regex"));
     super::ascii_escape(&ESCAPE_LIKE.replace_all(text, r"\u005c$1"))
 }
 
-pub(crate) fn display_quoted(text: &str) -> String {
+pub fn display_quoted(text: &str) -> String {
     let shown = display_path(text);
     if matches!(crate::config::growthbook_feature("bot_protected_tengu_soft_hellman"), Some(serde_json::Value::Bool(false))) {
         return shown;
@@ -458,13 +458,13 @@ fn dedupe(items: Vec<String>) -> Vec<String> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Finding {
+pub struct Finding {
     pub(crate) code: FindingCode,
     pub(crate) message: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum FindingCode {
+pub enum FindingCode {
     Symlink,
     ForeignOwner,
     OtherWritable,
@@ -512,7 +512,7 @@ fn finding(meta: &std::fs::Metadata, _ctx: &mut TrustCtx) -> Option<Finding> {
     meta.file_type().is_symlink().then(|| Finding { code: FindingCode::Symlink, message: "is a symlink".into() })
 }
 
-pub(crate) fn reason(path: &Path, ctx: &TrustCtx) -> String {
+pub fn reason(path: &Path, ctx: &TrustCtx) -> String {
     ctx.reasons.get(path).cloned().unwrap_or_else(|| NOT_OWNED.to_string())
 }
 
@@ -522,12 +522,12 @@ fn refuse(path: &Path, ctx: &mut TrustCtx, why: String) -> bool {
     false
 }
 
-pub(crate) fn in_consent_root(ctx: &TrustCtx, path: &Path) -> bool {
+pub fn in_consent_root(ctx: &TrustCtx, path: &Path) -> bool {
     ctx.consent_root.as_deref().is_some_and(|root| is_within(path, root))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Mode {
+pub enum Mode {
     Tree,
     Core,
 }
@@ -541,7 +541,7 @@ impl Mode {
     }
 }
 
-pub(crate) fn owned_by_user(path: &Path, ctx: &mut TrustCtx, mode: Mode) -> bool {
+pub fn owned_by_user(path: &Path, ctx: &mut TrustCtx, mode: Mode) -> bool {
     if in_consent_root(ctx, path) {
         return true;
     }
@@ -610,7 +610,7 @@ fn is_git_name(name: &str) -> bool {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EntryKind {
+pub enum EntryKind {
     Dir,
     Symlink,
     File,
@@ -618,7 +618,7 @@ pub(crate) enum EntryKind {
     Unknown,
 }
 
-pub(crate) fn entry_kind(entry: &std::fs::DirEntry, fallback: EntryKind) -> EntryKind {
+pub fn entry_kind(entry: &std::fs::DirEntry, fallback: EntryKind) -> EntryKind {
     match entry.file_type() {
         Ok(kind) if kind.is_dir() => EntryKind::Dir,
         Ok(kind) if kind.is_symlink() => EntryKind::Symlink,
@@ -891,11 +891,11 @@ fn mode_finding(meta: &std::fs::Metadata, path: &Path, ctx: &mut TrustCtx, root:
     Some(found)
 }
 
-pub(crate) fn ownership_problem(meta: &std::fs::Metadata, path: &Path, ctx: &mut TrustCtx, base: &Path) -> Option<String> {
+pub fn ownership_problem(meta: &std::fs::Metadata, path: &Path, ctx: &mut TrustCtx, base: &Path) -> Option<String> {
     mode_finding(meta, path, ctx, base).map(|found| found.message)
 }
 
-pub(crate) fn modes_bind(path: &Path, ctx: &mut TrustCtx) -> bool {
+pub fn modes_bind(path: &Path, ctx: &mut TrustCtx) -> bool {
     current_uid().is_some() && modes_probe(path, ctx, None, None)
 }
 
@@ -977,7 +977,7 @@ fn sweep_mode_probes(parent: &Path) {
 }
 
 #[cfg(unix)]
-pub(crate) fn make_temp_dir(parent: &Path, prefix: &str) -> std::io::Result<PathBuf> {
+pub fn make_temp_dir(parent: &Path, prefix: &str) -> std::io::Result<PathBuf> {
     use std::os::unix::ffi::OsStrExt;
     let template = parent.join(format!("{prefix}XXXXXX"));
     let mut bytes = template.as_os_str().as_bytes().to_vec();
@@ -1005,13 +1005,13 @@ pub(crate) fn make_temp_dir(parent: &Path, prefix: &str) -> std::io::Result<Path
 }
 
 #[cfg(unix)]
-pub(crate) fn open_dir_nofollow(dir: &Path) -> std::io::Result<std::fs::File> {
+pub fn open_dir_nofollow(dir: &Path) -> std::io::Result<std::fs::File> {
     use crate::platform::OpenOptionsExt;
     std::fs::OpenOptions::new().read(true).custom_flags(crate::platform::O_DIRECTORY | crate::platform::O_NOFOLLOW).open(dir)
 }
 
 #[cfg(unix)]
-pub(crate) fn restore_owner_access(dir: &Path, harness_owned: bool) {
+pub fn restore_owner_access(dir: &Path, harness_owned: bool) {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     if platform() == "windows" {
         return;
@@ -1060,15 +1060,15 @@ pub(crate) fn restore_owner_access(dir: &Path, harness_owned: bool) {
 #[cfg(not(unix))]
 pub(crate) fn restore_owner_access(_dir: &Path, _harness_owned: bool) {}
 
-pub(crate) const TRUST_FLAG: &str = "--trust-plugin";
+pub const TRUST_FLAG: &str = "--trust-plugin";
 
-pub(crate) fn can_prompt(json: bool) -> bool {
+pub fn can_prompt(json: bool) -> bool {
     use std::io::IsTerminal;
     std::io::stdin().is_terminal() && std::io::stdout().is_terminal() && !json
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TrustSource {
+pub enum TrustSource {
     Installed,
     Folder,
     Flag,
@@ -1076,27 +1076,27 @@ pub(crate) enum TrustSource {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TrustRefusal {
+pub enum TrustRefusal {
     Declined,
     NoPrompt,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Trust {
+pub struct Trust {
     pub(crate) trusted: bool,
     pub(crate) source: Option<TrustSource>,
     pub(crate) reason: Option<TrustRefusal>,
     pub(crate) message: Option<String>,
 }
 
-pub(crate) struct TrustRequest<'a> {
+pub struct TrustRequest<'a> {
     pub(crate) plugin_dir: &'a Path,
     pub(crate) installed_plugin_id: Option<&'a str>,
     pub(crate) trust_plugin_flag: bool,
     pub(crate) can_prompt: bool,
 }
 
-pub(crate) fn trusted(request: TrustRequest<'_>) -> Trust {
+pub fn trusted(request: TrustRequest<'_>) -> Trust {
     trusted_with(request, &mut |question, preamble| ask_yes_no(question, preamble))
 }
 

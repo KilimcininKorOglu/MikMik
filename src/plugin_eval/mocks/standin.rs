@@ -8,11 +8,11 @@ use super::record::Verdict;
 use super::relay::{self, RelayAddr};
 use super::{expect, js, template, ABORT_MARKER};
 
-pub(crate) const LOG_FIELD_LIMIT: usize = 16384;
+pub const LOG_FIELD_LIMIT: usize = 16384;
 const SPEC_LIMIT: u64 = 4_194_304;
 const PROTOCOL_VERSIONS: [&str; 5] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 
-pub(crate) fn main(args: &[String]) -> i32 {
+pub fn main(args: &[String]) -> i32 {
     match serve_spec(args.first().map(String::as_str), args.get(1).map(String::as_str)) {
         Ok(()) => 0,
         Err(message) => {
@@ -326,7 +326,7 @@ fn serve(spec: Spec) {
     }
 }
 
-pub(crate) fn answer(responder: &Value, input: &Value, registered: &str, tool: &str, agent: Option<&RelayAddr>) -> (Verdict, String, Option<String>) {
+pub fn answer(responder: &Value, input: &Value, registered: &str, tool: &str, agent: Option<&RelayAddr>) -> (Verdict, String, Option<String>) {
     if let Some(Value::Object(guards)) = responder.get("expect") {
         if let Some(problem) = expect::check(input, guards) {
             return (Verdict::Abort, format!("input violates expect: {problem}"), None);
@@ -348,16 +348,16 @@ pub(crate) fn answer(responder: &Value, input: &Value, registered: &str, tool: &
     }
 }
 
-pub(crate) fn log_text(text: &str) -> String {
+pub fn log_text(text: &str) -> String {
     if js::units(text) > LOG_FIELD_LIMIT { format!("{}\u{2026}[truncated]", js::cut(text, LOG_FIELD_LIMIT)) } else { text.to_string() }
 }
 
-pub(crate) fn log_input(input: &Value) -> Value {
+pub fn log_input(input: &Value) -> Value {
     let text = js::stringify(input);
     if js::units(&text) > LOG_FIELD_LIMIT { Value::String(log_text(&text)) } else { input.clone() }
 }
 
-pub(crate) fn call_result(verdict: Verdict, text: &str, nonce: &str, server: &str, tool: &str) -> Value {
+pub fn call_result(verdict: Verdict, text: &str, nonce: &str, server: &str, tool: &str) -> Value {
     match verdict {
         Verdict::Ok => json!({"content": [{"type": "text", "text": super::unforgeable(text)}]}),
         Verdict::ToolError => json!({"content": [{"type": "text", "text": super::unforgeable(text)}], "isError": true}),

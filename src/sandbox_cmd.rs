@@ -135,7 +135,7 @@ fn install(flag_settings: Option<&str>, setting_sources: Option<&str>) -> i32 {
     1
 }
 
-pub(crate) fn command_description() -> String {
+pub fn command_description() -> String {
     let ctx = Ctx::sandbox(None, None);
     let posture = Posture::new(&ctx);
     let cheap = posture.enabled_in_settings() && posture.in_enabled_list() && posture.supported();
@@ -282,7 +282,7 @@ fn sandbox_of(settings: Option<&Map<String, Value>>) -> Option<&Map<String, Valu
     settings.and_then(|settings| settings.get("sandbox")).and_then(Value::as_object)
 }
 
-pub(crate) struct Posture<'a> {
+pub struct Posture<'a> {
     ctx: &'a Ctx,
     merged: Map<String, Value>,
     user: Option<Map<String, Value>>,
@@ -571,7 +571,7 @@ fn exclusion_pattern(command: &str) -> String {
     js_trim(command).to_string()
 }
 
-pub(crate) fn settings_edit(ctx: &Ctx, edit: &Value) -> Result<Value, String> {
+pub fn settings_edit(ctx: &Ctx, edit: &Value) -> Result<Value, String> {
     let (edit, written) = parse_sandbox_edit(edit).map_err(|issue| {
         let path = issue.dotted();
         let path = if path.is_empty() { "edit".to_string() } else { path };

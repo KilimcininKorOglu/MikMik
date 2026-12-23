@@ -129,7 +129,7 @@ fn validate_source(source: &Value, windows_sandbox: bool) -> Result<(), String> 
     Ok(())
 }
 
-pub(crate) fn validate(doc: &Value) -> Result<(), String> {
+pub fn validate(doc: &Value) -> Result<(), String> {
     Policy::load().validate(doc)
 }
 

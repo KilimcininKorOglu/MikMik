@@ -303,7 +303,7 @@ fn strip_checkout(dir: &Path, head: &str, signal: &Signal) -> Result<(), Fault> 
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Checkout {
+pub struct Checkout {
     pub(crate) dir: PathBuf,
     pub(crate) base: String,
     pub(crate) head: String,
@@ -318,7 +318,7 @@ impl Checkout {
     }
 }
 
-pub(crate) struct CheckoutRequest<'a> {
+pub struct CheckoutRequest<'a> {
     pub(crate) repo_dir: &'a Path,
     pub(crate) eval_dir: &'a Path,
     pub(crate) base: &'a str,
@@ -328,7 +328,7 @@ pub(crate) struct CheckoutRequest<'a> {
     pub(crate) signal: &'a Signal,
 }
 
-pub(crate) fn prepare(request: &CheckoutRequest<'_>) -> Result<Checkout, Fault> {
+pub fn prepare(request: &CheckoutRequest<'_>) -> Result<Checkout, Fault> {
     let (base, head) = (request.base, request.head);
     if !SHA.is_match(base) || !SHA.is_match(head) {
         return Err(refuse("base and head must each be a full commit SHA, in lower case."));

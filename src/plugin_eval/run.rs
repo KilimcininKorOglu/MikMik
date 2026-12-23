@@ -18,7 +18,7 @@ use super::results::{self, Advisory, CaseReport, HookApprovals, PartialReason, R
 use super::{one_line, Refusal};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Ablation {
+pub enum Ablation {
     Auto,
     None,
     WithWithout,
@@ -35,15 +35,15 @@ impl Ablation {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum MocksMode {
+pub enum MocksMode {
     Record,
     Off,
 }
 
-pub(crate) type Sink = Arc<dyn Fn(&str) + Send + Sync>;
+pub type Sink = Arc<dyn Fn(&str) + Send + Sync>;
 
 #[derive(Clone)]
-pub(crate) struct SuiteOptions {
+pub struct SuiteOptions {
     pub(crate) started_at: DateTime<Utc>,
     pub(crate) runs: Option<u32>,
     pub(crate) threshold: f64,
@@ -69,13 +69,13 @@ pub(crate) struct SuiteOptions {
     pub(crate) on_notice: Sink,
 }
 
-pub(crate) use super::credentials::Preflight;
+pub use super::credentials::Preflight;
 
-pub(crate) type GitCheck = Arc<dyn Fn(&BTreeMap<String, String>) -> Result<(), Refusal> + Send + Sync>;
+pub type GitCheck = Arc<dyn Fn(&BTreeMap<String, String>) -> Result<(), Refusal> + Send + Sync>;
 
-pub(crate) type PreflightFuture = std::pin::Pin<Box<dyn Future<Output = Preflight> + Send>>;
+pub type PreflightFuture = std::pin::Pin<Box<dyn Future<Output = Preflight> + Send>>;
 
-pub(crate) type CredentialSource = Arc<dyn Fn(u64, &TokenGate) -> Option<super::credentials::Credential> + Send + Sync>;
+pub type CredentialSource = Arc<dyn Fn(u64, &TokenGate) -> Option<super::credentials::Credential> + Send + Sync>;
 
 fn resolve_session_credential(timeout_seconds: u64, gate: &TokenGate) -> Option<super::credentials::Credential> {
     let handle = tokio::runtime::Handle::current();
@@ -96,7 +96,7 @@ fn resolve_session_credential(timeout_seconds: u64, gate: &TokenGate) -> Option<
 const NOT_LOADABLE_NOTE: &str =
     "is not owned by you, is writable by other users, is a symlink, or could not be fully examined (see --debug)";
 
-pub(crate) struct RunDeps {
+pub struct RunDeps {
     pub(crate) runner: Arc<dyn ChildRunner>,
     pub(crate) auth_preflight: Box<dyn Fn() -> PreflightFuture + Send + Sync>,
     pub(crate) judge: Arc<dyn graders::Judge>,
@@ -106,7 +106,7 @@ pub(crate) struct RunDeps {
     pub(crate) credential: CredentialSource,
 }
 
-pub(crate) fn production_deps(api: Result<Arc<crate::api::ApiClient>, String>) -> RunDeps {
+pub fn production_deps(api: Result<Arc<crate::api::ApiClient>, String>) -> RunDeps {
     let (judge, mock_model): (Arc<dyn graders::Judge>, Arc<dyn mocks::responder::MockModel>) = match api {
         Ok(api) => (Arc::new(graders::ApiJudge { api: api.clone() }), Arc::new(mocks::responder::ApiMockModel::new(api))),
         Err(reason) => (Arc::new(Unavailable(reason.clone())), Arc::new(Unavailable(reason))),
@@ -136,7 +136,7 @@ impl mocks::responder::MockModel for Unavailable {
     }
 }
 
-pub(crate) struct SuiteOutcome {
+pub struct SuiteOutcome {
     pub(crate) report: SuiteReport,
     pub(crate) exit_code: i32,
     pub(crate) errors: Vec<LoadError>,
@@ -229,7 +229,7 @@ fn debug_log(message: &str) {
 const SANDBOX_GIT_CONFIG: &str = "[core]\n\trepositoryformatversion = 0\n\tbare = false\n";
 
 #[derive(Debug, Clone)]
-pub(crate) struct Sandbox {
+pub struct Sandbox {
     pub root: PathBuf,
     pub cwd: PathBuf,
     pub config_dir: PathBuf,
@@ -337,7 +337,7 @@ fn replace_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
     write_new(path, bytes)
 }
 
-pub(crate) fn removal_command(root: &Path) -> String {
+pub fn removal_command(root: &Path) -> String {
     let text = root.to_string_lossy();
     if crate::terminal_io::platform() == "windows" {
         format!("Remove-Item -Recurse -Force -LiteralPath '{}'", text.replace('\'', "''"))
@@ -357,7 +357,7 @@ fn replaced_run_dir() -> Refusal {
     )
 }
 
-pub(crate) fn list_run_dir(dir: &Path) -> Result<HashSet<String>, Refusal> {
+pub fn list_run_dir(dir: &Path) -> Result<HashSet<String>, Refusal> {
     let meta = fs::symlink_metadata(dir).map_err(|_| replaced_run_dir())?;
     if !meta.is_dir() || crate::platform::canonicalize(dir).ok().as_deref() != Some(dir) {
         return Err(replaced_run_dir());
@@ -457,7 +457,7 @@ fn created_files(before: &HashSet<String>, after: &HashSet<String>) -> String {
 
 const ROTATE_BACKOFF_MS: i64 = 60_000;
 
-pub(crate) struct TokenGate {
+pub struct TokenGate {
     state: Mutex<GateState>,
     changed: Condvar,
     retry_backoff_ms: i64,
@@ -540,7 +540,7 @@ impl Default for TokenGate {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct ChildSpec {
+pub struct ChildSpec {
     pub(crate) program: String,
     pub(crate) args: Vec<String>,
     pub(crate) cwd: PathBuf,
@@ -550,7 +550,7 @@ pub(crate) struct ChildSpec {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ChildEvent {
+pub enum ChildEvent {
     Stdout(String),
     Stderr(String),
     Exit { code: Option<i32>, signal: Option<String> },
@@ -558,16 +558,16 @@ pub(crate) enum ChildEvent {
     Idle,
 }
 
-pub(crate) trait ChildHandle: Send {
+pub trait ChildHandle: Send {
     fn next_event(&mut self, wait: Duration) -> ChildEvent;
     fn kill(&mut self);
 }
 
-pub(crate) trait ChildRunner: Send + Sync {
+pub trait ChildRunner: Send + Sync {
     fn launch(&self, spec: &ChildSpec) -> io::Result<Box<dyn ChildHandle>>;
 }
 
-pub(crate) struct ProcessRunner;
+pub struct ProcessRunner;
 
 struct ProcessHandle {
     child: std::process::Child,
@@ -747,7 +747,7 @@ fn skip_web_fetch_preflight() -> bool {
         .unwrap_or(false)
 }
 
-pub(crate) fn child_args(
+pub fn child_args(
     case: &Case,
     sandbox: &Sandbox,
     allowed: &[String],
@@ -842,14 +842,14 @@ fn dedup_paths(items: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ChildEnd {
+pub enum ChildEnd {
     Ok,
     Error(String),
     Exit { code: String, stderr_tail: String },
 }
 
 const NO_STDERR: &str = "(no stderr)";
-pub(crate) const SHELL_UNCONFINED: &str = "A shell tool (Bash or PowerShell) was granted but this machine cannot confine it (no sandbox backend on this platform, or it is not installed), so the run was refused rather than run unconfined \u{2014} drop the shell grant, or on Linux/macOS install the backend.";
+pub const SHELL_UNCONFINED: &str = "A shell tool (Bash or PowerShell) was granted but this machine cannot confine it (no sandbox backend on this platform, or it is not installed), so the run was refused rather than run unconfined \u{2014} drop the shell grant, or on Linux/macOS install the backend.";
 const SANDBOX_REQUIRED: &str = "Sandbox required but unavailable";
 
 fn prop<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
@@ -860,7 +860,7 @@ fn content_blocks(line: &Value) -> Vec<Value> {
     prop(line, "message").and_then(|message| prop(message, "content")).and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
-pub(crate) fn result_text(content: &Value) -> String {
+pub fn result_text(content: &Value) -> String {
     match content {
         Value::String(text) => text.clone(),
         Value::Array(items) => items
@@ -886,7 +886,7 @@ fn js_string(value: &Value) -> String {
     }
 }
 
-pub(crate) fn parse_trace(trace: Vec<Value>, timed_out: bool, end: &ChildEnd, trace_path: &str, shell_granted: bool, restored_cost_usd: f64) -> RunTrace {
+pub fn parse_trace(trace: Vec<Value>, timed_out: bool, end: &ChildEnd, trace_path: &str, shell_granted: bool, restored_cost_usd: f64) -> RunTrace {
     let mut calls: Vec<ToolCall> = Vec::new();
     let mut by_id: HashMap<String, usize> = HashMap::new();
     let mut last_text = String::new();
@@ -1450,7 +1450,7 @@ fn restored_cost(history: &Path) -> f64 {
         .unwrap_or(0.0)
 }
 
-pub(crate) struct LaunchRequest<'a> {
+pub struct LaunchRequest<'a> {
     pub(crate) case: &'a Case,
     pub(crate) plugins_under_test: &'a [super::discover::PluginIdentity],
     pub(crate) sandbox: &'a Sandbox,
@@ -1469,7 +1469,7 @@ pub(crate) struct LaunchRequest<'a> {
     pub(crate) git_preflight: &'a (dyn Fn(&BTreeMap<String, String>) -> Result<(), Refusal> + Send + Sync),
 }
 
-pub(crate) fn launch_child(request: &LaunchRequest) -> Result<RunTrace, Refusal> {
+pub fn launch_child(request: &LaunchRequest) -> Result<RunTrace, Refusal> {
     let case = request.case;
     let sandbox = request.sandbox;
     let trace_path = sandbox.out_dir.join("trace.jsonl");
@@ -1774,7 +1774,7 @@ fn run_child(
     Ok(run)
 }
 
-pub(crate) fn run_scaffold(script: &Path, sandbox: &Sandbox, interrupt: &AtomicBool) -> (i32, String) {
+pub fn run_scaffold(script: &Path, sandbox: &Sandbox, interrupt: &AtomicBool) -> (i32, String) {
     use std::process::Stdio;
     let mut env: BTreeMap<String, String> = BTreeMap::new();
     env.insert("PATH".into(), crate::runtime_env::var("PATH").unwrap_or_default());
@@ -1870,7 +1870,7 @@ struct Grant {
     seeded_flags: Map<String, Value>,
 }
 
-pub(crate) fn arms_for(case: &Case, ablation: Ablation, auto: bool) -> Vec<Arm> {
+pub fn arms_for(case: &Case, ablation: Ablation, auto: bool) -> Vec<Arm> {
     if ablation != Ablation::WithWithout || case.plugin_dirs.is_empty() {
         return vec![Arm::With];
     }
@@ -1880,13 +1880,13 @@ pub(crate) fn arms_for(case: &Case, ablation: Ablation, auto: bool) -> Vec<Arm> 
     vec![Arm::With, Arm::Without]
 }
 
-pub(crate) fn disallowed_for(case: &Case, opts: &SuiteOptions) -> Vec<String> {
+pub fn disallowed_for(case: &Case, opts: &SuiteOptions) -> Vec<String> {
     let mut out = fence::parse_disallowed(case.execution.disallowed_tools.as_deref().unwrap_or(&[])).tools;
     out.extend(opts.disallow_tools.iter().cloned());
     dedup(out)
 }
 
-pub(crate) fn publish_granted(case: &Case, opts: &SuiteOptions) -> bool {
+pub fn publish_granted(case: &Case, opts: &SuiteOptions) -> bool {
     opts.artifact_publish.unwrap_or_else(|| env_truthy("CLAUDE_CODE_EVAL_ALLOW_ARTIFACT_PUBLISH")) && case.execution.artifact_publish == Some(true)
 }
 
@@ -1945,7 +1945,7 @@ fn failed_run(error: String, cost_usd: f64) -> RunResult {
     RunResult { score: 0.0, turns: 0, cost_usd, judge_cost_usd: 0.0, graders: Vec::new(), trace_path: String::new(), error: Some(error), ..Default::default() }
 }
 
-pub(crate) async fn run_suite(discovered: super::discover::Discovered, opts: SuiteOptions, deps: &RunDeps) -> SuiteOutcome {
+pub async fn run_suite(discovered: super::discover::Discovered, opts: SuiteOptions, deps: &RunDeps) -> SuiteOutcome {
     let started = opts.started_at;
     let concurrency = opts.concurrency.max(1);
     let user_line = opts.on_line.clone();

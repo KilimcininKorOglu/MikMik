@@ -7,10 +7,10 @@ use serde_json::{json, Map, Value};
 
 use crate::{cloud, config};
 
-pub(crate) mod awareness;
-pub(crate) mod eval;
-pub(crate) mod prelaunch;
-pub(crate) mod trust;
+pub mod awareness;
+pub mod eval;
+pub mod prelaunch;
+pub mod trust;
 
 const API: &str = "https://api.anthropic.com";
 static TUI: AtomicBool = AtomicBool::new(false);
@@ -1088,14 +1088,14 @@ async fn preflight(token: &str, org: &str) -> Preflight {
     }
 }
 
-pub(crate) struct AppCheck {
+pub struct AppCheck {
     pub(crate) installed: bool,
     pub(crate) transient: bool,
     pub(crate) linked_access: String,
     server_message: Option<String>,
 }
 
-pub(crate) async fn github_app_check(platform: &str, token: &str, org: &str, owner: &str, name: &str, resync: bool) -> AppCheck {
+pub async fn github_app_check(platform: &str, token: &str, org: &str, owner: &str, name: &str, resync: bool) -> AppCheck {
     let started = Instant::now();
     let url = format!("{API}/api/oauth/organizations/{org}/code/repos/{owner}/{name}");
     let inconclusive = |transient: bool| AppCheck {
@@ -1302,7 +1302,7 @@ fn pack_size(root: &Path) -> (Option<u64>, Option<u64>) {
     (field("size-pack:").map(|kib| kib * 1024), field("in-pack:"))
 }
 
-pub(crate) enum BundleError {
+pub enum BundleError {
     TooLarge(String),
     Failed(String),
 }
@@ -1336,7 +1336,7 @@ fn relabel(bytes: &[u8], from: &str, to: &str) -> Vec<u8> {
     out
 }
 
-pub(crate) fn build_bundle(cwd: &Path, base_ref: &str, force_squashed: bool) -> Result<Vec<u8>, BundleError> {
+pub fn build_bundle(cwd: &Path, base_ref: &str, force_squashed: bool) -> Result<Vec<u8>, BundleError> {
     let root = git_root(cwd).ok_or_else(|| BundleError::Failed("git rev-parse --show-toplevel failed".into()))?;
     let id = format!("{}-{:016x}", now_ms(), rand_u64());
     let seed = SeedRefs {
@@ -1473,7 +1473,7 @@ fn files_headers(builder: reqwest::RequestBuilder, token: &str) -> reqwest::Requ
         .header("anthropic-beta", "files-api-2025-04-14,oauth-2025-04-20")
 }
 
-pub(crate) async fn upload_bundle(token: &str, bundle: Vec<u8>) -> Result<String, String> {
+pub async fn upload_bundle(token: &str, bundle: Vec<u8>) -> Result<String, String> {
     let boundary = format!("----FormBoundary{}", uuid::Uuid::new_v4());
     let mut body: Vec<u8> = Vec::with_capacity(bundle.len() + 512);
     body.extend_from_slice(
@@ -1535,7 +1535,7 @@ pub(crate) async fn upload_bundle(token: &str, bundle: Vec<u8>) -> Result<String
     Err(format!("{last} after 3 attempts"))
 }
 
-pub(crate) async fn delete_file(token: &str, id: &str) {
+pub async fn delete_file(token: &str, id: &str) {
     let _ = files_headers(cloud::http_client().delete(format!("{API}/v1/files/{id}")), token)
         .timeout(Duration::from_secs(10))
         .send()

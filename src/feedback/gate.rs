@@ -2,7 +2,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug)]
-pub(crate) enum Mode {
+pub enum Mode {
     Disabled { reason: String },
     Bundle { cause: &'static str, label: Option<&'static str>, whole_transcript: bool },
     Post,
@@ -22,13 +22,13 @@ fn principal() -> Option<String> {
     crate::oauth::load().map(|credentials| crate::transcript::digest16(&credentials.access_token))
 }
 
-pub(crate) fn record_policy_refusal() {
+pub fn record_policy_refusal() {
     if let Some(principal) = principal() {
         *REFUSAL.lock().unwrap() = Some((principal, Instant::now()));
     }
 }
 
-pub(crate) fn local_save_allowed() -> bool {
+pub fn local_save_allowed() -> bool {
     if environment_refusal("/feedback").is_some() || crate::tips::provider() != "firstParty" {
         return false;
     }
@@ -39,7 +39,7 @@ pub(crate) fn local_save_allowed() -> bool {
     })
 }
 
-pub(crate) fn environment_disabled() -> bool {
+pub fn environment_disabled() -> bool {
     environment_refusal("/feedback").is_some()
 }
 
@@ -53,7 +53,7 @@ fn entrypoint_allows() -> bool {
     !REMOTE.contains(&entrypoint.as_str()) && !crate::builtin_agents::sdk_entrypoint()
 }
 
-pub(crate) fn drafts_enabled(cwd: &std::path::Path, mode: &Mode) -> bool {
+pub fn drafts_enabled(cwd: &std::path::Path, mode: &Mode) -> bool {
     !matches!(mode, Mode::Disabled { .. } | Mode::Bundle { cause: "gateway" | "provider", .. })
         && entrypoint_allows()
         && crate::tips::provider() == "firstParty"
@@ -62,7 +62,7 @@ pub(crate) fn drafts_enabled(cwd: &std::path::Path, mode: &Mode) -> bool {
         && crate::config::skills_settings(cwd).get("feedbackDrafts").and_then(serde_json::Value::as_str) != Some("off")
 }
 
-pub(crate) fn refusal(command: &str) -> Option<String> {
+pub fn refusal(command: &str) -> Option<String> {
     environment_refusal(command).or_else(|| {
         (!crate::policy_limits::allowed("allow_product_feedback")).then(|| {
             let mut reason = format!("{command} is disabled by your organization's policy.");
@@ -74,12 +74,12 @@ pub(crate) fn refusal(command: &str) -> Option<String> {
     })
 }
 
-pub(crate) fn policy_cache_miss() -> bool {
+pub fn policy_cache_miss() -> bool {
     environment_refusal("/feedback").is_none()
         && crate::policy_limits::deny_kind("allow_product_feedback") == Some(crate::policy_limits::DenyKind::CacheMiss)
 }
 
-pub(crate) fn select(command: &str) -> Mode {
+pub fn select(command: &str) -> Mode {
     let switched = command == "/share" && crate::config::share_bundle_enabled();
     let explicit_full = command == "/share" && crate::env_registry::env_bool("CLAUDE_CODE_ENABLE_SHARE_BUNDLE");
     let disabled = refusal(command);
@@ -135,6 +135,6 @@ fn credential_lane() -> Option<(&'static str, &'static str)> {
     }
 }
 
-pub(crate) fn post_available() -> bool {
+pub fn post_available() -> bool {
     refusal("/feedback").is_none() && crate::tips::provider() == "firstParty" && credential_lane().is_none()
 }

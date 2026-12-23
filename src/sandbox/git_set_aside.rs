@@ -87,7 +87,7 @@ fn enabled() -> bool {
     cfg!(unix) && crate::config::growthbook_safe_gate(GATE, true)
 }
 
-pub(crate) fn first_look_in<'a>(dirs: impl IntoIterator<Item = &'a Path>) {
+pub fn first_look_in<'a>(dirs: impl IntoIterator<Item = &'a Path>) {
     if !enabled() {
         return;
     }
@@ -108,7 +108,7 @@ fn first_look(git_dir: &Path) -> FirstLook {
     FirstLook { links, not_searched: search.not_searched, checkouts: search.checkouts }
 }
 
-pub(crate) fn after_command() -> Vec<String> {
+pub fn after_command() -> Vec<String> {
     if !enabled() {
         return Vec::new();
     }
@@ -151,7 +151,7 @@ fn found_after(git_dir: &Path, first: &FirstLook) -> Vec<Found> {
     found
 }
 
-pub(crate) fn told() -> Option<String> {
+pub fn told() -> Option<String> {
     let mut state = STATE.lock();
     if !std::mem::take(&mut state.untold) {
         return None;

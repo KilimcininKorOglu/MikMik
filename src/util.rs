@@ -1,14 +1,14 @@
 use serde_json::{Map, Value};
 
-pub(crate) mod js_sort;
+pub mod js_sort;
 
 #[derive(Debug, thiserror::Error)]
 #[error("response exceeds {0} bytes")]
-pub(crate) struct BodyTooLarge(pub usize);
+pub struct BodyTooLarge(pub usize);
 
 /// Check the decoded stream as well as the size hint: compressed and chunked
 /// responses may have no known length, and the hint isn't an allocation budget.
-pub(crate) async fn copy_bounded_body(mut response: reqwest::Response, limit: usize, out: &mut impl std::io::Write) -> anyhow::Result<usize> {
+pub async fn copy_bounded_body(mut response: reqwest::Response, limit: usize, out: &mut impl std::io::Write) -> anyhow::Result<usize> {
     if response.content_length().is_some_and(|size| size > limit as u64) {
         return Err(BodyTooLarge(limit).into());
     }
@@ -23,7 +23,7 @@ pub(crate) async fn copy_bounded_body(mut response: reqwest::Response, limit: us
     Ok(written)
 }
 
-pub(crate) async fn bounded_body(response: reqwest::Response, limit: usize) -> anyhow::Result<Vec<u8>> {
+pub async fn bounded_body(response: reqwest::Response, limit: usize) -> anyhow::Result<Vec<u8>> {
     let mut body = Vec::new();
     copy_bounded_body(response, limit, &mut body).await?;
     Ok(body)

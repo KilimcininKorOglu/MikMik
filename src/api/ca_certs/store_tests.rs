@@ -201,7 +201,7 @@ fn pkcs8(seed: u8) -> Vec<u8> {
     der
 }
 
-pub(crate) fn loopback_tls() -> (CertificateDer<'static>, Vec<u8>, tokio_rustls::TlsAcceptor) {
+pub fn loopback_tls() -> (CertificateDer<'static>, Vec<u8>, tokio_rustls::TlsAcceptor) {
     let root = key_pair(X);
     let ca = mint(Mint {
         serial: 1, subject: name("Local CA", true), issuer: name("Local CA", true), key: &root, signer: &root,

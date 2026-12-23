@@ -31,7 +31,7 @@ pub fn description() -> String {
     text
 }
 
-pub(crate) const EXPANSION_DENIAL: &str = "This command's variables and substitutions expand to more text than the permission check reads, so it was not run. Use fewer or shorter ones, or put the long text in a file.";
+pub const EXPANSION_DENIAL: &str = "This command's variables and substitutions expand to more text than the permission check reads, so it was not run. Use fewer or shorter ones, or put the long text in a file.";
 
 pub const STOPS_AFTER_REPLY_NOTE: &str = "In this session, once your reply ends and until the user writes again, you may not be told when a background command ends, and a few minutes later the command is likely stopped along with every other process left running here; run in the foreground, with a long enough `timeout`, any command that must finish and can finish within the foreground maximum, and otherwise tell the user it will likely be stopped a few minutes after your reply.";
 
@@ -1266,7 +1266,7 @@ pub fn executor_shell() -> &'static Path {
 /// The shell a command runs in. Both run through the same executor; only
 /// how the script is built and what is read from its text differ.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum ShellKind {
+pub enum ShellKind {
     Bash,
     PowerShell,
 }
@@ -1296,7 +1296,7 @@ pub async fn execute(
     execute_with_background_policy(rt, input, tool_use_id, tx, true, None, false, None, ShellKind::Bash).await
 }
 
-pub(crate) async fn execute_powershell(
+pub async fn execute_powershell(
     rt: Arc<Runtime>,
     input: Value,
     tool_use_id: &str,
@@ -1324,7 +1324,7 @@ pub async fn execute_foreground_only(
     execute_with_background_policy(rt, input, tool_use_id, tx, false, None, false, None, ShellKind::Bash).await
 }
 
-pub(crate) async fn execute_script(
+pub async fn execute_script(
     rt: Arc<Runtime>,
     input: Value,
     tool_use_id: &str,
@@ -1334,14 +1334,14 @@ pub(crate) async fn execute_script(
     execute_with_background_policy(rt, input, tool_use_id, tx, true, None, false, Some(wants_whole), ShellKind::Bash).await
 }
 
-pub(crate) struct CapturedOutput {
+pub struct CapturedOutput {
     pub stdout: Vec<u8>,
     pub stderr: Vec<u8>,
     pub success: bool,
     pub bash_edit_diff: Option<Value>,
 }
 
-pub(crate) async fn execute_foreground_capture(
+pub async fn execute_foreground_capture(
     rt: Arc<Runtime>,
     input: Value,
     tool_use_id: &str,
@@ -1353,12 +1353,12 @@ pub(crate) async fn execute_foreground_capture(
     result.ok_or_else(|| anyhow::anyhow!("{}", output.content))
 }
 
-pub(crate) enum SkillShell {
+pub enum SkillShell {
     Ran(CapturedOutput),
     Moved(String),
 }
 
-pub(crate) async fn execute_skill_shell(
+pub async fn execute_skill_shell(
     rt: Arc<Runtime>,
     command: &str,
     tool_use_id: &str,
@@ -2377,7 +2377,7 @@ const TERM_GRACE: Duration = Duration::from_millis(500);
 
 const GRACE_POLL: Duration = Duration::from_millis(50);
 
-pub(crate) const RUN_MARK: &str = "CLAUDE_CODE_SHELL_RUN";
+pub const RUN_MARK: &str = "CLAUDE_CODE_SHELL_RUN";
 
 async fn off_runtime<T: Default + Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
     tokio::task::spawn_blocking(work).await.unwrap_or_default()
@@ -2800,7 +2800,7 @@ static CUT: std::sync::LazyLock<parking_lot::Mutex<Vec<(u64, Run)>>> = std::sync
 
 static CUT_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-pub(crate) fn begin_cut() -> u64 {
+pub fn begin_cut() -> u64 {
     CUT_GENERATION.fetch_add(1, Ordering::SeqCst) + 1
 }
 
@@ -2846,7 +2846,7 @@ impl Drop for CommandTree {
     }
 }
 
-pub(crate) fn kill_foreground_commands() {
+pub fn kill_foreground_commands() {
     #[cfg(unix)]
     {
         let runs: Vec<Run> = RUNNING.lock().drain().map(|(_, run)| run).collect();
@@ -2858,7 +2858,7 @@ pub(crate) fn kill_foreground_commands() {
     }
 }
 
-pub(crate) async fn settle_cut_commands(cut: u64, limit: Duration) -> usize {
+pub async fn settle_cut_commands(cut: u64, limit: Duration) -> usize {
     #[cfg(unix)]
     {
         let deadline = std::time::Instant::now() + limit;
@@ -3083,7 +3083,7 @@ impl Drop for Backgroundable {
     }
 }
 
-pub(crate) fn background_foreground_commands() -> usize {
+pub fn background_foreground_commands() -> usize {
     let commands = BACKGROUNDABLE.lock();
     for movable in commands.values() {
         movable.request.notify_one();
@@ -3091,7 +3091,7 @@ pub(crate) fn background_foreground_commands() -> usize {
     commands.len()
 }
 
-pub(crate) fn background_foreground_command(tool_use_id: &str) -> bool {
+pub fn background_foreground_command(tool_use_id: &str) -> bool {
     match BACKGROUNDABLE.lock().get(tool_use_id) {
         Some(movable) => {
             movable.request.notify_one();
@@ -3101,11 +3101,11 @@ pub(crate) fn background_foreground_command(tool_use_id: &str) -> bool {
     }
 }
 
-pub(crate) fn foreground_commands_of(agent: Option<&str>) -> Vec<String> {
+pub fn foreground_commands_of(agent: Option<&str>) -> Vec<String> {
     BACKGROUNDABLE.lock().iter().filter(|(_, movable)| movable.agent.as_deref() == agent).map(|(id, _)| id.clone()).collect()
 }
 
-pub(crate) fn move_command_for_message(tool_use_id: &str) -> bool {
+pub fn move_command_for_message(tool_use_id: &str) -> bool {
     match BACKGROUNDABLE.lock().get(tool_use_id) {
         Some(movable) => {
             movable.for_message.store(true, Ordering::SeqCst);
@@ -3116,7 +3116,7 @@ pub(crate) fn move_command_for_message(tool_use_id: &str) -> bool {
     }
 }
 
-pub(crate) fn agent_commands_movable(agent_id: &str) -> Option<usize> {
+pub fn agent_commands_movable(agent_id: &str) -> Option<usize> {
     let commands = BACKGROUNDABLE.lock();
     let mut held = 0;
     for (tool_use_id, movable) in commands.iter().filter(|(_, movable)| movable.agent.as_deref() == Some(agent_id)) {
@@ -3128,7 +3128,7 @@ pub(crate) fn agent_commands_movable(agent_id: &str) -> Option<usize> {
     Some(held)
 }
 
-pub(crate) fn move_agent_commands_for_message(agent_id: &str) -> usize {
+pub fn move_agent_commands_for_message(agent_id: &str) -> usize {
     let commands = BACKGROUNDABLE.lock();
     let held: Vec<(&String, &Movable)> = commands.iter().filter(|(_, movable)| movable.agent.as_deref() == Some(agent_id)).collect();
     if held.iter().any(|(tool_use_id, movable)| !movable.armed || super::task::call_queued_behind(tool_use_id)) {
@@ -3141,11 +3141,11 @@ pub(crate) fn move_agent_commands_for_message(agent_id: &str) -> usize {
     held.len()
 }
 
-pub(crate) fn backgroundable(tool_use_id: &str) -> bool {
+pub fn backgroundable(tool_use_id: &str) -> bool {
     BACKGROUNDABLE.lock().contains_key(tool_use_id)
 }
 
-pub(crate) fn shown_timeout_ms(input: &Value) -> Option<u64> {
+pub fn shown_timeout_ms(input: &Value) -> Option<u64> {
     let asked = input.get("timeout").and_then(Value::as_f64).filter(|ms| *ms != 0.0)?;
     let (_, max_ms) = super::bash_timeout_bounds();
     Some(asked.max(0.0).min(max_ms as f64) as u64)
@@ -3167,7 +3167,7 @@ impl Drop for RunningOutput {
     }
 }
 
-pub(crate) fn output_so_far(tool_use_id: &str) -> Option<String> {
+pub fn output_so_far(tool_use_id: &str) -> Option<String> {
     let (out, err) = RUNNING_OUTPUT.lock().unwrap_or_else(|error| error.into_inner()).get(tool_use_id).cloned()?;
     let out = out.lock().unwrap_or_else(|error| error.into_inner());
     let err = err.lock().unwrap_or_else(|error| error.into_inner());
@@ -3190,7 +3190,7 @@ const OUTPUT_CAP_MARKER: &[u8] = b"\n[output truncated: exceeded 5GB disk cap]\n
 
 static CAPPED_OUTPUTS: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<(u64, u64)>>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn append_task_output(file: &mut std::fs::File, bytes: &[u8]) {
+pub fn append_task_output(file: &mut std::fs::File, bytes: &[u8]) {
     let Ok(meta) = file.metadata() else {
         let _ = file.write_all(bytes);
         return;
@@ -3211,7 +3211,7 @@ pub(crate) fn append_task_output(file: &mut std::fs::File, bytes: &[u8]) {
     }
 }
 
-pub(crate) fn append_task_trailer(file: &mut std::fs::File, trailer: &str) {
+pub fn append_task_trailer(file: &mut std::fs::File, trailer: &str) {
     append_task_output(file, trailer.as_bytes());
     let _ = file.flush();
 }
@@ -3223,7 +3223,7 @@ static OUTPUT_IDENTITY: std::sync::LazyLock<parking_lot::Mutex<std::collections:
 static LINKED_OUTPUTS: std::sync::LazyLock<parking_lot::Mutex<std::collections::HashMap<PathBuf, PathBuf>>> =
     std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn output_identity(path: &Path) -> Option<(u64, u64)> {
+pub fn output_identity(path: &Path) -> Option<(u64, u64)> {
     #[cfg(unix)]
     {
         OUTPUT_IDENTITY.lock().get(path).copied()
@@ -3235,11 +3235,11 @@ pub(crate) fn output_identity(path: &Path) -> Option<(u64, u64)> {
     }
 }
 
-pub(crate) fn linked_output(path: &Path) -> Option<PathBuf> {
+pub fn linked_output(path: &Path) -> Option<PathBuf> {
     LINKED_OUTPUTS.lock().get(path).cloned()
 }
 
-pub(crate) fn create_task_output(path: &Path) -> std::io::Result<std::fs::File> {
+pub fn create_task_output(path: &Path) -> std::io::Result<std::fs::File> {
     if std::fs::symlink_metadata(path).is_ok() {
         std::fs::remove_file(path)?;
     }
@@ -3347,7 +3347,7 @@ fn volume_space(_dir: &Path) -> Option<VolumeSpace> {
     None
 }
 
-pub(crate) fn available_disk_bytes(dir: &Path) -> Option<u64> {
+pub fn available_disk_bytes(dir: &Path) -> Option<u64> {
     let space = volume_space(dir)?;
     (space.blocks > 0).then_some(space.free_bytes as u64)
 }
@@ -3498,7 +3498,7 @@ struct Background {
     cwd: PathBuf,
 }
 
-pub(crate) struct RunningShell {
+pub struct RunningShell {
     pub task_id: String,
     pub description: String,
     pub command: String,
@@ -3506,11 +3506,11 @@ pub(crate) struct RunningShell {
     pub tool_use_id: String,
 }
 
-pub(crate) fn background_command(task_id: &str) -> Option<String> {
+pub fn background_command(task_id: &str) -> Option<String> {
     BACKGROUND.lock().get(task_id).map(|shell| shell.command.clone())
 }
 
-pub(crate) fn running_shells(agent_id: Option<&str>) -> Vec<RunningShell> {
+pub fn running_shells(agent_id: Option<&str>) -> Vec<RunningShell> {
     let shells = BACKGROUND.lock();
     let mut found: Vec<(&String, &Background)> = shells
         .iter()
@@ -3529,7 +3529,7 @@ pub(crate) fn running_shells(agent_id: Option<&str>) -> Vec<RunningShell> {
         .collect()
 }
 
-pub(crate) fn running_shell_in(dir: &Path) -> Option<String> {
+pub fn running_shell_in(dir: &Path) -> Option<String> {
     let canonical = crate::platform::canonicalize(dir).ok();
     let inside = |cwd: &Path| cwd.starts_with(dir) || canonical.as_deref().is_some_and(|dir| crate::platform::canonicalize(cwd).is_ok_and(|cwd| cwd.starts_with(dir)));
     let shells = BACKGROUND.lock();
@@ -3558,7 +3558,7 @@ fn process_identity(_pid: u32) -> Option<String> {
 static BACKGROUND: std::sync::LazyLock<parking_lot::Mutex<std::collections::HashMap<String, Background>>> =
     std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn background_started(task_id: &str) -> Option<u64> {
+pub fn background_started(task_id: &str) -> Option<u64> {
     BACKGROUND.lock().get(task_id).map(|shell| shell.started_ms)
 }
 
@@ -3600,7 +3600,7 @@ pub(crate) fn stop_rewound_shells(session: &str, rows: &[Value]) {
     }
 }
 
-pub(crate) fn stop_background(rt: &Runtime, task_id: &str) -> Option<String> {
+pub fn stop_background(rt: &Runtime, task_id: &str) -> Option<String> {
     let shell = BACKGROUND.lock().remove(task_id)?;
     #[cfg(unix)]
     if shell.adopted {
@@ -3633,7 +3633,7 @@ pub(crate) fn stop_background(rt: &Runtime, task_id: &str) -> Option<String> {
     Some(shell.command)
 }
 
-pub(crate) fn carried_shells() -> Vec<Value> {
+pub fn carried_shells() -> Vec<Value> {
     let mut shells = BACKGROUND.lock();
     shells
         .iter_mut()
@@ -3663,15 +3663,15 @@ pub(crate) fn carried_shells() -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn uncarried_shell_count() -> usize {
+pub fn uncarried_shell_count() -> usize {
     BACKGROUND.lock().values().filter(|shell| shell.adopted).count()
 }
 
-pub(crate) fn background_shell_count() -> usize {
+pub fn background_shell_count() -> usize {
     BACKGROUND.lock().len()
 }
 
-pub(crate) fn stop_uncarried(rt: &Runtime) {
+pub fn stop_uncarried(rt: &Runtime) {
     let ids: Vec<String> = BACKGROUND.lock().iter().filter(|(_, shell)| shell.adopted).map(|(id, _)| id.clone()).collect();
     for id in ids {
         stop_background(rt, &id);
@@ -3682,11 +3682,11 @@ fn moved_for_message(shell: &Background, session: &str) -> bool {
     shell.message_move && shell.main_thread && shell.event_session_id == session
 }
 
-pub(crate) fn has_message_shell(session: &str) -> bool {
+pub fn has_message_shell(session: &str) -> bool {
     BACKGROUND.lock().values().any(|shell| moved_for_message(shell, session))
 }
 
-pub(crate) fn stop_message_shells(rt: &Runtime, session: &str) {
+pub fn stop_message_shells(rt: &Runtime, session: &str) {
     let ids: Vec<_> = BACKGROUND.lock().iter()
         .filter(|(_, shell)| moved_for_message(shell, session))
         .map(|(id, _)| id.clone()).collect();
@@ -3695,7 +3695,7 @@ pub(crate) fn stop_message_shells(rt: &Runtime, session: &str) {
     }
 }
 
-pub(crate) fn stop_main_shells(rt: &Runtime) -> usize {
+pub fn stop_main_shells(rt: &Runtime) -> usize {
     let ids: Vec<String> = BACKGROUND.lock().iter().filter(|(_, shell)| shell.main_thread).map(|(id, _)| id.clone()).collect();
     ids.iter().filter(|id| stop_background(rt, id).is_some()).count()
 }
@@ -3707,7 +3707,7 @@ const EXIT_GRACE: Duration = Duration::from_millis(1500);
 #[cfg(unix)]
 const EXIT_POLL: Duration = Duration::from_millis(10);
 
-pub(crate) fn exit_sweep() {
+pub fn exit_sweep() {
     #[cfg(unix)]
     {
         if !crate::config::growthbook_feature("tengu_tidy_lantern").and_then(|value| value.as_bool()).unwrap_or(true) {
@@ -3770,7 +3770,7 @@ fn sweep(shells: &[(u32, String, bool, Option<String>)], grace: Duration) {
     kill_tree(left);
 }
 
-pub(crate) fn adopt_carried(rt: &Arc<Runtime>, tx: &UnboundedSender<crate::agent::AgentEvent>, shells: &[Value], receiving_session_id: &str) -> usize {
+pub fn adopt_carried(rt: &Arc<Runtime>, tx: &UnboundedSender<crate::agent::AgentEvent>, shells: &[Value], receiving_session_id: &str) -> usize {
     let mut adopted = 0;
     for shell in shells {
         let text = |key: &str| shell.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
@@ -4034,7 +4034,7 @@ fn watch_task(
 const OUTPUT_CHECK_INTERVAL: Duration = Duration::from_millis(5000);
 
 #[cfg(unix)]
-pub(crate) fn verify_own_output(path: &Path) -> Result<(), &'static str> {
+pub fn verify_own_output(path: &Path) -> Result<(), &'static str> {
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
     let leaf = match std::fs::symlink_metadata(path) {
         Ok(leaf) => leaf,
@@ -4074,7 +4074,7 @@ pub(crate) fn verify_own_output(_path: &Path) -> Result<(), &'static str> {
 }
 
 #[cfg(unix)]
-pub(crate) fn own_output_read_refusal(path: &Path, opened: &std::fs::File) -> Option<String> {
+pub fn own_output_read_refusal(path: &Path, opened: &std::fs::File) -> Option<String> {
     use std::os::unix::fs::MetadataExt;
     let key = match (path.parent().and_then(|dir| crate::platform::canonicalize(dir).ok()), path.file_name()) {
         (Some(dir), Some(name)) => dir.join(name),
@@ -4681,7 +4681,7 @@ fn sleep_watch_plan(command: &str, capture: bool, disable_sandbox: bool) -> Opti
     crate::bash_guards::sleep_watch::find(command).map(|found| (found, config))
 }
 
-pub(crate) fn shell_prefix() -> Option<String> {
+pub fn shell_prefix() -> Option<String> {
     crate::runtime_env::var("CLAUDE_CODE_SHELL_PREFIX").ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
@@ -4695,21 +4695,21 @@ fn quote_word(word: &str) -> String {
     }
 }
 
-pub(crate) fn wrap_with_prefix(prefix: &str, command: &str) -> String {
+pub fn wrap_with_prefix(prefix: &str, command: &str) -> String {
     match prefix.rfind(" -").filter(|&at| at > 0) {
         Some(at) => format!("{} {} {}", quote_word(&prefix[..at]), &prefix[at + 1..], quote_word(command)),
         None => format!("{} {}", quote_word(prefix), quote_word(command)),
     }
 }
 
-pub(crate) fn prefixed(command: &str) -> String {
+pub fn prefixed(command: &str) -> String {
     match shell_prefix() {
         Some(prefix) => wrap_with_prefix(&prefix, command),
         None => command.to_string(),
     }
 }
 
-pub(crate) fn prefixed_mcp(command: &str, args: &[String]) -> Option<(String, Vec<String>)> {
+pub fn prefixed_mcp(command: &str, args: &[String]) -> Option<(String, Vec<String>)> {
     let prefix = shell_prefix()?;
     let words: Vec<String> = std::iter::once(command).chain(args.iter().map(String::as_str)).map(quote_word).collect();
     Some((prefix, vec![words.join(" ")]))

@@ -9,24 +9,24 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 /// The system's folders of programs, in the order they are tried.
-pub(crate) const SYSTEM_FOLDERS: [&str; 6] = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/run/current-system/sw/bin", "/run/current-system/profile/bin"];
+pub const SYSTEM_FOLDERS: [&str; 6] = ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/run/current-system/sw/bin", "/run/current-system/profile/bin"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Program {
+pub struct Program {
     /// The managed `sandbox.*` key that names another copy.
     pub(crate) key: &'static str,
     pub(crate) name: &'static str,
 }
 
-pub(crate) const BWRAP: Program = Program { key: "bwrapPath", name: super::BWRAP };
-pub(crate) const SOCAT: Program = Program { key: "socatPath", name: "socat" };
+pub const BWRAP: Program = Program { key: "bwrapPath", name: super::BWRAP };
+pub const SOCAT: Program = Program { key: "socatPath", name: "socat" };
 
 fn executable(path: &Path) -> bool {
     crate::platform::is_executable(path) && crate::platform::access_x(path)
 }
 
 /// The system copy of `name`, else the first on `path`.
-pub(crate) fn find_in(name: &str, system: &[&str], path: Option<&OsStr>) -> Option<PathBuf> {
+pub fn find_in(name: &str, system: &[&str], path: Option<&OsStr>) -> Option<PathBuf> {
     system
         .iter()
         .map(|dir| Path::new(dir).join(name))

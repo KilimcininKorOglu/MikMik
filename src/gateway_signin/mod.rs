@@ -1,19 +1,19 @@
-pub(crate) mod address;
-pub(crate) mod device;
-pub(crate) mod host;
-pub(crate) mod idp;
-pub(crate) mod json_login;
-pub(crate) mod logout;
-pub(crate) mod managed;
-pub(crate) mod networks;
-pub(crate) mod refresh;
-pub(crate) mod restore;
-pub(crate) mod save;
-pub(crate) mod selection;
-pub(crate) mod status;
-pub(crate) mod storage;
-pub(crate) mod tls;
-pub(crate) mod usage;
+pub mod address;
+pub mod device;
+pub mod host;
+pub mod idp;
+pub mod json_login;
+pub mod logout;
+pub mod managed;
+pub mod networks;
+pub mod refresh;
+pub mod restore;
+pub mod save;
+pub mod selection;
+pub mod status;
+pub mod storage;
+pub mod tls;
+pub mod usage;
 
 #[cfg(test)]
 mod tests;
@@ -22,13 +22,13 @@ use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
 
-pub(crate) const SESSION_EXPIRED: &str = "Cloud gateway session expired \u{2014} run /login to reconnect.";
+pub const SESSION_EXPIRED: &str = "Cloud gateway session expired \u{2014} run /login to reconnect.";
 
-pub(crate) const STORAGE_KEY: &str = "enterpriseGateway";
+pub const STORAGE_KEY: &str = "enterpriseGateway";
 
-pub(crate) use crate::util::now_ms_i64 as now_ms;
+pub use crate::util::now_ms_i64 as now_ms;
 
-pub(crate) struct State<T: 'static> {
+pub struct State<T: 'static> {
     #[cfg(not(test))]
     inner: parking_lot::Mutex<T>,
     #[cfg(test)]
@@ -73,7 +73,7 @@ macro_rules! state {
 pub(crate) use state;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct GatewayAuth {
+pub struct GatewayAuth {
     pub url: String,
     pub jwt: String,
     pub expires_at: i64,
@@ -149,37 +149,37 @@ impl GatewayAuth {
 
 state!(HELD: Option<Arc<GatewayAuth>> = None);
 
-pub(crate) fn held() -> Option<Arc<GatewayAuth>> {
+pub fn held() -> Option<Arc<GatewayAuth>> {
     HELD.with(|held| held.clone())
 }
 
-pub(crate) fn hold(auth: Option<GatewayAuth>) -> Option<Arc<GatewayAuth>> {
+pub fn hold(auth: Option<GatewayAuth>) -> Option<Arc<GatewayAuth>> {
     let auth = auth.map(Arc::new);
     HELD.with(|held| *held = auth.clone());
     auth
 }
 
-pub(crate) fn hold_arc(auth: Option<Arc<GatewayAuth>>) {
+pub fn hold_arc(auth: Option<Arc<GatewayAuth>>) {
     HELD.with(|held| *held = auth);
 }
 
-pub(crate) fn still_held(auth: &Arc<GatewayAuth>) -> bool {
+pub fn still_held(auth: &Arc<GatewayAuth>) -> bool {
     HELD.with(|held| held.as_ref().is_some_and(|held| Arc::ptr_eq(held, auth)))
 }
 
-pub(crate) fn provider_is_gateway() -> bool {
+pub fn provider_is_gateway() -> bool {
     held().is_some()
 }
 
-pub(crate) fn user_agent() -> String {
+pub fn user_agent() -> String {
     format!("claude-code/{}", crate::config::VERSION)
 }
 
-pub(crate) fn log(level: &str, message: &str) {
+pub fn log(level: &str, message: &str) {
     crate::skills::debug_log_at(level, message);
 }
 
-pub(crate) fn jwt_payload(token: &str) -> Option<Value> {
+pub fn jwt_payload(token: &str) -> Option<Value> {
     use base64::Engine as _;
     let token = token.strip_prefix("sk-ant-si-").unwrap_or(token);
     let parts: Vec<&str> = token.split('.').collect();
@@ -190,18 +190,18 @@ pub(crate) fn jwt_payload(token: &str) -> Option<Value> {
     serde_json::from_slice(&bytes).ok()
 }
 
-pub(crate) fn jwt_expiry(token: &str) -> Option<f64> {
+pub fn jwt_expiry(token: &str) -> Option<f64> {
     jwt_payload(token)?.get("exp")?.as_f64()
 }
 
-pub(crate) fn subject(auth: &GatewayAuth) -> Option<String> {
+pub fn subject(auth: &GatewayAuth) -> Option<String> {
     if !auth.pinned() {
         return None;
     }
     jwt_payload(&auth.jwt)?.get("sub")?.as_str().filter(|sub| !sub.is_empty()).map(str::to_string)
 }
 
-pub(crate) fn cut_utf16(text: &str, limit: usize) -> String {
+pub fn cut_utf16(text: &str, limit: usize) -> String {
     let mut out = String::new();
     let mut units = 0;
     for c in text.chars() {
@@ -215,11 +215,11 @@ pub(crate) fn cut_utf16(text: &str, limit: usize) -> String {
     out
 }
 
-pub(crate) fn utf16_len(text: &str) -> usize {
+pub fn utf16_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-pub(crate) fn strip_controls(text: &str) -> String {
+pub fn strip_controls(text: &str) -> String {
     static ESCAPES: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"[\x1b\x{9b}][\[\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\d/#&.:=?%@~_]+)*|[a-zA-Z\d]+(?:;[-a-zA-Z\d/#&.:=?%@~_]*)*)?(?:\x07|\x1b\x5c|\x{9c}))|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-nq-uy=><~]))").unwrap()
     });
@@ -227,11 +227,11 @@ pub(crate) fn strip_controls(text: &str) -> String {
     CONTROLS.replace_all(&ESCAPES.replace_all(text, ""), "").into_owned()
 }
 
-pub(crate) fn clean(text: &str) -> String {
+pub fn clean(text: &str) -> String {
     strip_controls(text).trim().to_string()
 }
 
-pub(crate) fn display_text(text: &str, limit: usize) -> String {
+pub fn display_text(text: &str, limit: usize) -> String {
     static TICKS: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new("[`\u{ff40}\u{02cb}\u{1fef}\u{2035}]").unwrap());
     static MARKS: std::sync::LazyLock<fancy_regex::Regex> = std::sync::LazyLock::new(|| fancy_regex::Regex::new(r"(?<![^\s\p{P}])\p{M}+").unwrap());
     let head = cut_utf16(text, limit * 8);

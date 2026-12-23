@@ -29,14 +29,14 @@ const LATER_LABEL: &str = "Decide later";
 const ENLARGE: &str = "Enlarge the terminal (or reduce the font size) and run mikmik apply-project-settings again to see the whole change before accepting.";
 const DIFF_UNAVAILABLE: &str = "The difference could not be computed, so this cannot be accepted here. Compare the file with what you expect yourself.";
 
-pub(crate) struct Entry {
+pub struct Entry {
     pub path: String,
     pub current: Option<String>,
     pub proposed: String,
     pub note: &'static str,
 }
 
-pub(crate) enum Outcome {
+pub enum Outcome {
     Applied,
     Conflict,
     Redirected,
@@ -58,7 +58,7 @@ fn outcome_text(outcome: &Outcome) -> &'static str {
 
 type Cell = (String, Style);
 
-pub(crate) struct Screen {
+pub struct Screen {
     theme: Theme,
     grid: Vec<Vec<Cell>>,
     caret: Option<usize>,
@@ -781,7 +781,7 @@ fn tail(text: &str, budget: usize) -> String {
     if start == 0 { text.to_string() } else { format!("\u{2026}{}", chars[start..].iter().collect::<String>()) }
 }
 
-pub(crate) fn tildify(path: &str) -> String {
+pub fn tildify(path: &str) -> String {
     let Some(home) = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
     if path == home {
         "~".into()
@@ -911,11 +911,11 @@ fn fit(hunks: &[Vec<String>], budget: i64, width: i64) -> (Vec<Vec<(char, Vec<St
     (shown, hidden)
 }
 
-pub(crate) fn normalize_text(text: &str) -> String {
+pub fn normalize_text(text: &str) -> String {
     text.strip_prefix('\u{feff}').unwrap_or(text).replace("\r\n", "\n")
 }
 
-pub(crate) fn js_ordered(value: Value) -> Value {
+pub fn js_ordered(value: Value) -> Value {
     match value {
         Value::Object(map) => {
             let index = |key: &str| key.parse::<u32>().is_ok_and(|n| n < u32::MAX && n.to_string() == key);

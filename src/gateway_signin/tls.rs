@@ -7,11 +7,11 @@ use tokio::net::TcpStream;
 use tokio_rustls::rustls;
 use tokio_rustls::rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 
-pub(crate) const HTTP_LOOPBACK: &str = "http-loopback";
-pub(crate) const PIN_MISMATCH: &str = "gateway TLS certificate does not match the pinned fingerprint";
+pub const HTTP_LOOPBACK: &str = "http-loopback";
+pub const PIN_MISMATCH: &str = "gateway TLS certificate does not match the pinned fingerprint";
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Probe {
+pub struct Probe {
     pub hostname: String,
     pub fingerprint: String,
     pub local_address: String,
@@ -27,7 +27,7 @@ fn extra_certificates() -> Vec<CertificateDer<'static>> {
     certs.unwrap_or_default()
 }
 
-pub(crate) fn fingerprint(der: &[u8]) -> String {
+pub fn fingerprint(der: &[u8]) -> String {
     Sha256::digest(der).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
@@ -96,12 +96,12 @@ fn config(certificates: &[CertificateDer<'_>], bundled: bool, pin: Option<(&str,
     config
 }
 
-pub(crate) fn proxy_for(url: &str) -> Option<(http::Uri, Option<http::HeaderValue>)> {
+pub fn proxy_for(url: &str) -> Option<(http::Uri, Option<http::HeaderValue>)> {
     let uri: http::Uri = url.parse().ok()?;
     crate::runtime_env::proxy_matcher().intercept(&uri).map(|intercept| (intercept.uri().clone(), intercept.basic_auth().cloned()))
 }
 
-pub(crate) fn outside_network(network: &str, host: &str, local: &str, remote: &str) -> Option<String> {
+pub fn outside_network(network: &str, host: &str, local: &str, remote: &str) -> Option<String> {
     if !super::networks::contains(remote, network) {
         return Some(format!(
             "{host} answered from {}, outside its declared network {network}: the name resolved differently between lookup and connect. Try again.",
@@ -156,7 +156,7 @@ async fn tunnel(proxy: &(http::Uri, Option<http::HeaderValue>), host: &str, port
     Ok((stream, local))
 }
 
-pub(crate) async fn probe(url: &str, timeout_ms: u64, network: Option<&str>, only_root: Option<&CertificateDer<'static>>) -> Result<Probe, String> {
+pub async fn probe(url: &str, timeout_ms: u64, network: Option<&str>, only_root: Option<&CertificateDer<'static>>) -> Result<Probe, String> {
     let parsed = reqwest::Url::parse(url).map_err(|error| error.to_string())?;
     let hostname = super::address::hostname(url);
     if parsed.scheme() != "https" {
@@ -206,7 +206,7 @@ pub(crate) async fn probe(url: &str, timeout_ms: u64, network: Option<&str>, onl
     Ok(Probe { hostname, fingerprint: leaf, local_address: local, remote_address: remote })
 }
 
-pub(crate) fn client(pin: Option<&str>, url: &str, timeout_ms: u64) -> Result<reqwest::Client, reqwest::Error> {
+pub fn client(pin: Option<&str>, url: &str, timeout_ms: u64) -> Result<reqwest::Client, reqwest::Error> {
     let base = crate::runtime_env::http_builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_millis(timeout_ms));
     if let Some(pin) = pin {
         if pin == HTTP_LOOPBACK && url.starts_with("http://") && super::address::loopback_name(&super::address::hostname(url)) {
@@ -221,11 +221,11 @@ fn pinned_client(base: reqwest::ClientBuilder, roots: &[CertificateDer<'_>], pin
     base.https_only(true).use_preconfigured_tls(config(roots, true, Some((pin, url)))).build()
 }
 
-pub(crate) fn is_pin_mismatch(error: &str) -> bool {
+pub fn is_pin_mismatch(error: &str) -> bool {
     error.contains(PIN_MISMATCH)
 }
 
-pub(crate) fn error_text(error: &(dyn std::error::Error + 'static)) -> String {
+pub fn error_text(error: &(dyn std::error::Error + 'static)) -> String {
     let mut text = error.to_string();
     let mut source = error.source();
     while let Some(next) = source {

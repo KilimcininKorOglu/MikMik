@@ -2,16 +2,16 @@ use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 
-pub(crate) const READ_BLOCKED: &str = "Reads outside the working directories are blocked (permissions.blockReadsOutsideWorkingDirectories). Add the directory with /add-dir, or remove that setting.";
-pub(crate) const FILE_TOOL_READ_BLOCKED: &str = "Reads outside the working directories are blocked (permissions.blockFileToolReadsOutsideWorkingDirectories).";
-pub(crate) const WRITE_BLOCKED: &str = "Writes outside the working directories are blocked (permissions.blockWritesOutsideWorkingDirectories). Add the directory with /add-dir, or remove that setting.";
-pub(crate) const SETTINGS_WRITE_BLOCKED: &str = "Writes to Claude Code settings files are blocked while permissions.blockWritesOutsideWorkingDirectories is on, because a settings file can lift that block. While a managed settings folder cannot be resolved, any .json file counts as one.";
+pub const READ_BLOCKED: &str = "Reads outside the working directories are blocked (permissions.blockReadsOutsideWorkingDirectories). Add the directory with /add-dir, or remove that setting.";
+pub const FILE_TOOL_READ_BLOCKED: &str = "Reads outside the working directories are blocked (permissions.blockFileToolReadsOutsideWorkingDirectories).";
+pub const WRITE_BLOCKED: &str = "Writes outside the working directories are blocked (permissions.blockWritesOutsideWorkingDirectories). Add the directory with /add-dir, or remove that setting.";
+pub const SETTINGS_WRITE_BLOCKED: &str = "Writes to Claude Code settings files are blocked while permissions.blockWritesOutsideWorkingDirectories is on, because a settings file can lift that block. While a managed settings folder cannot be resolved, any .json file counts as one.";
 const ASK_THE_USER: &str = " Ask the user to add the directory with /add-dir, or to remove that setting.";
-pub(crate) const RESTRICTED_BLOCKED: &str = "--restricted: path outside the working directory";
+pub const RESTRICTED_BLOCKED: &str = "--restricted: path outside the working directory";
 const RESTRICTED_WHY: &str = "--restricted confines the file tools to the working directory.";
 
 #[derive(Default, Debug, Clone)]
-pub(crate) struct Fence {
+pub struct Fence {
     pub reads: bool,
     pub file_tool_reads: bool,
     pub writes: bool,
@@ -20,7 +20,7 @@ pub(crate) struct Fence {
     exclude: Vec<PathBuf>,
 }
 
-pub(crate) struct Refusal {
+pub struct Refusal {
     pub message: String,
     pub reason: &'static str,
 }
@@ -48,7 +48,7 @@ fn listed(permissions: &Value, key: &str) -> Vec<PathBuf> {
 
 static SESSION_READS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn block_reads_this_session() {
+pub fn block_reads_this_session() {
     SESSION_READS.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
@@ -199,7 +199,7 @@ fn is_settings_file(path: &Path) -> bool {
     path == managed.join("managed-settings.json") || (path.starts_with(managed.join("managed-settings.d")) && name.ends_with(".json"))
 }
 
-pub(crate) fn case_spelling(path: &Path, roots: &[PathBuf]) -> Option<String> {
+pub fn case_spelling(path: &Path, roots: &[PathBuf]) -> Option<String> {
     use crate::platform::Platform;
     if !matches!(crate::platform::platform(), Platform::Macos | Platform::Windows) {
         return None;

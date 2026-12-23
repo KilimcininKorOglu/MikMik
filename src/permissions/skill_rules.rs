@@ -231,7 +231,7 @@ pub(super) fn typed(input: &Value) -> &str {
     input.get("skill").and_then(Value::as_str).unwrap_or_default().trim().trim_start_matches('/')
 }
 
-pub(crate) fn rule_names_command(rule: &str, name: &str, cwd: &std::path::Path) -> bool {
+pub fn rule_names_command(rule: &str, name: &str, cwd: &std::path::Path) -> bool {
     let skills = crate::skills::discover(cwd);
     let found = resolve(&skills, name);
     if found.is_empty() {
@@ -241,7 +241,7 @@ pub(crate) fn rule_names_command(rule: &str, name: &str, cwd: &std::path::Path) 
     denies(rule, name, &found)
 }
 
-pub(crate) fn rule_allows_command(rule: &str, name: &str, cwd: &std::path::Path) -> bool {
+pub fn rule_allows_command(rule: &str, name: &str, cwd: &std::path::Path) -> bool {
     let skills = crate::skills::discover(cwd);
     allows(rule, name, resolve(&skills, name).first().copied())
 }

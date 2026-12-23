@@ -15,13 +15,13 @@ const WRITING_METHODS: [&str; 9] = ["copyWithin", "fill", "pop", "push", "revers
 const STACK: usize = 256 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Withheld {
+pub enum Withheld {
     Everything,
     Nouns(Vec<String>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Form {
+pub struct Form {
     pub added: Vec<String>,
     pub added_unless_there: Vec<String>,
     pub refused: Vec<String>,
@@ -30,7 +30,7 @@ pub(crate) struct Form {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Outside {
+pub struct Outside {
     pub file: PathBuf,
     pub line: Option<usize>,
     pub excerpt: Option<String>,
@@ -38,7 +38,7 @@ pub(crate) struct Outside {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum EngineForm {
+pub enum EngineForm {
     InForm(Form),
     Outside(Outside),
 }
@@ -1274,7 +1274,7 @@ fn scanned(path: &Path, source: &str) -> Option<Scanned> {
     Some(Scanned { path: path.to_path_buf(), text, compiled, program })
 }
 
-pub(crate) fn engine_form(plugin: &str, files: &[PathBuf]) -> Option<EngineForm> {
+pub fn engine_form(plugin: &str, files: &[PathBuf]) -> Option<EngineForm> {
     let (plugin, files) = (plugin.to_string(), files.to_vec());
     std::thread::Builder::new()
         .name("engine-form".into())

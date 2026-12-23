@@ -739,7 +739,7 @@ fn cwd_entries(cwd: &Path) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn suggestions(query: &str, show_on_empty: bool, cwd: &Path, additional: &[PathBuf]) -> Vec<(String, f64)> {
+pub fn suggestions(query: &str, show_on_empty: bool, cwd: &Path, additional: &[PathBuf]) -> Vec<(String, f64)> {
     if query.is_empty() && !show_on_empty {
         return Vec::new();
     }

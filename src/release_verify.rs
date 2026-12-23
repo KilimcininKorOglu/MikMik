@@ -39,7 +39,7 @@ const MIRROR_REFUSAL: &str =
 const NO_RELEASES_CONFIGURED: &str =
     "Auto-updates are disabled in this build (CLAUDE_RUST_RELEASES_URL is not configured).";
 
-pub(crate) fn releases_base() -> Result<String, String> {
+pub fn releases_base() -> Result<String, String> {
     releases_base_for(mirror_setting().as_deref())
 }
 
@@ -67,12 +67,12 @@ fn mirror_setting() -> Option<String> {
         .or_else(|| loaded.per_source.iter().find(|(name, _)| name == "userSettings").and_then(|(_, value)| text(value)))
 }
 
-pub(crate) fn government_mirror() -> bool {
+pub fn government_mirror() -> bool {
     mirror_setting().as_deref() == Some(FEDSTART_MIRROR)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ManifestSignatureError {
+pub struct ManifestSignatureError {
     pub(crate) version: String,
     pub(crate) reason: &'static str,
     pub(crate) app_bundle: bool,
@@ -100,7 +100,7 @@ impl std::fmt::Display for ManifestSignatureError {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct PlatformEntry {
+pub struct PlatformEntry {
     pub(crate) checksum: String,
     pub(crate) size: Option<f64>,
     pub(crate) binary: Option<String>,
@@ -108,17 +108,17 @@ pub(crate) struct PlatformEntry {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Manifest {
+pub struct Manifest {
     pub(crate) version: String,
     pub(crate) enforcement: Option<String>,
     pub(crate) platforms: BTreeMap<String, PlatformEntry>,
 }
 
-pub(crate) fn channel_release_too_old(version: &str) -> bool {
+pub fn channel_release_too_old(version: &str) -> bool {
     !older(crate::config::VERSION, FIRST_ENFORCING) && older(version, FIRST_ENFORCING)
 }
 
-pub(crate) fn skipped_message(target: &str, latest: &str, saved: bool) -> String {
+pub fn skipped_message(target: &str, latest: &str, saved: bool) -> String {
     let current = crate::config::VERSION;
     let other = if older(latest, FIRST_ENFORCING) { String::new() } else { format!(", or `mikmik install {latest}` to install that one") };
     let saved = if saved { " Channel preference saved." } else { "" };
@@ -127,7 +127,7 @@ pub(crate) fn skipped_message(target: &str, latest: &str, saved: bool) -> String
     )
 }
 
-pub(crate) fn parse_manifest(bytes: &[u8]) -> Option<Manifest> {
+pub fn parse_manifest(bytes: &[u8]) -> Option<Manifest> {
     let value: Value = serde_json::from_slice(bytes).ok()?;
     let object = value.as_object()?;
     let version = object.get("version")?.as_str()?.to_string();
@@ -211,7 +211,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) fn verify_manifest(
+pub fn verify_manifest(
     manifest_bytes: &[u8],
     sidecar: &Value,
     expected_version: &str,
@@ -241,7 +241,7 @@ pub(crate) fn verify_manifest(
     }
 }
 
-pub(crate) fn app_bundle_entry(
+pub fn app_bundle_entry(
     manifest_bytes: &[u8],
     sidecar: &Value,
     expected_version: &str,
@@ -269,7 +269,7 @@ pub(crate) fn app_bundle_entry(
     parsed.map(Some).ok_or_else(|| fail("app_bundle_entry_malformed"))
 }
 
-pub(crate) fn binary_name(platform: &str) -> &'static str {
+pub fn binary_name(platform: &str) -> &'static str {
     if platform.starts_with("win32") {
         "claude.exe"
     } else {
@@ -278,7 +278,7 @@ pub(crate) fn binary_name(platform: &str) -> &'static str {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SignaturePolicy {
+pub enum SignaturePolicy {
     Skip,
     AllowUnsignedLegacy,
     Require,
@@ -287,7 +287,7 @@ pub(crate) enum SignaturePolicy {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum EnforcingRelease {
+pub enum EnforcingRelease {
     Not,
     Flag,
     Always,
@@ -297,7 +297,7 @@ fn older(a: &str, b: &str) -> bool {
     updater::order(a, b) == std::cmp::Ordering::Less
 }
 
-pub(crate) fn signature_policy(version: &str, explicit_version: bool, require: EnforcingRelease) -> SignaturePolicy {
+pub fn signature_policy(version: &str, explicit_version: bool, require: EnforcingRelease) -> SignaturePolicy {
     match require {
         EnforcingRelease::Always => SignaturePolicy::RequireAlwaysEnforcingRelease,
         EnforcingRelease::Flag => SignaturePolicy::RequireEnforcingRelease,
@@ -324,13 +324,13 @@ fn signatures_enforced() -> bool {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct VerifiedRelease {
+pub struct VerifiedRelease {
     pub(crate) manifest: Manifest,
     pub(crate) signature_verified: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Refusal {
+pub struct Refusal {
     pub(crate) message: String,
     pub(crate) force_may_help: bool,
     pub(crate) skipped_unverified: bool,
@@ -408,7 +408,7 @@ impl SidecarFailure {
     }
 }
 
-pub(crate) fn platform_key() -> String {
+pub fn platform_key() -> String {
     let os = match std::env::consts::OS {
         "macos" => "darwin",
         "windows" => "win32",
@@ -482,12 +482,12 @@ fn verify_github_manifest(
     Ok(VerifiedRelease { manifest, signature_verified: true })
 }
 
-pub(crate) async fn verify_release(version: &str, policy: SignaturePolicy) -> Result<VerifiedRelease, Refusal> {
+pub async fn verify_release(version: &str, policy: SignaturePolicy) -> Result<VerifiedRelease, Refusal> {
     let base = releases_base().map_err(Refusal::error)?;
     verify_from(&base, version, policy).await
 }
 
-pub(crate) async fn verify_from(base: &str, version: &str, policy: SignaturePolicy) -> Result<VerifiedRelease, Refusal> {
+pub async fn verify_from(base: &str, version: &str, policy: SignaturePolicy) -> Result<VerifiedRelease, Refusal> {
     let Some(client) = updater::client(MANIFEST_TIMEOUT) else {
         return Err(Refusal::error("client unavailable"));
     };
@@ -529,17 +529,17 @@ pub(crate) async fn verify_from(base: &str, version: &str, policy: SignaturePoli
     })
 }
 
-pub(crate) fn github_asset_url(base: &str, version: &str, platform: &str) -> String {
+pub fn github_asset_url(base: &str, version: &str, platform: &str) -> String {
     let suffix = if platform.starts_with("win32") { ".exe" } else { "" };
     format!("{}/download/v{version}/mikmik-{platform}{suffix}", base.trim_end_matches('/'))
 }
 
-pub(crate) fn github_manifest_url(base: &str, version: &str) -> String {
+pub fn github_manifest_url(base: &str, version: &str) -> String {
     format!("{}/download/v{version}/manifest.json", base.trim_end_matches('/'))
 }
 
 
-pub(crate) fn file_sha256(path: &Path) -> std::io::Result<String> {
+pub fn file_sha256(path: &Path) -> std::io::Result<String> {
     let mut file = std::fs::File::open(path)?;
     let mut hasher = Sha256::new();
     let mut chunk = vec![0u8; 1 << 20];
@@ -552,7 +552,7 @@ pub(crate) fn file_sha256(path: &Path) -> std::io::Result<String> {
     }
 }
 
-pub(crate) fn retained_binary_matches(manifest_authenticated: bool, signed_checksum: Option<&str>, binary: &Path) -> bool {
+pub fn retained_binary_matches(manifest_authenticated: bool, signed_checksum: Option<&str>, binary: &Path) -> bool {
     if !manifest_authenticated {
         return true;
     }
@@ -566,14 +566,14 @@ const APP_NAME: &str = "claude.app";
 const BUNDLES_FOLDER: &str = "bundles";
 const MAX_BUNDLE_ENTRIES: usize = 64;
 const MAX_INFO_PLIST: usize = 65_536;
-pub(crate) const CODESIGN_REQUIREMENT: &str = "=anchor apple generic and identifier \"com.anthropic.claude-code\" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"Q6L2SF6YDW\"";
+pub const CODESIGN_REQUIREMENT: &str = "=anchor apple generic and identifier \"com.anthropic.claude-code\" and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"Q6L2SF6YDW\"";
 const CODESIGN_TIMEOUT: Duration = Duration::from_secs(60);
 
 static BUNDLE_FOLDER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(\d[A-Za-z0-9._+-]*)@[0-9a-f]{12}\.[0-9a-f]{8}$").expect("valid regex"));
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct BundleError {
+pub struct BundleError {
     pub(crate) reason: &'static str,
     pub(crate) error_code: Option<String>,
 }
@@ -591,7 +591,7 @@ impl std::fmt::Display for BundleError {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct CodesignRun {
+pub struct CodesignRun {
     pub(crate) exit_code: Option<i32>,
     pub(crate) stderr: String,
     pub(crate) error: Option<String>,
@@ -615,7 +615,7 @@ const CODESIGN_STDERR: &[(&str, &str)] = &[
     ("No such file or directory", "ENOENT"),
 ];
 
-pub(crate) fn codesign_error_code(run: &CodesignRun) -> String {
+pub fn codesign_error_code(run: &CodesignRun) -> String {
     static KILLED: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"^Command (?:was killed|failed) with (SIG(?:KILL|TERM|ABRT|SEGV|BUS|ILL|TRAP)|E(?:PERM|ACCES|NOENT|AGAIN|MFILE|NOMEM))\b")
             .expect("valid regex")
@@ -645,7 +645,7 @@ fn info_plist_matches(plist: &str, version: &str) -> bool {
     .all(|(key, value)| squeezed.contains(&format!("<key>{key}</key><string>{value}</string>")))
 }
 
-pub(crate) fn verify_app_bundle(
+pub fn verify_app_bundle(
     versions_dir: &Path,
     name: &str,
     version: &str,
@@ -713,7 +713,7 @@ pub(crate) fn verify_app_bundle(
     Ok(())
 }
 
-pub(crate) fn run_codesign(app: &Path, cwd: &Path) -> CodesignRun {
+pub fn run_codesign(app: &Path, cwd: &Path) -> CodesignRun {
     let spawned = crate::platform::command("/usr/bin/codesign")
         .args(["--verify", "--deep", "--strict", "-R", CODESIGN_REQUIREMENT])
         .arg(app)

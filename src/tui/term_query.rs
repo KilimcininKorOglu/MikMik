@@ -441,7 +441,7 @@ fn primary_attributes(event: &Event) -> bool {
     }
 }
 
-pub(crate) fn handle(event: &Event) {
+pub fn handle(event: &Event) {
     if primary_attributes(event) {
         let batch = queue().pop_front();
         if let Some(batch) = batch {
@@ -483,7 +483,7 @@ fn complete(mut batch: Batch) {
     }
 }
 
-pub(crate) fn expect_background() {
+pub fn expect_background() {
     enqueue(Owner::Theme, vec![Query::Background]);
 }
 

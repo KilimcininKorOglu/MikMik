@@ -1,14 +1,14 @@
 use super::{platform, Platform};
 
-pub(crate) fn folds_case() -> bool {
+pub fn folds_case() -> bool {
     matches!(platform(), Platform::Macos | Platform::Windows)
 }
 
-pub(crate) fn fold(text: &str) -> String {
+pub fn fold(text: &str) -> String {
     if folds_case() { text.to_lowercase() } else { text.to_string() }
 }
 
-pub(crate) fn strip_verbatim(path: &str) -> &str {
+pub fn strip_verbatim(path: &str) -> &str {
     if let Some(rest) = path.strip_prefix("\\\\?\\") {
         if rest.len() >= 3 && rest.as_bytes()[1] == b':' {
             return rest;
@@ -17,7 +17,7 @@ pub(crate) fn strip_verbatim(path: &str) -> &str {
     path
 }
 
-pub(crate) fn comparable(path: &str) -> String {
+pub fn comparable(path: &str) -> String {
     if platform() != Platform::Windows {
         return fold(path);
     }
@@ -29,12 +29,12 @@ pub(crate) fn comparable(path: &str) -> String {
     fold(&path.replace('/', "\\"))
 }
 
-pub(crate) fn comparable_slashed(path: &str) -> String {
+pub fn comparable_slashed(path: &str) -> String {
     let path = comparable(path);
     if platform() == Platform::Windows { path.replace('\\', "/") } else { path }
 }
 
-pub(crate) fn strip_root<'a>(path: &'a std::path::Path, root: &std::path::Path) -> Option<std::borrow::Cow<'a, std::path::Path>> {
+pub fn strip_root<'a>(path: &'a std::path::Path, root: &std::path::Path) -> Option<std::borrow::Cow<'a, std::path::Path>> {
     use std::borrow::Cow;
     if platform() != Platform::Windows {
         return path.strip_prefix(root).ok().map(Cow::Borrowed);
@@ -58,12 +58,12 @@ fn separator(ch: char) -> bool {
     ch == '/' || (platform() == Platform::Windows && ch == '\\')
 }
 
-pub(crate) fn same_path(a: &str, b: &str) -> bool {
+pub fn same_path(a: &str, b: &str) -> bool {
     let (a, b) = (comparable(a), comparable(b));
     a.trim_end_matches(separator) == b.trim_end_matches(separator)
 }
 
-pub(crate) fn is_within(path: &str, dir: &str) -> bool {
+pub fn is_within(path: &str, dir: &str) -> bool {
     let (path, dir) = (comparable(path), comparable(dir));
     let dir = dir.trim_end_matches(separator);
     if dir.is_empty() {
@@ -75,7 +75,7 @@ pub(crate) fn is_within(path: &str, dir: &str) -> bool {
     }
 }
 
-pub(crate) fn is_reserved_name(segment: &str) -> bool {
+pub fn is_reserved_name(segment: &str) -> bool {
     let stem = segment.split('.').next().unwrap_or(segment).trim_end_matches(' ').to_lowercase();
     match stem.as_str() {
         "con" | "prn" | "aux" | "nul" => true,
@@ -88,7 +88,7 @@ pub(crate) fn is_reserved_name(segment: &str) -> bool {
     }
 }
 
-pub(crate) fn is_device_name(segment: &str) -> bool {
+pub fn is_device_name(segment: &str) -> bool {
     let end = [segment.find('.'), segment.find(':')].into_iter().flatten().min().unwrap_or(segment.len());
     let stem = &segment[..end];
     if is_reserved_name(stem) {
@@ -99,7 +99,7 @@ pub(crate) fn is_device_name(segment: &str) -> bool {
     trimmed == "conin$" || trimmed == "conout$"
 }
 
-pub(crate) fn windows_hazard(path: &str) -> bool {
+pub fn windows_hazard(path: &str) -> bool {
     static DOTS: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"(^|[\\/])\.{1,2}[. ]*([\\/]|$)").expect("valid pattern"));
     static TRAILING: std::sync::LazyLock<regex::Regex> =
@@ -109,7 +109,7 @@ pub(crate) fn windows_hazard(path: &str) -> bool {
         || path.split(['\\', '/']).any(|part| is_reserved_name(part) || part.find(':').is_some_and(|at| is_reserved_name(&part[..at])))
 }
 
-pub(crate) fn network_path(path: &str) -> bool {
+pub fn network_path(path: &str) -> bool {
     static OBJECT: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)^[\\/](GLOBAL\?\?|GLOBALROOT|DosDevices|Device)[\\/]").expect("valid pattern"));
     static DRIVE_PREFIX: std::sync::LazyLock<regex::Regex> =

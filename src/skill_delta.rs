@@ -14,7 +14,7 @@ static PENDING: Mutex<Option<(Value, String)>> = Mutex::new(None);
 const LEAD: &str = "The following skills are available for use with the Skill tool:";
 const SCRIPT_LEAD: &str = "The following skills are available; a script loads one with `await tools.Skill({skill: \"name\"})`, and its instructions arrive as a message right after the script's result:";
 
-pub(crate) fn listing(content: &str) -> String {
+pub fn listing(content: &str) -> String {
     render(content, crate::code_mode::enabled(), false, false)
 }
 
@@ -32,7 +32,7 @@ fn render(content: &str, script: bool, adds: bool, shortened: bool) -> String {
     text
 }
 
-pub(crate) fn addition(attachment: &mut Value, content: &str) -> String {
+pub fn addition(attachment: &mut Value, content: &str) -> String {
     let adds = crate::config::growthbook_feature("tengu_hazy_boole") == Some(Value::Bool(true));
     attachment["isInitial"] = json!(false);
     if adds {
@@ -47,7 +47,7 @@ fn catalog_skill_listing() {
     assert_eq!(render("- a: b…", false, true, true), "The following skills are also available for use with the Skill tool. This list adds to the skills listed earlier in this conversation and is not the full list:\n\n- a: b…\n\nThis list is shortened to save room: a description that ends in … is cut there. The skills themselves are not cut. When a request fits a skill's name or the shown part of its description, use the skill.");
 }
 
-pub(crate) fn has_listing(text: &str) -> bool {
+pub fn has_listing(text: &str) -> bool {
     text.lines().any(|line| matches!(line, LEAD | SCRIPT_LEAD))
 }
 

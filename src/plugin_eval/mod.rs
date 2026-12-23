@@ -1,21 +1,21 @@
-pub(crate) mod case;
-pub(crate) mod credentials;
-pub(crate) mod discover;
-pub(crate) mod env;
-pub(crate) mod fence;
-pub(crate) mod graders;
-pub(crate) mod init;
-pub(crate) mod mocks;
-pub(crate) mod report;
-pub(crate) mod results;
-pub(crate) mod run;
-pub(crate) mod target;
-pub(crate) mod trust;
+pub mod case;
+pub mod credentials;
+pub mod discover;
+pub mod env;
+pub mod fence;
+pub mod graders;
+pub mod init;
+pub mod mocks;
+pub mod report;
+pub mod results;
+pub mod run;
+pub mod target;
+pub mod trust;
 
 use std::path::{Component, Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Refusal {
+pub struct Refusal {
     pub(crate) message: String,
     pub(crate) telemetry: Option<String>,
     pub(crate) code: Option<String>,
@@ -48,7 +48,7 @@ impl std::fmt::Display for Refusal {
 
 impl std::error::Error for Refusal {}
 
-pub(crate) fn errno_code(error: &std::io::Error) -> Option<String> {
+pub fn errno_code(error: &std::io::Error) -> Option<String> {
     let raw = crate::platform::errno(&error)?;
     let name = match raw {
         libc::ENOENT => "ENOENT",
@@ -78,18 +78,18 @@ pub(crate) fn errno_code(error: &std::io::Error) -> Option<String> {
     Some(name.to_string())
 }
 
-pub(crate) fn is_missing(error: &std::io::Error) -> bool {
+pub fn is_missing(error: &std::io::Error) -> bool {
     error.kind() == std::io::ErrorKind::NotFound
 }
 
-pub(crate) fn is_access_error(error: &std::io::Error) -> bool {
+pub fn is_access_error(error: &std::io::Error) -> bool {
     matches!(
         errno_code(error).as_deref(),
         Some("EACCES" | "EPERM" | "ENOENT" | "ENOTDIR" | "ELOOP" | "ENAMETOOLONG" | "EIO" | "ENXIO" | "ENODEV" | "ESTALE")
     )
 }
 
-pub(crate) fn io_message(error: &std::io::Error, syscall: &str, path: &Path) -> String {
+pub fn io_message(error: &std::io::Error, syscall: &str, path: &Path) -> String {
     match errno_code(error) {
         Some(code) => {
             let text = error.to_string();
@@ -100,7 +100,7 @@ pub(crate) fn io_message(error: &std::io::Error, syscall: &str, path: &Path) -> 
     }
 }
 
-pub(crate) fn quote_name(text: &str) -> String {
+pub fn quote_name(text: &str) -> String {
     const LIMIT: usize = 120;
     let units: Vec<u16> = text.encode_utf16().collect();
     let cut = if units.len() > LIMIT {
@@ -115,7 +115,7 @@ pub(crate) fn quote_name(text: &str) -> String {
     ascii_escape(&serde_json::to_string(&cut).unwrap_or_default())
 }
 
-pub(crate) fn ascii_escape(text: &str) -> String {
+pub fn ascii_escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for ch in text.chars() {
         if (' '..='~').contains(&ch) {
@@ -130,7 +130,7 @@ pub(crate) fn ascii_escape(text: &str) -> String {
     out
 }
 
-pub(crate) fn one_line(text: &str) -> String {
+pub fn one_line(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut in_run = false;
     for ch in text.chars() {
@@ -148,7 +148,7 @@ pub(crate) fn one_line(text: &str) -> String {
     out
 }
 
-pub(crate) fn is_format_char(ch: char) -> bool {
+pub fn is_format_char(ch: char) -> bool {
     matches!(ch,
         '\u{00AD}' | '\u{0600}'..='\u{0605}' | '\u{061C}' | '\u{06DD}' | '\u{070F}' | '\u{0890}'..='\u{0891}'
         | '\u{08E2}' | '\u{180E}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}'
@@ -157,15 +157,15 @@ pub(crate) fn is_format_char(ch: char) -> bool {
         | '\u{E0020}'..='\u{E007F}')
 }
 
-pub(crate) fn strictly_inside(base: &Path, path: &Path) -> bool {
+pub fn strictly_inside(base: &Path, path: &Path) -> bool {
     base != path && path.starts_with(base)
 }
 
-pub(crate) fn is_within(path: &Path, base: &Path) -> bool {
+pub fn is_within(path: &Path, base: &Path) -> bool {
     path == base || strictly_inside(base, path)
 }
 
-pub(crate) fn resolve_lexically(base: &Path, rel: &str) -> PathBuf {
+pub fn resolve_lexically(base: &Path, rel: &str) -> PathBuf {
     let joined = base.join(rel);
     let mut out = PathBuf::new();
     for component in joined.components() {
@@ -184,7 +184,7 @@ pub(crate) fn resolve_lexically(base: &Path, rel: &str) -> PathBuf {
     out
 }
 
-pub(crate) fn cwd() -> PathBuf {
+pub fn cwd() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/"))
 }
 
@@ -252,11 +252,11 @@ fn in_automount_map(path: &str) -> bool {
     (2..=parts.len().min(3)).any(|len| is_map_entry(&parts[..len]))
 }
 
-pub(crate) fn is_automounter_path(path: &str) -> bool {
+pub fn is_automounter_path(path: &str) -> bool {
     in_automount_map(path) || is_bare_net(path) || is_network_root(path) || is_volfs(path)
 }
 
-pub(crate) fn is_automount_map_dir(path: &str) -> bool {
+pub fn is_automount_map_dir(path: &str) -> bool {
     if !path.starts_with('/') {
         return false;
     }
@@ -279,7 +279,7 @@ fn is_network_reaching(path: &str) -> bool {
         || (auto_master_maps_home() && folded_segments(path).is_some_and(|parts| parts.first() == Some(&"home")))
 }
 
-pub(crate) fn vet_repo_path(base: &Path, rel: &str, label: &str, anchors: &[PathBuf]) -> Result<(), Refusal> {
+pub fn vet_repo_path(base: &Path, rel: &str, label: &str, anchors: &[PathBuf]) -> Result<(), Refusal> {
     let resolved = resolve_lexically(base, rel);
     let resolved_text = resolved.to_string_lossy();
     let shown = quote_name(rel);
@@ -684,7 +684,7 @@ fn eval_unavailable() -> bool {
     }
 }
 
-pub(crate) fn run(args: &[String], settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
+pub fn run(args: &[String], settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
     if eval_unavailable() {
         eprintln!("`plugin eval` is currently unavailable");
         return 1;
@@ -747,7 +747,7 @@ impl Host {
     }
 }
 
-pub(crate) async fn org_pin_refusal() -> Option<String> {
+pub async fn org_pin_refusal() -> Option<String> {
     let required = match crate::managed_settings::pinned_orgs() {
         Ok(Some(required)) => required,
         Ok(None) | Err(_) => return None,

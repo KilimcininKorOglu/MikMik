@@ -66,7 +66,7 @@ pub struct AwsError {
     pub status: Option<u16>,
 }
 
-pub(crate) fn xml_field(text: &str, tag: &str) -> Option<String> {
+pub fn xml_field(text: &str, tag: &str) -> Option<String> {
     let open = format!("<{tag}>");
     let start = text.find(&open)? + open.len();
     let end = text[start..].find(&format!("</{tag}>"))? + start;

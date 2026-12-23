@@ -144,7 +144,7 @@ pub fn in_session(rows: &[Value], id: &str) -> Vec<String> {
     notices
 }
 
-pub(crate) fn leaving() -> bool {
+pub fn leaving() -> bool {
     state::with(|core| core.leaving.is_some())
 }
 
@@ -176,7 +176,7 @@ pub fn take_held_notices() -> Vec<String> {
     state::with(|core| std::mem::take(&mut core.held_notices))
 }
 
-pub(crate) fn leaving_notice() -> String {
+pub fn leaving_notice() -> String {
     let why = match state::settled() {
         Settled::Refused(why) => Some(why),
         Settled::NotAsked { turned_off_in: None | Some(state::TurnedOff::Settings | state::TurnedOff::Shell) } => {

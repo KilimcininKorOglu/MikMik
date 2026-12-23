@@ -129,7 +129,7 @@ fn configured_size_guideline(cwd: &std::path::Path) -> (&'static str, bool) {
 
 static SESSION_START_SIZE: std::sync::OnceLock<(&'static str, bool)> = std::sync::OnceLock::new();
 
-pub(crate) fn session_start_size_guideline(cwd: &std::path::Path) -> (&'static str, bool) {
+pub fn session_start_size_guideline(cwd: &std::path::Path) -> (&'static str, bool) {
     *SESSION_START_SIZE.get_or_init(|| configured_size_guideline(cwd))
 }
 
@@ -192,7 +192,7 @@ fn compact_exit(said: Said, active: bool) -> Option<(serde_json::Value, String)>
     (said != Said::Nothing && !active).then(exit_reminder)
 }
 
-pub(crate) fn compacted_ultracode(model: &str) -> Option<(serde_json::Value, String)> {
+pub fn compacted_ultracode(model: &str) -> Option<(serde_json::Value, String)> {
     let said = REMINDED.lock().unwrap_or_else(|error| error.into_inner()).0;
     compact_exit(said, ultracode_on() && ultracode_available(model))
 }

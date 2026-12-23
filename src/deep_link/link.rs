@@ -10,12 +10,12 @@ const MARKETPLACE_MAX: usize = 256;
 const DEFAULT_MARKETPLACE: &str = "anthropics/claude-plugins-official";
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Link {
+pub enum Link {
     Open { query: Option<String>, cwd: Option<String>, repo: Option<String> },
     InstallPlugin { plugin: String, marketplace: String },
 }
 
-pub(crate) fn parse(uri: &str) -> Result<Link, String> {
+pub fn parse(uri: &str) -> Result<Link, String> {
     let full = format!("{SCHEME}://");
     let bare = format!("{SCHEME}:");
     let normalized = if uri.starts_with(&full) {
@@ -73,7 +73,7 @@ fn has_control(text: &str, allow_newline_and_tab: bool) -> bool {
     })
 }
 
-pub(crate) fn sanitize_query(query: &str) -> Result<String, String> {
+pub fn sanitize_query(query: &str) -> Result<String, String> {
     let text = sanitize_unicode(query)?.replace("\r\n", "\n").replace('\r', "\n");
     if has_control(&text, true) {
         return Err("Deep link query contains disallowed control characters".into());
@@ -118,7 +118,7 @@ fn sanitize_unicode(text: &str) -> Result<String, String> {
     Ok(current)
 }
 
-pub(crate) fn check_cwd(cwd: &str) -> Result<(), String> {
+pub fn check_cwd(cwd: &str) -> Result<(), String> {
     if unc_or_network(cwd) {
         return Err(format!("Invalid cwd in deep link: UNC / network paths are not supported, got \"{cwd}\""));
     }

@@ -61,7 +61,7 @@ fn mcpb_dir(cwd: &Path) -> PathBuf {
     named.unwrap_or_else(|| cache_dir(cwd).join("mcpb"))
 }
 
-pub(crate) fn prefixes(cwd: &Path) -> Vec<PathBuf> {
+pub fn prefixes(cwd: &Path) -> Vec<PathBuf> {
     if !crate::flags::on("tengu_parallel_lemur") {
         return Vec::new();
     }

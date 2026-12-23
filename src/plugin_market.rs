@@ -11,17 +11,17 @@ use serde_json::{json, Map, Value};
 use crate::claudeai_plugins::{self as hosted, directory_built_in, DirectoryState, DIRECTORY, DIRECTORY_TITLE};
 use crate::config;
 
-#[path = "plugins/engines.rs"] pub(crate) mod engines;
-#[path = "plugins/compatible.rs"] pub(crate) mod compatible;
-#[path = "plugins/components.rs"] pub(crate) mod components;
+#[path = "plugins/engines.rs"] pub mod engines;
+#[path = "plugins/compatible.rs"] pub mod compatible;
+#[path = "plugins/components.rs"] pub mod components;
 #[path = "plugins/install_policy.rs"] mod install_policy;
 #[path = "plugins/optional.rs"] mod optional;
-#[path = "plugins/inline.rs"] pub(crate) mod inline;
-#[path = "plugins/typed.rs"] pub(crate) mod typed;
-#[path = "plugins/autoupdate.rs"] pub(crate) mod autoupdate;
-#[path = "plugins/npm_lock_plan.rs"] pub(crate) mod npm_lock_plan;
-#[path = "plugins/made_lockfile.rs"] pub(crate) mod made_lockfile;
-#[path = "plugins/git_env.rs"] pub(crate) mod git_env;
+#[path = "plugins/inline.rs"] pub mod inline;
+#[path = "plugins/typed.rs"] pub mod typed;
+#[path = "plugins/autoupdate.rs"] pub mod autoupdate;
+#[path = "plugins/npm_lock_plan.rs"] pub mod npm_lock_plan;
+#[path = "plugins/made_lockfile.rs"] pub mod made_lockfile;
+#[path = "plugins/git_env.rs"] pub mod git_env;
 
 fn install_git_output(command: &mut Command) -> std::result::Result<std::process::Output, String> {
     let timeout = git_env::install_git_timeout();
@@ -31,21 +31,21 @@ fn install_git_output(command: &mut Command) -> std::result::Result<std::process
     }
     Ok(run.output)
 }
-#[path = "plugins/scan_secrets.rs"] pub(crate) mod scan_secrets;
+#[path = "plugins/scan_secrets.rs"] pub mod scan_secrets;
 #[path = "plugins/marketplace_submodules.rs"] mod marketplace_submodules;
 #[path = "plugins/take_back.rs"] mod take_back;
-#[path = "plugins/claude_test_cleanup.rs"] pub(crate) mod claude_test_cleanup;
-#[path = "plugins/headers_helper.rs"] pub(crate) mod headers_helper;
-#[path = "plugins/url_marketplace.rs"] pub(crate) mod url_marketplace;
-#[path = "plugins/entry_helper.rs"] pub(crate) mod entry_helper;
-#[path = "plugins/reconcile.rs"] pub(crate) mod reconcile;
-#[path = "plugins/builtin.rs"] pub(crate) mod builtin;
-#[path = "plugins/managed_sync.rs"] pub(crate) mod managed_sync;
-#[path = "plugins/install_join.rs"] pub(crate) mod install_join;
-#[path = "plugins/dep_pins.rs"] pub(crate) mod dep_pins;
-#[path = "plugins/app_state.rs"] pub(crate) mod app_state;
-#[path = "plugins/hook_names.rs"] pub(crate) mod hook_names;
-#[path = "plugins/grants.rs"] pub(crate) mod grants;
+#[path = "plugins/claude_test_cleanup.rs"] pub mod claude_test_cleanup;
+#[path = "plugins/headers_helper.rs"] pub mod headers_helper;
+#[path = "plugins/url_marketplace.rs"] pub mod url_marketplace;
+#[path = "plugins/entry_helper.rs"] pub mod entry_helper;
+#[path = "plugins/reconcile.rs"] pub mod reconcile;
+#[path = "plugins/builtin.rs"] pub mod builtin;
+#[path = "plugins/managed_sync.rs"] pub mod managed_sync;
+#[path = "plugins/install_join.rs"] pub mod install_join;
+#[path = "plugins/dep_pins.rs"] pub mod dep_pins;
+#[path = "plugins/app_state.rs"] pub mod app_state;
+#[path = "plugins/hook_names.rs"] pub mod hook_names;
+#[path = "plugins/grants.rs"] pub mod grants;
 
 const CROSS: &str = "\u{2718}";
 const TICK: &str = "\u{2714}";
@@ -53,7 +53,7 @@ const SCOPES: [&str; 3] = ["user", "project", "local"];
 const RECORD_ORDER: [&str; 7] = ["scope", "projectPath", "installPath", "version", "installedAt", "lastUpdated", "gitCommitSha"];
 
 #[derive(Default)]
-pub(crate) struct Opts {
+pub struct Opts {
     pub pos: Vec<String>,
     vals: Vec<(&'static str, String)>,
     flags: Vec<&'static str>,
@@ -126,10 +126,10 @@ const COWORK_PLUGINS_ROOT: &str = "cowork_plugins";
 
 const COWORK_ENV: &str = "CLAUDE_CODE_USE_COWORK_PLUGINS";
 
-pub(crate) const COWORK_SPEC: Spec = ("--cowork", "cowork", 0);
+pub const COWORK_SPEC: Spec = ("--cowork", "cowork", 0);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum PluginRoot {
+pub enum PluginRoot {
     Plugins,
     CoworkPlugins,
 }
@@ -165,20 +165,20 @@ impl PluginRoot {
 
 static COWORK_FLAG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn set_cowork_plugins() {
+pub fn set_cowork_plugins() {
     COWORK_FLAG.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
-pub(crate) fn cowork_plugins() -> bool {
+pub fn cowork_plugins() -> bool {
     COWORK_FLAG.load(std::sync::atomic::Ordering::SeqCst)
         || config::env_flag(COWORK_ENV) == Some(true)
 }
 
-pub(crate) fn plugin_root() -> PluginRoot {
+pub fn plugin_root() -> PluginRoot {
     PluginRoot::select(cowork_plugins(), config::env_flag(COWORK_ENV))
 }
 
-pub(crate) fn plugins_dir() -> PathBuf {
+pub fn plugins_dir() -> PathBuf {
     plugin_root().dir(&config::config_dir())
 }
 
@@ -188,11 +188,11 @@ fn take_cowork(opts: &Opts) {
     }
 }
 
-pub(crate) fn known_path() -> PathBuf {
+pub fn known_path() -> PathBuf {
     plugin_root().known_path(&config::config_dir())
 }
 
-pub(crate) fn installed_path() -> PathBuf {
+pub fn installed_path() -> PathBuf {
     plugin_root().installed_path(&config::config_dir())
 }
 
@@ -441,7 +441,7 @@ fn sync_dir(dir: &Path) {
     }
 }
 
-pub(crate) struct PluginStateLock {
+pub struct PluginStateLock {
     path: PathBuf,
     _file: std::fs::File,
 }
@@ -452,7 +452,7 @@ impl Drop for PluginStateLock {
     }
 }
 
-pub(crate) fn lock_plugin_state() -> std::io::Result<PluginStateLock> {
+pub fn lock_plugin_state() -> std::io::Result<PluginStateLock> {
     std::fs::create_dir_all(plugins_dir())?;
     let path = plugins_dir().join(".plugin-state.lock");
     loop {
@@ -534,17 +534,17 @@ fn retain_installed_manifest_observation(id: &str, record: &Value) -> std::resul
     Ok(())
 }
 
-pub(crate) fn now_iso() -> String {
+pub fn now_iso() -> String {
     chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
 }
 
 use crate::util::now_ms_i64 as now_ms;
 
-pub(crate) fn cwd() -> PathBuf {
+pub fn cwd() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
 
-pub(crate) fn enabled_plugin_bin_paths() -> Vec<PathBuf> {
+pub fn enabled_plugin_bin_paths() -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     for (_, root, _) in crate::skills::installed_plugins_with_ids(&cwd()) {
         let bin = root.join("bin");
@@ -588,13 +588,13 @@ fn read_object(path: &Path) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-pub(crate) struct Staged {
+pub struct Staged {
     path: PathBuf,
     before: Option<Vec<u8>>,
     after: Vec<u8>,
 }
 
-pub(crate) fn commit(writes: &[Staged]) -> std::io::Result<()> {
+pub fn commit(writes: &[Staged]) -> std::io::Result<()> {
     for (index, write) in writes.iter().enumerate() {
         let Err(error) = replace_file(&write.path, &write.after, write.before.as_deref()) else { continue };
         let mut failures = Vec::new();
@@ -793,7 +793,7 @@ fn stage_settings(scope: &str, cwd: &Path, change: impl FnOnce(&mut Map<String, 
     Ok(Some(Staged { path, before, after }))
 }
 
-pub(crate) fn stage_enabled(scope: &str, cwd: &Path, change: impl FnOnce(&mut Map<String, Value>)) -> std::io::Result<Staged> {
+pub fn stage_enabled(scope: &str, cwd: &Path, change: impl FnOnce(&mut Map<String, Value>)) -> std::io::Result<Staged> {
     let path = settings_path(scope, cwd);
     let staged = stage_settings(scope, cwd, |settings| {
         let mut table = match settings.get("enabledPlugins") {
@@ -813,7 +813,7 @@ fn edit_enabled(scope: &str, cwd: &Path, change: impl FnOnce(&mut Map<String, Va
     commit(&[stage_enabled(scope, cwd, change)?])
 }
 
-pub(crate) fn settle_failed_fetch(scope: &str) {
+pub fn settle_failed_fetch(scope: &str) {
     let staged = stage_settings(scope, &cwd(), |settings| {
         if !settings.contains_key("enabledPlugins") {
             settings.insert("enabledPlugins".into(), Value::Object(Map::new()));
@@ -836,18 +836,18 @@ fn resolve_for_install(arg: &str, scope: &str) -> std::result::Result<Resolved, 
     })
 }
 
-pub(crate) fn read_known() -> Map<String, Value> {
+pub fn read_known() -> Map<String, Value> {
     read_object(&known_path())
 }
 
-pub(crate) fn declared_by_policy(name: &str, source: &Value) -> bool {
+pub fn declared_by_policy(name: &str, source: &Value) -> bool {
     let Some(policy) = crate::managed_settings::resolve() else { return false };
     let declared = policy.get("extraKnownMarketplaces").and_then(|entries| entries.get(name)).and_then(|entry| entry.get("source"));
     declared.is_some_and(|declared| crate::skills::same_marketplace_source(source, declared))
         || policy.get("strictKnownMarketplaces").and_then(Value::as_array).is_some_and(|entries| entries.iter().any(|entry| install_policy::strict_entry_admits(source, entry)))
 }
 
-pub(crate) fn known_catalog(entry: &Value) -> Option<Value> {
+pub fn known_catalog(entry: &Value) -> Option<Value> {
     known_manifest(entry)
 }
 
@@ -858,7 +858,7 @@ fn read_installed() -> Map<String, Value> {
     }
 }
 
-pub(crate) fn load_installed_state() -> std::io::Result<(Option<Vec<u8>>, Map<String, Value>)> {
+pub fn load_installed_state() -> std::io::Result<(Option<Vec<u8>>, Map<String, Value>)> {
     let (before, mut root) = load_object(&installed_path())?;
     let plugins = match root.shift_remove("plugins") {
         Some(Value::Object(map)) => map,
@@ -904,7 +904,7 @@ fn stage_installed(plugins: &Map<String, Value>, fresh: Option<(&str, usize)>) -
     Ok(Staged { path: installed_path(), before, after: pretty(&Value::Object(root)).into_bytes() })
 }
 
-pub(crate) fn stage_installed_from(plugins: &Map<String, Value>, fresh: Option<(&str, usize)>, before: &Option<Vec<u8>>) -> std::io::Result<Staged> {
+pub fn stage_installed_from(plugins: &Map<String, Value>, fresh: Option<(&str, usize)>, before: &Option<Vec<u8>>) -> std::io::Result<Staged> {
     let staged = stage_installed(plugins, fresh)?;
     if &staged.before != before {
         return Err(std::io::Error::other("Installed plugin registry changed; retry"));
@@ -943,7 +943,7 @@ fn safe_component(name: &str) -> bool {
     !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', '\0'])
 }
 
-pub(crate) fn mark_orphaned(path: &str, remaining: &Map<String, Value>) {
+pub fn mark_orphaned(path: &str, remaining: &Map<String, Value>) {
     let still_used = remaining.values().filter_map(Value::as_array).flatten()
         .any(|record| record.get("installPath").and_then(Value::as_str)
             .is_some_and(|used| same_cache_path(Path::new(used), Path::new(path))));
@@ -980,7 +980,7 @@ impl Report {
 
 use crate::util::counted as plural;
 
-pub(crate) fn error_code(message: &str) -> &'static str {
+pub fn error_code(message: &str) -> &'static str {
     let matches = |pattern: &str| regex::Regex::new(pattern).expect("valid regex").is_match(message);
     if matches(r"(?i)ENOTFOUND|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT|ECONNRESET|network|Could not resolve|Connection refused|timed out") {
         "error_network"
@@ -1033,11 +1033,11 @@ fn scope_valid(scope: &str) -> bool {
     SCOPES.contains(&scope)
 }
 
-pub(crate) fn project_path(scope: &str, cwd: &Path) -> Option<String> {
+pub fn project_path(scope: &str, cwd: &Path) -> Option<String> {
     (!matches!(scope, "user" | "managed")).then(|| cwd.to_string_lossy().into_owned())
 }
 
-pub(crate) fn record_matches(record: &Value, scope: &str, project: Option<&str>) -> bool {
+pub fn record_matches(record: &Value, scope: &str, project: Option<&str>) -> bool {
     record.get("scope").and_then(Value::as_str) == Some(scope)
         && (matches!(scope, "user" | "managed") || record.get("projectPath").and_then(Value::as_str) == project)
 }
@@ -1330,7 +1330,7 @@ fn load_manifest_file(path: &Path) -> std::result::Result<Value, String> {
     parse_manifest_file(path, false)
 }
 
-pub(crate) fn valid_official_checkout(root: &Path) -> bool {
+pub fn valid_official_checkout(root: &Path) -> bool {
     load_manifest_file(&root.join(".claude-plugin/marketplace.json"))
         .is_ok_and(|catalog| catalog["name"] == crate::official_marketplace::NAME)
 }
@@ -1394,7 +1394,7 @@ fn new_name_issues(name: &str) -> Vec<String> {
     issues
 }
 
-pub(crate) fn impersonates(name: &str) -> bool {
+pub fn impersonates(name: &str) -> bool {
     if RESERVED_MARKETPLACES.contains(&name.to_lowercase().as_str()) {
         return false;
     }
@@ -1427,7 +1427,7 @@ pub(crate) fn impersonates(name: &str) -> bool {
     false
 }
 
-pub(crate) fn github_repo(text: &str) -> Option<String> {
+pub fn github_repo(text: &str) -> Option<String> {
     let github = |host: &str, ssh: bool| {
         let host = host.to_ascii_lowercase();
         let host = host.trim_start_matches("www.");
@@ -1639,7 +1639,7 @@ fn location_suspect(location: &str, entry: &Value) -> bool {
     }
 }
 
-pub(crate) fn local_location_failure(known_entry: &Value) -> Option<(String, &'static str)> {
+pub fn local_location_failure(known_entry: &Value) -> Option<(String, &'static str)> {
     let location = known_entry.get("installLocation").and_then(Value::as_str).unwrap_or("");
     if location_suspect(location, known_entry) {
         return Some((location_refused(location), "marketplace_location_refused"));
@@ -2513,7 +2513,7 @@ fn add_source(source: Source, raw: Option<Value>, scope: Option<&str>, refuse_na
 }
 
 const CLAUDEAI_PREFIX: &str = "claudeai-";
-pub(crate) const RESERVED_MARKETPLACES: [&str; 19] = [
+pub const RESERVED_MARKETPLACES: [&str; 19] = [
     "claude-code-marketplace", "claude-code-plugins", "claude-plugins-official", "anthropic-marketplace", "anthropic-plugins",
     "agent-skills", "anthropic-agent-skills", "life-sciences", "knowledge-work-plugins", "claude-for-legal",
     "claude-for-financial-services", "financial-services-plugins", "first-party-plugins", "claude-tag-plugins",
@@ -2545,12 +2545,12 @@ fn spells_reserved(name: &str, reserved: &str) -> bool {
     [name, normalized.as_str(), folded.as_str()].iter().any(|form| dash_name(form).to_ascii_lowercase() == reserved)
 }
 
-pub(crate) fn claudeai_prefixed(name: &str) -> bool {
+pub fn claudeai_prefixed(name: &str) -> bool {
     let folded = fold_name(&crate::unicode_norm::nfkc(name));
     folded.starts_with(CLAUDEAI_PREFIX) || dash_name(&folded).to_ascii_lowercase().starts_with(CLAUDEAI_PREFIX)
 }
 
-pub(crate) fn marketplace_key(name: &str) -> String {
+pub fn marketplace_key(name: &str) -> String {
     dash_name(&fold_name(&crate::unicode_norm::nfkc(name))).to_ascii_lowercase()
 }
 
@@ -2582,7 +2582,7 @@ fn reserved_add_refusal(name: &str) -> Option<String> {
     })
 }
 
-pub(crate) fn reserved_entry_notice(name: &str, entry: &Value) -> Option<String> {
+pub fn reserved_entry_notice(name: &str, entry: &Value) -> Option<String> {
     if name == DIRECTORY {
         return (entry["source"]["source"] != "pluginDirectory").then(|| ignored_reserved_notice(name, directory_built_in(), DIRECTORY, false));
     }
@@ -2594,7 +2594,7 @@ pub(crate) fn reserved_entry_notice(name: &str, entry: &Value) -> Option<String>
     Some(ignored_reserved_notice(name, false, reserved, reserved != "claude-plugin-directory"))
 }
 
-pub(crate) fn from_ignored_marketplace(id: &str) -> bool {
+pub fn from_ignored_marketplace(id: &str) -> bool {
     let Some((_, market)) = id.rsplit_once('@') else { return false };
     read_known().get(market).is_some_and(|entry| ignored_market(market, entry))
 }
@@ -2630,7 +2630,7 @@ fn resolution_notice_once(key: String, message: &str) {
     }
 }
 
-pub(crate) fn managed_declared_source(name: &str) -> Option<Value> {
+pub fn managed_declared_source(name: &str) -> Option<Value> {
     let (_, policy) = config::setting_by_source("extraKnownMarketplaces").into_iter().find(|(source, _)| source == "policySettings")?;
     let source = anchored_source(declared_entry(policy.as_object()?, name)?.get("source")?);
     if let Some(path) = reconcile::local_path(&source).filter(|path| !Path::new(path).is_absolute()) {
@@ -2727,7 +2727,7 @@ fn declaration_mismatch(name: &str, source: &Value, location: &str) -> bool {
     }
 }
 
-pub(crate) fn declaration_refused(name: &str, entry: &Value) -> bool {
+pub fn declaration_refused(name: &str, entry: &Value) -> bool {
     let Some(source) = entry.get("source") else { return false };
     let location = entry.get("installLocation").and_then(Value::as_str).unwrap_or("");
     if !declaration_mismatch(name, source, location) {
@@ -3282,7 +3282,7 @@ fn flag_plugin(flagged: &mut Map<String, Value>, id: &str) {
     crate::skills::debug_log_line(&format!("Flagged plugin: {id}"));
 }
 
-pub(crate) fn flagged_plugins() -> Vec<(String, String)> {
+pub fn flagged_plugins() -> Vec<(String, String)> {
     read_flagged()
         .into_iter()
         .map(|(id, entry)| {
@@ -3292,7 +3292,7 @@ pub(crate) fn flagged_plugins() -> Vec<(String, String)> {
         .collect()
 }
 
-pub(crate) fn mark_flagged_seen(ids: &[String]) {
+pub fn mark_flagged_seen(ids: &[String]) {
     let mut flagged = read_flagged();
     let now = now_iso();
     let mut changed = false;
@@ -3309,7 +3309,7 @@ pub(crate) fn mark_flagged_seen(ids: &[String]) {
     }
 }
 
-pub(crate) fn dismiss_flagged(id: &str) {
+pub fn dismiss_flagged(id: &str) {
     let mut flagged = read_flagged();
     if flagged.remove(id).is_some() {
         let _ = write_flagged(&flagged);
@@ -3325,7 +3325,7 @@ fn delisted_scan_failed(marketplace: &str, error: &str) -> String {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum SweepOutcome {
+pub enum SweepOutcome {
     Uninstalled,
     UninstallFailed,
     ScanSkippedNoCatalog,
@@ -3344,7 +3344,7 @@ impl SweepOutcome {
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(crate) struct SweepEvent {
+pub struct SweepEvent {
     pub outcome: SweepOutcome,
     pub marketplace: Option<String>,
     pub plugin: Option<String>,
@@ -3352,13 +3352,13 @@ pub(crate) struct SweepEvent {
 }
 
 #[derive(Default, Debug)]
-pub(crate) struct Sweep {
+pub struct Sweep {
     pub(crate) delisted_dirs: std::collections::BTreeMap<String, Vec<String>>,
     pub(crate) removed: Vec<String>,
     pub(crate) events: Vec<SweepEvent>,
 }
 
-pub(crate) fn delisted_ids(installed: &Map<String, Value>, catalog: &Value, market: &str) -> Vec<String> {
+pub fn delisted_ids(installed: &Map<String, Value>, catalog: &Value, market: &str) -> Vec<String> {
     // A catalog names its marketplace: a document fetched for another one
     // says nothing about this market's installs.
     if catalog.get("name").and_then(Value::as_str) != Some(market) {
@@ -3402,7 +3402,7 @@ fn installed_dirs(records: &[Value], scope: &str) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn sweep_delisted() -> Sweep {
+pub fn sweep_delisted() -> Sweep {
     let mut sweep = Sweep::default();
     let mut flagged = read_flagged();
     let now = now_ms();
@@ -3551,7 +3551,7 @@ impl InstallCatalog {
 // Only cold probes populate these maps. A new pass must see catalog refreshes,
 // including files that were missing or invalid on the last pass.
 #[derive(Default)]
-pub(crate) struct InstallCatalogs {
+pub struct InstallCatalogs {
     registered: std::cell::OnceCell<Map<String, Value>>,
     extra: std::cell::OnceCell<Map<String, Value>>,
     ignored: HashMap<String, bool>,
@@ -3688,7 +3688,7 @@ fn quoted_url(url: &str) -> String {
     format!("\u{201c}{}\u{201d}", text.trim())
 }
 
-pub(crate) fn checked_git_url(url: &str) -> std::result::Result<String, String> {
+pub fn checked_git_url(url: &str) -> std::result::Result<String, String> {
     let quoted = || quoted_url(url);
     if url.chars().any(|c| c < ' ' || c == '\u{7f}') {
         return Err(format!("Invalid git URL: {} \u{2014} control characters are not allowed", quoted()));
@@ -3877,10 +3877,10 @@ fn fetch_git_plugin(source: &Value) -> std::result::Result<(PathBuf, PathBuf), S
     }
 }
 
-pub(crate) const MAX_PACKAGE_BYTES: usize = 128 * 1024 * 1024;
+pub const MAX_PACKAGE_BYTES: usize = 128 * 1024 * 1024;
 const MAX_PACKAGE_ENTRIES: usize = 20_000;
 
-pub(crate) fn package_command(command: &mut Command, timeout: Duration) -> std::result::Result<std::process::Output, String> {
+pub fn package_command(command: &mut Command, timeout: Duration) -> std::result::Result<std::process::Output, String> {
     use std::process::Stdio;
     #[cfg(unix)]
     {
@@ -4158,7 +4158,7 @@ fn plugin_root_names(root: &Path) -> std::io::Result<Vec<String>> {
     Ok(names)
 }
 
-pub(crate) fn plugin_content(root: &Path) -> bool {
+pub fn plugin_content(root: &Path) -> bool {
     plugin_root_names(root).is_ok_and(|names| names.iter().any(|name| PLUGIN_ROOT_NAMES.contains(&name.as_str())))
 }
 
@@ -4200,7 +4200,7 @@ fn zip_u32(bytes: &[u8], offset: usize) -> std::result::Result<u32, String> {
     bytes.get(offset..offset + 4).map(|bytes| u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])).ok_or_else(|| "invalid zip data".into())
 }
 
-pub(crate) fn extract_plugin_zip(bytes: &[u8], root: &Path) -> std::result::Result<(), String> {
+pub fn extract_plugin_zip(bytes: &[u8], root: &Path) -> std::result::Result<(), String> {
     let invalid = || "invalid zip data".to_string();
     let end = (bytes.len().saturating_sub(65_557)..bytes.len().saturating_sub(21)).rev()
         .find(|&offset| bytes.get(offset..offset + 4) == Some(b"PK\x05\x06")
@@ -4321,7 +4321,7 @@ fn market_catalog(market: &str, entry: &Value) -> Option<Value> {
     known_manifest(entry)
 }
 
-pub(crate) fn refresh_for_missing_plugin(name: &str) -> Option<String> {
+pub fn refresh_for_missing_plugin(name: &str) -> Option<String> {
     hosted::with_hosted(read_known()).into_iter().find_map(|(market, entry)| {
         if !autoupdate::refresh_on_catalog_miss(&market, &entry) {
             return None;
@@ -4639,7 +4639,7 @@ fn command_source_issues(source: &Value) -> Vec<String> {
     issues
 }
 
-pub(crate) fn display_text(text: &str, max: usize) -> String {
+pub fn display_text(text: &str, max: usize) -> String {
     let text: String = text
         .chars()
         .map(|c| if matches!(c, '`' | '\u{ff40}' | '\u{2cb}' | '\u{1fef}' | '\u{2035}') { '\'' } else { c })
@@ -5385,7 +5385,7 @@ fn copy_tree(root: &Path, from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub(crate) struct CacheCopy {
+pub struct CacheCopy {
     pub(crate) path: PathBuf,
     staged: Option<(PathBuf, (u64, u64))>,
     original: Option<(u64, u64)>,
@@ -5530,7 +5530,7 @@ fn mark_in_use(resolved: &Resolved, target: &Path) {
     lease_in_use(target);
 }
 
-pub(crate) fn lease_in_use(target: &Path) {
+pub fn lease_in_use(target: &Path) {
     let _ = std::fs::create_dir_all(target.join(".in_use"));
 }
 
@@ -5588,9 +5588,9 @@ fn install(args: &[String]) -> Result<i32> {
 }
 
 const FROM_SOURCE_USAGE: &str = "mikmik plugin install <plugin> --marketplace <source>";
-pub(crate) const ID_PART_RULE: &str = "Each part of a plugin id (plugin@marketplace) may use only the letters a-z and A-Z, digits, \".\", \"_\" and \"-\", and must start with a letter or digit.";
+pub const ID_PART_RULE: &str = "Each part of a plugin id (plugin@marketplace) may use only the letters a-z and A-Z, digits, \".\", \"_\" and \"-\", and must start with a letter or digit.";
 
-pub(crate) fn id_part(text: &str) -> bool {
+pub fn id_part(text: &str) -> bool {
     let mut chars = text.chars();
     chars.next().is_some_and(|first| first.is_ascii_alphanumeric())
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_'))
@@ -5703,7 +5703,7 @@ fn print_lines(lines: &[String]) {
     }
 }
 
-pub(crate) fn is_session_marketplace(name: &str) -> bool {
+pub fn is_session_marketplace(name: &str) -> bool {
     matches!(name, "inline" | "builtin" | "skills-dir" | "synced" | "claude-plugin-test")
 }
 
@@ -6472,7 +6472,7 @@ fn install_one(arg: &str, scope: &str, auto: bool, enable_optional: bool, staged
     Ok((id, message, true, dependencies))
 }
 
-pub(crate) fn dependency_name(dep: &Value) -> Option<std::borrow::Cow<'_,str>> {
+pub fn dependency_name(dep: &Value) -> Option<std::borrow::Cow<'_,str>> {
     if let Some(text) = dep.as_str() {
         let name = text.split_once("@^").map_or(text,|(n,_)| n);
         if let Some((_,v)) = text.split_once("@^") { if v.contains('@') { return None; } }
@@ -6710,7 +6710,7 @@ fn capitalized(text: &str) -> String {
     chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
-pub(crate) fn official_market(name: &str) -> bool {
+pub fn official_market(name: &str) -> bool {
     RESERVED_MARKETPLACES[..14].iter().any(|market| market.eq_ignore_ascii_case(name))
 }
 
@@ -9243,7 +9243,7 @@ pub fn enabled_by_policy(id: &str) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct DeclaredMarketplace {
+pub struct DeclaredMarketplace {
     pub(crate) editable: Vec<&'static str>,
     pub(crate) removable: Vec<&'static str>,
     pub(crate) in_policy: bool,
@@ -9257,7 +9257,7 @@ fn directory_auto_update(settings: &Map<String, Value>) -> bool {
     settings.get("extraKnownMarketplaces").and_then(|known| known.get(DIRECTORY)).and_then(|entry| entry.get("autoUpdate")).is_some()
 }
 
-pub(crate) fn declared_marketplace(name: &str, cwd: &Path) -> DeclaredMarketplace {
+pub fn declared_marketplace(name: &str, cwd: &Path) -> DeclaredMarketplace {
     let editable: Vec<&'static str> = SCOPES.into_iter().filter(|scope| read_settings(scope, cwd).is_some_and(|settings| declares_marketplace(&settings, name))).collect();
     let keeps_user = name == DIRECTORY && read_settings("user", cwd).is_some_and(|settings| directory_auto_update(&settings));
     let removable = editable.iter().copied().filter(|scope| !(keeps_user && *scope == "user")).collect();
@@ -9265,7 +9265,7 @@ pub(crate) fn declared_marketplace(name: &str, cwd: &Path) -> DeclaredMarketplac
     DeclaredMarketplace { editable, removable, in_policy }
 }
 
-pub(crate) fn remove_extra_marketplace(name: &str, scopes: &[&str], keep_enabled: bool, cwd: &Path) -> std::io::Result<()> {
+pub fn remove_extra_marketplace(name: &str, scopes: &[&str], keep_enabled: bool, cwd: &Path) -> std::io::Result<()> {
     let suffix = format!("@{name}");
     let mut staged = Vec::new();
     for scope in scopes {
@@ -9648,7 +9648,7 @@ struct Uninstalled {
 
 /// Which saved part of an uninstalled plugin may still be there.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct OptionsLeft {
+pub struct OptionsLeft {
     /// Its `pluginConfigs` entry in the user settings file.
     pub options: bool,
     /// Its `pluginSecrets` in the credentials store.
@@ -10035,7 +10035,7 @@ fn update(args: &[String]) -> Result<i32> {
     }
 }
 
-pub(crate) fn resolve_missing_dependencies(unmet: &[crate::skills::UnmetDependency]) -> Vec<String> {
+pub fn resolve_missing_dependencies(unmet: &[crate::skills::UnmetDependency]) -> Vec<String> {
     let mut wanted: Vec<(String, Vec<String>)> = Vec::new();
     for miss in unmet.iter().filter(|miss| miss.not_found) {
         match wanted.iter_mut().find(|(dependency, _)| *dependency == miss.dependency) {
@@ -10180,7 +10180,7 @@ fn dependency_step(id: &str, scope: &str) -> String {
     note
 }
 
-pub(crate) fn spaced_command(line: &str, known: impl Fn(&str) -> bool) -> Option<String> {
+pub fn spaced_command(line: &str, known: impl Fn(&str) -> bool) -> Option<String> {
     let (name, args) = crate::skills::slash_parts(line)?;
     if args.is_empty() || known(name) {
         return None;
@@ -10206,7 +10206,7 @@ fn dependencies_brought(added: &[String]) -> String {
     format!(" (+ {}: {}{more})", plural(added.len(), "dependency", "dependencies"), names.join(", "))
 }
 
-pub(crate) struct Passes {
+pub struct Passes {
     resolved: Vec<String>,
     walk: optional::Walk,
 }
@@ -10239,7 +10239,7 @@ impl Passes {
     }
 }
 
-pub(crate) enum RecordUpdate {
+pub enum RecordUpdate {
     UpToDate { new: String, folder: Option<PathBuf>, note: Option<String>, pinned: Option<String> },
     Updated { new: String, refresh: bool, warning: Option<String>, held: Option<compatible::Hold>, note: Option<String>, tagged: Option<String> },
     Skipped { message: String, hold: Option<compatible::Hold>, blocked_by: Vec<String> },
@@ -10251,7 +10251,7 @@ impl RecordUpdate {
     }
 }
 
-pub(crate) fn update_record(
+pub fn update_record(
     id: &str,
     position: usize,
     registry_before: &Option<Vec<u8>>,
@@ -10551,7 +10551,7 @@ fn listing_held(market: &str, record: &Value, live: Option<&Value>) -> bool {
     }
 }
 
-pub(crate) fn short_date(iso: &str) -> String {
+pub fn short_date(iso: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(iso)
         .map(|stamp| stamp.with_timezone(&chrono::Local).format("%-m/%-d/%Y").to_string())
         .unwrap_or_default()
@@ -10714,7 +10714,7 @@ fn listed_plugins(name: &str, manifest: &Value) -> Vec<ListedPlugin> {
     listed
 }
 
-pub(crate) fn panel_directory(failure: Option<String>) -> KnownMarket {
+pub fn panel_directory(failure: Option<String>) -> KnownMarket {
     let manifest = hosted::directory_marketplace();
     KnownMarket {
         name: DIRECTORY.into(),
@@ -10790,7 +10790,7 @@ fn components_of(root: &Path) -> Vec<(&'static str, Vec<String>)> {
     out
 }
 
-pub(crate) fn display_manifest(plugin_json: Option<Map<String, Value>>, entry: Option<&Value>) -> Map<String, Value> {
+pub fn display_manifest(plugin_json: Option<Map<String, Value>>, entry: Option<&Value>) -> Map<String, Value> {
     let Some(entry) = entry.and_then(Value::as_object) else { return plugin_json.unwrap_or_default() };
     let Some(mut manifest) = plugin_json else {
         let mut manifest = entry.clone();
@@ -11052,7 +11052,7 @@ pub fn panel_add_marketplace(arg: &str, confirmed: bool, cli: bool) -> std::resu
     Ok(PanelAdded { name: added.name, passes, notes })
 }
 
-pub(crate) fn reload_passes() -> Passes {
+pub fn reload_passes() -> Passes {
     let lock = if plugins_dir().is_dir() { lock_plugin_state().ok() } else { None };
     match lock {
         Some(_lock) => Passes::run(true),
@@ -11060,14 +11060,14 @@ pub(crate) fn reload_passes() -> Passes {
     }
 }
 
-pub(crate) struct CacheImpact {
+pub struct CacheImpact {
     pub(crate) added: Vec<String>,
     pub(crate) removed: Vec<String>,
     pub(crate) lsp_tool_change: Option<&'static str>,
     pub(crate) would_invalidate: bool,
 }
 
-pub(crate) fn reload_cache_impact(cwd: &Path) -> CacheImpact {
+pub fn reload_cache_impact(cwd: &Path) -> CacheImpact {
     crate::listing_watch::invalidate();
     let plugin_server = |name: &str| crate::mcp::server_config(name).is_some_and(|config| config.plugin_source.is_some());
     let now: std::collections::BTreeSet<String> = crate::mcp::status_rows().iter()
@@ -11861,7 +11861,7 @@ fn details_report(name: &str, source: &str, inventory: &PluginInventory, manifes
 
 const DETAILS_SPECS: &[Spec] = &[COWORK_SPEC];
 
-pub(crate) async fn details_command(args: &[String]) -> Result<i32> {
+pub async fn details_command(args: &[String]) -> Result<i32> {
     let opts = Opts::parse(args, DETAILS_SPECS);
     take_cowork(&opts);
     let name = opts.pos.first().cloned().unwrap_or_default();
@@ -11923,7 +11923,7 @@ pub(crate) async fn details_command(args: &[String]) -> Result<i32> {
     Ok(0)
 }
 
-pub(crate) fn option_ids(id: &str) -> Vec<String> {
+pub fn option_ids(id: &str) -> Vec<String> {
     match id.strip_suffix("@inline").filter(|name| !name.is_empty() && !name.contains('@')) {
         Some(name) => vec![name.to_string(), id.to_string()],
         None => vec![id.to_string()],
@@ -11939,7 +11939,7 @@ fn option_label(key: &str, option: &Value) -> String {
         .unwrap_or_else(|| clean_text(key))
 }
 
-pub(crate) fn number_hint(option: &Value) -> String {
+pub fn number_hint(option: &Value) -> String {
     let min = option.get("min").and_then(Value::as_f64);
     let max = option.get("max").and_then(Value::as_f64);
     if min.is_none() && max.is_none() {
@@ -11968,7 +11968,7 @@ fn boolean_input(text: &str) -> Option<bool> {
     }
 }
 
-pub(crate) fn number_input(text: &str, option: &Value) -> Option<f64> {
+pub fn number_input(text: &str, option: &Value) -> Option<f64> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
         return None;
@@ -12189,7 +12189,7 @@ fn js_string(value: &Value) -> String {
     }
 }
 
-pub(crate) fn saved_options(id: &str) -> Map<String, Value> {
+pub fn saved_options(id: &str) -> Map<String, Value> {
     let ids = option_ids(id);
     let mut saved = Map::new();
     for (_, configs) in config::setting_by_source("pluginConfigs") {
@@ -12220,7 +12220,7 @@ fn unset_options(declared: &Map<String, Value>, saved: &Map<String, Value>) -> V
         .collect()
 }
 
-pub(crate) fn configure_choices_for(option: &Value) -> Option<Vec<String>> {
+pub fn configure_choices_for(option: &Value) -> Option<Vec<String>> {
     match option.get("type").and_then(Value::as_str) {
         Some("boolean") => Some(vec!["true".to_string(), "false".to_string()]),
         Some("string") if option.get("multiple").and_then(Value::as_bool) != Some(true) => option
@@ -12231,7 +12231,7 @@ pub(crate) fn configure_choices_for(option: &Value) -> Option<Vec<String>> {
     }
 }
 
-pub(crate) fn configure_inputs(declared: &Map<String, Value>, saved: &Map<String, Value>) -> Map<String, Value> {
+pub fn configure_inputs(declared: &Map<String, Value>, saved: &Map<String, Value>) -> Map<String, Value> {
     let mut inputs = Map::new();
     for (key, option) in declared {
         let visible = if option.get("sensitive").and_then(Value::as_bool) == Some(true) { None } else { saved.get(key) };
@@ -12331,15 +12331,15 @@ fn configure_options(manifest: &Map<String, Value>, root: &Path) -> Map<String, 
     declared.iter().filter(|(_, option)| !settled(option)).map(|(key, option)| (key.clone(), option.clone())).collect()
 }
 
-pub(crate) fn panel_display_name(plugin: &InstalledPlugin) -> String {
+pub fn panel_display_name(plugin: &InstalledPlugin) -> String {
     display_name(&Value::Object(own_manifest(&plugin.root).unwrap_or_default()), &plugin.name)
 }
 
-pub(crate) fn panel_configure_refusal(id: &str) -> Option<String> {
+pub fn panel_configure_refusal(id: &str) -> Option<String> {
     install_policy::configure(id)
 }
 
-pub(crate) fn form_values(schema: &Map<String, Value>, form: &std::collections::BTreeMap<String, String>, saved: &Map<String, Value>) -> Map<String, Value> {
+pub fn form_values(schema: &Map<String, Value>, form: &std::collections::BTreeMap<String, String>, saved: &Map<String, Value>) -> Map<String, Value> {
     let mut read = normalize_values(schema, form, saved);
     let mut values = Map::new();
     for (key, option) in schema {
@@ -12358,7 +12358,7 @@ pub(crate) fn form_values(schema: &Map<String, Value>, form: &std::collections::
     values
 }
 
-pub(crate) fn panel_save_options(id: &str, schema: &Map<String, Value>, form: &std::collections::BTreeMap<String, String>) -> std::result::Result<Map<String, Value>, String> {
+pub fn panel_save_options(id: &str, schema: &Map<String, Value>, form: &std::collections::BTreeMap<String, String>) -> std::result::Result<Map<String, Value>, String> {
     let values = form_values(schema, form, &saved_options(id));
     if !values.is_empty() {
         save_plugin_options(id, schema, &values)?;
@@ -12450,7 +12450,7 @@ fn configure_stdin(plugin: &InstalledPlugin, declared: &Map<String, Value>, disp
 
 const CONFIGURE_SPECS: &[Spec] = &[("--json", "json", 0), ("--values-stdin", "values_stdin", 0), COWORK_SPEC];
 
-pub(crate) fn configure(args: &[String]) -> Result<i32> {
+pub fn configure(args: &[String]) -> Result<i32> {
     let opts = Opts::parse(args, CONFIGURE_SPECS);
     take_cowork(&opts);
     let json_mode = opts.flag("json");
@@ -12955,13 +12955,13 @@ mod settings_load_warning_tests {
     }
 }
 
-pub(crate) struct RecommendCatalog {
+pub struct RecommendCatalog {
     pub name: String,
     pub source: Value,
     pub plugins: Vec<Value>,
 }
 
-pub(crate) fn recommend_catalogs() -> Vec<RecommendCatalog> {
+pub fn recommend_catalogs() -> Vec<RecommendCatalog> {
     read_known()
         .iter()
         .filter_map(|(name, entry)| {
@@ -12975,15 +12975,15 @@ pub(crate) fn recommend_catalogs() -> Vec<RecommendCatalog> {
         .collect()
 }
 
-pub(crate) fn recommend_blocked(id: &str) -> bool {
+pub fn recommend_blocked(id: &str) -> bool {
     install_policy::blocked(id)
 }
 
-pub(crate) fn recommend_source_allowed(source: &Value) -> bool {
+pub fn recommend_source_allowed(source: &Value) -> bool {
     install_policy::source_allowed(source)
 }
 
-pub(crate) fn recommend_installed(id: &str) -> bool {
+pub fn recommend_installed(id: &str) -> bool {
     let cwd = cwd();
     let recorded = read_installed().get(id).and_then(Value::as_array).is_some_and(|records| {
         records.iter().any(|record| record.get("projectPath").and_then(Value::as_str).is_none_or(|project| Path::new(project) == cwd))

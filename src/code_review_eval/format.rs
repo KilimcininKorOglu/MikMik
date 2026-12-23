@@ -1,16 +1,16 @@
 use serde_json::Value;
 
-pub(crate) use crate::plugin_eval::results::{js_number, js_round, to_fixed};
+pub use crate::plugin_eval::results::{js_number, js_round, to_fixed};
 
-pub(crate) fn plural<'a>(count: f64, one: &'a str, many: &'a str) -> &'a str {
+pub fn plural<'a>(count: f64, one: &'a str, many: &'a str) -> &'a str {
     if count == 1.0 { one } else { many }
 }
 
-pub(crate) fn words(count: usize, word: &str) -> String {
+pub fn words(count: usize, word: &str) -> String {
     if count == 1 { word.to_string() } else { format!("{word}s") }
 }
 
-pub(crate) fn money(value: f64) -> String {
+pub fn money(value: f64) -> String {
     if value > 0.5 {
         format!("${}", to_fixed(js_round(value * 100.0) / 100.0, 2))
     } else {
@@ -18,19 +18,19 @@ pub(crate) fn money(value: f64) -> String {
     }
 }
 
-pub(crate) fn ef(text: &str) -> String {
+pub fn ef(text: &str) -> String {
     crate::tui::hooks_panel::visible(text)
 }
 
-pub(crate) fn vc(text: &str) -> String {
+pub fn vc(text: &str) -> String {
     crate::tui::hooks_panel::single_line(text)
 }
 
-pub(crate) fn js_len(text: &str) -> usize {
+pub fn js_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-pub(crate) fn cut_units(text: &str, n: usize) -> String {
+pub fn cut_units(text: &str, n: usize) -> String {
     if n == 0 {
         return String::new();
     }
@@ -47,7 +47,7 @@ pub(crate) fn cut_units(text: &str, n: usize) -> String {
     out
 }
 
-pub(crate) fn clip(text: &str, n: usize) -> String {
+pub fn clip(text: &str, n: usize) -> String {
     let total = js_len(text);
     if total <= n {
         return text.to_string();
@@ -56,15 +56,15 @@ pub(crate) fn clip(text: &str, n: usize) -> String {
     format!("{head}\u{2026} [+{} chars]", total - js_len(&head))
 }
 
-pub(crate) fn before<'a>(text: &'a str, needle: &str) -> &'a str {
+pub fn before<'a>(text: &'a str, needle: &str) -> &'a str {
     text.find(needle).map_or(text, |at| &text[..at])
 }
 
-pub(crate) fn first_line(text: &str) -> &str {
+pub fn first_line(text: &str) -> &str {
     before(text, "\n")
 }
 
-pub(crate) fn count(text: &str, needle: &str) -> usize {
+pub fn count(text: &str, needle: &str) -> usize {
     if needle.is_empty() {
         return 0;
     }
@@ -77,43 +77,43 @@ pub(crate) fn count(text: &str, needle: &str) -> usize {
     n
 }
 
-pub(crate) fn regex_escape(text: &str) -> String {
+pub fn regex_escape(text: &str) -> String {
     regex::escape(text)
 }
 
-pub(crate) fn row(label: &str, text: &str) -> String {
+pub fn row(label: &str, text: &str) -> String {
     format!("{} {text}", pad_end(label, 11))
 }
 
-pub(crate) fn pad_end(text: &str, width: usize) -> String {
+pub fn pad_end(text: &str, width: usize) -> String {
     let len = js_len(text);
     if len >= width { text.to_string() } else { format!("{text}{}", " ".repeat(width - len)) }
 }
 
-pub(crate) fn tenth(value: f64) -> String {
+pub fn tenth(value: f64) -> String {
     js_number(js_round(value * 10.0) / 10.0)
 }
 
-pub(crate) fn indented(prefix: &str, text: &str) -> Vec<String> {
+pub fn indented(prefix: &str, text: &str) -> Vec<String> {
     if text.is_empty() {
         return Vec::new();
     }
     ef(text).split('\n').map(|line| format!("{prefix}{line}")).collect()
 }
 
-pub(crate) fn because(message: &str) -> String {
+pub fn because(message: &str) -> String {
     format!("({})", vc(message))
 }
 
-pub(crate) fn json_pretty(value: &Value) -> String {
+pub fn json_pretty(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_default()
 }
 
-pub(crate) fn json(value: &Value) -> String {
+pub fn json(value: &Value) -> String {
     serde_json::to_string(value).unwrap_or_default()
 }
 
-pub(crate) fn canonical(value: &Value) -> String {
+pub fn canonical(value: &Value) -> String {
     let mut out = String::new();
     write_canonical(value, &mut out);
     out
@@ -149,12 +149,12 @@ fn write_canonical(value: &Value, out: &mut String) {
     }
 }
 
-pub(crate) fn sha256_hex(text: &str) -> String {
+pub fn sha256_hex(text: &str) -> String {
     use sha2::Digest;
     sha2::Sha256::digest(text.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) fn num(value: f64) -> Value {
+pub fn num(value: f64) -> Value {
     if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
         Value::from(value as i64)
     } else {
@@ -162,7 +162,7 @@ pub(crate) fn num(value: f64) -> Value {
     }
 }
 
-pub(crate) fn percent(value: f64) -> String {
+pub fn percent(value: f64) -> String {
     let rounded = js_round(value * 100.0);
     if rounded == 100.0 && value < 1.0 {
         return "99%".into();
@@ -173,7 +173,7 @@ pub(crate) fn percent(value: f64) -> String {
     format!("{}%", js_number(rounded))
 }
 
-pub(crate) fn shell_quote(words: &[String]) -> String {
+pub fn shell_quote(words: &[String]) -> String {
     words
         .iter()
         .map(|word| {
@@ -189,7 +189,7 @@ pub(crate) fn shell_quote(words: &[String]) -> String {
         .join(" ")
 }
 
-pub(crate) fn dedupe<T: PartialEq + Clone>(items: impl IntoIterator<Item = T>) -> Vec<T> {
+pub fn dedupe<T: PartialEq + Clone>(items: impl IntoIterator<Item = T>) -> Vec<T> {
     let mut out: Vec<T> = Vec::new();
     for item in items {
         if !out.contains(&item) {
@@ -199,7 +199,7 @@ pub(crate) fn dedupe<T: PartialEq + Clone>(items: impl IntoIterator<Item = T>) -
     out
 }
 
-pub(crate) fn list_and(items: &[String]) -> String {
+pub fn list_and(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [only] => only.clone(),

@@ -33,7 +33,7 @@ pub(super) fn program(launch: &Map<String, Value>) -> Result<Vec<String>, String
     Ok(std::iter::once(cmd).chain(args).map(str::to_string).collect())
 }
 
-pub(crate) fn shell_launch(command: &str) -> Value {
+pub fn shell_launch(command: &str) -> Value {
     let shell = crate::runtime_env::var("SHELL").ok().filter(|shell| !shell.is_empty()).unwrap_or_else(|| "/bin/sh".into());
     json!({"mode": "exec", "cmd": shell, "args": ["-c", command]})
 }
@@ -70,7 +70,7 @@ pub(super) fn ending(code: Option<i64>, signal: Option<&str>, last_line: &str) -
     }
 }
 
-pub(crate) fn clip(text: &str, units: usize) -> String {
+pub fn clip(text: &str, units: usize) -> String {
     let encoded: Vec<u16> = text.encode_utf16().collect();
     if encoded.len() <= units {
         return text.to_string();

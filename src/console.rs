@@ -1,6 +1,6 @@
 use std::io::{IsTerminal, Write};
 
-pub(crate) fn print_help(text: &str) {
+pub fn print_help(text: &str) {
     let width = std::io::stdout().is_terminal()
         .then(|| crossterm::terminal::size().ok())
         .flatten()
@@ -117,7 +117,7 @@ fn chalk_red(text: &str) -> String {
     format!("\x1b[31m{}\x1b[39m", text.replace('\n', "\x1b[39m\n\x1b[31m"))
 }
 
-pub(crate) fn write_exit_cause(mut out: impl Write, get: crate::env_registry::Getter<'_>, cause: &str) {
+pub fn write_exit_cause(mut out: impl Write, get: crate::env_registry::Getter<'_>, cause: &str) {
     if crate::env_registry::env_bool_in(get, "CLAUDE_CODE_EXIT_CAUSE_ON_STDERR") {
         let _ = writeln!(out, "\ncli_exit_cause={cause}");
     }
@@ -125,7 +125,7 @@ pub(crate) fn write_exit_cause(mut out: impl Write, get: crate::env_registry::Ge
 
 // A cause belongs to a CLI refusal, not to every stderr line or nonzero
 // process status (in particular, argument parser errors have no cause).
-pub(crate) fn exit_cause(cause: &str) {
+pub fn exit_cause(cause: &str) {
     write_exit_cause(std::io::stderr(), &crate::env_registry::process_env, cause);
 }
 

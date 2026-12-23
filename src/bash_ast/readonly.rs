@@ -179,7 +179,7 @@ lre!(re_stdbuf_opt, r"^-[ioe]$", "");
 lre!(re_stdbuf_opt2, r"^-[ioe].", "");
 lre!(re_stdbuf_long, r"^--(input|output|error)=", "");
 
-pub(crate) fn timeout_index(o: &[String]) -> i64 {
+pub fn timeout_index(o: &[String]) -> i64 {
     let mut i = 1;
     while i < o.len() {
         let s = o[i].as_str();
@@ -594,7 +594,7 @@ lre!(re_digit_flag, r"^-\d+$", "");
 lre!(re_only_digits, r"^\d+$", "");
 lre!(re_git_sort_flag, r"^-[a-zA-Z]", "");
 
-pub(crate) fn flag_like(e: &str) -> bool {
+pub fn flag_like(e: &str) -> bool {
     e.starts_with('-') && e.len() > 1 && (re_flag_like().is_match(e) || true)
 }
 
@@ -620,7 +620,7 @@ fn flag_type<'a>(flags: &'a [(&'static str, &'static str)], name: &str) -> Optio
 
 const XARGS_TARGETS: &[&str] = &["echo", "printf", "wc", "grep", "egrep", "fgrep", "head", "tail"];
 
-pub(crate) fn flags_ok(e: &[String], start: usize, spec: &super::readonly_table::Spec, command: &str) -> bool {
+pub fn flags_ok(e: &[String], start: usize, spec: &super::readonly_table::Spec, command: &str) -> bool {
     let mut g = start;
     while g < e.len() {
         let mut y = e[g].clone();
@@ -776,7 +776,7 @@ fn git_unsafe_value(_e: &str) -> bool {
     false
 }
 
-pub(crate) fn callback_dangerous(command: &str, args: &[String], whole: &str) -> bool {
+pub fn callback_dangerous(command: &str, args: &[String], whole: &str) -> bool {
     let any = |f: &dyn Fn(&String) -> bool| args.iter().any(f);
     match command {
         "git diff" => {
@@ -1593,7 +1593,7 @@ fn command_read_only(c: &Cmd, u: Option<&str>) -> bool {
     string_allowlist(&je) && xd(&c.text).len() == c.argv.len()
 }
 
-pub(crate) fn is_double_bracket(c: &Cmd) -> bool {
+pub fn is_double_bracket(c: &Cmd) -> bool {
     lre!(re_dbl, r"^\[\[[ \t\n]", "");
     c.argv_unquoted_glob.is_none() && c.argv.first().map(String::as_str) == Some("[[") && re_dbl().is_match(&c.text)
 }
@@ -1602,16 +1602,16 @@ fn placeholder_no_slash(a: &str) -> bool {
     placeholder_operand(a) && !a.contains('/')
 }
 
-pub(crate) fn placeholder_operand(a: &str) -> bool {
+pub fn placeholder_operand(a: &str) -> bool {
     lre!(re_sign, r"^([-+]|$)", "");
     ji(a) && re_sign().is_match(&analyze_dsr(a))
 }
 
-pub(crate) fn tilde_user(a: &str) -> bool {
+pub fn tilde_user(a: &str) -> bool {
     re_tilde_user().is_match(a)
 }
 
-pub(crate) fn printf_format_plain(e: &str) -> bool {
+pub fn printf_format_plain(e: &str) -> bool {
     let o = e.replace("%%", "");
     !re_unicode_escape().is_match(e) && !re_printf_escape().is_match(&o) && !re_printf_conv().is_match(&o) && !re_printf_known().replace_all(e, "").contains('%')
 }

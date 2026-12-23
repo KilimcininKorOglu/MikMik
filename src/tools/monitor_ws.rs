@@ -18,7 +18,7 @@ const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const BLOCKED: &str = "the address is in a private, link-local, or cloud-metadata range";
 const RANGE: &str = "which is in a private, link-local, or cloud-metadata range";
 
-pub(crate) fn ws_issues(ws: &Value) -> Vec<Value> {
+pub fn ws_issues(ws: &Value) -> Vec<Value> {
     let mut issues = Vec::new();
     let Some(map) = ws.as_object() else {
         return issues;
@@ -117,7 +117,7 @@ fn host_name(url: &reqwest::Url) -> String {
     url.host_str().unwrap_or_default().trim_start_matches('[').trim_end_matches(']').to_string()
 }
 
-pub(crate) fn blocked(ip: IpAddr) -> bool {
+pub fn blocked(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
             let [a, b, ..] = v4.octets();
@@ -138,7 +138,7 @@ pub(crate) fn blocked(ip: IpAddr) -> bool {
     }
 }
 
-pub(crate) fn refusal(input: &Value) -> Option<(String, String)> {
+pub fn refusal(input: &Value) -> Option<(String, String)> {
     let raw = input.get("ws")?.get("url")?.as_str()?;
     if let Some(detail) = crate::policy_limits::denied_reason("allow_web_fetch", "Arbitrary-URL egress", "is", None) {
         return Some((format!("Monitor cannot open a WebSocket. {detail}"), "organization policy disables model-chosen URL egress".into()));
@@ -152,7 +152,7 @@ pub(crate) fn refusal(input: &Value) -> Option<(String, String)> {
     Some((format!("Monitor cannot open a WebSocket to {host}: {detail}."), detail))
 }
 
-pub(crate) fn unresolved_host(host: &str, proxied: bool, proxy_resolves_hosts: bool) -> Result<(), String> {
+pub fn unresolved_host(host: &str, proxied: bool, proxy_resolves_hosts: bool) -> Result<(), String> {
     if !proxied || !proxy_resolves_hosts {
         return Err(format!("could not resolve {host}: getaddrinfo ENOTFOUND {host}"));
     }
@@ -166,7 +166,7 @@ pub(crate) fn unresolved_host(host: &str, proxied: bool, proxy_resolves_hosts: b
     Ok(())
 }
 
-pub(crate) fn prompt(input: &Value) -> String {
+pub fn prompt(input: &Value) -> String {
     let ws = input.get("ws").cloned().unwrap_or(Value::Null);
     let url = ws.get("url").and_then(Value::as_str).unwrap_or_default();
     let protocols: Vec<String> = ws

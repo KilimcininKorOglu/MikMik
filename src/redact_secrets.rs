@@ -2476,7 +2476,7 @@ const LABEL_WORDS: [(&str, &str); 19] = [
     ("digitalocean", "DigitalOcean"), ("huggingface", "HuggingFace"), ("hashicorp", "HashiCorp"), ("sendgrid", "SendGrid"),
 ];
 
-pub(crate) fn scan(text: &str) -> Vec<(&'static str, String)> {
+pub fn scan(text: &str) -> Vec<(&'static str, String)> {
     let e = u16s(text);
     let mut found = Vec::new();
     for r in CRULES.iter() {
@@ -2529,7 +2529,7 @@ fn display_repl(whole: &[u16], g1: Option<&[u16]>) -> S {
     if kept { whole.to_vec() } else { x_repl(whole, g1) }
 }
 
-pub(crate) fn redact_for_display(text: &str) -> String {
+pub fn redact_for_display(text: &str) -> String {
     let mut out = u16s(text);
     for (prefilter, re) in DISPLAY_RULES.iter() {
         if prefilter.as_ref().is_some_and(|prefilter| !prefilter.test(&out)) {
@@ -2540,7 +2540,7 @@ pub(crate) fn redact_for_display(text: &str) -> String {
     from_u16(&out)
 }
 
-pub(crate) fn redact_value_for_display(value: &Value) -> Value {
+pub fn redact_value_for_display(value: &Value) -> Value {
     match value {
         Value::String(text) => Value::String(redact_for_display(text)),
         Value::Array(items) => Value::Array(items.iter().map(redact_value_for_display).collect()),

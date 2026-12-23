@@ -97,7 +97,7 @@ fn nests_deeper(settings: &Map<String, Value>, limit: usize) -> bool {
     false
 }
 
-pub(crate) fn refusal(settings: Option<&Value>) -> Option<String> {
+pub fn refusal(settings: Option<&Value>) -> Option<String> {
     let Some(Value::Object(settings)) = settings else {
         return Some(format!("apply_flag_settings requires `settings` to be an object, got {}", js_typeof(settings)));
     };
@@ -117,7 +117,7 @@ pub(crate) fn refusal(settings: Option<&Value>) -> Option<String> {
     })
 }
 
-pub(crate) fn flag_layer() -> Map<String, Value> {
+pub fn flag_layer() -> Map<String, Value> {
     let base = crate::config::settings_sources().into_iter().find(|(name, _)| name == "flagSettings").map(|(_, layer)| layer);
     match flag_source(base.as_ref()) {
         Some(Value::Object(layer)) => layer,

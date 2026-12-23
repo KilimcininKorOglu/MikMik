@@ -37,7 +37,7 @@ pub(super) fn written_by_person(name: &str, write: impl FnOnce()) {
     writes().remove(name);
 }
 
-pub(crate) fn persons_var(name: &str) -> Option<String> {
+pub fn persons_var(name: &str) -> Option<String> {
     let writes = writes();
     match writes.get(name) {
         Some(record) if stands(name, record) => record.before.clone(),

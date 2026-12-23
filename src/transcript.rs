@@ -31,7 +31,7 @@ fn new_uuid() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-pub(crate) fn synthetic_assistant_message(text: &str) -> Value {
+pub fn synthetic_assistant_message(text: &str) -> Value {
     json!({
         "diagnostics": null,
         "id": new_uuid(),
@@ -61,7 +61,7 @@ pub(crate) fn synthetic_assistant_message(text: &str) -> Value {
     })
 }
 
-pub(crate) fn synthetic_api_error_kind(status: u16) -> &'static str {
+pub fn synthetic_api_error_kind(status: u16) -> &'static str {
     if status == 401 { "authentication_failed" }
     else if status == 429 { "rate_limit" }
     else if status >= 500 { "server_error" }
@@ -761,7 +761,7 @@ struct Chain {
 
 // A checkpoint can name any prefix of a same-role run. Finalize a copy
 // so the next row only has to hash its new blocks.
-pub(crate) struct ContentHash {
+pub struct ContentHash {
     digest: ring::digest::Context,
     nonempty: bool,
 }

@@ -2,9 +2,9 @@ use std::path::{Path, PathBuf};
 
 const VOLUME_ENTRIES: [&str; 3] = ["lost+found", ".snapshot", ".zfs"];
 
-pub(crate) type Entry = (String, String);
+pub type Entry = (String, String);
 
-pub(crate) fn shown(entry: &Entry) -> String {
+pub fn shown(entry: &Entry) -> String {
     let (repository, dir) = entry;
     if repository.ends_with("/*") {
         format!("{repository}={}", Path::new(dir).join("*").display())
@@ -64,11 +64,11 @@ fn real_or_parent(path: &Path) -> Result<PathBuf, std::io::Error> {
     }
 }
 
-pub(crate) fn refusal(folder: &Path, why: &str, more: &str) -> String {
+pub fn refusal(folder: &Path, why: &str, more: &str) -> String {
     format!("Repository folder {} {why}; this session was not started{more}", folder.display())
 }
 
-pub(crate) struct Places {
+pub struct Places {
     pub base_dir: PathBuf,
     pub home_dir: PathBuf,
     pub temporary_dirs: Vec<PathBuf>,
@@ -76,7 +76,7 @@ pub(crate) struct Places {
     pub programs: Vec<(PathBuf, String)>,
 }
 
-pub(crate) fn program_variable(name: &str) -> bool {
+pub fn program_variable(name: &str) -> bool {
     static PROGRAM: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"(?i)^((GIT|OPENSSL|SSL|CURL|NODE|BUN|LD|DYLD)_.*|GNUPGHOME|SSH_(ASKPASS|SK_PROVIDER|SK_HELPER)|PATH|XDG_CONFIG_(HOME|DIRS))$").expect("pattern")
     });
@@ -89,7 +89,7 @@ pub(crate) fn program_variable(name: &str) -> bool {
     PROGRAM.is_match(name) && !skipped
 }
 
-pub(crate) fn paths_in(value: &str) -> Vec<PathBuf> {
+pub fn paths_in(value: &str) -> Vec<PathBuf> {
     std::iter::once(value)
         .chain(value.split(':'))
         .chain(value.split_whitespace())
@@ -98,7 +98,7 @@ pub(crate) fn paths_in(value: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-pub(crate) fn startup_check(entries: &[Entry], places: &Places) -> Result<(), String> {
+pub fn startup_check(entries: &[Entry], places: &Places) -> Result<(), String> {
     if entries.is_empty() {
         return Ok(());
     }
@@ -174,7 +174,7 @@ pub(crate) fn startup_check(entries: &[Entry], places: &Places) -> Result<(), St
     Ok(())
 }
 
-pub(crate) fn above_capacity_one_check(entries: &[Entry], base_dir: &Path) -> Result<(), String> {
+pub fn above_capacity_one_check(entries: &[Entry], base_dir: &Path) -> Result<(), String> {
     if entries.is_empty() {
         return Ok(());
     }
@@ -190,12 +190,12 @@ pub(crate) fn above_capacity_one_check(entries: &[Entry], base_dir: &Path) -> Re
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Named {
+pub struct Named {
     pub folder: PathBuf,
     pub may_be_new: bool,
 }
 
-pub(crate) fn named(repo: &str, entries: &[Entry]) -> Option<Named> {
+pub fn named(repo: &str, entries: &[Entry]) -> Option<Named> {
     if repo.contains('*') {
         return None;
     }
@@ -211,7 +211,7 @@ pub(crate) fn named(repo: &str, entries: &[Entry]) -> Option<Named> {
     NAME.is_match(name).then(|| Named { folder: Path::new(dir).join(name), may_be_new: true })
 }
 
-pub(crate) fn meeting<'a>(repo: &str, path: &Path, base_dir: &Path, entries: &'a [Entry]) -> Result<Option<&'a Entry>, String> {
+pub fn meeting<'a>(repo: &str, path: &Path, base_dir: &Path, entries: &'a [Entry]) -> Result<Option<&'a Entry>, String> {
     if entries.is_empty() {
         return Ok(None);
     }
@@ -231,7 +231,7 @@ pub(crate) fn meeting<'a>(repo: &str, path: &Path, base_dir: &Path, entries: &'a
     }))
 }
 
-pub(crate) fn check(named: &Named) -> Result<(), String> {
+pub fn check(named: &Named) -> Result<(), String> {
     let folder = &named.folder;
     let refuse = |why: &str, more: &str| refusal(folder, why, more);
     let parent = folder.parent().unwrap_or(folder);

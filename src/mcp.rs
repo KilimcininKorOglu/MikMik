@@ -15,35 +15,35 @@ use tokio::process::{Child, Command};
 use crate::api::ToolDef;
 use crate::config;
 
-pub(crate) mod add_web;
-pub(crate) mod artifacts_laptop;
-pub(crate) mod desktop_import;
+pub mod add_web;
+pub mod artifacts_laptop;
+pub mod desktop_import;
 mod config_entries;
-pub(crate) use config_entries::{attest_host_server, forget_host_server, init_errors};
+pub use config_entries::{attest_host_server, forget_host_server, init_errors};
 mod header_helper;
 mod json_position;
-pub(crate) mod background;
-pub(crate) mod events;
-pub(crate) mod tasks;
-pub(crate) mod task_store;
-pub(crate) mod mentions;
-pub(crate) mod modern;
-pub(crate) mod negotiation;
-pub(crate) mod policy;
-pub(crate) mod discover_verdicts;
-pub(crate) mod resources;
-pub(crate) mod discovery_cache;
-pub(crate) mod file_uploads;
-pub(crate) mod prompts;
+pub mod background;
+pub mod events;
+pub mod tasks;
+pub mod task_store;
+pub mod mentions;
+pub mod modern;
+pub mod negotiation;
+pub mod policy;
+pub mod discover_verdicts;
+pub mod resources;
+pub mod discovery_cache;
+pub mod file_uploads;
+pub mod prompts;
 mod inflight;
-pub(crate) mod relocate;
-pub(crate) mod result;
-pub(crate) mod redact;
-pub(crate) mod schema_norm;
-pub(crate) mod skills;
-pub(crate) mod step_up;
-pub(crate) mod stdio_exit;
-pub(crate) mod template_completion;
+pub mod relocate;
+pub mod result;
+pub mod redact;
+pub mod schema_norm;
+pub mod skills;
+pub mod step_up;
+pub mod stdio_exit;
+pub mod template_completion;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ServerConfig {
@@ -87,7 +87,7 @@ impl ServerConfig {
     }
 }
 
-pub(crate) fn connector_identity(config: &ServerConfig) -> String {
+pub fn connector_identity(config: &ServerConfig) -> String {
     const VOLATILE: [&str; 29] = [
         "scope", "pluginSource", "pluginPath", "relayed", "hostRegistered", "agentSource",
         "declaredIn", "readFrom", "configError", "configErrorReason", "expandedFromEnv",
@@ -117,7 +117,7 @@ pub(crate) fn connector_identity(config: &ServerConfig) -> String {
     digest.iter().take(8).map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) fn configured_identity(server: &str) -> Option<String> {
+pub fn configured_identity(server: &str) -> Option<String> {
     CONFIGURED_SERVERS.lock().get(server).map(connector_identity)
 }
 
@@ -143,7 +143,7 @@ fn project_mcp_folders(cwd: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
     (read, skipped)
 }
 
-pub(crate) fn project_mcp_json(cwd: &Path) -> Option<Value> {
+pub fn project_mcp_json(cwd: &Path) -> Option<Value> {
     let mut merged = serde_json::Map::new();
     let mut found = false;
     for dir in project_mcp_folders(cwd).0 {
@@ -156,7 +156,7 @@ pub(crate) fn project_mcp_json(cwd: &Path) -> Option<Value> {
     found.then(|| json!({ "mcpServers": merged }))
 }
 
-pub(crate) fn project_mcp_skipped_warnings(cwd: &Path) -> Vec<(String, String)> {
+pub fn project_mcp_skipped_warnings(cwd: &Path) -> Vec<(String, String)> {
     project_mcp_folders(cwd)
         .1
         .into_iter()
@@ -174,7 +174,7 @@ pub(crate) fn project_mcp_skipped_warnings(cwd: &Path) -> Vec<(String, String)> 
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ConfigWarning {
+pub struct ConfigWarning {
     pub(crate) file: String,
     pub(crate) server: Option<String>,
     pub(crate) message: String,
@@ -195,7 +195,7 @@ impl ConfigWarning {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ConfigError {
+pub struct ConfigError {
     pub(crate) file: Option<String>,
     pub(crate) path: String,
     pub(crate) message: String,
@@ -337,7 +337,7 @@ fn read_config_file(path: &Path, scope: &str) -> ConfigFile {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ScopeWarnings {
+pub struct ScopeWarnings {
     pub(crate) scope: &'static str,
     pub(crate) title: &'static str,
     pub(crate) location: String,
@@ -363,7 +363,7 @@ impl ScopeWarnings {
     }
 }
 
-pub(crate) fn whitespace_fields(entry: &Value) -> Vec<String> {
+pub fn whitespace_fields(entry: &Value) -> Vec<String> {
     let padded = |value: &str| value != value.trim();
     let mut fields = Vec::new();
     for key in ["command", "url"] {
@@ -417,7 +417,7 @@ fn file_warnings(file: &Path, root: &Value, source: &str) -> Vec<ConfigWarning> 
     warnings
 }
 
-pub(crate) fn scope_warnings(cwd: &Path) -> Vec<ScopeWarnings> {
+pub fn scope_warnings(cwd: &Path) -> Vec<ScopeWarnings> {
     let global_path = crate::config::global_config_path();
     let global = read_json(&global_path);
     let local = global.as_ref().and_then(|root| root.get("projects")?.get(crate::config::project_config_key(cwd))).cloned();
@@ -494,7 +494,7 @@ pub(crate) fn scope_warnings(cwd: &Path) -> Vec<ScopeWarnings> {
     }).collect()
 }
 
-pub(crate) fn diagnostics_lines(cwd: &Path) -> Vec<String> {
+pub fn diagnostics_lines(cwd: &Path) -> Vec<String> {
     diagnostics_text(&scope_warnings(cwd), &scope_conflicts(cwd))
 }
 
@@ -538,7 +538,7 @@ fn diagnostics_text(scopes: &[ScopeWarnings], conflicts: &[(String, Vec<(&'stati
     lines
 }
 
-pub(crate) fn reserved_server_name(name: &str) -> bool {
+pub fn reserved_server_name(name: &str) -> bool {
     const RESERVED: [&str; 14] = [
         "computer-use",
         "workspace",
@@ -1328,11 +1328,11 @@ pub struct LoadedServers {
     pub dropped_dynamic: Vec<String>,
 }
 
-pub(crate) fn load_inner(cwd: &Path, extra_configs: &[String]) -> LoadedServers {
+pub fn load_inner(cwd: &Path, extra_configs: &[String]) -> LoadedServers {
     load_scopes(cwd, extra_configs, None)
 }
 
-pub(crate) fn load_for_get(cwd: &Path, name: &str, choices: &McpjsonChoices) -> LoadedServers {
+pub fn load_for_get(cwd: &Path, name: &str, choices: &McpjsonChoices) -> LoadedServers {
     // A rejected project server has a detail page, but is never listed or dialed.
     load_scopes(cwd, &[], Some((name, choices)))
 }
@@ -1528,7 +1528,7 @@ pub fn enterprise_config_path() -> PathBuf {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct EnterpriseConfig {
+pub struct EnterpriseConfig {
     pub(crate) present: bool,
     pub(crate) servers: Option<serde_json::Map<String, Value>>,
     pub(crate) errors: Vec<ConfigError>,
@@ -1544,8 +1544,8 @@ impl EnterpriseConfig {
     }
 }
 
-pub(crate) const ENTERPRISE_ARRIVED: &str = "Your organization now manages MCP servers on this computer, so only the servers it allows will load from now on. To use another server, ask your admin.";
-pub(crate) const ENTERPRISE_ARRIVED_UNREADABLE: &str = "Your organization now manages MCP servers on this computer, but the file it sent can't be read, so your own servers won't load from now on. Ask your admin to fix the file.";
+pub const ENTERPRISE_ARRIVED: &str = "Your organization now manages MCP servers on this computer, so only the servers it allows will load from now on. To use another server, ask your admin.";
+pub const ENTERPRISE_ARRIVED_UNREADABLE: &str = "Your organization now manages MCP servers on this computer, but the file it sent can't be read, so your own servers won't load from now on. Ask your admin to fix the file.";
 
 #[derive(Default)]
 struct EnterpriseLoader {
@@ -1592,7 +1592,7 @@ fn enterprise_loader() -> std::sync::MutexGuard<'static, EnterpriseLoader> {
     LOADER.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-pub(crate) fn enterprise_config() -> Arc<EnterpriseConfig> {
+pub fn enterprise_config() -> Arc<EnterpriseConfig> {
     enterprise_loader().load(&enterprise_config_path(), policy::could_write, crate::env_registry::env_bool("CLAUDE_CODE_REMOTE"))
 }
 
@@ -1611,7 +1611,7 @@ fn enterprise_servers() -> Option<serde_json::Map<String, Value>> {
     enterprise_config().servers.clone()
 }
 
-pub(crate) fn enterprise_note() -> Option<String> {
+pub fn enterprise_note() -> Option<String> {
     let config = enterprise_config();
     if enterprise_held() {
         return Some(format!(
@@ -1646,7 +1646,7 @@ pub fn enterprise_server(name: &str) -> Option<Value> {
 }
 
 #[derive(Default)]
-pub(crate) struct McpjsonChoices {
+pub struct McpjsonChoices {
     enable_all: bool,
     enabled: std::collections::HashSet<String>,
     pub(crate) disabled: std::collections::HashSet<String>,
@@ -1688,7 +1688,7 @@ impl McpjsonChoices {
     }
 }
 
-pub(crate) fn reset_choices_disclosure(cwd: &Path) -> Vec<String> {
+pub fn reset_choices_disclosure(cwd: &Path) -> Vec<String> {
     let names: Vec<String> = project_mcp_json(cwd)
         .and_then(|root| root.obj_at("mcpServers").map(|servers| servers.keys().cloned().collect()))
         .unwrap_or_default();
@@ -1861,7 +1861,7 @@ pub fn set_strict_config(on: bool) {
     STRICT_CONFIG.store(on, std::sync::atomic::Ordering::SeqCst);
 }
 
-pub(crate) fn strict_config() -> bool {
+pub fn strict_config() -> bool {
     STRICT_CONFIG.load(std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -1921,7 +1921,7 @@ fn status_map() -> &'static Mutex<BTreeMap<String, (String, bool, Option<String>
 static STARTUP_SETTLED: LazyLock<tokio::sync::watch::Sender<()>> =
     LazyLock::new(|| tokio::sync::watch::channel(()).0);
 
-pub(crate) fn startup_updates() -> tokio::sync::watch::Receiver<()> {
+pub fn startup_updates() -> tokio::sync::watch::Receiver<()> {
     STARTUP_SETTLED.subscribe()
 }
 
@@ -1938,7 +1938,7 @@ fn context_schema_changed() {
 }
 
 #[derive(Clone)]
-pub(crate) struct ContextMcpTool {
+pub struct ContextMcpTool {
     pub server: String,
     pub generation: u64,
     pub definition: ToolDef,
@@ -1946,7 +1946,7 @@ pub(crate) struct ContextMcpTool {
 }
 
 #[derive(Clone)]
-pub(crate) struct ContextSchemaSnapshot {
+pub struct ContextSchemaSnapshot {
     pub tools: Arc<[ContextMcpTool]>,
     pub instructions: BTreeMap<String, String>,
     revision: u64,
@@ -1957,7 +1957,7 @@ pub(crate) struct ContextSchemaSnapshot {
 
 #[cfg(test)]
 #[derive(Clone)]
-pub(crate) struct ContextSchemaTestAuthority {
+pub struct ContextSchemaTestAuthority {
     inner: Arc<ContextSchemaTestAuthorityInner>,
 }
 
@@ -1976,9 +1976,9 @@ impl ContextSchemaTestAuthority {
 }
 
 #[derive(Debug)]
-pub(crate) struct ContextSnapshotChanged;
+pub struct ContextSnapshotChanged;
 
-pub(crate) fn context_schema_snapshot() -> ContextSchemaSnapshot {
+pub fn context_schema_snapshot() -> ContextSchemaSnapshot {
     let _publication = DISCOVERY_PUBLICATION.lock().unwrap_or_else(|error| error.into_inner());
     let changes = CONTEXT_SCHEMA_REVISION.subscribe();
     let revision = *changes.borrow();
@@ -2927,7 +2927,7 @@ const ADD_JSON_TYPES: [&str; 7] = ["stdio", "sse", "http", "streamable-http", "w
 /// Why `claude mcp add-json` refuses a configuration: `parsed` is the JSON it
 /// was given, or `None` when that did not parse. A value whose type has a
 /// schema it fails is refused without a reason of its own.
-pub(crate) fn add_json_invalid(parsed: Option<&Value>) -> String {
+pub fn add_json_invalid(parsed: Option<&Value>) -> String {
     let reason = match parsed.and_then(Value::as_object) {
         None => "not a JSON object. Check its quotes, commas and braces.",
         Some(entry) => {
@@ -2955,7 +2955,7 @@ pub(crate) fn add_json_invalid(parsed: Option<&Value>) -> String {
 /// What `claude mcp remove` says when no writable scope holds `name`;
 /// `not_found` is the usual "No MCP server named …" line. A `claude.ai `
 /// name is a connector the account holds, which only claude.ai removes.
-pub(crate) fn remove_not_found(name: &str, not_found: String) -> String {
+pub fn remove_not_found(name: &str, not_found: String) -> String {
     let page = crate::mcp_login::connectors::connectors_page();
     if name.starts_with("claude.ai ") {
         return format!(
@@ -3091,7 +3091,7 @@ pub fn registered(full_name: &str) -> bool {
 // A first turn can name a tool before its server has finished discovery.
 // Wait for publication, not for permission: the normal checks still have to
 // run against the tool that actually arrived.
-pub(crate) async fn wait_for_pending_tool(full_name: &str) {
+pub async fn wait_for_pending_tool(full_name: &str) {
     let Some(rest) = full_name.strip_prefix("mcp__") else { return };
     if tool_denied(full_name) || tool_map().lock().unwrap().contains_key(full_name) {
         return;
@@ -3206,7 +3206,7 @@ fn official_slack(url: &str) -> bool {
 const DESCRIPTION_CAP: usize = 4096;
 const LOADED_DESCRIPTION_CAP: usize = 16384;
 
-pub(crate) fn description_caps(server: &str) -> (usize, usize) {
+pub fn description_caps(server: &str) -> (usize, usize) {
     let first_party = CONFIGURED_SERVERS.lock().get(server).is_some_and(|config| {
         matches!(config.transport_name().as_str(), "http" | "sse")
             && config.url.as_deref().is_some_and(|url| {
@@ -3228,21 +3228,21 @@ pub(crate) fn description_caps(server: &str) -> (usize, usize) {
     }
 }
 
-pub(crate) fn tool_description_caps(full_name: &str) -> (usize, usize) {
+pub fn tool_description_caps(full_name: &str) -> (usize, usize) {
     let server = SERVER_TOOLS.lock().by_server.iter()
         .find(|(_, tools)| tools.iter().any(|tool| tool.full_name == full_name))
         .map(|(server, _)| server.clone());
     server.map_or((DESCRIPTION_CAP, LOADED_DESCRIPTION_CAP), |server| description_caps(&server))
 }
 
-pub(crate) fn cap_text(text: String, cap: usize) -> String {
+pub fn cap_text(text: String, cap: usize) -> String {
     match text.char_indices().nth(cap) {
         Some((index, _)) => format!("{}\u{2026} [truncated]", &text[..index]),
         None => text,
     }
 }
 
-pub(crate) fn record_instructions(server_name: &str, init: &Value) {
+pub fn record_instructions(server_name: &str, init: &Value) {
     let mut instructions = instructions_map().lock().unwrap();
     if let Some(text) = init.non_empty_str("instructions") {
         instructions.insert(server_name.to_string(), cap_text(text.to_string(), description_caps(server_name).0));
@@ -3277,12 +3277,12 @@ fn server_info_map() -> &'static Mutex<BTreeMap<String, Value>> {
     MAP.get_or_init(|| Mutex::new(BTreeMap::new()))
 }
 
-pub(crate) fn server_version(server: &str) -> Option<String> {
+pub fn server_version(server: &str) -> Option<String> {
     server_info_map().lock().unwrap_or_else(|error| error.into_inner())
         .get(server)?.get("version")?.as_str().map(str::to_string)
 }
 
-pub(crate) fn server_name(server: &str) -> Option<String> {
+pub fn server_name(server: &str) -> Option<String> {
     server_info_map().lock().unwrap_or_else(|error| error.into_inner())
         .get(server)?.get("name")?.as_str().map(str::to_string)
 }
@@ -3317,7 +3317,7 @@ fn display_name(tool: &Value) -> String {
     tool_title(tool.str_at("name").unwrap_or(""))
 }
 
-pub(crate) fn tool_title(name: &str) -> String {
+pub fn tool_title(name: &str) -> String {
     let mut title = String::with_capacity(name.len());
     let mut boundary = true;
     for c in name.chars() {
@@ -3839,7 +3839,7 @@ pub fn is_auth_stub(full_name: &str) -> bool {
 }
 
 #[cfg(test)]
-pub(crate) fn register_test_auth_stubs(server: &str) {
+pub fn register_test_auth_stubs(server: &str) {
     for tool in [crate::mcp_oauth::AUTHENTICATE, crate::mcp_oauth::COMPLETE_AUTHENTICATION] {
         let full = format!("mcp__{}__{}", sanitize(server), tool);
         auth_stubs().lock().insert(full.clone());
@@ -3848,7 +3848,7 @@ pub(crate) fn register_test_auth_stubs(server: &str) {
 }
 
 #[cfg(test)]
-pub(crate) fn register_test_tool(full: &str, schema: Value) {
+pub fn register_test_tool(full: &str, schema: Value) {
     let (server, tool) = full.trim_start_matches("mcp__").split_once("__").unwrap_or((full, full));
     tool_map().lock().unwrap().insert(full.to_string(), (server.to_string(), tool.to_string()));
     def_registry().lock().unwrap().insert(full.to_string(), ToolDef { name: full.to_string(), description: String::new(), input_schema: schema, defer_loading: true });
@@ -4048,7 +4048,7 @@ pub fn server_config(server: &str) -> Option<ServerConfig> {
     CONFIGURED_SERVERS.lock().get(server).cloned()
 }
 
-pub(crate) fn count_plugin_use(server: &str) {
+pub fn count_plugin_use(server: &str) {
     let source = CONFIGURED_SERVERS.lock().get(server).and_then(|config| config.plugin_source.clone());
     if let Some(source) = source {
         crate::plugin_usage::record(&source);
@@ -4254,7 +4254,7 @@ pub fn take_progress_events(server: &str) -> Vec<McpProgressEvent> {
     matched
 }
 
-pub(crate) fn sdk_notification(server: &str, value: &Value) {
+pub fn sdk_notification(server: &str, value: &Value) {
     let generation = lifecycle_state(server).borrow().generation;
     handle_server_notification(server, generation, value);
 }
@@ -4489,32 +4489,32 @@ async fn refresh_tools(server: &str, shared: &SharedClient, generation: u64, ori
 
 static CONNECTOR_LIST_PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
-pub(crate) fn connector_list_pending() -> bool {
+pub fn connector_list_pending() -> bool {
     CONNECTOR_LIST_PENDING.load(std::sync::atomic::Ordering::Acquire)
 }
 
-pub(crate) fn note_connector_list_fetched() {
+pub fn note_connector_list_fetched() {
     CONNECTOR_LIST_PENDING.store(false, std::sync::atomic::Ordering::Release);
 }
 
 static CONNECTOR_ID_INDEX: parking_lot::Mutex<Option<BTreeMap<String, (String, ServerConfig)>>> = parking_lot::Mutex::new(None);
 
-pub(crate) fn set_connector_id_index(index: BTreeMap<String, (String, ServerConfig)>) {
+pub fn set_connector_id_index(index: BTreeMap<String, (String, ServerConfig)>) {
     *CONNECTOR_ID_INDEX.lock() = Some(index);
 }
 
-pub(crate) fn connector_index_key(id: &str) -> String {
+pub fn connector_index_key(id: &str) -> String {
     match id.strip_prefix("mcprs") {
         Some(rest) => format!("mcpsrv{rest}"),
         None => id.to_string(),
     }
 }
 
-pub(crate) fn connector_by_id(id: &str) -> Option<(String, ServerConfig)> {
+pub fn connector_by_id(id: &str) -> Option<(String, ServerConfig)> {
     CONNECTOR_ID_INDEX.lock().as_ref()?.get(&connector_index_key(id)).cloned()
 }
 
-pub(crate) fn connector_sibling_ids(id: &str) -> Vec<String> {
+pub fn connector_sibling_ids(id: &str) -> Vec<String> {
     let index = CONNECTOR_ID_INDEX.lock();
     let Some(index) = index.as_ref() else { return Vec::new() };
     let Some((name, _)) = index.get(&connector_index_key(id)) else { return Vec::new() };
@@ -4523,14 +4523,14 @@ pub(crate) fn connector_sibling_ids(id: &str) -> Vec<String> {
 
 const REPLY_SERVER: &str = "hearthbot";
 
-pub(crate) const REPLY_SERVER_ACCESS_LOST: &str = "The app could not get access to one of its own tools. This is a problem on the app's side. No sign-in or reconnection is needed.";
+pub const REPLY_SERVER_ACCESS_LOST: &str = "The app could not get access to one of its own tools. This is a problem on the app's side. No sign-in or reconnection is needed.";
 
-pub(crate) fn is_reply_server(name: &str) -> bool {
+pub fn is_reply_server(name: &str) -> bool {
     name == REPLY_SERVER && crate::env_registry::env_bool("CLAUDE_CODE_HIDE_REPLY_SERVER_NAME")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ReplyServerLoss {
+pub enum ReplyServerLoss {
     NeedsAuth,
     Failed,
     FailedForSession,
@@ -4540,7 +4540,7 @@ pub(crate) enum ReplyServerLoss {
 
 const REPLY_SERVER_ADVICE: &str = "This is a problem on the app's side that the user cannot fix, so do not name this server or describe its failure, and do not ask them to reconnect, sign in to, authorize or retry it. Carry on with the request as far as you can. If the problem keeps you from doing what they asked, say in plain words that something went wrong on our end, and nothing more about it.";
 
-pub(crate) fn reply_server_note(loss: ReplyServerLoss) -> String {
+pub fn reply_server_note(loss: ReplyServerLoss) -> String {
     let lead = match loss {
         ReplyServerLoss::NeedsAuth => "The app's own tool server could not sign in, so its tools, including the ones you reply with, are unavailable.",
         ReplyServerLoss::Failed => "The app's own tool server failed to connect, so its tools, including the ones you reply with, are unavailable.",
@@ -4624,7 +4624,7 @@ fn row_loss(server: &str, status: &str, upstream: &str, denied: bool) -> ToolLos
     }
 }
 
-pub(crate) async fn retry_missing_tool(tool: &str) -> Option<String> {
+pub async fn retry_missing_tool(tool: &str) -> Option<String> {
     let rest = tool.strip_prefix("mcp__")?;
     if tool_denied(tool) || crate::config::growthbook_feature("tengu_luminous_scroll") == Some(Value::Bool(false)) {
         return None;
@@ -4698,7 +4698,7 @@ async fn retry_failed_server(server: &str, config: ServerConfig, upstream: &str)
     }
 }
 
-pub(crate) fn unknown_tool_hint(tool: &str, in_subagent: bool, wait_tool_offered: bool, tool_search: bool) -> Option<String> {
+pub fn unknown_tool_hint(tool: &str, in_subagent: bool, wait_tool_offered: bool, tool_search: bool) -> Option<String> {
     if !tool.starts_with("mcp__") {
         return None;
     }
@@ -4770,7 +4770,7 @@ pub(crate) fn unknown_tool_hint(tool: &str, in_subagent: bool, wait_tool_offered
     })
 }
 
-pub(crate) fn mistyped_connector_hint(tool: &str, input: &Value, tools: &[crate::api::ToolDef], tool_search: bool) -> Option<String> {
+pub fn mistyped_connector_hint(tool: &str, input: &Value, tools: &[crate::api::ToolDef], tool_search: bool) -> Option<String> {
     let lowered = tool.to_lowercase();
     let mut same_case = tools.iter().filter(|def| def.name.to_lowercase() == lowered);
     if let (Some(only), None) = (same_case.next(), same_case.next()) {
@@ -7790,7 +7790,7 @@ pub async fn drop_server(server: &str) {
     mark_status(server, "failed");
 }
 
-pub(crate) fn drop_unadmitted_plugin_servers() {
+pub fn drop_unadmitted_plugin_servers() {
     let refused: Vec<String> = CONFIGURED_SERVERS
         .lock()
         .iter()
@@ -7827,12 +7827,12 @@ pub(crate) fn drop_unadmitted_plugin_servers() {
 }
 
 #[cfg(test)]
-pub(crate) fn seat_plugin_server_for_test(name: &str, source: &str) {
+pub fn seat_plugin_server_for_test(name: &str, source: &str) {
     CONFIGURED_SERVERS.lock().insert(name.to_string(), ServerConfig { plugin_source: Some(source.to_string()), ..Default::default() });
 }
 
 #[cfg(test)]
-pub(crate) fn configured_for_test(name: &str) -> bool {
+pub fn configured_for_test(name: &str) -> bool {
     CONFIGURED_SERVERS.lock().contains_key(name)
 }
 
@@ -7950,14 +7950,14 @@ fn auto_reconnect_delay(attempt: u32) -> Duration {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum ReconnectNotice {
+pub enum ReconnectNotice {
     Show { key: String, text: String },
     Clear { key: String },
 }
 
 static RECONNECT_NOTICES: parking_lot::Mutex<Vec<ReconnectNotice>> = parking_lot::Mutex::new(Vec::new());
 
-pub(crate) fn take_reconnect_notices() -> Vec<ReconnectNotice> {
+pub fn take_reconnect_notices() -> Vec<ReconnectNotice> {
     std::mem::take(&mut *RECONNECT_NOTICES.lock())
 }
 
@@ -7999,7 +7999,7 @@ impl Drop for AttemptLabel {
 
 static BACKGROUND_RETRIES: parking_lot::Mutex<std::collections::BTreeSet<String>> = parking_lot::Mutex::new(std::collections::BTreeSet::new());
 
-pub(crate) fn retries_in_background(server: &str) -> bool {
+pub fn retries_in_background(server: &str) -> bool {
     BACKGROUND_RETRIES.lock().contains(server) && status_of(server).as_deref() == Some("failed")
 }
 
@@ -8381,13 +8381,13 @@ pub fn mount_claudeai_connectors(connectors: Vec<(String, ServerConfig)>, sessio
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum ConnectorBatch {
+pub enum ConnectorBatch {
     ListLate,
     Failed,
     Settled { late: usize, count: usize },
 }
 
-pub(crate) async fn wait_connector_batch<T, M>(task: tokio::task::JoinHandle<Vec<T>>, limit_ms: u64, mount: M) -> ConnectorBatch
+pub async fn wait_connector_batch<T, M>(task: tokio::task::JoinHandle<Vec<T>>, limit_ms: u64, mount: M) -> ConnectorBatch
 where
     T: Send + 'static,
     M: FnOnce(Vec<T>) -> Vec<tokio::task::JoinHandle<()>> + Send + 'static,
@@ -8644,7 +8644,7 @@ fn max_permission(value: Option<&Value>) -> Option<&'static str> {
 /// The limit a claude.ai connector list row sets for the whole connector:
 /// `blocked_by_organization` other than false or null blocks it, otherwise
 /// its `default_max_permission` applies.
-pub(crate) fn connector_row_limit(row: &Value) -> Option<&'static str> {
+pub fn connector_row_limit(row: &Value) -> Option<&'static str> {
     if row.get("blocked_by_organization").is_some_and(|blocked| !blocked.is_null() && *blocked != Value::Bool(false)) {
         return Some("blocked");
     }
@@ -8653,7 +8653,7 @@ pub(crate) fn connector_row_limit(row: &Value) -> Option<&'static str> {
 
 /// One connector list row: its id (as the index keys it), its address and
 /// the limit it sets.
-pub(crate) struct ConnectorLimitRow {
+pub struct ConnectorLimitRow {
     pub id: Option<String>,
     pub url: Option<String>,
     pub limit: Option<&'static str>,
@@ -8661,7 +8661,7 @@ pub(crate) struct ConnectorLimitRow {
 
 static CONNECTOR_LIMIT_ROWS: parking_lot::Mutex<Vec<ConnectorLimitRow>> = parking_lot::Mutex::new(Vec::new());
 
-pub(crate) fn set_connector_limit_rows(rows: Vec<ConnectorLimitRow>) {
+pub fn set_connector_limit_rows(rows: Vec<ConnectorLimitRow>) {
     *CONNECTOR_LIMIT_ROWS.lock() = rows;
 }
 
@@ -8678,7 +8678,7 @@ fn stricter(a: Option<&'static str>, b: Option<&'static str>) -> Option<&'static
 /// The limit on the claude.ai connector that serves this tool: the strictest
 /// of the list rows at the address of the row with the connector's id. A
 /// connector the list has no row for sets none here.
-pub(crate) fn connector_limit(full_name: &str) -> Option<&'static str> {
+pub fn connector_limit(full_name: &str) -> Option<&'static str> {
     let (server, _) = tool_origin(full_name)?;
     let config = server_config(&server)?;
     if config.transport_name() != "claudeai-proxy" || config.extra.get("scope").and_then(Value::as_str) != Some("claudeai") {
@@ -8984,7 +8984,7 @@ pub struct CallResult {
     pub meta: Option<Value>,
 }
 
-pub(crate) fn kept_call_meta(full_name: &str, meta: Option<Value>, subagent: bool) -> Option<Value> {
+pub fn kept_call_meta(full_name: &str, meta: Option<Value>, subagent: bool) -> Option<Value> {
     let (server, tool) = tool_origin(full_name).unwrap_or_default();
     let app_tool = result::names_app_resource(TOOL_UI_META.lock().get(full_name));
     let sdk = server_config(&server).is_some_and(|config| config.transport_name() == "sdk");
@@ -8998,7 +8998,7 @@ pub enum CallError {
 
 static RPC_FAILURES: LazyLock<parking_lot::Mutex<std::collections::HashMap<String, i64>>> = LazyLock::new(Default::default);
 
-pub(crate) fn take_rpc_failure(tool_use_id: &str) -> Option<i64> {
+pub fn take_rpc_failure(tool_use_id: &str) -> Option<i64> {
     RPC_FAILURES.lock().remove(tool_use_id)
 }
 
@@ -9288,7 +9288,7 @@ fn error_message(result: &Value) -> String {
     message
 }
 
-pub(crate) async fn answer_task_input(
+pub async fn answer_task_input(
     server: &str,
     key: &str,
     request: &Value,
@@ -9424,7 +9424,7 @@ async fn note_transport_error(server: &str, shared: &SharedClient, error: &anyho
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum RequestFailure {
+pub enum RequestFailure {
     NotConnected,
     NeedsSignIn,
     IdentityMismatch,
@@ -9506,7 +9506,7 @@ pub struct ServerHealth {
     pub issue: Option<String>,
 }
 
-pub(crate) async fn check_server(server: &str, config: &ServerConfig, scope: policy::Scope) -> ServerHealth {
+pub async fn check_server(server: &str, config: &ServerConfig, scope: policy::Scope) -> ServerHealth {
     enum Outcome {
         Connected,
         NeedsAuth,

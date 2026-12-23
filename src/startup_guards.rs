@@ -132,7 +132,7 @@ fn is_print_launch(args: &[String]) -> bool {
         || find_arg(args, |arg| arg.starts_with("--sdk-url")).is_some()
 }
 
-pub(crate) fn piped_launch(args: &[String]) -> bool {
+pub fn piped_launch(args: &[String]) -> bool {
     let n = normalized(args);
     !(std::io::stdout().is_terminal()
         || is_print_launch(&n)
@@ -254,7 +254,7 @@ fn fail(message: &str, code: i32) -> ! {
     std::process::exit(code)
 }
 
-pub(crate) struct Launch<'a> {
+pub struct Launch<'a> {
     pub tail: &'a [String],
     pub args: &'a [String],
     pub resume: bool,
@@ -409,7 +409,7 @@ fn flag_given(tail: &[String], name: &str) -> Option<Option<String>> {
     Some(n.get(at + 1).filter(|next| !is_option(next)).cloned())
 }
 
-pub(crate) fn launch_guards(launch: &Launch) {
+pub fn launch_guards(launch: &Launch) {
     if let Some(taken) = taken_words(launch.tail).into_iter().find(|taken| known_command(&taken.word)) {
         refuse_command_taken_as_value(&taken, launch.cwd);
     }
@@ -590,7 +590,7 @@ fn swallowed_by_tool_list(values: &[String]) -> Option<String> {
     values.iter().rev().find(|value| reads_as_prompt(value)).cloned().or_else(|| odd.then(|| extra.join(" ")))
 }
 
-pub(crate) fn tool_list_swallows(option: &str, values: &[String]) -> bool {
+pub fn tool_list_swallows(option: &str, values: &[String]) -> bool {
     if !matches!(option, "--allowedTools" | "--allowed-tools" | "--tools") {
         return false;
     }
@@ -623,7 +623,7 @@ fn display_value(text: &str, max: usize) -> String {
     out
 }
 
-pub(crate) fn tool_list_swallowed_prompt(tail: &[String]) -> Option<String> {
+pub fn tool_list_swallowed_prompt(tail: &[String]) -> Option<String> {
     if !config::growthbook_gate(GATE_TOOL_LIST) {
         return None;
     }
@@ -670,7 +670,7 @@ fn first_positional(args: &[String]) -> Option<usize> {
     None
 }
 
-pub(crate) fn has_prompt(args: &[String]) -> bool {
+pub fn has_prompt(args: &[String]) -> bool {
     let args = normalized(args);
     first_positional(&args).is_some_and(|at| at == 0 || args[at].chars().any(char::is_whitespace))
 }
@@ -700,7 +700,7 @@ fn unreadable_cwd(code: Option<&str>) -> String {
     format!("Can't read the current directory{code}. Start MikMik from a different directory.")
 }
 
-pub(crate) fn cwd_problem() -> Option<String> {
+pub fn cwd_problem() -> Option<String> {
     let cwd = match std::env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
@@ -773,7 +773,7 @@ fn initialize_option(args: &[String]) -> Option<&'static str> {
     args.iter().take_while(|arg| *arg != "--").any(|arg| arg == "--await-initialize").then_some("--await-initialize")
 }
 
-pub(crate) fn refuse_initialize_beside_background(args: &[String]) {
+pub fn refuse_initialize_beside_background(args: &[String]) {
     let Some(option) = initialize_option(args) else { return };
     console_exit(&format!(
         "Error: {option} can't be combined with `--bg`, `--background`, `--routine`, `--worktree --tmux` or a background session command such as `mikmik logs`: none of those reads the initialize request, so managed settings, settings, denied tools, added directories, plugins or MCP servers sent in it would be lost. Nothing was started. Remove those options, or remove {option} and pass the values with --managed-settings, --settings, --disallowedTools, --add-dir, --plugin-dir or --mcp-config."
@@ -787,20 +787,20 @@ fn console_exit(message: &str) -> ! {
 
 const INITIALIZE_FIELDS: [&str; 3] = ["settings", "disallowedTools", "additionalDirectories"];
 
-pub(crate) fn initialize_fields_error(value: &str) -> Option<String> {
+pub fn initialize_fields_error(value: &str) -> Option<String> {
     value.split(',').find(|name| !INITIALIZE_FIELDS.contains(name)).map(|name| {
         format!("This MikMik does not take \"{name}\" in --initialize-fields. Update MikMik, or send the value by its flag.")
     })
 }
 
-pub(crate) fn instruction_dirs_error(value: &str) -> Option<String> {
+pub fn instruction_dirs_error(value: &str) -> Option<String> {
     let ok = serde_json::from_str::<serde_json::Value>(value).ok().and_then(|parsed| {
         parsed.as_array().map(|list| list.iter().all(|item| item.as_str().is_some_and(|path| path.starts_with('/') && !path.contains('\0'))))
     });
     (ok != Some(true)).then(|| "Expected a JSON list of absolute paths.".to_string())
 }
 
-pub(crate) struct InitializeLaunch<'a> {
+pub struct InitializeLaunch<'a> {
     pub root_command: bool,
     pub await_initialize: bool,
     pub managed_settings_in_initialize: bool,
@@ -814,7 +814,7 @@ pub(crate) struct InitializeLaunch<'a> {
     pub add_dir: bool,
 }
 
-pub(crate) fn initialize_refusal(launch: &InitializeLaunch) -> Option<String> {
+pub fn initialize_refusal(launch: &InitializeLaunch) -> Option<String> {
     const WHERE: &str = "requires --await-initialize and --input-format=stream-json with stdin piped, and cannot be used with --sdk-url or a subcommand.";
     let readable = launch.root_command
         && launch.await_initialize
@@ -857,7 +857,7 @@ pub(crate) fn initialize_refusal(launch: &InitializeLaunch) -> Option<String> {
     None
 }
 
-pub(crate) fn project_root_refusal(root: Option<&str>, tree_ready_file: Option<&str>, cwd: &Path) -> Option<String> {
+pub fn project_root_refusal(root: Option<&str>, tree_ready_file: Option<&str>, cwd: &Path) -> Option<String> {
     let absolute = |text: &str| text.starts_with('/');
     let mut resolved: Option<std::path::PathBuf> = None;
     if let Some(root) = root {
@@ -882,17 +882,17 @@ pub(crate) fn project_root_refusal(root: Option<&str>, tree_ready_file: Option<&
     None
 }
 
-pub(crate) fn refuse(message: &str) -> ! {
+pub fn refuse(message: &str) -> ! {
     fail(message, 1)
 }
 
-pub(crate) fn bypass_refused_as_root(uid: u32, is_sandbox: Option<&str>, bubblewrap: Option<&str>) -> bool {
+pub fn bypass_refused_as_root(uid: u32, is_sandbox: Option<&str>, bubblewrap: Option<&str>) -> bool {
     uid == 0 && is_sandbox != Some("1") && bubblewrap.is_none_or(str::is_empty)
 }
 
 const BYPASS_ROOT_MESSAGE: &str = "--dangerously-skip-permissions cannot be used with root/sudo privileges for security reasons";
 
-pub(crate) fn refuse_bypass_as_root(bypass_asked: bool) {
+pub fn refuse_bypass_as_root(bypass_asked: bool) {
     if !bypass_asked {
         return;
     }
@@ -910,7 +910,7 @@ fn console_exit_with_result(message: &str, reason: &str) -> ! {
     std::process::exit(1)
 }
 
-pub(crate) fn write_failure_result(message: &str, reason: &str) {
+pub fn write_failure_result(message: &str, reason: &str) {
     crate::console::exit_cause(reason);
     let always = ["org_config_required_unavailable", "org_config_refused", "config_file_invalid", "org_signin_ended"];
     let asked = crate::env_registry::env_bool("CLAUDE_CODE_STARTUP_FAILURE_RESULTS");
@@ -968,7 +968,7 @@ fn flag_sandbox_reading(text: &str) -> Option<(bool, bool)> {
     Some((turns_on, allows_unsandboxed))
 }
 
-pub(crate) fn sandbox_flag_guard(flag: Option<&str>, stream_json: bool) {
+pub fn sandbox_flag_guard(flag: Option<&str>, stream_json: bool) {
     let Some(flag) = flag else { return };
     let inline = flag.trim_start().starts_with('{');
     let Some(text) = (if inline { Some(flag.to_string()) } else { std::fs::read_to_string(flag).ok() }) else { return };
@@ -1001,9 +1001,9 @@ pub(crate) fn sandbox_flag_guard(flag: Option<&str>, stream_json: bool) {
     eprint!("\n\u{26a0} Sandbox disabled: {reason}\n  Commands will run WITHOUT sandboxing. Network and filesystem restrictions will NOT be enforced.\n\n");
 }
 
-pub(crate) const NO_KEYBOARD: &str = "MikMik can't read the keyboard here: stdin is not a terminal (it is piped, redirected, or supplied by the program that launched mikmik)";
+pub const NO_KEYBOARD: &str = "MikMik can't read the keyboard here: stdin is not a terminal (it is piped, redirected, or supplied by the program that launched mikmik)";
 
-pub(crate) fn stdin_not_terminal_refusal(tail: &[String]) -> Option<String> {
+pub fn stdin_not_terminal_refusal(tail: &[String]) -> Option<String> {
     let n = normalized(tail);
     let interactive = std::io::stdout().is_terminal()
         && !std::io::stdin().is_terminal()
@@ -1028,7 +1028,7 @@ fn profiling() -> bool {
     crate::runtime_env::var("CLAUDE_CODE_PROFILE_STARTUP").is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
-pub(crate) fn profile_checkpoint(name: &'static str) {
+pub fn profile_checkpoint(name: &'static str) {
     if !profiling() {
         return;
     }
@@ -1054,7 +1054,7 @@ fn report_text(marks: &[(f64, &str)]) -> String {
     lines.join("\n")
 }
 
-pub(crate) fn profile_report() {
+pub fn profile_report() {
     if !profiling() {
         return;
     }
@@ -1092,7 +1092,7 @@ pub(crate) fn profile_report() {
     crate::skills::debug_log_line(&text);
 }
 
-pub(crate) fn version_window_refusal(
+pub fn version_window_refusal(
     current: &str,
     minimum: Option<&str>,
     maximum: Option<&str>,
@@ -1134,7 +1134,7 @@ pub(crate) fn version_window_refusal(
     None
 }
 
-pub(crate) fn version_policy_refusal(top_level_command: Option<&str>) -> Option<String> {
+pub fn version_policy_refusal(top_level_command: Option<&str>) -> Option<String> {
     let policy = crate::managed_settings::resolve()
         .map(serde_json::Value::Object)
         .filter(|value| serde_json::from_value::<config::Settings>(value.clone()).is_ok())?;
@@ -1148,13 +1148,13 @@ pub(crate) fn version_policy_refusal(top_level_command: Option<&str>) -> Option<
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct MinimumNotice {
+pub struct MinimumNotice {
     pub(crate) minimum_version: String,
     pub(crate) upcoming: bool,
     pub(crate) sentence: String,
 }
 
-pub(crate) fn minimum_version_notice(
+pub fn minimum_version_notice(
     own: &str,
     announced: (&str, &str),
     now_ms: i64,
@@ -1200,7 +1200,7 @@ pub(crate) fn minimum_version_notice(
     Some(MinimumNotice { minimum_version: minimum, upcoming, sentence: if upcoming { format!("From {shown}, {sentence}") } else { sentence } })
 }
 
-pub(crate) fn announced_minimum_notice() -> Option<MinimumNotice> {
+pub fn announced_minimum_notice() -> Option<MinimumNotice> {
     let announced = crate::policy_limits::upcoming_minimum_version()?;
     let cwd = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
     let loaded = config::load_settings(&cwd, None, None, false);
@@ -1222,16 +1222,16 @@ pub(crate) fn announced_minimum_notice() -> Option<MinimumNotice> {
 
 static MINIMUM_CHECKED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
 
-pub(crate) fn minimum_notice_for_revision(revision: u64) -> Option<MinimumNotice> {
+pub fn minimum_notice_for_revision(revision: u64) -> Option<MinimumNotice> {
     if MINIMUM_CHECKED.swap(revision, std::sync::atomic::Ordering::Relaxed) == revision {
         return None;
     }
     announced_minimum_notice()
 }
 
-pub(crate) const GIT_NOT_INSTALLED: &str = "git is not installed on this Mac. To install it, run xcode-select --install, then try again.";
+pub const GIT_NOT_INSTALLED: &str = "git is not installed on this Mac. To install it, run xcode-select --install, then try again.";
 
-pub(crate) fn git_stand_in(name: &str, developer_dir: Option<&str>, path: Option<&str>) -> bool {
+pub fn git_stand_in(name: &str, developer_dir: Option<&str>, path: Option<&str>) -> bool {
     git_stand_in_at(name, developer_dir, path, "/usr/bin/git", Path::new("/Library/Developer/CommandLineTools"), Path::new("/var/db/xcode_select_link"), Path::new("/Applications"))
 }
 
@@ -1259,7 +1259,7 @@ fn git_stand_in_at(name: &str, developer_dir: Option<&str>, path: Option<&str>, 
     }
 }
 
-pub(crate) fn git_is_stand_in() -> bool {
+pub fn git_is_stand_in() -> bool {
     git_stand_in("git", crate::runtime_env::var("DEVELOPER_DIR").ok().as_deref(), crate::runtime_env::var("PATH").ok().as_deref())
 }
 

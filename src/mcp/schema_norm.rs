@@ -377,7 +377,7 @@ pub fn judge(schema: &Value, normalize_enabled: bool, api_validate_enabled: bool
     }
 }
 
-pub(crate) fn gate(name: &str, config: Option<&ServerConfig>, all_by_default: bool) -> bool {
+pub fn gate(name: &str, config: Option<&ServerConfig>, all_by_default: bool) -> bool {
     let fallback = if all_by_default { vec![Value::String("*".into())] } else { Vec::new() };
     let value = crate::config::growthbook_feature(name).unwrap_or(Value::Array(fallback));
     let Some(list) = value.as_array().filter(|list| !list.is_empty()) else {

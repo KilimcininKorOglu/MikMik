@@ -32,7 +32,7 @@ pub(super) fn subscription_park_delay(reopens: usize) -> Option<std::time::Durat
     Some(std::time::Duration::from_secs_f64(delay * 60.0 * jitter))
 }
 
-pub(crate) fn tasks_enabled() -> bool {
+pub fn tasks_enabled() -> bool {
     if crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_MCP_TASKS") {
         return false;
     }

@@ -139,7 +139,7 @@ impl State {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum Window {
+pub enum Window {
     #[default]
     Day,
     Week,
@@ -154,7 +154,7 @@ struct Contributing {
     fixed: bool,
 }
 
-pub(crate) struct PlanLimits {
+pub struct PlanLimits {
     state: Arc<Mutex<State>>,
     contributing: Arc<Mutex<Contributing>>,
     live: Mutex<Option<Live>>,
@@ -794,7 +794,7 @@ fn footprint(view: &View) -> Vec<Line<'static>> {
     out
 }
 
-pub(crate) fn scan_denial() -> Option<String> {
+pub fn scan_denial() -> Option<String> {
     use crate::policy_limits as policy;
     let kind = policy::deny_kind(SCAN_POLICY)?;
     if kind == policy::DenyKind::OrgDenied && policy::tainted("hipaa") {
@@ -823,7 +823,7 @@ struct LimitBar<'a> {
     mark_label: Option<String>,
 }
 
-pub(crate) fn used_text(utilization: f64, precise: Option<f64>) -> String {
+pub fn used_text(utilization: f64, precise: Option<f64>) -> String {
     let whole = utilization.floor();
     if let Some(precise) = precise {
         if precise.ceil() == whole && whole < 100.0 && flag("tengu_rustling_swing") {
@@ -931,7 +931,7 @@ fn block_bar(ratio: f64, width: usize, mark: Option<f64>, fill: Color, empty: Co
     ]
 }
 
-pub(crate) fn elapsed_mark(window: &str, resets_at: Option<&str>) -> Option<(f64, String)> {
+pub fn elapsed_mark(window: &str, resets_at: Option<&str>) -> Option<(f64, String)> {
     elapsed_mark_at(window, resets_at, None)
 }
 
@@ -961,7 +961,7 @@ fn trimmed_duration(ms: i64) -> String {
     }
 }
 
-pub(crate) fn overage_included_models() -> Vec<String> {
+pub fn overage_included_models() -> Vec<String> {
     match crate::config::growthbook_feature("tengu_usage_overage_included_models") {
         None | Some(Value::Null) => {
             if !crate::config::growthbook_enabled() {
@@ -975,7 +975,7 @@ pub(crate) fn overage_included_models() -> Vec<String> {
     }
 }
 
-pub(crate) fn model_weeks(limits: Option<&Value>, models: &[String]) -> Vec<(String, String, Value)> {
+pub fn model_weeks(limits: Option<&Value>, models: &[String]) -> Vec<(String, String, Value)> {
     let models: Vec<String> = models.iter().map(|name| name.to_lowercase()).collect();
     let Some(limits) = limits.and_then(Value::as_array).filter(|_| !models.is_empty()) else { return Vec::new() };
     limits

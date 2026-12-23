@@ -7,9 +7,9 @@ use serde_json::{json, Value};
 use crate::config::{self, VERSION};
 use crate::mcp::ServerConfig;
 
-pub(crate) const ACCEPT: &str = "application/json, text/plain, */*";
-pub(crate) const ACCEPT_ENCODING: &str = "gzip, compress, deflate, br";
-pub(crate) const OAUTH_BETA: &str = "oauth-2025-04-20";
+pub const ACCEPT: &str = "application/json, text/plain, */*";
+pub const ACCEPT_ENCODING: &str = "gzip, compress, deflate, br";
+pub const OAUTH_BETA: &str = "oauth-2025-04-20";
 const CACHE_TTL_MS: i64 = 86_400_000;
 
 #[derive(Clone)]
@@ -19,13 +19,13 @@ pub struct Session {
     pub api_key: Option<String>,
 }
 
-pub(crate) fn base_api_url() -> String {
+pub fn base_api_url() -> String {
     crate::oauth::endpoints()
         .map(|endpoints| endpoints.base_api_url)
         .unwrap_or_else(|_| "https://api.anthropic.com".to_string())
 }
 
-pub(crate) fn client(timeout: Duration) -> Option<reqwest::Client> {
+pub fn client(timeout: Duration) -> Option<reqwest::Client> {
     crate::onboarding::provider::extra_roots(crate::runtime_env::http_builder())
         .timeout(timeout)
         .build()
@@ -141,7 +141,7 @@ async fn fetch_registry(print: bool) {
     let _ = official_urls_cell().set(urls);
 }
 
-pub(crate) async fn refresh_grove(print: bool) {
+pub async fn refresh_grove(print: bool) {
     let Some(stored) = stored_login() else {
         return;
     };
@@ -202,7 +202,7 @@ pub(crate) async fn refresh_grove(print: bool) {
     });
 }
 
-pub(crate) async fn refresh_passes(print: bool) {
+pub async fn refresh_passes(print: bool) {
     let Some(stored) = stored_login() else {
         return;
     };
@@ -260,7 +260,7 @@ fn changelog_path() -> std::path::PathBuf {
     config::config_dir().join("cache").join("changelog.md")
 }
 
-pub(crate) fn changelog_sections(text: &str) -> Vec<(String, Vec<String>)> {
+pub fn changelog_sections(text: &str) -> Vec<(String, Vec<String>)> {
     let mut notes: Vec<(String, Vec<String>)> = Vec::new();
     for line in text.lines() {
         if let Some(heading) = line.strip_prefix("## ") {
@@ -347,7 +347,7 @@ pub fn connector_proxy_url(id: &str) -> String {
     format!("{MCP_PROXY_URL}/v1/mcp/{id}")
 }
 
-pub(crate) fn connectors_disabled(session: &Session) -> Option<&'static str> {
+pub fn connectors_disabled(session: &Session) -> Option<&'static str> {
     if crate::env_registry::env_tri("ENABLE_CLAUDEAI_MCP_SERVERS") == Some(false) {
         return Some("env var");
     }
@@ -436,7 +436,7 @@ pub async fn claude_ai_connectors(session: &Session) -> Vec<(String, ServerConfi
     connectors
 }
 
-pub(crate) async fn try_claude_ai_connectors(session: &Session) -> Option<Vec<(String, ServerConfig)>> {
+pub async fn try_claude_ai_connectors(session: &Session) -> Option<Vec<(String, ServerConfig)>> {
     let connectors = try_claude_ai_connectors_once(session).await;
     crate::mcp::note_connector_list_fetched();
     connectors
@@ -444,7 +444,7 @@ pub(crate) async fn try_claude_ai_connectors(session: &Session) -> Option<Vec<(S
 
 static CROSS_ORG_NOTICE: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
 
-pub(crate) fn note_list_eligibility(session: &Session) {
+pub fn note_list_eligibility(session: &Session) {
      // A setup token has inference scope only. It cannot supply connectors,
      // but it isn't a competing API key, regardless of the saved account.
      let notice = (connectors_disabled(session) == Some("api key precedence")

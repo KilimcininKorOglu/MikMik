@@ -7,12 +7,12 @@ use serde_json::{json, Map, Value};
 
 use super::super::artifact_autoreact as autoreact;
 
-pub(crate) const MAX_SLUGS: usize = 16;
+pub const MAX_SLUGS: usize = 16;
 const ANSWER_MS: u64 = 4_000;
 const KEEP: usize = 64;
 const RECHECK_MS: u64 = 200;
 const RETRY_MS: u64 = 1_000;
-pub(crate) const FEATURE: &str = "artifact_yield";
+pub const FEATURE: &str = "artifact_yield";
 
 fn log(text: &str) {
     crate::skills::debug_log_line(text);
@@ -89,7 +89,7 @@ fn trim<V>(map: &mut IndexMap<String, V>) -> Vec<(String, V)> {
     gone
 }
 
-pub(crate) struct Env {
+pub struct Env {
     pub conversation: String,
     pub own: Option<String>,
     pub records: Vec<Value>,
@@ -152,7 +152,7 @@ fn send(target: &str, mut frame: Map<String, Value>, msg_id: Option<String>, pid
     crate::peer::idle::send_frame(target, &Value::Object(out), pid)
 }
 
-pub(crate) struct Ask<'a> {
+pub struct Ask<'a> {
     pub holders: &'a [Value],
     pub holders_incomplete: bool,
     pub slugs: Vec<String>,
@@ -168,7 +168,7 @@ struct Asked {
     yielded: Mutex<HashSet<String>>,
 }
 
-pub(crate) struct Takeover {
+pub struct Takeover {
     pub kind: &'static str,
     pub armable: HashSet<String>,
     pub yielded: HashSet<String>,
@@ -275,11 +275,11 @@ fn claim(slugs: &[String], at: i64) -> String {
     id
 }
 
-pub(crate) fn forget_delivered(slug: &str) {
+pub fn forget_delivered(slug: &str) {
     wire(|wire| wire.delivered.retain(|_, delivered| !(delivered.slugs.shift_remove(slug) && delivered.slugs.is_empty())));
 }
 
-pub(crate) async fn request(env: &Env, ask: Ask<'_>) -> Takeover {
+pub async fn request(env: &Env, ask: Ask<'_>) -> Takeover {
     let id = ask.claim.clone();
     let mut takeover = take_over(env, ask).await;
     if let Some(claim) = id.and_then(|id| wire(|wire| wire.claims.shift_remove(&id))) {
@@ -288,7 +288,7 @@ pub(crate) async fn request(env: &Env, ask: Ask<'_>) -> Takeover {
     takeover
 }
 
-pub(crate) async fn claim_replies(slug: String, url: String, name: String, conversation: String) {
+pub async fn claim_replies(slug: String, url: String, name: String, conversation: String) {
     let id = claim(std::slice::from_ref(&slug), now_ms());
     let lookup = conversation.clone();
     let (holders, unproven) = tokio::task::spawn_blocking(move || super::monitor::registry_holders(&lookup)).await.unwrap_or_default();
@@ -596,11 +596,11 @@ fn release_taken(slug: &str, stopped: bool) {
     }
 }
 
-pub(crate) fn taken_slug_stopped(slug: &str) {
+pub fn taken_slug_stopped(slug: &str) {
     release_taken(slug, true);
 }
 
-pub(crate) fn hand_back_taken(slug: &str) {
+pub fn hand_back_taken(slug: &str) {
     release_taken(slug, false);
 }
 
@@ -697,7 +697,7 @@ fn named(urls: &[String]) -> String {
     format!("{}{}", shown.join(", "), if more > 0 { format!(" and {more} more") } else { String::new() })
 }
 
-pub(crate) fn yielded_line(urls: &[String], reason: &str, requester: &Value, now: i64) -> String {
+pub fn yielded_line(urls: &[String], reason: &str, requester: &Value, now: i64) -> String {
     let mut record = json!({"kind": "interactive"});
     for field in ["cwd", "tmux"] {
         if let Some(text) = requester.get(field).and_then(Value::as_str) {
@@ -716,11 +716,11 @@ pub(crate) fn yielded_line(urls: &[String], reason: &str, requester: &Value, now
     )
 }
 
-pub(crate) fn reverted_line(urls: &[String]) -> String {
+pub fn reverted_line(urls: &[String]) -> String {
     format!("Automatic replies to comments on {} are back in this session: the other session of this conversation did not keep them (it could not take them over, or it has since exited).", named(urls))
 }
 
-pub(crate) fn stopped_elsewhere_line(urls: &[String]) -> String {
+pub fn stopped_elsewhere_line(urls: &[String]) -> String {
     format!(
         "Automatic replies to comments on {} were stopped in the other session of this conversation, so they stay off here too. To turn them back on, publish the Artifact again or ask Claude to resume its replies.",
         named(urls)
@@ -930,7 +930,7 @@ fn requested(env: &Env, value: &Value, pid: Option<u32>) {
     hand_over(env, &frame, &reply_to, pid.or(record_pid), proc_start, false);
 }
 
-pub(crate) fn control(env: &Env, value: &Value, pid: Option<u32>) -> bool {
+pub fn control(env: &Env, value: &Value, pid: Option<u32>) -> bool {
     match value.get("action").and_then(Value::as_str) {
         Some("yield_artifact_replies") => requested(env, value, pid),
         Some("unyield_artifact_replies") => handed_back(env, value, pid),

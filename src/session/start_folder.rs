@@ -10,7 +10,7 @@ fn recorded() -> std::sync::MutexGuard<'static, HashMap<PathBuf, PathBuf>> {
     RECORDED.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-pub(crate) fn record_from_env(sdk_url: Option<&str>, launched_in: &Path, working_dirs: &[PathBuf]) {
+pub fn record_from_env(sdk_url: Option<&str>, launched_in: &Path, working_dirs: &[PathBuf]) {
     let named = crate::env_registry::env_str("CLAUDE_RUNNER_START_FOLDER");
     crate::runtime_env::remove_var("CLAUDE_RUNNER_START_FOLDER");
     let Some(named) = named.filter(|named| !named.is_empty()) else { return };
@@ -41,11 +41,11 @@ fn usable(named: &str, cwd: &Path, working_dirs: &[PathBuf]) -> Option<PathBuf> 
     (real.to_str()? == crate::unicode_norm::nfc(named) && crate::permissions::dir_inside_dirs(&real, working_dirs)).then_some(real)
 }
 
-pub(crate) fn active(root: &Path) -> Option<PathBuf> {
+pub fn active(root: &Path) -> Option<PathBuf> {
     recorded().get(root).cloned()
 }
 
-pub(crate) fn recorded_for<'a>(dirs: impl IntoIterator<Item = &'a Path>) -> Option<(PathBuf, PathBuf)> {
+pub fn recorded_for<'a>(dirs: impl IntoIterator<Item = &'a Path>) -> Option<(PathBuf, PathBuf)> {
     let recorded = recorded();
     dirs.into_iter().find_map(|dir| recorded.get(dir).map(|folder| (dir.to_path_buf(), folder.clone())))
 }
@@ -54,7 +54,7 @@ fn still_there(folder: &Path) -> bool {
     crate::platform::canonicalize(folder).is_ok_and(|real| real == folder) && folder.is_dir()
 }
 
-pub(crate) fn enter(rt: &Runtime) -> bool {
+pub fn enter(rt: &Runtime) -> bool {
     let root = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).root.clone();
     let Some(folder) = active(&root).filter(|folder| still_there(folder)) else { return false };
     rt.set_cwd(folder.clone());
@@ -62,14 +62,14 @@ pub(crate) fn enter(rt: &Runtime) -> bool {
     true
 }
 
-pub(crate) fn as_root(path: &Path, root: &Path) -> PathBuf {
+pub fn as_root(path: &Path, root: &Path) -> PathBuf {
     match active(root) {
         Some(folder) if folder == path => root.to_path_buf(),
         _ => path.to_path_buf(),
     }
 }
 
-pub(crate) fn instructions_trigger(root: &Path) -> Option<PathBuf> {
+pub fn instructions_trigger(root: &Path) -> Option<PathBuf> {
     active(root).map(|folder| folder.join("CLAUDE.md"))
 }
 

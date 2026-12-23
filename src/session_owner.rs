@@ -15,10 +15,10 @@ const NAME_WIDTH: usize = 80;
 
 const CURRENT_ACCOUNT: &str = "your current account";
 
-pub(crate) const NOT_OPENED: &str = "This session wasn't opened. Nothing of it was sent, and it is still on this computer.";
+pub const NOT_OPENED: &str = "This session wasn't opened. Nothing of it was sent, and it is still on this computer.";
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Owner(Map<String, Value>);
+pub struct Owner(Map<String, Value>);
 
 impl Owner {
     fn new(account: &str, organization: Option<Value>) -> Owner {
@@ -198,7 +198,7 @@ fn account_name(email: &str, organization: Option<&str>) -> String {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ProfileSignIn {
+pub struct ProfileSignIn {
     explicit: Option<String>,
     federation: bool,
     record: Option<Value>,
@@ -215,7 +215,7 @@ impl ProfileSignIn {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct World {
+pub struct World {
     login: Option<Owner>,
     profile: Option<Owner>,
     marks: Vec<String>,
@@ -740,7 +740,7 @@ fn read_bytes(path: &Path) -> Option<Vec<u8>> {
     std::fs::read(path).ok()
 }
 
-pub(crate) fn listed_owner(path: &Path) -> Option<Owner> {
+pub fn listed_owner(path: &Path) -> Option<Owner> {
     let session_id = path.file_stem()?.to_str()?;
     let bytes = read_bytes(path)?;
     let head = String::from_utf8_lossy(&bytes[..bytes.len().min(WINDOW)]).into_owned();
@@ -754,7 +754,7 @@ pub(crate) fn listed_owner(path: &Path) -> Option<Owner> {
     }
 }
 
-pub(crate) fn file_owner(path: &Path, session_id: &str) -> Option<Owner> {
+pub fn file_owner(path: &Path, session_id: &str) -> Option<Owner> {
     let bytes = read_bytes(path)?;
     text_owner(&String::from_utf8_lossy(&bytes), session_id)
 }
@@ -803,11 +803,11 @@ fn restore_snapshot(session_id: &str, owner: Option<Owner>) {
     }
 }
 
-pub(crate) fn restore_rows(session_id: &str, rows: impl IntoIterator<Item = impl Borrow<Value>>) {
+pub fn restore_rows(session_id: &str, rows: impl IntoIterator<Item = impl Borrow<Value>>) {
     restore_snapshot(session_id, transcript_owner(rows, session_id));
 }
 
-pub(crate) fn restore_text(session_id: &str, text: &str) {
+pub fn restore_text(session_id: &str, text: &str) {
     restore_snapshot(session_id, text_owner(text, session_id));
 }
 
@@ -836,7 +836,7 @@ fn remember_if_held(world: &World, owner: Option<&Owner>) {
     }
 }
 
-pub(crate) fn metadata_row(session_id: &str, path: &Path) -> Option<Value> {
+pub fn metadata_row(session_id: &str, path: &Path) -> Option<Value> {
     let world = World::now();
     let owner = with_held(session_id, path, |held| {
         let named = held.owner.clone().or_else(|| world.owner_to_name_now(held.restored_with_no_owner));
@@ -852,7 +852,7 @@ pub(crate) fn metadata_row(session_id: &str, path: &Path) -> Option<Value> {
     owner.map(|owner| owner.row(session_id))
 }
 
-pub(crate) fn reply_row(session_id: &str, path: &Path) -> Option<Value> {
+pub fn reply_row(session_id: &str, path: &Path) -> Option<Value> {
     let marks = !marks_in_force().is_empty();
     if !marks && ask::dialog_on() && with_held(session_id, path, |held| held.owner.is_none()) {
         if let Some(api) = api_principal(api_key_helper()) {
@@ -885,22 +885,22 @@ pub(crate) fn reply_row(session_id: &str, path: &Path) -> Option<Value> {
     owner.map(|owner| owner.row(session_id))
 }
 
-pub(crate) fn agent_file_row(session_id: &str, agent_file: &Path) -> Option<Value> {
+pub fn agent_file_row(session_id: &str, agent_file: &Path) -> Option<Value> {
     let mut held = HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let entry = held.get_mut(session_id)?;
     let owner = entry.owner.clone().filter(|owner| owner.restricted().is_some())?;
     entry.agent_files.insert(agent_file.to_path_buf()).then(|| owner.row(session_id))
 }
 
-pub(crate) fn current(session_id: &str, path: &Path) -> Option<Owner> {
+pub fn current(session_id: &str, path: &Path) -> Option<Owner> {
     with_held(session_id, path, |held| held.owner.clone())
 }
 
-pub(crate) fn held_owner(session_id: &str) -> Option<Owner> {
+pub fn held_owner(session_id: &str) -> Option<Owner> {
     HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(session_id).and_then(|held| held.owner.clone())
 }
 
-pub(crate) fn adopt(session_id: &str, path: &Path, owner: Option<Owner>) -> Option<Value> {
+pub fn adopt(session_id: &str, path: &Path, owner: Option<Owner>) -> Option<Value> {
     with_held(session_id, path, |held| {
         held.owner = owner.clone();
         held.restored_with_no_owner = false;
@@ -908,7 +908,7 @@ pub(crate) fn adopt(session_id: &str, path: &Path, owner: Option<Owner>) -> Opti
     owner.map(|owner| owner.row(session_id))
 }
 
-pub(crate) fn refusal(owner: Option<&Owner>, lead: &str) -> Option<String> {
+pub fn refusal(owner: Option<&Owner>, lead: &str) -> Option<String> {
     let owner = owner?;
     if owner.restricted().is_none() {
         return None;
@@ -916,16 +916,16 @@ pub(crate) fn refusal(owner: Option<&Owner>, lead: &str) -> Option<String> {
     World::now().refusal(Some(owner), lead)
 }
 
-pub(crate) fn marks_now() -> bool {
+pub fn marks_now() -> bool {
     !marks_in_force().is_empty()
 }
 
-pub(crate) fn gate() -> bool {
+pub fn gate() -> bool {
     gate_on()
 }
 
-pub(crate) mod ask;
-pub(crate) mod hold;
+pub mod ask;
+pub mod hold;
 
 #[cfg(test)]
 mod tests {

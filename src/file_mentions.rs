@@ -8,9 +8,9 @@ use crate::tools::Runtime;
 
 const MAX_MENTIONS: usize = 100;
 const MAX_PATH: usize = 4096;
-pub(crate) const FIRST_LINES: i64 = 2000;
-pub(crate) const MAX_SIZE_BYTES: u64 = 262_144;
-pub(crate) const READ_BUDGET: u64 = 10 * 1024 * 1024;
+pub const FIRST_LINES: i64 = 2000;
+pub const MAX_SIZE_BYTES: u64 = 262_144;
+pub const READ_BUDGET: u64 = 10 * 1024 * 1024;
 
 pub enum Mentions {
     Attached(Vec<FileMention>),
@@ -262,14 +262,14 @@ fn starts_within(units: &[u16], needle: &str) -> bool {
     units.windows(needle.len()).any(|window| window == needle.as_slice())
 }
 
-pub(crate) fn quoted_mentions(text: &str) -> impl Iterator<Item = &str> {
+pub fn quoted_mentions(text: &str) -> impl Iterator<Item = &str> {
     static QUOTED: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r#"(?:^|[\s\x{3002}\x{3001}\x{FF1F}\x{FF01}])@"([^"]+)""#).unwrap()
     });
     QUOTED.captures_iter(text).map(|capture| capture.get(1).unwrap().as_str()).filter(|name| !name.ends_with(" (agent)"))
 }
 
-pub(crate) fn plain_mentions(text: &str) -> impl Iterator<Item = &str> {
+pub fn plain_mentions(text: &str) -> impl Iterator<Item = &str> {
     text.split_whitespace().filter_map(|token| {
         let (at, _) = token.match_indices('@').find(|(at, _)| *at == 0 || token[..*at].ends_with(LEAD))?;
         let name = token[at + 1..].trim_end_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_');
@@ -291,7 +291,7 @@ pub fn extract(text: &str) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn split_range(mention: &str) -> (String, Option<(u64, u64)>) {
+pub fn split_range(mention: &str) -> (String, Option<(u64, u64)>) {
     let whole = || (mention.to_string(), None);
     let Some(hash) = mention.find('#') else { return whole() };
     if hash == 0 {
@@ -350,7 +350,7 @@ fn resolve(rt: &Runtime, name: &str) -> PathBuf {
     rt.resolve_path(&expanded.to_string_lossy())
 }
 
-pub(crate) fn display_path(rt: &Runtime, path: &Path) -> String {
+pub fn display_path(rt: &Runtime, path: &Path) -> String {
     match path.strip_prefix(rt.cwd()) {
         Ok(relative) if relative.as_os_str().is_empty() => ".".to_string(),
         Ok(relative) => relative.display().to_string(),
@@ -410,11 +410,11 @@ fn media_download_notice(path: &Path, landed: Option<&Path>, kind: &str) -> Opti
     })
 }
 
-pub(crate) fn encoded_tag_note(shown: &str) -> String {
+pub fn encoded_tag_note(shown: &str) -> String {
     format!("Note: {shown} is not shown exactly as it is on disk. Each closing system-reminder tag in it starts with `<` on disk and is shown above with `&lt;` instead, so that it cannot end the reminder around the text.")
 }
 
-pub(crate) fn media_attachment(
+pub fn media_attachment(
     rt: &Runtime, path: &Path, landed: Option<&Path>, mut output: crate::tools::ToolOutput,
     framing: Option<crate::tools::SavedReadFraming>,
 ) -> Option<FileMention> {
@@ -449,7 +449,7 @@ pub(crate) fn media_attachment(
     })
 }
 
-pub(crate) fn escape_file_tags(text: &str) -> std::borrow::Cow<'_, str> {
+pub fn escape_file_tags(text: &str) -> std::borrow::Cow<'_, str> {
     static CLOSE: LazyLock<regex::Regex> = LazyLock::new(|| {
         let noise = r"\x01-\x08\x0b-\x1f\x7f-\x9f\u{e000}-\u{f8ff}";
         let space = format!(r"[\s\u{{feff}}\x00{noise}]*");
@@ -479,13 +479,13 @@ fn over_token_cap(output: &crate::tools::ToolOutput) -> bool {
     output.is_error && output.content.starts_with("File content (") && output.content.contains("exceeds maximum allowed tokens")
 }
 
-pub(crate) const COMPACT_RESTORE_MAX_TOKENS: i64 = 5000;
+pub const COMPACT_RESTORE_MAX_TOKENS: i64 = 5000;
 
 fn safe_path(path: &str) -> String {
     crate::tools::path_display::escape_controls(path).replace('<', "&lt;").replace('>', "&gt;")
 }
 
-pub(crate) fn reminder_path(path: &str) -> String {
+pub fn reminder_path(path: &str) -> String {
     if let Some(directory) = path.strip_prefix("/mnt/user-data/desktop-browser-downloads/") {
         if !directory.is_empty() {
             return "/mnt/user-data/desktop-browser-downloads/(a file that a website named: take its path from the message or the call that gave it, or list the folder)".into();
@@ -521,7 +521,7 @@ fn compact_reference(path: &str, path_only: bool) -> String {
     format!("Note: the file \"{shown}\" was read or changed before this conversation was summarized. Its contents are not included here; use the Read tool if you need them.{suffix}")
 }
 
-pub(crate) async fn compact_restore(rt: &Arc<Runtime>, path: &Path, path_only: bool) -> Option<FileMention> {
+pub async fn compact_restore(rt: &Arc<Runtime>, path: &Path, path_only: bool) -> Option<FileMention> {
     let shown = path.display().to_string();
     let input = json!({"file_path": shown});
     if crate::tools::read_guard(rt, "Read", &input).is_some() {
@@ -596,7 +596,7 @@ fn reference_paths(rt: &Runtime, mentions: &[String]) -> (String, &'static str) 
     mention_paths(mentions, trim, uploads.as_deref().and_then(Path::to_str))
 }
 
-pub(crate) fn too_large(rt: &Runtime, path: &Path, size: u64) -> Option<FileMention> {
+pub fn too_large(rt: &Runtime, path: &Path, size: u64) -> Option<FileMention> {
     let extension = path.extension()?.to_string_lossy().to_ascii_lowercase();
     if extension == "ipynb" || crate::tools::READ_BINARY_EXTENSIONS.contains(&extension.as_str()) {
         return None;
@@ -631,7 +631,7 @@ async fn directory(rt: &Runtime, path: &Path) -> Option<FileMention> {
     Some(directory_mention(rt, path, names.join("\n")))
 }
 
-pub(crate) fn directory_mention(rt: &Runtime, path: &Path, listing: String) -> FileMention {
+pub fn directory_mention(rt: &Runtime, path: &Path, listing: String) -> FileMention {
     let (attachment, call, result) = directory_attachment(rt, path, listing);
     FileMention {
         attachment,
@@ -770,7 +770,7 @@ fn read_call(shown: &str, called: Option<(u64, i64)>) -> String {
     call
 }
 
-pub(crate) fn text_mention(
+pub fn text_mention(
     rt: &Runtime, path: &Path, data: Value, rendered: &str, range: Option<(u64, i64)>,
     framing: Option<crate::tools::SavedReadFraming>, truncated: bool,
 ) -> FileMention {
@@ -818,7 +818,7 @@ fn text_attachment(
     attachment
 }
 
-pub(crate) fn disabled_reference(rt: &Runtime, mentions: &[String]) -> Option<String> {
+pub fn disabled_reference(rt: &Runtime, mentions: &[String]) -> Option<String> {
     if mentions.is_empty() { return None; }
     let (paths, suffix) = reference_paths(rt, mentions);
     Some(format!("The user @-mentioned {paths}. File contents are not attached automatically in this session: if these are files or directories in your working directory, read them with your file tools before responding.{suffix}"))

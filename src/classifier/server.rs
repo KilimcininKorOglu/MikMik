@@ -242,10 +242,10 @@ pub struct NoCheck {
     pub streak: Option<Streak>,
 }
 
-pub(crate) const NO_CHECK_FOR_SESSION_ASK: &str = "Auto mode can't check actions in this session, so this one needs your approval";
+pub const NO_CHECK_FOR_SESSION_ASK: &str = "Auto mode can't check actions in this session, so this one needs your approval";
 const NO_CHECK_FOR_CALL_ASK: &str = "Auto mode couldn't check this action, so it needs your approval";
 
-pub(crate) fn asks_in_place(denial: &Denial) -> bool {
+pub fn asks_in_place(denial: &Denial) -> bool {
     denial.reason_type == Some("other")
         && matches!(denial.reason.as_deref(), Some(NO_CHECK_FOR_SESSION_ASK | NO_CHECK_FOR_CALL_ASK))
 }
@@ -457,7 +457,7 @@ fn quiet_lantern() -> bool {
     crate::config::growthbook_feature("tengu_quiet_lantern").and_then(|value| value.as_bool()).unwrap_or(true)
 }
 
-pub(crate) fn rollout_on() -> bool {
+pub fn rollout_on() -> bool {
     let value = crate::config::growthbook_feature("tengu_smooth_chipmunk").and_then(|value| value.as_bool());
     let from_disk = crate::config::growthbook_served("tengu_smooth_chipmunk").is_none();
     let kept_for_telemetry_off = crate::env_registry::env_bool("CLAUDE_CODE_GB_DISK_CACHE_WHEN_TELEMETRY_OFF");
@@ -598,11 +598,11 @@ pub fn serves(api: &crate::api::ApiClient, auto_mode: bool) -> bool {
     auto_mode && role(api) != Role::Off && !api.classifier_beta_refused_now()
 }
 
-pub(crate) const REVIEW_DOCS: &str = "https://code.claude.com/docs/en/permission-modes#server-side-classifier-review";
-pub(crate) const PASSTHROUGH: &str = "https://code.claude.com/docs/en/llm-gateway-protocol#feature-pass-through";
+pub const REVIEW_DOCS: &str = "https://code.claude.com/docs/en/permission-modes#server-side-classifier-review";
+pub const PASSTHROUGH: &str = "https://code.claude.com/docs/en/llm-gateway-protocol#feature-pass-through";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum CheckEnd {
+pub enum CheckEnd {
     ServerOff,
     ServerMissing,
     HookRewrite,
@@ -662,7 +662,7 @@ impl CheckEnd {
 }
 
 #[derive(Default)]
-pub(crate) struct CheckEndNotices {
+pub struct CheckEndNotices {
     general: parking_lot::Mutex<std::collections::HashSet<String>>,
     hooks: parking_lot::Mutex<std::collections::HashSet<String>>,
 }
@@ -680,7 +680,7 @@ impl CheckEndNotices {
     }
 }
 
-pub(crate) fn session_warning() -> String {
+pub fn session_warning() -> String {
     format!("Auto mode can't check actions in this session. Its safety check runs on the server, and the server isn't running it for this session. Actions that need the check now ask for your approval. To work without these prompts, use another permission mode (shift+tab to switch). If this keeps happening, contact support or your company's admin: {REVIEW_DOCS}")
 }
 
@@ -692,12 +692,12 @@ fn unchecked_action(interactive: bool) -> &'static str {
     }
 }
 
-pub(crate) fn model_warning(interactive: bool) -> String {
+pub fn model_warning(interactive: bool) -> String {
     let action = unchecked_action(interactive);
     format!("Auto mode can't check actions in this session. None of the models allowed to check this session's actions can be used here. {action} Ask whoever runs this machine to update Claude Code or use a provider that offers one of them, and ask your organization's administrator whether its model settings block them or, on Microsoft Foundry, to map one to a deployment.")
 }
 
-pub(crate) fn gateway_warning(host: &str, interactive: bool) -> String {
+pub fn gateway_warning(host: &str, interactive: bool) -> String {
     let action = unchecked_action(interactive);
     format!("Auto mode can't check actions in this session. Its safety check runs on the server, and your requests go through {host}, which doesn't pass it through. {action} To use auto mode, use a Claude model and ask whoever runs {host} to pass Claude Code's server-side safety check through: {PASSTHROUGH}")
 }
@@ -871,7 +871,7 @@ fn server_message(tool: &str, info: &super::UnavailableInfo) -> Option<String> {
     })
 }
 
-pub(crate) fn rewritten_denial(tool: &str, input: &Value, info: &super::UnavailableInfo) -> Denial {
+pub fn rewritten_denial(tool: &str, input: &Value, info: &super::UnavailableInfo) -> Denial {
     let mut denial = super::unavailable_denial(tool, info);
     denial.message = format!(
         "{SERVER_CLASSIFIER} gave no verdict for {tool}: a hook changed this call's input after auto mode reviewed it, so the review does not cover what would run. This is not a judgment that the action is unsafe. The hook produced this input: {input}. In your next response, issue the {tool} call once more with exactly that input so auto mode reviews it. Put nothing else in that response but other calls whose denial quoted an input like this one. If it is denied again, do not retry; continue with other tasks and tell the user that auto mode could not check this {tool} call because a hook or plugin changes it, and that they can turn that hook or plugin off (or ask their administrator to) or switch out of auto mode to approve it themselves. {READS_NOTE}"

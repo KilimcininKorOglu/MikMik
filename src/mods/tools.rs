@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use super::engine::Answer;
 
 #[derive(Clone)]
-pub(crate) struct Binding {
+pub struct Binding {
     rt: Weak<crate::tools::Runtime>,
     opts: crate::agent::RunOptions,
     tx: tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>,
@@ -14,7 +14,7 @@ pub(crate) struct Binding {
 
 static BOUND: Mutex<Option<Binding>> = Mutex::new(None);
 
-pub(crate) fn bind(rt: &Arc<crate::tools::Runtime>, opts: &crate::agent::RunOptions, tx: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>) {
+pub fn bind(rt: &Arc<crate::tools::Runtime>, opts: &crate::agent::RunOptions, tx: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>) {
     let Ok(handle) = tokio::runtime::Handle::try_current() else { return };
     let binding = Binding { rt: Arc::downgrade(rt), opts: opts.clone(), tx: tx.clone(), handle };
     *BOUND.lock().unwrap_or_else(|error| error.into_inner()) = Some(binding);
@@ -27,13 +27,13 @@ fn bound(plugin: &str, op: &str) -> Result<(Binding, Arc<crate::tools::Runtime>)
     })
 }
 
-pub(crate) fn session() -> Option<(Arc<crate::tools::Runtime>, crate::agent::RunOptions, tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>)> {
+pub fn session() -> Option<(Arc<crate::tools::Runtime>, crate::agent::RunOptions, tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>)> {
     let binding = BOUND.lock().unwrap_or_else(|error| error.into_inner()).clone()?;
     let rt = binding.rt.upgrade()?;
     Some((rt, binding.opts, binding.tx))
 }
 
-pub(crate) enum ModCall {
+pub enum ModCall {
     Ran(crate::tools::ToolOutput),
     Denied(String),
 }
@@ -103,7 +103,7 @@ fn check(binding: &Binding, rt: &crate::tools::Runtime, plugin: &str, args: &Val
     Ok(verdict(rt, tool, &input))
 }
 
-pub(crate) fn verdict(rt: &crate::tools::Runtime, tool: &str, input: &Value) -> Value {
+pub fn verdict(rt: &crate::tools::Runtime, tool: &str, input: &Value) -> Value {
     let policy = rt.policy.lock().unwrap_or_else(|error| error.into_inner());
     let cwd = rt.cwd();
     let verdict = policy.judge_at_with_host(&cwd, tool, input, false);

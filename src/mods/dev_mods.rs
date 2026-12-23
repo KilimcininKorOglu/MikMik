@@ -6,17 +6,17 @@ use serde_json::{json, Value};
 
 use crate::tools::Runtime;
 
-pub(crate) const QUESTION: &str = "Turn on the mods MikMik writes in this session?";
-pub(crate) const HEADER: &str = "Mods";
+pub const QUESTION: &str = "Turn on the mods MikMik writes in this session?";
+pub const HEADER: &str = "Mods";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Choice {
+pub struct Choice {
     pub value: &'static str,
     pub label: &'static str,
     pub description: Option<&'static str>,
 }
 
-pub(crate) const CHOICES: [Choice; 3] = [
+pub const CHOICES: [Choice; 3] = [
     Choice { value: "explain", label: "How does this work?", description: None },
     Choice { value: "allow", label: "Turn them on", description: None },
     Choice { value: "not_now", label: "Not now", description: Some("New and changed mods load without asking the next time this session starts.") },
@@ -34,7 +34,7 @@ const EXPLAINS: u32 = 3;
 const NO_PICKS: i64 = 3;
 const MANIFEST: [&str; 2] = [".claude-plugin", "plugin.json"];
 
-pub(crate) fn folder(session_id: &str) -> PathBuf {
+pub fn folder(session_id: &str) -> PathBuf {
     crate::config::config_dir().join("dev-mods").join(session_id)
 }
 
@@ -46,7 +46,7 @@ fn when(now: bool) -> &'static str {
     if now { "now" } else { "when this turn ends" }
 }
 
-pub(crate) fn question_text(attempt: u32, now: bool, interactive: bool) -> String {
+pub fn question_text(attempt: u32, now: bool, interactive: bool) -> String {
     if attempt == 0 {
         return format!("{QUESTION}\n\nThey'll load {}, and they'll reload whenever they change.", when(now));
     }
@@ -64,7 +64,7 @@ pub(crate) fn question_text(attempt: u32, now: bool, interactive: bool) -> Strin
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Ask {
+pub struct Ask {
     pub question: String,
     pub header: &'static str,
     pub choices: &'static [Choice],
@@ -72,22 +72,22 @@ pub(crate) struct Ask {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Answer {
+pub enum Answer {
     Chose(&'static str),
     Declined(Option<String>),
     Aborted,
     Unanswered(&'static str),
 }
 
-pub(crate) type Asker = Arc<dyn Fn(&Ask) -> Answer + Send + Sync>;
+pub type Asker = Arc<dyn Fn(&Ask) -> Answer + Send + Sync>;
 
 static ASKER: Mutex<Option<Asker>> = Mutex::new(None);
 
-pub(crate) fn set_asker(asker: Asker) {
+pub fn set_asker(asker: Asker) {
     *ASKER.lock().unwrap_or_else(|error| error.into_inner()) = Some(asker);
 }
 
-pub(crate) fn ask(ask: &Ask) -> Answer {
+pub fn ask(ask: &Ask) -> Answer {
     let asker = ASKER.lock().unwrap_or_else(|error| error.into_inner()).clone();
     match asker {
         Some(asker) => asker(ask),
@@ -156,7 +156,7 @@ const PENDING_CAP: usize = 100;
 type Sink = Box<dyn Fn(&str, &str, Option<&Value>) + Send>;
 static SINK: Mutex<Option<Sink>> = Mutex::new(None);
 
-pub(crate) fn clipped_to(text: &str, cap: usize) -> &str {
+pub fn clipped_to(text: &str, cap: usize) -> &str {
     let mut units = 0;
     let end = text.char_indices().find_map(|(at, ch)| {
         units += ch.len_utf16();
@@ -165,7 +165,7 @@ pub(crate) fn clipped_to(text: &str, cap: usize) -> &str {
     end.map_or(text, |at| &text[..at])
 }
 
-pub(crate) fn clipped(text: &str) -> String {
+pub fn clipped(text: &str) -> String {
     let kept = clipped_to(text, LINE_CAP);
     if kept.len() == text.len() { text.to_string() } else { format!("{kept}\u{2026}") }
 }
@@ -211,7 +211,7 @@ fn in_emoji(chars: &[char], at: usize) -> bool {
     }
 }
 
-pub(crate) fn escape_invisible(text: &str) -> String {
+pub fn escape_invisible(text: &str) -> String {
     if text.bytes().all(|byte| (0x20..0x7f).contains(&byte) || byte < 0x20) {
         return text.to_string();
     }
@@ -227,13 +227,13 @@ pub(crate) fn escape_invisible(text: &str) -> String {
     out
 }
 
-pub(crate) fn escape_shown(text: &str) -> String {
+pub fn escape_shown(text: &str) -> String {
     static SPELLED: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)<(u\+[0-9a-f]{4,6}>)").expect("static pattern"));
     escape_invisible(&SPELLED.replace_all(text, "<U+003C>$1"))
 }
 
-pub(crate) fn readable(text: &str) -> String {
+pub fn readable(text: &str) -> String {
     scrub_controls(&escape_shown(text))
 }
 
@@ -328,7 +328,7 @@ fn shown_text(text: &str) -> String {
     scrub_controls(&collapse_runs(&shown))
 }
 
-pub(crate) fn shown_line(text: &str) -> String {
+pub fn shown_line(text: &str) -> String {
     shown_text(text).chars().map(|ch| if matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}') { '\u{fffd}' } else { ch }).collect()
 }
 
@@ -370,11 +370,11 @@ fn shown_name(plugin: &str) -> String {
     }
 }
 
-pub(crate) fn notice_content(plugin: &str, text: &str) -> String {
+pub fn notice_content(plugin: &str, text: &str) -> String {
     format!("{}: {}", shown_name(plugin), shown_line(text))
 }
 
-pub(crate) fn shown_note(note: &Value) -> Value {
+pub fn shown_note(note: &Value) -> Value {
     let mut note = note.clone();
     for side in ["to", "about"] {
         if let Some(description) = note.get_mut(side).and_then(|side| side.get_mut("description")) {
@@ -391,11 +391,11 @@ pub(crate) fn shown_note(note: &Value) -> Value {
     note
 }
 
-pub(crate) fn tell(plugin: &str, text: &str) {
+pub fn tell(plugin: &str, text: &str) {
     tell_noted(plugin, text, None);
 }
 
-pub(crate) fn tell_noted(plugin: &str, text: &str, agent_note: Option<Value>) {
+pub fn tell_noted(plugin: &str, text: &str, agent_note: Option<Value>) {
     let text = clipped(text);
     crate::skills::debug_log_line(&format!("[{plugin}] $.ui.log: {text}"));
     hand_on(plugin, &text, agent_note.as_ref(), || with(|shared| {
@@ -406,7 +406,7 @@ pub(crate) fn tell_noted(plugin: &str, text: &str, agent_note: Option<Value>) {
     }));
 }
 
-pub(crate) fn hand_on(plugin: &str, text: &str, agent_note: Option<&Value>, keep: impl FnOnce()) {
+pub fn hand_on(plugin: &str, text: &str, agent_note: Option<&Value>, keep: impl FnOnce()) {
     let sink = SINK.lock().unwrap_or_else(|error| error.into_inner());
     match sink.as_ref() {
         Some(sink) => sink(plugin, text, agent_note),
@@ -414,7 +414,7 @@ pub(crate) fn hand_on(plugin: &str, text: &str, agent_note: Option<&Value>, keep
     }
 }
 
-pub(crate) fn attach_ui_log_sink(sink: Sink) {
+pub fn attach_ui_log_sink(sink: Sink) {
     let mut slot = SINK.lock().unwrap_or_else(|error| error.into_inner());
     for (plugin, text, agent_note) in with(|shared| std::mem::take(&mut shared.lines)) {
         sink(&plugin, &text, agent_note.as_ref());
@@ -425,7 +425,7 @@ pub(crate) fn attach_ui_log_sink(sink: Sink) {
     *slot = Some(sink);
 }
 
-pub(crate) fn attach_print_stream(session_id: String) {
+pub fn attach_print_stream(session_id: String) {
     let pushes = super::enabled() && !(crate::agent::vscode_owned_session() && !crate::flags::on("tengu_melodic_ember"));
     attach_ui_log_sink(Box::new(move |plugin, text, agent_note| {
         if !pushes {
@@ -445,7 +445,7 @@ pub(crate) fn attach_print_stream(session_id: String) {
     }));
 }
 
-pub(crate) fn informational_row(session: &mut crate::session::Session, content: &str, agent_note: Option<&Value>) -> Value {
+pub fn informational_row(session: &mut crate::session::Session, content: &str, agent_note: Option<&Value>) -> Value {
     let mut trailing = vec![("level", json!("notice"))];
     trailing.extend(agent_note.map(|note| ("agentNote", note.clone())));
     session.record_system(
@@ -454,20 +454,20 @@ pub(crate) fn informational_row(session: &mut crate::session::Session, content: 
     )
 }
 
-pub(crate) fn take_lines() -> Vec<(String, String, Option<Value>)> {
+pub fn take_lines() -> Vec<(String, String, Option<Value>)> {
     with(|shared| std::mem::take(&mut shared.lines))
 }
 
-pub(crate) fn take_passive_notices() -> Vec<String> {
+pub fn take_passive_notices() -> Vec<String> {
     with(|shared| std::mem::take(&mut shared.passive))
 }
 
 #[cfg(test)]
-pub(crate) fn kept_for_test() -> (Vec<(String, String, Option<Value>)>, Vec<String>) {
+pub fn kept_for_test() -> (Vec<(String, String, Option<Value>)>, Vec<String>) {
     with(|shared| (shared.lines.clone(), shared.passive.clone()))
 }
 
-pub(crate) fn note_for_claude(text: &str) {
+pub fn note_for_claude(text: &str) {
     let escaped = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     with(|shared| shared.passive.push(format!("<task-notification> {escaped}\n</task-notification>")));
 }
@@ -492,7 +492,7 @@ fn plugin_dir_line(name: &str, storage_id: &str, text: &str) -> Option<String> {
 
 static PLUGIN_DIR_SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-pub(crate) fn say_for_plugin_dir(name: &str, storage_id: &str, text: &str) {
+pub fn say_for_plugin_dir(name: &str, storage_id: &str, text: &str) {
     if crate::transcript::interactive() {
         return;
     }
@@ -1218,7 +1218,7 @@ fn load_at_start(folder: &Path) {
     }
 }
 
-pub(crate) fn catch_up() {
+pub fn catch_up() {
     let Some((folder, stage)) = stage() else { return };
     match stage {
         Stage::Consented => {
@@ -1259,7 +1259,7 @@ fn consented_in(transcript: &Path, session_id: &str, folder: &Path) -> bool {
         .is_some_and(|named| named == folder && is_sessions(&named, session_id))
 }
 
-pub(crate) fn restore(rt: &Arc<Runtime>, session_id: &str) {
+pub fn restore(rt: &Arc<Runtime>, session_id: &str) {
     bind(rt, session_id);
     let folder = folder(session_id);
     let transcript = rt.session.lock().ok().and_then(|session| session.as_ref().map(|session| session.path.clone()));
@@ -1280,7 +1280,7 @@ pub(crate) fn restore(rt: &Arc<Runtime>, session_id: &str) {
     catch_up();
 }
 
-pub(crate) fn hand_out(session_id: &str) -> PathBuf {
+pub fn hand_out(session_id: &str) -> PathBuf {
     with(|shared| {
         if shared.session_id != session_id {
             shared.session_id = session_id.to_string();
@@ -1313,7 +1313,7 @@ pub(crate) fn hand_out(session_id: &str) -> PathBuf {
     folder
 }
 
-pub(crate) fn turn_began(person: bool) {
+pub fn turn_began(person: bool) {
     {
         let mut turn = TURN.lock().unwrap_or_else(|error| error.into_inner());
         *turn = (true, person, turn.2 + 1);
@@ -1323,7 +1323,7 @@ pub(crate) fn turn_began(person: bool) {
     }
 }
 
-pub(crate) async fn turn_ended(wake: bool) {
+pub async fn turn_ended(wake: bool) {
     TURN.lock().unwrap_or_else(|error| error.into_inner()).0 = false;
     let enabled: Vec<PathBuf> = with(|shared| shared.reloading.clone());
     for folder in &enabled {

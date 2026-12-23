@@ -4,13 +4,13 @@ use crate::mcp::ServerConfig;
 
 const ADVICE_GATE: &str = "tengu_fluttering_rose";
 
-pub(crate) const ORGANIZATION_CONNECTS: [&str; 3] = ["id_jag_with_auto_connect", "auto_connect", "auth_allows_auto_connect"];
+pub const ORGANIZATION_CONNECTS: [&str; 3] = ["id_jag_with_auto_connect", "auto_connect", "auth_allows_auto_connect"];
 
-pub(crate) fn claude_ai_origin() -> String {
+pub fn claude_ai_origin() -> String {
     crate::runtime_env::var("CLAUDE_AI_ORIGIN").ok().filter(|origin| !origin.is_empty()).unwrap_or_else(|| "https://claude.ai".to_string())
 }
 
-pub(crate) fn connectors_page() -> String {
+pub fn connectors_page() -> String {
     format!("{}/customize/connectors", claude_ai_origin())
 }
 
@@ -33,7 +33,7 @@ fn component(value: &str) -> String {
     out
 }
 
-pub(crate) fn start_auth_url(config: &ServerConfig) -> Option<String> {
+pub fn start_auth_url(config: &ServerConfig) -> Option<String> {
     let org = crate::oauth::load().and_then(|stored| stored.organization_uuid).filter(|org| !org.is_empty())?;
     let id = config.extra.get("id").and_then(Value::as_str).filter(|id| !id.is_empty())?;
     let surface = crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|entry| !entry.is_empty()).unwrap_or_else(|| "cli".into());
@@ -46,15 +46,15 @@ fn query(pairs: &[(&str, &str)]) -> String {
     url.query().unwrap_or("").to_string()
 }
 
-pub(crate) fn needed_url(needed: &str) -> String {
+pub fn needed_url(needed: &str) -> String {
     format!("{}?{}", connectors_page(), query(&[("needed", needed), ("return", "terminal")]))
 }
 
-pub(crate) fn custom_connector_url(name: &str, url: &str) -> String {
+pub fn custom_connector_url(name: &str, url: &str) -> String {
     format!("{}?{}", connectors_page(), query(&[("modal", "add-custom-connector"), ("connectorName", name), ("connectorUrl", url)]))
 }
 
-pub(crate) fn plan() -> Option<String> {
+pub fn plan() -> Option<String> {
     crate::oauth::load().and_then(|stored| stored.subscription_type)
 }
 
@@ -65,12 +65,12 @@ fn session() -> crate::startup_fetch::Session {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum ListFailure {
+pub enum ListFailure {
     Unavailable,
     Unreachable,
 }
 
-pub(crate) async fn list() -> Result<Vec<(String, ServerConfig)>, ListFailure> {
+pub async fn list() -> Result<Vec<(String, ServerConfig)>, ListFailure> {
     let session = session();
     crate::startup_fetch::note_list_eligibility(&session);
     if crate::startup_fetch::connectors_disabled(&session).is_some() {
@@ -83,7 +83,7 @@ pub(crate) async fn list() -> Result<Vec<(String, ServerConfig)>, ListFailure> {
     crate::startup_fetch::try_claude_ai_connectors(&session).await.ok_or(ListFailure::Unreachable)
 }
 
-pub(crate) fn address_key(url: &str) -> Option<String> {
+pub fn address_key(url: &str) -> Option<String> {
     let mut parsed = reqwest::Url::parse(url).ok()?;
     let _ = parsed.set_username("");
     let _ = parsed.set_password(None);
@@ -95,7 +95,7 @@ pub(crate) fn address_key(url: &str) -> Option<String> {
 }
 
 #[derive(Default)]
-pub(crate) struct AtAddress {
+pub struct AtAddress {
     pub listed: bool,
     pub organization_blocks_all: bool,
     pub connectors: Vec<(String, ServerConfig)>,
@@ -129,7 +129,7 @@ fn disabled_here(name: &str) -> bool {
         .is_some_and(|names| names.iter().any(|entry| entry.as_str() == Some(name)))
 }
 
-pub(crate) fn at_address(connectors: &[(String, ServerConfig)], url: &str) -> AtAddress {
+pub fn at_address(connectors: &[(String, ServerConfig)], url: &str) -> AtAddress {
     let Some(key) = address_key(url) else { return AtAddress::default() };
     let here: Vec<&(String, ServerConfig)> = connectors.iter().filter(|(_, config)| config.url.as_deref().and_then(address_key).as_deref() == Some(key.as_str())).collect();
     let policy = crate::mcp::policy::Policy::current();
@@ -146,7 +146,7 @@ pub(crate) fn at_address(connectors: &[(String, ServerConfig)], url: &str) -> At
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Fixer {
+pub enum Fixer {
     You,
     PluginAuthor,
     Administrator,
@@ -165,7 +165,7 @@ impl Fixer {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Advice {
+pub enum Advice {
     Connected { connector_names: Vec<String> },
     Connect { connector_names: Vec<String>, url: String },
     OrganizationConnects,
@@ -174,7 +174,7 @@ pub(crate) enum Advice {
     FollowServiceSetup(Fixer),
 }
 
-pub(crate) fn advice_text(advice: &Advice) -> String {
+pub fn advice_text(advice: &Advice) -> String {
     match advice {
         Advice::Connected { .. } => "This service doesn't accept sign-ins from MikMik. It's already connected through your Claude account, and its tools load as a claude.ai connector. If they're missing, restart MikMik.".into(),
         Advice::Connect { .. } => "This service doesn't accept sign-ins from MikMik. Connect it on claude.ai to use it here.".into(),
@@ -223,7 +223,7 @@ fn registration_refused(message: &str, discovered: bool) -> bool {
     }
 }
 
-pub(crate) async fn registration_advice(message: &str, name: &str, config: &ServerConfig, scope: Option<&str>) -> Option<Advice> {
+pub async fn registration_advice(message: &str, name: &str, config: &ServerConfig, scope: Option<&str>) -> Option<Advice> {
     if crate::config::growthbook_feature(ADVICE_GATE) != Some(Value::Bool(true)) {
         return None;
     }

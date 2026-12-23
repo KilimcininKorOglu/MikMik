@@ -1,10 +1,10 @@
 use serde_json::{Map, Value};
 
-pub(crate) fn units(text: &str) -> usize {
+pub fn units(text: &str) -> usize {
     text.chars().map(char::len_utf16).sum()
 }
 
-pub(crate) fn cut(text: &str, limit: usize) -> &str {
+pub fn cut(text: &str, limit: usize) -> &str {
     let mut used = 0;
     for (index, ch) in text.char_indices() {
         used += ch.len_utf16();
@@ -15,7 +15,7 @@ pub(crate) fn cut(text: &str, limit: usize) -> &str {
     text
 }
 
-pub(crate) fn tail(text: &str, limit: usize) -> &str {
+pub fn tail(text: &str, limit: usize) -> &str {
     let mut used = 0;
     for (index, ch) in text.char_indices().rev() {
         used += ch.len_utf16();
@@ -26,7 +26,7 @@ pub(crate) fn tail(text: &str, limit: usize) -> &str {
     text
 }
 
-pub(crate) fn number(value: f64) -> String {
+pub fn number(value: f64) -> String {
     if value.is_nan() {
         return "NaN".into();
     }
@@ -148,13 +148,13 @@ fn write(out: &mut String, value: &Value, sorted: bool, indent: Option<usize>, d
     }
 }
 
-pub(crate) fn stringify(value: &Value) -> String {
+pub fn stringify(value: &Value) -> String {
     let mut out = String::new();
     write(&mut out, value, false, None, 0);
     out
 }
 
-pub(crate) fn stringify_pretty(value: &Value) -> String {
+pub fn stringify_pretty(value: &Value) -> String {
     let mut out = String::new();
     write(&mut out, value, false, Some(2), 0);
     out
@@ -173,7 +173,7 @@ fn depth_ok(value: &Value, depth: usize) -> bool {
     }
 }
 
-pub(crate) fn canonical(value: &Value) -> Result<String, String> {
+pub fn canonical(value: &Value) -> Result<String, String> {
     if !depth_ok(value, 0) {
         return Err("value nested too deep to canonicalize".into());
     }
@@ -182,7 +182,7 @@ pub(crate) fn canonical(value: &Value) -> Result<String, String> {
     Ok(out)
 }
 
-pub(crate) fn string_of(value: &Value) -> String {
+pub fn string_of(value: &Value) -> String {
     match value {
         Value::Null => "null".into(),
         Value::Bool(flag) => flag.to_string(),
@@ -197,7 +197,7 @@ pub(crate) fn string_of(value: &Value) -> String {
     }
 }
 
-pub(crate) fn zod_type(value: Option<&Value>) -> &'static str {
+pub fn zod_type(value: Option<&Value>) -> &'static str {
     match value {
         None => "undefined",
         Some(Value::Null) => "null",
@@ -209,7 +209,7 @@ pub(crate) fn zod_type(value: Option<&Value>) -> &'static str {
     }
 }
 
-pub(crate) fn lookup<'a>(root: &'a Value, path: &str) -> Option<&'a Value> {
+pub fn lookup<'a>(root: &'a Value, path: &str) -> Option<&'a Value> {
     let mut cursor = root;
     for step in path.split('.') {
         cursor = match cursor {
@@ -226,20 +226,20 @@ pub(crate) fn lookup<'a>(root: &'a Value, path: &str) -> Option<&'a Value> {
     Some(cursor)
 }
 
-pub(crate) fn is_js_space(ch: char) -> bool {
+pub fn is_js_space(ch: char) -> bool {
     matches!(ch, '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
 }
 
-pub(crate) fn trim(text: &str) -> &str {
+pub fn trim(text: &str) -> &str {
     text.trim_matches(is_js_space)
 }
 
-pub(crate) fn sha256_hex(bytes: impl AsRef<[u8]>) -> String {
+pub fn sha256_hex(bytes: impl AsRef<[u8]>) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(bytes.as_ref()).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) use crate::util::plural;
+pub use crate::util::plural;
 
 #[cfg(test)]
 mod tests {

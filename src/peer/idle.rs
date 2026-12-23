@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-pub(crate) const LIFETIME: Duration = Duration::from_secs(43_200);
-pub(crate) const CAP: usize = 32;
+pub const LIFETIME: Duration = Duration::from_secs(43_200);
+pub const CAP: usize = 32;
 const PRIORS: usize = 3;
 const DEBOUNCE: Duration = Duration::from_millis(750);
 const PARK: Duration = Duration::from_secs(30);
@@ -14,8 +14,8 @@ const LABEL_CELLS: usize = 100;
 const PER_PID: usize = 4;
 const UNAUTHENTICATED: usize = 8;
 const PER_TARGET: usize = 4;
-pub(crate) const EXIT_FLUSH: Duration = Duration::from_millis(3000);
-pub(crate) const FEATURE: &str = "notify_idle";
+pub const EXIT_FLUSH: Duration = Duration::from_millis(3000);
+pub const FEATURE: &str = "notify_idle";
 const ACROSS_DIRS: &str = "reply_across_default_dirs";
 const NOT_HOLDING: &str = "it is shutting down, its subscription table is full, a newer subscription displaced this one, or it answered in a form this version does not recognize";
 
@@ -289,7 +289,7 @@ struct Request {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Recorded {
+pub enum Recorded {
     Invalid,
     Refused,
     Full,
@@ -918,19 +918,19 @@ fn control_from(value: &Value, pid: Option<u32>, own: Option<String>) {
     }
 }
 
-pub(crate) fn own_address(socket: &str) -> String {
+pub fn own_address(socket: &str) -> String {
     address::uds(socket)
 }
 
-pub(crate) fn send_frame(target: &str, frame: &Value, pid: Option<u32>) -> Result<(), String> {
+pub fn send_frame(target: &str, frame: &Value, pid: Option<u32>) -> Result<(), String> {
     receipt::write_frame(target, &frame.to_string(), pid)
 }
 
-pub(crate) fn vetted_reply_target(from: &str, pid: Option<u32>, own: &str) -> Option<String> {
+pub fn vetted_reply_target(from: &str, pid: Option<u32>, own: &str) -> Option<String> {
     receipt::reply_target_beside(from, pid, own)
 }
 
-pub(crate) fn loggable(text: &str) -> String {
+pub fn loggable(text: &str) -> String {
     address::loggable_short(text)
 }
 

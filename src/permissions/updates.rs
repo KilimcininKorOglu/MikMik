@@ -283,7 +283,7 @@ fn edit_list(old: Option<&Value>, edit: Edit, values: &[String], canonical: impl
     Ok((old != Some(&next) && (old.is_some() || next.as_array().is_some_and(|entries| !entries.is_empty()))).then_some(next))
 }
 
-pub(crate) fn not_saved_text(reason: &str) -> &'static str {
+pub fn not_saved_text(reason: &str) -> &'static str {
     match reason {
         "holds_secret" => "Allowed for this session only. The rule looks like it contains a secret, so it isn\u{2019}t saved to settings.",
         "scan_failed" => "Allowed for this session only. The rule couldn\u{2019}t be checked for secrets, so it isn\u{2019}t saved to settings.",
@@ -291,7 +291,7 @@ pub(crate) fn not_saved_text(reason: &str) -> &'static str {
     }
 }
 
-pub(crate) fn session_only_reason(rule: &str, destination: Source, sources: &[(String, Value)], cwd: &Path) -> Option<&'static str> {
+pub fn session_only_reason(rule: &str, destination: Source, sources: &[(String, Value)], cwd: &Path) -> Option<&'static str> {
     let reason = match crate::bash_ast::jsre::checked(|| holds_secret(rule)) {
         Err(()) => "scan_failed",
         Ok(true) => "holds_secret",

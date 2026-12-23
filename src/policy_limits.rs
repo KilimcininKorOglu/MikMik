@@ -1200,13 +1200,13 @@ pub fn has_verdict() -> bool {
     state().verdict().is_some()
 }
 
-pub(crate) fn verified() -> bool {
+pub fn verified() -> bool {
     state().verified()
 }
 
 // The observer may only fork once the restrictions for this identity are known.
 // A stored consumer login has no policy-limits endpoint.
-pub(crate) fn observer_allowed() -> bool {
+pub fn observer_allowed() -> bool {
     if !first_party() || !actual_anthropic_base_url() || crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_some()
         || crate::oauth::custom_headers_name("x-api-key") || crate::oauth::custom_headers_name("authorization")
     {
@@ -1239,7 +1239,7 @@ pub fn served_verdict() -> bool {
     store.verdict().is_some() && store.from_server
 }
 
-pub(crate) fn computer_use_apps() -> Option<Value> {
+pub fn computer_use_apps() -> Option<Value> {
     let mut store = state();
     let body = store.verdict()?;
     if store.disowned || !store.from_server {
@@ -1248,11 +1248,11 @@ pub(crate) fn computer_use_apps() -> Option<Value> {
     Some(body.raw.get("computer_use_apps").cloned().unwrap_or_else(|| json!({"denied":[]})))
 }
 
-pub(crate) fn principal_identity() -> String {
+pub fn principal_identity() -> String {
     state().identity()
 }
 
-pub(crate) fn verdict_absent() -> bool {
+pub fn verdict_absent() -> bool {
     let mut store = state();
     store.eligible() && store.verdict().is_none()
 }
@@ -1279,7 +1279,7 @@ pub fn currently_tainted(taint: &str) -> bool {
     state().current_taints.iter().any(|name| name == taint)
 }
 
-pub(crate) fn upcoming_minimum_version() -> Option<(String, String)> {
+pub fn upcoming_minimum_version() -> Option<(String, String)> {
     static VERSION: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}$").expect("valid regex"));
     static DATE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -1295,19 +1295,19 @@ pub(crate) fn upcoming_minimum_version() -> Option<(String, String)> {
     Some((version.to_string(), date.to_string()))
 }
 
-pub(crate) fn artifact_create_notice() -> Option<String> {
+pub fn artifact_create_notice() -> Option<String> {
     let store = state();
     let notice = store.session.as_ref()?.raw.get("artifact_create_notice")?;
     notice.get("text")?.as_str().map(str::to_string)
 }
 
-pub(crate) fn residency_evidence(organization: &str) -> (bool, bool) {
+pub fn residency_evidence(organization: &str) -> (bool, bool) {
     let evidence = state().evidence();
     let seen = evidence.seen.contains(&Principal::org(organization).identity());
     (!evidence.seen.is_empty(), seen)
 }
 
-pub(crate) fn residency_covered(current_org: Option<&str>) -> bool {
+pub fn residency_covered(current_org: Option<&str>) -> bool {
     let mut store = state();
     if !store.eligible() || env_value("ANTHROPIC_UNIX_SOCKET").is_some() {
         return false;
@@ -1367,7 +1367,7 @@ pub fn last_outcome() -> Option<Outcome> {
     state().last_outcome.clone()
 }
 
-pub(crate) fn status_line() -> String {
+pub fn status_line() -> String {
     let mut store = state();
     if let Some(reason) = store.ineligible() {
         return match reason {
@@ -2161,7 +2161,7 @@ pub async fn refresh_after_login() {
 /// is not loaded yet withholds model-chosen URL egress (337@344860699), and
 /// the credentials are read once per process.
 #[cfg(test)]
-pub(crate) fn rerun_without_auth(name: &str) -> bool {
+pub fn rerun_without_auth(name: &str) -> bool {
     const CHILD: &str = "CLAUDE_TEST_POLICY_LIMITS_NO_AUTH";
     if crate::runtime_env::var_os(CHILD).is_some() {
         return true;

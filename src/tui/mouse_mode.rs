@@ -1,13 +1,13 @@
 use crossterm::event::{MouseButton, MouseEventKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Mode {
+pub enum Mode {
     Full,
     Scroll,
     Off,
 }
 
-pub(crate) fn mode() -> Mode {
+pub fn mode() -> Mode {
     mode_from(
         crate::env_registry::env_tri("CLAUDE_CODE_DISABLE_MOUSE"),
         crate::env_registry::env_tri("CLAUDE_CODE_DISABLE_MOUSE_CLICKS"),
@@ -22,7 +22,7 @@ fn mode_from(disable: Option<bool>, disable_clicks: Option<bool>) -> Mode {
     }
 }
 
-pub(crate) fn on(mode: Mode) -> &'static str {
+pub fn on(mode: Mode) -> &'static str {
     #[cfg(windows)]
     let windows_terminal = crate::runtime_env::var_os("WT_SESSION").is_some_and(|value| !value.is_empty());
     #[cfg(not(windows))]
@@ -41,7 +41,7 @@ fn tracking(mode: Mode, windows_terminal: bool) -> &'static str {
     }
 }
 
-pub(crate) fn dropped(mode: Mode, kind: MouseEventKind) -> bool {
+pub fn dropped(mode: Mode, kind: MouseEventKind) -> bool {
     mode == Mode::Scroll
         && matches!(kind, MouseEventKind::Down(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left) | MouseEventKind::Drag(MouseButton::Left))
 }

@@ -101,7 +101,7 @@ fn enabled_with(
 
 static OWN_CLIENT_SENT_PROMPT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn note_turn_client(platform: Option<&str>) {
+pub fn note_turn_client(platform: Option<&str>) {
     if platform.is_some_and(|platform| platform.starts_with("claude_code_")) {
         OWN_CLIENT_SENT_PROMPT.store(true, std::sync::atomic::Ordering::Relaxed);
     }
@@ -156,13 +156,13 @@ fn served_true(key: &str) -> bool {
     crate::config::growthbook_feature(key) == Some(Value::Bool(true))
 }
 
-pub(crate) struct Readers<'a> {
+pub struct Readers<'a> {
     pub outside: &'a dyn Fn() -> Option<&'static str>,
     pub sandbox_on: &'a dyn Fn() -> bool,
     pub subagent_at_work: &'a dyn Fn() -> bool,
 }
 
-pub(crate) fn needed(interactive: bool, readers: &Readers<'_>) -> bool {
+pub fn needed(interactive: bool, readers: &Readers<'_>) -> bool {
     let result_only = new_result_only_print() && served_true("tengu_valiant_scone");
     let env = |name: &str| crate::runtime_env::var(name).ok();
     let terminals = || {

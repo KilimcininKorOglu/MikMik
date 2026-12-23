@@ -1,13 +1,13 @@
 use super::*;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Older {
+pub struct Older {
     pub version: String,
     pub rejected: Option<String>,
     pub range: String,
 }
 
-pub(crate) fn older_note(older: &Older, dependency: Option<&str>) -> String {
+pub fn older_note(older: &Older, dependency: Option<&str>) -> String {
     let installed = match dependency {
         Some(name) => format!("\"{}\" {}", display_text(name, 120), older.version),
         None => older.version.clone(),
@@ -17,7 +17,7 @@ pub(crate) fn older_note(older: &Older, dependency: Option<&str>) -> String {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Miss {
+pub struct Miss {
     pub range: String,
     pub newer: bool,
 }
@@ -33,13 +33,13 @@ impl Miss {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Stated {
+pub enum Stated {
     Fits,
     Unreadable(Option<String>),
     Outside(Miss),
 }
 
-pub(crate) fn judge(stated: &Value) -> Stated {
+pub fn judge(stated: &Value) -> Stated {
     match engines::check(stated) {
         None => Stated::Unreadable(stated.as_str().map(str::to_string)),
         Some((true, _)) => Stated::Fits,
@@ -47,18 +47,18 @@ pub(crate) fn judge(stated: &Value) -> Stated {
     }
 }
 
-pub(crate) fn miss(stated: &Value) -> Option<Miss> {
+pub fn miss(stated: &Value) -> Option<Miss> {
     match judge(stated) {
         Stated::Outside(miss) => Some(miss),
         _ => None,
     }
 }
 
-pub(crate) fn manifest_range(manifest: &Value) -> Option<&Value> {
+pub fn manifest_range(manifest: &Value) -> Option<&Value> {
     manifest.get("engines").filter(|engines| engines.is_object())?.get("claude-code")
 }
 
-pub(crate) fn load_note(stated: &Value, from_folder: bool) -> Option<(&'static str, String)> {
+pub fn load_note(stated: &Value, from_folder: bool) -> Option<(&'static str, String)> {
     match judge(stated) {
         Stated::Fits => None,
         Stated::Unreadable(None) => Some(("engine-range-invalid", "Its MikMik range isn't text, so it's ignored".into())),
@@ -68,7 +68,7 @@ pub(crate) fn load_note(stated: &Value, from_folder: bool) -> Option<(&'static s
     }
 }
 
-pub(crate) fn load_note_guidance(kind: &str) -> &'static str {
+pub fn load_note_guidance(kind: &str) -> &'static str {
     if kind == "engine-range-invalid" {
         "If you maintain this plugin, set engines[\"claude-code\"] to a range such as \">=2.1.0\""
     } else {
@@ -76,11 +76,11 @@ pub(crate) fn load_note_guidance(kind: &str) -> &'static str {
     }
 }
 
-pub(crate) fn not_loaded(name: &str, miss: &Miss) -> String {
+pub fn not_loaded(name: &str, miss: &Miss) -> String {
     format!("Plugin \"{}\" not loaded: {}. {}", display_text(name, 120), miss.text(), miss.hint())
 }
 
-pub(crate) fn engine_warnings(cwd: &Path) -> Vec<Value> {
+pub fn engine_warnings(cwd: &Path) -> Vec<Value> {
     let enabled = crate::skills::enabled_plugins(cwd);
     let mut warnings = Vec::new();
     for (_, root, id) in crate::skills::inline_entries().filter_map(std::result::Result::ok) {
@@ -113,12 +113,12 @@ pub(super) fn range(folder: &Path, entry: &Value, manifest: &Value) -> Option<Va
     entry.pointer(FIELD).cloned()
 }
 
-pub(crate) fn cached_error(id: &str, root: &Path) -> Option<Value> {
+pub fn cached_error(id: &str, root: &Path) -> Option<Value> {
     let miss = cached_miss(id, root, &mut InstallCatalogs::default())?;
     Some(json!({"plugin":id,"type":"engine-range-unsatisfied","message":not_loaded(plugin_name(id), &miss)}))
 }
 
-pub(crate) fn cached_miss(id: &str, root: &Path, catalogs: &mut InstallCatalogs) -> Option<Miss> {
+pub fn cached_miss(id: &str, root: &Path, catalogs: &mut InstallCatalogs) -> Option<Miss> {
     let manifest = read_manifest(root).ok()?.unwrap_or(Value::Null);
     let npm;
     let entry = match catalogs.lookup(id) {
@@ -133,13 +133,13 @@ pub(crate) fn cached_miss(id: &str, root: &Path, catalogs: &mut InstallCatalogs)
     miss(&range(root, entry, &manifest)?)
 }
 
-pub(crate) fn engine_errors(cwd: &Path) -> Vec<Value> {
+pub fn engine_errors(cwd: &Path) -> Vec<Value> {
     engine_misses(cwd).into_iter().map(|(id, miss)| {
         json!({"plugin": id, "type": "engine-range-unsatisfied", "message": not_loaded(plugin_name(&id), &miss)})
     }).collect()
 }
 
-pub(crate) fn engine_misses(cwd: &Path) -> Vec<(String, Miss)> {
+pub fn engine_misses(cwd: &Path) -> Vec<(String, Miss)> {
     engine_misses_in(&crate::skills::enabled_plugins(cwd), &read_installed())
 }
 
@@ -160,17 +160,17 @@ fn engine_misses_in(enabled: &Map<String, Value>, installed: &Map<String, Value>
     misses
 }
 
-pub(crate) fn npm_refusal(name: &str, root: &Path) -> Option<(String,&'static str)> {
+pub fn npm_refusal(name: &str, root: &Path) -> Option<(String,&'static str)> {
     let manifest = optional_manifest(root).ok()?;
     refusal(name, &range(root,&json!({"source":{"source":"npm"}}),&manifest)?)
 }
 
-pub(crate) fn npm_range_text(root: &Path) -> Option<String> {
+pub fn npm_range_text(root: &Path) -> Option<String> {
     let manifest = optional_manifest(root).ok()?;
     range(root, &json!({"source":{"source":"npm"}}), &manifest)?.as_str().map(str::to_string)
 }
 
-pub(crate) fn older_npm(name: &str, spec: Option<&str>, registry: Option<&str>, work: &Path, below: &str) -> Vec<String> {
+pub fn older_npm(name: &str, spec: Option<&str>, registry: Option<&str>, work: &Path, below: &str) -> Vec<String> {
     if spec.is_some_and(|s| engines::compare_range(s,below).is_none()) { return Vec::new(); }
     let mut source = json!({"source":"npm","package":name});
     if let Some(registry) = registry { source["registry"] = json!(registry); }
@@ -266,7 +266,7 @@ fn older_candidates(mut candidates: Vec<(String, Option<String>)>, source: &Valu
     candidates
 }
 
-pub(crate) struct Pins<'a> {
+pub struct Pins<'a> {
     pub sha: bool,
     pub within: &'a str,
 }
@@ -309,7 +309,7 @@ pub(super) fn fetch_tag(resolved: &Resolved, version: &str, sha: Option<&str>) -
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Hold {
+pub struct Hold {
     pub listed: Option<String>,
     pub miss: Miss,
 }
@@ -320,7 +320,7 @@ pub(super) enum UpdatePick {
     Stays(String, Hold),
 }
 
-pub(crate) fn same_release(entry: &Value, record: &Value) -> bool {
+pub fn same_release(entry: &Value, record: &Value) -> bool {
     let version = record.get("version").and_then(Value::as_str);
     if version.is_some() && entry.get("version").and_then(Value::as_str) == version {
         return true;
@@ -379,23 +379,23 @@ pub(super) fn update_pick(resolved: Resolved, old: &str, record: &Value, pins: &
     }
 }
 
-pub(crate) fn newer_listing(listed: Option<String>, old: &str) -> Option<String> {
+pub fn newer_listing(listed: Option<String>, old: &str) -> Option<String> {
     let old = crate::updater::Version::parse(old)?;
     listed.filter(|listed| crate::updater::Version::parse(listed).is_some_and(|listed| listed.order(&old).is_gt()))
 }
 
-pub(crate) fn skipped(name: &str, old: &str, hold: &Hold) -> String {
+pub fn skipped(name: &str, old: &str, hold: &Hold) -> String {
     let stays = if old == "unknown" { "stays as it is".to_string() } else { format!("stays at {}", display_text(old, 100)) };
     let listed = hold.listed.as_deref().map_or_else(|| "The marketplace's version".to_string(), |listed| format!("Version {}", display_text(listed, 100)));
     format!("Skipped \u{2014} {} {stays}. {listed} {}. {}.", display_text(name, 120), hold.miss.text(), hold.miss.hint())
 }
 
-pub(crate) fn newest_that_works(hold: &Hold) -> String {
+pub fn newest_that_works(hold: &Hold) -> String {
     let listed = hold.listed.as_deref().map_or_else(|| "the marketplace's version".to_string(), |listed| display_text(listed, 100));
     format!(" It's the newest that works on your version: {listed} {}.", hold.miss.text())
 }
 
-pub(crate) fn held_message(held_at: Option<&str>, hold: &Hold) -> String {
+pub fn held_message(held_at: Option<&str>, hold: &Hold) -> String {
     let at = held_at.map_or_else(String::new, |version| format!(" at {}", display_text(version, 100)));
     let listed = hold.listed.as_deref().map_or_else(|| "the marketplace's version".to_string(), |listed| display_text(listed, 100));
     format!("Autoupdate held{at} \u{2014} {listed} {}", hold.miss.text())

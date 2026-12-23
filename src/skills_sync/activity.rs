@@ -96,16 +96,16 @@ fn note_work_started(started: bool) {
 
 static WORK_STARTS: AtomicU64 = AtomicU64::new(0);
 
-pub(crate) fn api_completed() {
+pub fn api_completed() {
     LAST_API_COMPLETION_MS.store(super::store::now_ms(), Ordering::SeqCst);
 }
 
-pub(crate) fn last_api_completion_ms() -> Option<i64> {
+pub fn last_api_completion_ms() -> Option<i64> {
     Some(LAST_API_COMPLETION_MS.load(Ordering::SeqCst)).filter(|at| *at > 0)
 }
 
 #[must_use]
-pub(crate) struct Activity {
+pub struct Activity {
     main_loop: bool,
 }
 
@@ -114,11 +114,11 @@ fn begin(main_loop: bool) -> Activity {
     Activity { main_loop }
 }
 
-pub(crate) fn api_call(main_loop: bool) -> Activity {
+pub fn api_call(main_loop: bool) -> Activity {
     begin(main_loop)
 }
 
-pub(crate) fn tool_exec(main_loop: bool) -> Activity {
+pub fn tool_exec(main_loop: bool) -> Activity {
     begin(main_loop)
 }
 
@@ -129,9 +129,9 @@ impl Drop for Activity {
 }
 
 #[must_use]
-pub(crate) struct Park(Option<u64>);
+pub struct Park(Option<u64>);
 
-pub(crate) fn park() -> Park {
+pub fn park() -> Park {
     Park(state().park(idle_disabled()))
 }
 
@@ -143,19 +143,19 @@ impl Drop for Park {
     }
 }
 
-pub(crate) fn parked_on_user() -> bool {
+pub fn parked_on_user() -> bool {
     state().parked_on_user(idle_disabled())
 }
 
 #[cfg(test)]
-pub(crate) fn parked_count() -> usize {
+pub fn parked_count() -> usize {
     state().parked
 }
 
 #[must_use]
-pub(crate) struct ChainPrompt(Option<String>);
+pub struct ChainPrompt(Option<String>);
 
-pub(crate) fn chain_prompt(agent: &str) -> ChainPrompt {
+pub fn chain_prompt(agent: &str) -> ChainPrompt {
     if crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_NESTED_CHAIN_IDLE") {
         return ChainPrompt(None);
     }
@@ -171,16 +171,16 @@ impl Drop for ChainPrompt {
     }
 }
 
-pub(crate) fn background_work() -> bool {
+pub fn background_work() -> bool {
     let state = state();
     state.refcount > 0 && !state.parked_on_user(idle_disabled())
 }
 
-pub(crate) fn work_starts() -> u64 {
+pub fn work_starts() -> u64 {
     WORK_STARTS.load(Ordering::SeqCst)
 }
 
-pub(crate) fn idle_for(ms: i64, turn_running: bool, since_interaction_ms: i64, last_api_ms: Option<i64>, now_ms: i64) -> bool {
+pub fn idle_for(ms: i64, turn_running: bool, since_interaction_ms: i64, last_api_ms: Option<i64>, now_ms: i64) -> bool {
     let since_api = last_api_ms.map_or(i64::MAX, |at| now_ms - at);
     !turn_running && since_interaction_ms.min(since_api) > ms
 }

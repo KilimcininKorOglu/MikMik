@@ -275,7 +275,7 @@ pub(super) fn notes(task: &str, messages: &[Message], describe: impl Fn(&str, &V
         .join("\n")
 }
 
-pub(crate) fn label_lines(messages: &[Message], carried: &[&str]) -> String {
+pub fn label_lines(messages: &[Message], carried: &[&str]) -> String {
     static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_.:-]{1,256}$").expect("tool name pattern"));
     let mut names: Vec<String> = messages
         .iter()

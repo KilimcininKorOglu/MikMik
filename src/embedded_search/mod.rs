@@ -158,7 +158,7 @@ const GREP_MODE_SCAN: &str = r#"  local _cc_w _cc_m _cc_o || return 2
 const GREP_LIST_FILES: &str = "    case \"$_cc_m\" in *l*) set -- -J1 --directories=read ${1+\"$@\"} ;; esac";
 
 #[derive(Clone, Debug)]
-pub(crate) struct Shell {
+pub struct Shell {
     pub exec_path: String,
     pub local_bin: PathBuf,
     pub windows: bool,
@@ -195,7 +195,7 @@ fn returning_subshell(command: &str) -> String {
     format!("( {ZSH_RENAME}{command} || \\builtin return \"$(( $? > 127 ? 2 : $? ))\" )")
 }
 
-pub(crate) fn guarded(shell: &Shell, command: &str) -> String {
+pub fn guarded(shell: &Shell, command: &str) -> String {
     if shell.zsh_subshell {
         format!("if {ZSH_TEST}; then {}; else {command}; fi", returning_subshell(command))
     } else {
@@ -404,7 +404,7 @@ fn find_grep_functions(shell: &Shell) -> String {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Ripgrep {
+pub enum Ripgrep {
     Embedded,
     System(String),
 }
@@ -420,7 +420,7 @@ impl Ripgrep {
     }
 }
 
-pub(crate) fn snapshot_section(shell: &Shell, ripgrep: &Ripgrep, shadow_find_grep: bool) -> String {
+pub fn snapshot_section(shell: &Shell, ripgrep: &Ripgrep, shadow_find_grep: bool) -> String {
     let mut lines: Vec<String> = Vec::new();
     lines.push("# Check for rg availability".to_string());
     lines.push(format!("if {NO_RG}; then"));

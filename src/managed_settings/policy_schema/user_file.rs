@@ -6,7 +6,7 @@ use super::{
 };
 use crate::agent_hooks::{settings_records, HookSeverity};
 
-pub(crate) const HOOK_EVENTS: [&str; 35] = [
+pub const HOOK_EVENTS: [&str; 35] = [
     "PreToolUse", "PostToolUse", "PostToolUseFailure", "PostToolBatch", "Notification", "UserPromptSubmit", "UserPromptExpansion", "SessionStart",
     "SessionEnd", "Stop", "StopFailure", "Interrupt", "SubagentStart", "SubagentStop", "PreCompact", "PostCompact", "PreModelSwitch",
     "PostModelSwitch", "PermissionRequest", "PermissionDenied", "Setup", "TeammateIdle", "TaskCreated", "TaskCompleted", "Elicitation",
@@ -17,14 +17,14 @@ pub(crate) const HOOK_EVENTS: [&str; 35] = [
 const DOCS: &str = "https://code.claude.com/docs/en";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Severity {
+pub enum Severity {
     Warning,
     Error,
     Fatal,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct FileError {
+pub struct FileError {
     pub file: String,
     pub path: String,
     pub message: String,
@@ -60,12 +60,12 @@ impl FileError {
     }
 }
 
-pub(crate) struct FileRead {
+pub struct FileRead {
     pub doc: Option<Doc>,
     pub errors: Vec<FileError>,
 }
 
-pub(crate) fn parse_document(text: &str) -> serde_json::Result<Value> {
+pub fn parse_document(text: &str) -> serde_json::Result<Value> {
     match serde_json::from_str(text) {
         Err(error) if error.to_string().starts_with("recursion limit exceeded") => {}
         result => return result,
@@ -118,7 +118,7 @@ pub(crate) fn parse_document(text: &str) -> serde_json::Result<Value> {
     serde_json::from_str(&out)
 }
 
-pub(crate) fn read_file(file: &str, text: &str) -> FileRead {
+pub fn read_file(file: &str, text: &str) -> FileRead {
     if text.trim().is_empty() {
         return FileRead { doc: Some(Doc::new()), errors: Vec::new() };
     }
@@ -162,7 +162,7 @@ pub(crate) fn read_file(file: &str, text: &str) -> FileRead {
 
 const MAX_DEPTH: usize = 64;
 
-pub(crate) struct Dropped {
+pub struct Dropped {
     key: String,
     count: usize,
     path: String,
@@ -179,7 +179,7 @@ fn only_objects(value: &Value) -> bool {
     }
 }
 
-pub(crate) fn cut_depth(value: &Value) -> (Value, Vec<Dropped>) {
+pub fn cut_depth(value: &Value) -> (Value, Vec<Dropped>) {
     fn build(node: &Value, depth: usize) -> Value {
         match node {
             Value::Array(items) => Value::Array(
@@ -638,7 +638,7 @@ fn tip(path: &str, code: &str, expected: Option<&str>, received: Option<&str>, h
     (None, None)
 }
 
-pub(crate) fn edit_problems(value: &Value) -> Vec<String> {
+pub fn edit_problems(value: &Value) -> Vec<String> {
     let (_, dropped) = cut_depth(value);
     if !dropped.is_empty() {
         let keys = dropped.iter().map(|cut| format!("\"{}\"", quotable(&cut.key))).collect::<Vec<_>>().join(", ");

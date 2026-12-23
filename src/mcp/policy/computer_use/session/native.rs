@@ -72,7 +72,7 @@ impl Desktop for Mac {
 }
 
 /// Accessibility and Screen Recording, each by its non-prompting preflight.
-pub(crate) fn permission_states() -> (bool, bool) {
+pub fn permission_states() -> (bool, bool) {
     #[cfg(target_os = "macos")]
     {
         unsafe extern "C" {
@@ -177,7 +177,7 @@ static ANY_HIDDEN: AtomicBool = AtomicBool::new(false);
 
 /// 337 `wr` at turn end: the apps hidden this turn are shown again, waiting at
 /// most 5 s (337 `IM`) for the unhide to finish.
-pub(crate) async fn turn_ended() {
+pub async fn turn_ended() {
     if !ANY_HIDDEN.swap(false, Ordering::AcqRel) {
         return;
     }

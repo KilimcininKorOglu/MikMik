@@ -197,7 +197,7 @@ fn foreign_endpoints_in(provider: &str, lookup: &dyn Fn(&str) -> Option<String>)
         .collect()
 }
 
-pub(crate) fn custom_base_url(provider: &str) -> bool {
+pub fn custom_base_url(provider: &str) -> bool {
     custom_base_url_in(provider, &env)
 }
 
@@ -351,7 +351,7 @@ struct Explained {
     admin: Vec<String>,
 }
 
-pub(crate) fn gateway_required() -> bool {
+pub fn gateway_required() -> bool {
     gateway_required_by(policy().as_ref())
 }
 
@@ -607,7 +607,7 @@ fn refusal() -> Option<String> {
 
 const UNREADABLE: &str = "Unable to read managed policy settings, which may restrict the API providers this machine may use (allowedProviders). Contact your administrator.";
 
-pub(crate) fn route_refusal() -> Option<String> {
+pub fn route_refusal() -> Option<String> {
     if crate::managed_settings::models_held_closed() {
         return Some(UNREADABLE.into());
     }

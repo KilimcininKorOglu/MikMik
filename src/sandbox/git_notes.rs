@@ -1,15 +1,15 @@
 use super::Policy;
 use crate::bash_ast::jsre::re;
 
-pub(crate) const CHANGES_SET_ASIDE: &str = "git stopped at a path that the sandbox keeps read-only, and may already have taken uncommitted changes out of the working tree. Unless the command was meant to discard them, they are probably in a stash, an autostash or an unreferenced commit. Stop here: change and delete nothing under .git whatever git suggests, commit nothing, and do not run the command again, inside or outside the sandbox. Tell the user and show them git's message.";
+pub const CHANGES_SET_ASIDE: &str = "git stopped at a path that the sandbox keeps read-only, and may already have taken uncommitted changes out of the working tree. Unless the command was meant to discard them, they are probably in a stash, an autostash or an unreferenced commit. Stop here: change and delete nothing under .git whatever git suggests, commit nothing, and do not run the command again, inside or outside the sandbox. Tell the user and show them git's message.";
 
-pub(crate) const HALF_DONE: &str = "Whatever the exit code, git may have failed to change some files: the sandbox keeps paths such as settings and skills in .claude read-only. Those files are still as before, so do not commit them, and do not push a commit that this command made. They can run code, so do not redo the command outside the sandbox on your own: tell the user.";
+pub const HALF_DONE: &str = "Whatever the exit code, git may have failed to change some files: the sandbox keeps paths such as settings and skills in .claude read-only. Those files are still as before, so do not commit them, and do not push a commit that this command made. They can run code, so do not redo the command outside the sandbox on your own: tell the user.";
 
-pub(crate) const HOOK_NOT_WRITTEN: &str = "git could not write a hook file, so the clone or init did not finish. This is likely the sandbox, which keeps git\u{2019}s hooks and config read-only on purpose.";
+pub const HOOK_NOT_WRITTEN: &str = "git could not write a hook file, so the clone or init did not finish. This is likely the sandbox, which keeps git\u{2019}s hooks and config read-only on purpose.";
 
-pub(crate) const CONFIG_NOT_WRITTEN: &str = "git could not write its config file. This is likely the sandbox, which keeps git\u{2019}s config and hooks read-only on purpose. What git meant to save there (a remote, an upstream branch, a setting) was not saved.";
+pub const CONFIG_NOT_WRITTEN: &str = "git could not write its config file. This is likely the sandbox, which keeps git\u{2019}s config and hooks read-only on purpose. What git meant to save there (a remote, an upstream branch, a setting) was not saved.";
 
-pub(crate) const SSH_AGENT_OUT_OF_REACH: &str = "On Linux this sandbox does not let commands open Unix sockets, so ssh cannot reach the ssh-agent and has no key from it to offer. That is a likely cause of the error above.";
+pub const SSH_AGENT_OUT_OF_REACH: &str = "On Linux this sandbox does not let commands open Unix sockets, so ssh cannot reach the ssh-agent and has no key from it to offer. That is a likely cause of the error above.";
 
 const REFUSED_WRITE: &str = r"^(error|warning|fatal): (unable to (unlink|create|rmdir)|failed to open file|cannot create directory at) [^\n]*: (Read-only file system|(Device or r|R)esource busy|Operation not permitted|Permission denied)$";
 
@@ -17,7 +17,7 @@ const GAVE_UP: &str = r"^fatal: (could not (reset (--hard|index file)|move back 
 
 const LONGEST_LINE: usize = 65536;
 
-pub(crate) fn notes(policy: &Policy, output: &str, code: Option<i32>) -> Vec<&'static str> {
+pub fn notes(policy: &Policy, output: &str, code: Option<i32>) -> Vec<&'static str> {
     let strict = policy.filesystem_strict();
     let mut notes = Vec::new();
     if strict {
@@ -30,7 +30,7 @@ pub(crate) fn notes(policy: &Policy, output: &str, code: Option<i32>) -> Vec<&'s
     notes
 }
 
-pub(crate) fn checkout_note(output: &str, code: Option<i32>) -> Option<&'static str> {
+pub fn checkout_note(output: &str, code: Option<i32>) -> Option<&'static str> {
     if !re(REFUSED_WRITE, "m").is_match(output) {
         return None;
     }
@@ -47,7 +47,7 @@ pub(crate) fn checkout_note(output: &str, code: Option<i32>) -> Option<&'static 
     Some(HALF_DONE)
 }
 
-pub(crate) fn refusal_note(output: &str, strict: bool, ssh_agent_blocked: bool) -> Option<&'static str> {
+pub fn refusal_note(output: &str, strict: bool, ssh_agent_blocked: bool) -> Option<&'static str> {
     let lines: Vec<&str> = output
         .split('\n')
         .map(|line| line.strip_suffix('\r').unwrap_or(line))

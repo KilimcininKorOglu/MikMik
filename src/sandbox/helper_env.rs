@@ -218,7 +218,7 @@ fn p0i(env: &[(String, String)], launch: Launch, also_lose: &[String]) -> Vec<St
         .collect()
 }
 
-pub(crate) fn withheld(env: &[(String, String)]) -> Vec<String> {
+pub fn withheld(env: &[(String, String)]) -> Vec<String> {
     let managed: Vec<String> = host_managed(env).iter().map(|name| canonical(name)).collect();
     let mut names = p0i(env, Launch { runs_user_hooks: false, starts_no_helper: true }, &[]);
     names.extend(env.iter().filter(|(key, _)| managed.contains(&canonical(key)) && !names.contains(key)).map(|(key, _)| key.clone()).collect::<Vec<_>>());
@@ -244,11 +244,11 @@ fn process_env() -> Vec<(String, String)> {
         .collect()
 }
 
-pub(crate) fn withheld_here() -> Vec<String> {
+pub fn withheld_here() -> Vec<String> {
     withheld(&process_env())
 }
 
-pub(crate) trait Launched {
+pub trait Launched {
     fn std(&self) -> &std::process::Command;
     fn withhold(&mut self, name: &str);
     fn set(&mut self, name: &str, value: &str);
@@ -293,7 +293,7 @@ fn bus_rewrites(env: &[(String, String)]) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn launch_desktop<C: Launched>(command: &mut C) -> &mut C {
+pub fn launch_desktop<C: Launched>(command: &mut C) -> &mut C {
     let env = launch_env(command.std(), &process_env());
     for name in withheld(&env) {
         command.withhold(&name);
@@ -336,27 +336,27 @@ fn launch_withholds(command: &std::process::Command, process: &[(String, String)
     names
 }
 
-pub(crate) fn launch<C: Launched>(command: &mut C) -> &mut C {
+pub fn launch<C: Launched>(command: &mut C) -> &mut C {
     for name in launch_withholds(command.std(), &process_env(), false) {
         command.withhold(&name);
     }
     command
 }
 
-pub(crate) fn launch_running_hooks<C: Launched>(command: &mut C) -> &mut C {
+pub fn launch_running_hooks<C: Launched>(command: &mut C) -> &mut C {
     for name in launch_withholds(command.std(), &process_env(), true) {
         command.withhold(&name);
     }
     command
 }
 
-pub(crate) fn scrub(command: &mut std::process::Command) {
+pub fn scrub(command: &mut std::process::Command) {
     for name in withheld_here() {
         command.env_remove(name);
     }
 }
 
-pub(crate) fn scrub_tokio(command: &mut tokio::process::Command) {
+pub fn scrub_tokio(command: &mut tokio::process::Command) {
     for name in withheld_here() {
         command.env_remove(name);
     }

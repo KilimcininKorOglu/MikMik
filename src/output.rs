@@ -230,7 +230,7 @@ pub fn emit(value: &Value) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn emit_result(value: &Value, format: OutputFormat) -> Result<()> {
+pub fn emit_result(value: &Value, format: OutputFormat) -> Result<()> {
     let gathered = VERBOSE_JSON.lock().unwrap_or_else(|error| error.into_inner()).take();
     if let Some(mut messages) = gathered {
         messages.push(value.clone());
@@ -253,7 +253,7 @@ fn write_json_document(value: &Value) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn escape_invisible(line: &str) -> std::borrow::Cow<'_, str> {
+pub fn escape_invisible(line: &str) -> std::borrow::Cow<'_, str> {
     static INVISIBLE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"[\x{7F}-\x{9F}\x{2028}\x{2029}\p{Cf}]").expect("invisible pattern")
     });
@@ -307,14 +307,14 @@ fn full_disk_code(errno: Option<i32>) -> Option<&'static str> {
     }
 }
 
-pub(crate) fn note_global_config_save_failed(error: &anyhow::Error) {
+pub fn note_global_config_save_failed(error: &anyhow::Error) {
     let errno = error.chain().find_map(|cause| cause.downcast_ref::<std::io::Error>()).and_then(std::io::Error::raw_os_error);
     if let Some(code) = full_disk_code(errno) {
         let _ = CONFIG_FULL_DISK.set(code);
     }
 }
 
-pub(crate) fn reader_gone_at() -> Option<std::time::Instant> {
+pub fn reader_gone_at() -> Option<std::time::Instant> {
     READER_GONE_AT.get().copied()
 }
 
@@ -349,7 +349,7 @@ fn write_fmt_to(out: &mut impl Write, closed: &std::sync::atomic::AtomicBool, ar
     }
 }
 
-pub(crate) fn emit_result_flushed(rt: &Runtime, value: &Value, format: OutputFormat) -> Result<()> {
+pub fn emit_result_flushed(rt: &Runtime, value: &Value, format: OutputFormat) -> Result<()> {
     if let Ok(mut guard) = rt.session.lock() {
         if let Some(session) = guard.as_mut() {
             session.flush_queue();
@@ -685,7 +685,7 @@ fn text_of_blocks(content: &[ContentBlock]) -> String {
         .join("\n")
 }
 
-pub(crate) fn normalize_recorded_input(name: &str, input: &Value) -> Value {
+pub fn normalize_recorded_input(name: &str, input: &Value) -> Value {
     match name {
         "Read" => {
             let Some(offset) = input.get("offset") else {
@@ -756,14 +756,14 @@ fn schema_ordered_input(
     Value::Object(out)
 }
 
-pub(crate) fn trailing_space_needs_normalization(text: &str, file_path: &str) -> bool {
+pub fn trailing_space_needs_normalization(text: &str, file_path: &str) -> bool {
     let markdown = file_path.rsplit_once('.').is_some_and(|(_, extension)| {
         extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("mdx")
     });
     !markdown && text.split(['\r', '\n']).any(|line| line.trim_end() != line)
 }
 
-pub(crate) fn trailing_space_normalized(text: &str) -> String {
+pub fn trailing_space_normalized(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut line = String::new();
     let mut chars = text.char_indices().peekable();
@@ -843,7 +843,7 @@ fn emit_restricted_start(cfg: &PrintConfig) -> Result<()> {
         None => Ok(()),
     }
 }
-pub(crate) fn emit_auto_classifier_notice(format: OutputFormat, session_id: &str, text: &str) -> Result<()> {
+pub fn emit_auto_classifier_notice(format: OutputFormat, session_id: &str, text: &str) -> Result<()> {
     if format == OutputFormat::StreamJson {
         let mut event = serde_json::Map::new();
         event.insert("type".into(), json!("system"));
@@ -1297,7 +1297,7 @@ fn empty_usage() -> Value {
     })
 }
 
-pub(crate) fn startup_failure_result(session_id: &str, message: &str, code_mode_refusal: Option<&str>) -> Value {
+pub fn startup_failure_result(session_id: &str, message: &str, code_mode_refusal: Option<&str>) -> Value {
     let mut value = json!({
         "type": "result",
         "subtype": "error_during_execution",
@@ -1388,7 +1388,7 @@ pub fn emit_auth_error(cfg: &PrintConfig, tools: &[String], text: &str) -> Resul
     Ok(1)
 }
 
-pub(crate) fn target_unavailable(content: &str, blocks: Option<&Value>) -> bool {
+pub fn target_unavailable(content: &str, blocks: Option<&Value>) -> bool {
     content.starts_with("No such tool available: ")
         && blocks.and_then(Value::as_str).is_some_and(|text| text.starts_with("<tool_use_error>"))
 }
@@ -2058,7 +2058,7 @@ fn js_number_text(value: f64) -> String {
     }
 }
 
-pub(crate) fn model_usage_entry(model: &str, usage: &crate::transcript::ModelUsage) -> Value {
+pub fn model_usage_entry(model: &str, usage: &crate::transcript::ModelUsage) -> Value {
     let mut entry = json!({
         "inputTokens": usage.input_tokens,
         "outputTokens": usage.output_tokens,
@@ -2215,7 +2215,7 @@ fn mark_unchecked_actions(value: &mut Value) -> Option<String> {
     Some(message)
 }
 
-pub(crate) fn note_text_unchecked_actions(rt: &crate::tools::Runtime, terminal_reason: &str) {
+pub fn note_text_unchecked_actions(rt: &crate::tools::Runtime, terminal_reason: &str) {
     let denials = rt.permission_denials.lock().map(|list| list.clone()).unwrap_or_default();
     let mut result = json!({
         "subtype": "success",
@@ -2545,12 +2545,12 @@ fn run_local(
     })
 }
 
-pub(crate) enum ForkedCommand {
+pub enum ForkedCommand {
     Report(String),
     Failed(String),
 }
 
-pub(crate) async fn run_forked_command(
+pub async fn run_forked_command(
     rt: &Arc<Runtime>,
     cfg: &mut PrintConfig,
     opts: &RunOptions,
@@ -2785,7 +2785,7 @@ fn emit_background_tasks(cfg: &PrintConfig, tasks: Vec<Value>) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn task_line(event: &AgentEvent, session_id: &str) -> Option<Value> {
+pub fn task_line(event: &AgentEvent, session_id: &str) -> Option<Value> {
     let mut line = match event {
         AgentEvent::TaskStarted {
             task_id,
@@ -2929,11 +2929,11 @@ fn subagent_block_kind(block: &ContentBlock) -> &'static str {
     }
 }
 
-pub(crate) fn host_progress_visible(event: &Value) -> bool {
+pub fn host_progress_visible(event: &Value) -> bool {
     event.get("inner_call").is_none() && event.get("repl_call").is_none()
 }
 
-pub(crate) fn subagent_message_lines(event: &AgentEvent, session_id: &str) -> Option<Vec<Value>> {
+pub fn subagent_message_lines(event: &AgentEvent, session_id: &str) -> Option<Vec<Value>> {
     match event {
         AgentEvent::AssistantMessage { message, stamp: Some(stamp), id, request_id, model, usage, message_raw, wire_tool_inputs, wire_ingest_context, uuids } => {
             let wire = wire_tool_inputs.as_ref();
@@ -3151,7 +3151,7 @@ fn forward_task_events(cfg: PrintConfig, mut rx: tokio::sync::mpsc::UnboundedRec
     forwarders.push(handle);
 }
 
-pub(crate) fn restore_mcp_tasks(rt: &Arc<Runtime>, cfg: &PrintConfig) {
+pub fn restore_mcp_tasks(rt: &Arc<Runtime>, cfg: &PrintConfig) {
     let (tx, rx) = unbounded_channel::<AgentEvent>();
     crate::mcp::tasks::restore(rt, &tx);
     forward_task_events(cfg.clone(), rx);

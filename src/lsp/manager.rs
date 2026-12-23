@@ -16,7 +16,7 @@ struct Documents {
     versions: HashMap<String, i64>,
 }
 
-pub(crate) struct Manager {
+pub struct Manager {
     servers: IndexMap<String, Arc<Server>>,
     extensions: HashMap<String, Vec<String>>,
     documents: Mutex<Documents>,

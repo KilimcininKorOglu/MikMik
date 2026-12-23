@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use crate::managed_settings::settings_for_write;
 
-pub(crate) fn update_settings_file(
+pub fn update_settings_file(
     path: &Path,
     change: impl FnOnce(&mut Map<String, Value>) -> Result<bool>,
 ) -> Result<bool> {

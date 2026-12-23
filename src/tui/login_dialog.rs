@@ -15,18 +15,18 @@ use crate::onboarding::{OauthFlow, ProviderSetup, SessionAuth, SetupOutcome, Sig
 use crate::setup_token::{respond, serve_callback, Incoming};
 
 const LEAD: &str = "MikMik can be used with your Claude subscription or billed based on API usage through your Console account.";
-pub(crate) const PASTE_LABEL: &str = "Paste code here if prompted";
-pub(crate) const PASTE_LABEL_NO_LISTENER: &str = "Paste code here";
-pub(crate) const NO_LISTENER: &str = "The browser can't return the sign-in to MikMik automatically. After you sign in, paste the code shown.";
-pub(crate) const SIGN_IN_LEAD: &str = "Browser didn't open? Use the URL below to sign in ";
-pub(crate) const SIGN_IN_LEAD_NO_LISTENER: &str = "Use the URL below to sign in ";
+pub const PASTE_LABEL: &str = "Paste code here if prompted";
+pub const PASTE_LABEL_NO_LISTENER: &str = "Paste code here";
+pub const NO_LISTENER: &str = "The browser can't return the sign-in to MikMik automatically. After you sign in, paste the code shown.";
+pub const SIGN_IN_LEAD: &str = "Browser didn't open? Use the URL below to sign in ";
+pub const SIGN_IN_LEAD_NO_LISTENER: &str = "Use the URL below to sign in ";
 const FOUNDRY_DOCS: &str = "https://code.claude.com/docs/en/microsoft-foundry";
 const ENV_TOKEN_TAIL: &str = "but if that variable is set in your shell profile or a MikMik settings file, new `mikmik` sessions will keep using the old token until you remove it there.";
 const KEY_MINT_FALLBACK: &str = "The recommended sign-in isn't available on this machine";
 const LOGGED_OUT: &str = "Successfully logged out from your Anthropic account.";
 const REVEAL_AFTER: Duration = Duration::from_secs(3);
 const RETRY_AFTER: Duration = Duration::from_secs(1);
-pub(crate) const COPIED_FOR: Duration = Duration::from_secs(2);
+pub const COPIED_FOR: Duration = Duration::from_secs(2);
 const EXIT_WINDOW: Duration = Duration::from_millis(800);
 const LOGOUT_EXIT_AFTER: Duration = Duration::from_millis(200);
 const POLICY_REFRESH_TIMEOUT: Duration = Duration::from_millis(5000);
@@ -51,7 +51,7 @@ enum SignedOut {
 
 static LOGOUT_FAILED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn logout_failed() -> bool {
+pub fn logout_failed() -> bool {
     LOGOUT_FAILED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -130,7 +130,7 @@ fn method_rows(first_party_allowed: bool, any_platform: bool) -> Vec<MethodRow> 
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Copied {
+pub enum Copied {
     Native,
     TmuxBuffer,
     Osc52,
@@ -278,7 +278,7 @@ fn same_account(previous: &Option<(String, Option<String>)>, current: &Option<(S
     }
 }
 
-pub(crate) fn no_browser() -> bool {
+pub fn no_browser() -> bool {
     use std::io::IsTerminal;
     if !std::io::stdout().is_terminal() {
         return true;
@@ -1004,7 +1004,7 @@ pub(super) fn service(app: &mut App) {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Close {
+pub enum Close {
     Finished(bool),
     Exit,
     Restart,
@@ -1253,7 +1253,7 @@ pub(super) fn paste(app: &mut App, text: &str) {
     }
 }
 
-pub(crate) struct Hosted {
+pub struct Hosted {
     dialog: Dialog,
     cwd: std::path::PathBuf,
     session_id: String,
@@ -1293,7 +1293,7 @@ impl Hosted {
     }
 }
 
-pub(crate) fn settings_reload_line(theme: &Theme) -> Line<'static> {
+pub fn settings_reload_line(theme: &Theme) -> Line<'static> {
     Line::from(vec![
         Span::raw(" "),
         Span::styled(spinner_glyph(), Style::default().fg(theme.text)),
@@ -1301,7 +1301,7 @@ pub(crate) fn settings_reload_line(theme: &Theme) -> Line<'static> {
     ])
 }
 
-pub(crate) fn spinner_glyph() -> &'static str {
+pub fn spinner_glyph() -> &'static str {
     super::mcp_panel::spinner_frame()
 }
 
@@ -1869,7 +1869,7 @@ impl App {
     }
 }
 
-pub(crate) fn copy_url(url: &str) -> Copied {
+pub fn copy_url(url: &str) -> Copied {
     use crate::terminal_io::clipboard::{self, CopyPath};
     let predicted = clipboard::predicted_path();
     if let Err(error) = clipboard::copy(url) {
@@ -1888,11 +1888,11 @@ pub(crate) fn copy_url(url: &str) -> Copied {
     }
 }
 
-pub(crate) fn fullscreen_renderer() -> bool {
+pub fn fullscreen_renderer() -> bool {
     super::fullscreen_renderer()
 }
 
-pub(crate) fn sign_in_lead(out: &mut Vec<Line<'static>>, indent: &'static str, lead: &str, copied: Option<Copied>, theme: &Theme) {
+pub fn sign_in_lead(out: &mut Vec<Line<'static>>, indent: &'static str, lead: &str, copied: Option<Copied>, theme: &Theme) {
     let dim = theme.dim_style();
     let mut first = vec![Span::raw(indent), Span::raw(lead.to_string())];
     match copied {
@@ -1910,7 +1910,7 @@ pub(crate) fn sign_in_lead(out: &mut Vec<Line<'static>>, indent: &'static str, l
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn sign_in_link(out: &mut Vec<Line<'static>>, indent: &'static str, lead: &str, url: &str, copied: Option<(Copied, Instant)>, width: usize, theme: &Theme, fullscreen: bool) {
+pub fn sign_in_link(out: &mut Vec<Line<'static>>, indent: &'static str, lead: &str, url: &str, copied: Option<(Copied, Instant)>, width: usize, theme: &Theme, fullscreen: bool) {
     let dim = theme.dim_style();
     sign_in_lead(out, indent, lead, copied.map(|(via, _)| via), theme);
     out.push(Line::default());
@@ -1930,7 +1930,7 @@ pub(crate) fn sign_in_link(out: &mut Vec<Line<'static>>, indent: &'static str, l
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct CodeField {
+pub struct CodeField {
     text: Vec<char>,
     cursor: usize,
 }
@@ -2005,7 +2005,7 @@ fn first_sentence(text: &str) -> (&str, &str) {
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn code_field(out: &mut Vec<Line<'static>>, indent: &'static str, label: &str, field: &CodeField, caret: bool, problem: Option<&str>, width: usize, theme: &Theme) {
+pub fn code_field(out: &mut Vec<Line<'static>>, indent: &'static str, label: &str, field: &CodeField, caret: bool, problem: Option<&str>, width: usize, theme: &Theme) {
     out.push(Line::from(vec![Span::raw(indent), Span::raw(label.to_string())]));
     let columns = width.saturating_sub(indent.len() + 2).max(2);
     let reversed = Style::default().add_modifier(Modifier::REVERSED);
@@ -2028,7 +2028,7 @@ pub(crate) fn code_field(out: &mut Vec<Line<'static>>, indent: &'static str, lab
     problem_rows(out, indent, problem, width, theme);
 }
 
-pub(crate) fn problem_rows(out: &mut Vec<Line<'static>>, indent: &'static str, problem: Option<&str>, width: usize, theme: &Theme) {
+pub fn problem_rows(out: &mut Vec<Line<'static>>, indent: &'static str, problem: Option<&str>, width: usize, theme: &Theme) {
     let Some(problem) = problem.map(str::trim).filter(|problem| !problem.is_empty()) else { return };
     let (lead, rest) = first_sentence(problem);
     let cap = width.saturating_sub(indent.len() + 2).max(1);
@@ -2049,7 +2049,7 @@ static EXIT_STDERR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(Non
 static RESTART_ENV: std::sync::Mutex<Vec<(&'static str, Option<String>)>> = std::sync::Mutex::new(Vec::new());
 static RESTART_ADD_DIRS: std::sync::Mutex<Option<(&'static str, String)>> = std::sync::Mutex::new(None);
 
-pub(crate) fn carry_relaunch_env(key: &'static str, value: String) {
+pub fn carry_relaunch_env(key: &'static str, value: String) {
     RESTART_ENV.lock().unwrap_or_else(|error| error.into_inner()).push((key, Some(value)));
 }
 
@@ -2131,7 +2131,7 @@ fn refusal_for(runnable: bool, wrapper: Result<Vec<String>, String>) -> Option<S
     })
 }
 
-pub(crate) fn relaunch() -> ! {
+pub fn relaunch() -> ! {
     let without = crate::onboarding::added_folders::take_start_without();
     if let Some(refusal) = relaunch_refusal() {
         eprintln!("\n{}", without.as_ref().map_or(refusal, |plan| plan.failed_line.clone()));

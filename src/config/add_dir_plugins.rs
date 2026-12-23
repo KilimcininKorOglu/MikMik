@@ -5,11 +5,11 @@ use std::sync::Mutex;
 static LAUNCH_DIRS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 static NOTICES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-pub(crate) fn set_launch_dirs(dirs: Vec<PathBuf>) {
+pub fn set_launch_dirs(dirs: Vec<PathBuf>) {
     *LAUNCH_DIRS.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = dirs;
 }
 
-pub(crate) fn launch_dirs() -> Vec<PathBuf> {
+pub fn launch_dirs() -> Vec<PathBuf> {
     LAUNCH_DIRS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
@@ -153,7 +153,7 @@ fn select_trusted(key: &str, launch: Vec<PathBuf>, trusted: &dyn Fn(&str) -> boo
     kept.into_iter().filter(|dir| !super::settings_guards::named_in_downloads(&dir.to_string_lossy())).collect()
 }
 
-pub(crate) fn enabled_plugins() -> Map<String, Value> {
+pub fn enabled_plugins() -> Map<String, Value> {
     let files = files();
     let mut out = Map::new();
     let dirs = read_dirs();
@@ -174,7 +174,7 @@ pub(crate) fn enabled_plugins() -> Map<String, Value> {
     out
 }
 
-pub(crate) fn turned_off() -> Option<Vec<String>> {
+pub fn turned_off() -> Option<Vec<String>> {
     let mut off = Vec::new();
     for dir in crate::mcp::workspace_roots() {
         for (file, _) in FILES {
@@ -189,7 +189,7 @@ pub(crate) fn turned_off() -> Option<Vec<String>> {
     Some(off)
 }
 
-pub(crate) fn marketplaces() -> Map<String, Value> {
+pub fn marketplaces() -> Map<String, Value> {
     let files = files();
     let mut out = Map::new();
     if !super::setting_source_enabled("projectSettings") || files.is_empty() || read_dirs().is_empty() {
@@ -256,7 +256,7 @@ fn sanitize_headers(holder: &mut Map<String, Value>, source: &str) {
     holder.insert("headers".into(), Value::Object(headers));
 }
 
-pub(crate) fn attached_mid_session(dir: &Path, given: &str) -> Option<String> {
+pub fn attached_mid_session(dir: &Path, given: &str) -> Option<String> {
     if launch_dirs().iter().any(|launch| launch == dir) || !crate::flags::on("tengu_slate_otter") {
         return None;
     }

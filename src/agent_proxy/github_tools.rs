@@ -70,7 +70,7 @@ fn allow_list_leaves_out(allowed: Option<&Value>, urls: &[String]) -> bool {
     !entries.iter().any(|entry| is_github_server(entry, urls))
 }
 
-pub(crate) fn sources_guard(sources: &[Value], urls: &[String]) -> bool {
+pub fn sources_guard(sources: &[Value], urls: &[String]) -> bool {
     sources.iter().any(|source| {
         let rules = |key: &str| source.pointer(&format!("/permissions/{key}")).and_then(Value::as_array).is_some_and(|list| list.iter().any(names_github));
         rules("deny")
@@ -84,7 +84,7 @@ pub(crate) fn sources_guard(sources: &[Value], urls: &[String]) -> bool {
     })
 }
 
-pub(crate) fn session_urls(base: Option<&str>, session: &str) -> Vec<String> {
+pub fn session_urls(base: Option<&str>, session: &str) -> Vec<String> {
     let mut out = Vec::new();
     for base in [base.unwrap_or_default(), "https://api.anthropic.com"] {
         let Ok(base) = reqwest::Url::parse(base) else { continue };
@@ -97,7 +97,7 @@ pub(crate) fn session_urls(base: Option<&str>, session: &str) -> Vec<String> {
     out
 }
 
-pub(crate) fn denied() -> bool {
+pub fn denied() -> bool {
     if crate::managed_settings::root().join("managed-mcp.json").exists() {
         return true;
     }

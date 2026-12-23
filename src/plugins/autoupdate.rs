@@ -23,7 +23,7 @@ const JITTER_MS: u128 = 600_000;
 
 const OPERATOR_SOURCES: [&str; 3] = ["userSettings", "flagSettings", "policySettings"];
 
-pub(crate) fn pass_off(
+pub fn pass_off(
     force: bool,
     host_disables: bool,
     disable_updates: bool,
@@ -41,7 +41,7 @@ pub(crate) fn pass_off(
     disable_updates || traffic_off || config_off || pin_reason.is_some()
 }
 
-pub(crate) struct HostPin {
+pub struct HostPin {
     pub(crate) nested: bool,
     pub(crate) managed_host: bool,
     pub(crate) project_env_steers: bool,
@@ -63,7 +63,7 @@ fn switches_updates_off(name: &str, value: &Value) -> bool {
     }
 }
 
-pub(crate) fn skip_reason_under_host_pin(pin: &HostPin) -> Option<&'static str> {
+pub fn skip_reason_under_host_pin(pin: &HostPin) -> Option<&'static str> {
     if pin.nested {
         return Some("nested session");
     }
@@ -85,11 +85,11 @@ pub(crate) fn skip_reason_under_host_pin(pin: &HostPin) -> Option<&'static str> 
         .then_some("turned off in settings")
 }
 
-pub(crate) fn managed_only(host: Option<&str>, force: bool) -> bool {
+pub fn managed_only(host: Option<&str>, force: bool) -> bool {
     matches!(host, Some("managed" | "managed-v2")) && !force
 }
 
-pub(crate) fn declared_auto_update(name: &str, sources: &[(String, Value)], managed_only: bool, directory_override: bool) -> Option<bool> {
+pub fn declared_auto_update(name: &str, sources: &[(String, Value)], managed_only: bool, directory_override: bool) -> Option<bool> {
     let auto_update = |value: &Value| value.get(name).map(|entry| entry.get("autoUpdate").and_then(Value::as_bool));
     if managed_only {
         let managed = sources.iter().rev().find(|(source, _)| source == "policySettings").and_then(|(_, value)| auto_update(value));
@@ -108,7 +108,7 @@ fn source_type(entry: &Value) -> Option<&str> {
     entry.pointer("/source/source").and_then(Value::as_str)
 }
 
-pub(crate) fn auto_updates(name: &str, entry: &Value, declared: Option<bool>) -> bool {
+pub fn auto_updates(name: &str, entry: &Value, declared: Option<bool>) -> bool {
     if let Some(on) = declared {
         return on;
     }
@@ -122,14 +122,14 @@ pub(crate) fn auto_updates(name: &str, entry: &Value, declared: Option<bool>) ->
     OFFICIAL_MARKETPLACES.contains(&lowered.as_str()) && !OFFICIAL_DEFAULT_OFF.contains(&lowered.as_str())
 }
 
-pub(crate) fn picked(name: &str, entry: &Value, declared: Option<bool>, claudeai_usable: bool) -> bool {
+pub fn picked(name: &str, entry: &Value, declared: Option<bool>, claudeai_usable: bool) -> bool {
     if source_type(entry) == Some("claudeai") && !claudeai_usable {
         return false;
     }
     auto_updates(name, entry, declared)
 }
 
-pub(crate) fn directory_without_entry(listed: bool, available: bool, managed_only: bool, declared: Option<bool>, installed_from_it: bool) -> bool {
+pub fn directory_without_entry(listed: bool, available: bool, managed_only: bool, declared: Option<bool>, installed_from_it: bool) -> bool {
     !listed && available && (!managed_only || declared == Some(true)) && installed_from_it
 }
 
@@ -141,7 +141,7 @@ pub struct Notice {
     pub timeout: Duration,
 }
 
-pub(crate) fn notice(updated: &[String]) -> Option<Notice> {
+pub fn notice(updated: &[String]) -> Option<Notice> {
     if updated.is_empty() {
         return None;
     }
@@ -164,7 +164,7 @@ pub(crate) fn notice(updated: &[String]) -> Option<Notice> {
 
 const INSTALLED_NOTICE_WIDTH: usize = 76;
 
-pub(crate) fn installed_notice(installed: &[(String, bool)]) -> Option<Notice> {
+pub fn installed_notice(installed: &[(String, bool)]) -> Option<Notice> {
     if installed.is_empty() {
         return None;
     }
@@ -245,7 +245,7 @@ fn off() -> bool {
     pass_off(force(), host_disables, disable_updates, crate::env_registry::env_bool("DISABLE_AUTOUPDATER"), traffic_off, config_off, pin_reason)
 }
 
-pub(crate) fn command_sources_off() -> bool {
+pub fn command_sources_off() -> bool {
     let Some(policy) = crate::managed_settings::resolve() else { return false };
     match policy.get("disableCommandPluginSources") {
         Some(value) => *value == Value::Bool(true),
@@ -270,7 +270,7 @@ fn command_source_refresh_on() -> bool {
     !config::essential_traffic_only() && !(config::safe_mode() && ignores_trust) && !plugins_root_in_project() && crate::flags::on("tengu_plugin_command_source_refresh")
 }
 
-pub(crate) fn enabled_ids() -> Vec<String> {
+pub fn enabled_ids() -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for (_, table) in config::setting_by_source("enabledPlugins") {
         for (id, value) in table.as_object().into_iter().flatten() {
@@ -296,7 +296,7 @@ const MISS_JITTER_MS: u128 = 5_000;
 
 const RECENT_REFRESH_MS: i64 = 30_000;
 
-pub(crate) fn refresh_on_miss(skip: &[String]) -> Vec<String> {
+pub fn refresh_on_miss(skip: &[String]) -> Vec<String> {
     let mut resolved = Vec::new();
     if off() {
         return resolved;
@@ -389,7 +389,7 @@ fn catalog_lists(catalog: &Value, name: &str) -> bool {
         .is_some_and(|plugins| plugins.iter().any(|plugin| plugin.get("name").and_then(Value::as_str) == Some(name)))
 }
 
-pub(crate) fn refreshed_recently(name: &str) -> bool {
+pub fn refreshed_recently(name: &str) -> bool {
     let updated = read_known()
         .get(name)
         .and_then(|entry| entry.get("lastUpdated"))
@@ -411,7 +411,7 @@ fn refresh_unless_recent(name: &str) -> std::result::Result<(), String> {
     refresh_marketplace_now(name)
 }
 
-pub(crate) fn refresh_on_catalog_miss(name: &str, entry: &Value) -> bool {
+pub fn refresh_on_catalog_miss(name: &str, entry: &Value) -> bool {
     if off() {
         return false;
     }
@@ -430,7 +430,7 @@ pub(crate) fn refresh_on_catalog_miss(name: &str, entry: &Value) -> bool {
 }
 
 #[derive(Default)]
-pub(crate) struct Reresolve {
+pub struct Reresolve {
     pub(crate) attempted: usize,
     pub(crate) command_sourced: Vec<String>,
     pub(crate) updated: Vec<String>,
@@ -438,7 +438,7 @@ pub(crate) struct Reresolve {
     pub(crate) failed: usize,
 }
 
-pub(crate) fn changed_command_message(name: &str, id: &str, source: &Value, none_recorded: bool, scopes: &[String]) -> String {
+pub fn changed_command_message(name: &str, id: &str, source: &Value, none_recorded: bool, scopes: &[String]) -> String {
     let command = source.get("command").and_then(Value::as_str).unwrap_or("");
     let link = if source.get("mode").and_then(Value::as_str) == Some("link") { " [mode: link]" } else { "" };
     let safe_id = regex::Regex::new(r"^[A-Za-z0-9_][A-Za-z0-9_.@-]*$").expect("valid regex").is_match(id);
@@ -592,14 +592,14 @@ fn pick_marketplaces() -> Vec<(String, String)> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum OffBy {
+pub enum OffBy {
     UpdaterOff,
     ManagedSettings,
     ThisComputer,
     Default,
 }
 
-pub(crate) fn managed_marketplaces_not_updating() -> Vec<(String, OffBy)> {
+pub fn managed_marketplaces_not_updating() -> Vec<(String, OffBy)> {
     let Some(policy) = crate::managed_settings::resolve() else { return Vec::new() };
     let Some(managed) = policy.get("extraKnownMarketplaces").cloned() else { return Vec::new() };
     let sources = config::setting_by_source("extraKnownMarketplaces");
@@ -644,7 +644,7 @@ fn refresh_marketplace_now(name: &str) -> std::result::Result<(), String> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EngineHeld {
+pub struct EngineHeld {
     pub id: String,
     pub held_at: Option<String>,
     pub hold: super::compatible::Hold,
@@ -652,12 +652,12 @@ pub(crate) struct EngineHeld {
 
 static ENGINE_HELD: std::sync::Mutex<Vec<EngineHeld>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn engine_held() -> Vec<EngineHeld> {
+pub fn engine_held() -> Vec<EngineHeld> {
     ENGINE_HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PinnerHeld {
+pub struct PinnerHeld {
     pub id: String,
     pub held_at: Option<String>,
     pub blocked_by: Vec<String>,
@@ -677,12 +677,12 @@ impl PinnerHeld {
 
 static PINNER_HELD: std::sync::Mutex<Vec<PinnerHeld>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn pinner_held() -> Vec<PinnerHeld> {
+pub fn pinner_held() -> Vec<PinnerHeld> {
     PINNER_HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
 #[cfg(test)]
-pub(crate) fn set_pinner_held(held: Vec<PinnerHeld>) {
+pub fn set_pinner_held(held: Vec<PinnerHeld>) {
     *PINNER_HELD.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = held;
 }
 
@@ -819,7 +819,7 @@ fn update_installed(picked: &[(String, String)], skip: &[String]) -> Vec<String>
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct PanelPass {
+pub struct PanelPass {
     pub updated: usize,
     pub failed: usize,
     pub out_of_range: usize,
@@ -827,7 +827,7 @@ pub(crate) struct PanelPass {
     pub command_skipped: Vec<String>,
 }
 
-pub(crate) fn update_for_panel(lowered: &[String]) -> PanelPass {
+pub fn update_for_panel(lowered: &[String]) -> PanelPass {
     let done = pass(lowered, &[]);
     let out_of_range = done.holds.iter().filter(|held| !done.moved.contains(&held.id)).count();
     PanelPass { updated: done.moved.len(), failed: done.failed, out_of_range, pinned: done.pinned.len(), command_skipped: done.command_skipped }
@@ -847,7 +847,7 @@ fn merged_declarations() -> Map<String, Value> {
     merged
 }
 
-pub(crate) fn sync_declared_auto_update() -> bool {
+pub fn sync_declared_auto_update() -> bool {
     let declared = merged_declarations();
     if declared.values().all(|entry| entry.get("autoUpdate").and_then(Value::as_bool).is_none()) {
         return false;
@@ -898,7 +898,7 @@ fn auto_update_set_by(name: &str) -> Option<&'static str> {
     None
 }
 
-pub(crate) fn auto_update_refusal(name: &str, entry: &Value) -> Option<(String, &'static str)> {
+pub fn auto_update_refusal(name: &str, entry: &Value) -> Option<(String, &'static str)> {
     let directory = source_type(entry) == Some("pluginDirectory");
     if directory && !directory_built_in() {
         return Some((format!("The {DIRECTORY_TITLE} isn't available in this session"), "directory_unavailable"));
@@ -931,7 +931,7 @@ fn source_name(source: &Value) -> String {
     }
 }
 
-pub(crate) fn set_marketplace_auto_update(name: &str, on: bool) -> std::result::Result<(), (String, &'static str)> {
+pub fn set_marketplace_auto_update(name: &str, on: bool) -> std::result::Result<(), (String, &'static str)> {
     let _lock = lock_plugin_state().map_err(|error| (error.to_string(), "settings_write_failed"))?;
     let (before, mut known) = load_object(&known_path()).map_err(|error| (error.to_string(), "settings_write_failed"))?;
     let listed = hosted::with_hosted(known.clone());
@@ -1037,7 +1037,7 @@ fn run() {
     }
 }
 
-pub(crate) fn spawn() {
+pub fn spawn() {
     if std::thread::Builder::new().name("plugin-autoupdate".into()).spawn(run).is_err() {
         managed_sync::marketplaces_ready(&[]);
     }

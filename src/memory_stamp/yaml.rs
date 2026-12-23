@@ -1,5 +1,5 @@
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Yaml {
+pub enum Yaml {
     Null,
     Bool(bool),
     Number(f64),
@@ -810,13 +810,13 @@ fn scalar(value: &Yaml) -> String {
     }
 }
 
-pub(crate) fn stringify(entries: &[(String, Yaml)]) -> String {
+pub fn stringify(entries: &[(String, Yaml)]) -> String {
     let mut out = String::new();
     write_map(&js_order(entries.to_vec()), 0, &mut out);
     out
 }
 
-pub(crate) fn stringify_any(value: &Yaml) -> String {
+pub fn stringify_any(value: &Yaml) -> String {
     match value {
         Yaml::Map(entries) if !entries.is_empty() => stringify(entries),
         Yaml::List(items) if !items.is_empty() => {

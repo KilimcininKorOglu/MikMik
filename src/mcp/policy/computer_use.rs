@@ -13,16 +13,16 @@ mod app_policy;
 mod helper;
 mod session;
 mod transport;
-pub(crate) use helper::serve as helper_serve;
+pub use helper::serve as helper_serve;
 pub(in crate::mcp) use transport::start;
-pub(crate) use transport::standalone;
-pub(crate) use session::{permission_states, turn_ended};
+pub use transport::standalone;
+pub use session::{permission_states, turn_ended};
 
 /// 337 `uje`: an "Open System Settings" row of the permission panel opens the
 /// privacy pane. Screen Recording does not also call
 /// `CGRequestScreenCaptureAccess` as 2.1.346 does: computer use never raises a
 /// TCC prompt.
-pub(crate) fn open_privacy_pane(pane: &str) {
+pub fn open_privacy_pane(pane: &str) {
     let url = format!("x-apple.systempreferences:com.apple.preference.security?Privacy_{pane}");
     let mut open = crate::runtime_env::command("open");
     open.arg(url).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
@@ -38,7 +38,7 @@ const SERVER: &str = "computer-use";
 const SWITCH: &str = "--computer-use-mcp";
 const UNAVAILABLE: &str = "Computer use is not available in this session.";
 
-pub(crate) const REQUIRES_MACOS: &str = "Requires macOS 14.0";
+pub const REQUIRES_MACOS: &str = "Requires macOS 14.0";
 const MAX_DESKTOP_BYTES: u64 = 10 * 1024 * 1024;
 
 fn macos_major(version: &str) -> Option<u32> {
@@ -47,7 +47,7 @@ fn macos_major(version: &str) -> Option<u32> {
     Some(if darwin <= 24 { darwin.saturating_sub(9) } else { darwin.max(26) })
 }
 
-pub(crate) fn unsupported_macos() -> bool {
+pub fn unsupported_macos() -> bool {
     cfg!(target_os = "macos") && macos_major(crate::platform::os_version()).is_none_or(|major| major < 14)
 }
 
@@ -108,7 +108,7 @@ fn eligibility(global: &Value, subscription: Option<&str>) -> Option<AppLists> {
     Some(lists)
 }
 
-pub(crate) fn config_mode(global: &Value, subscription: Option<&str>) -> Option<&'static str> {
+pub fn config_mode(global: &Value, subscription: Option<&str>) -> Option<&'static str> {
     if !background_available() { return None; }
     eligibility(global, subscription)?;
     preferred_mode(global)
@@ -144,7 +144,7 @@ pub(in crate::mcp) fn local(cfg: &mcp::ServerConfig) -> bool {
         && std::env::current_exe().is_ok_and(|exe| exe.to_str() == cfg.command.as_deref())
 }
 
-pub(crate) async fn refresh_after_login() {
+pub async fn refresh_after_login() {
     if !cfg!(target_os = "macos") { return; }
     if let Some(existing) = mcp::server_config(SERVER) {
         if !local(&existing) { return; }
@@ -206,7 +206,7 @@ fn store_mode(root: &mut Value, key: &str, mode: &str) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn save_mode(global: &Value, mode: &str) -> Result<()> {
+pub fn save_mode(global: &Value, mode: &str) -> Result<()> {
     let key = account_key(global).context("No signed-in account")?;
     config::transact_global(|root| store_mode(root, &key, mode))
 }

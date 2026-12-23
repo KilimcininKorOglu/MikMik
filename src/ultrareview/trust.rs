@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use crate::onboarding::trust::{join_list, plural, Facts};
 
-pub(crate) const ANSWER_GRACE_MS: u64 = 250;
+pub const ANSWER_GRACE_MS: u64 = 250;
 const TOO_QUICK: &str = "That answer arrived too quickly after the question to count. Please answer again.";
 const MAX_REASKS: u32 = 5;
 const OPENING: &str = "Ultrareview runs git in this folder to collect your changes:";
@@ -16,7 +16,7 @@ const SECURITY_GUIDE: &str = "Security guide: https://code.claude.com/docs/en/se
 const LIST_ROWS: usize = 3;
 const ANSWER_TIMEOUT: Duration = Duration::from_millis(300_000);
 
-pub(crate) fn inside_session() -> bool {
+pub fn inside_session() -> bool {
     if crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some_and(|value| !value.is_empty()) {
         return true;
     }
@@ -27,7 +27,7 @@ pub(crate) fn inside_session() -> bool {
         || (!std::io::stdin().is_terminal() && !std::io::stdout().is_terminal())
 }
 
-pub(crate) fn can_prompt() -> bool {
+pub fn can_prompt() -> bool {
     std::io::stdin().is_terminal()
         && std::io::stdout().is_terminal()
         && !crate::demo_mode::rke()
@@ -35,13 +35,13 @@ pub(crate) fn can_prompt() -> bool {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Answer {
+pub enum Answer {
     Yes,
     No,
     TimedOut,
 }
 
-pub(crate) fn ask_yes_no(question: &str, grace_ms: u64, preamble: &str, timeout: Option<Duration>) -> Answer {
+pub fn ask_yes_no(question: &str, grace_ms: u64, preamble: &str, timeout: Option<Duration>) -> Answer {
     let (tx, rx) = mpsc::channel::<Option<String>>();
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
@@ -240,12 +240,12 @@ fn too_small(screen: &Screen, shown: &str, home: bool) -> String {
     }
 }
 
-pub(crate) enum Trust {
+pub enum Trust {
     Trusted,
     Refused(String),
 }
 
-pub(crate) fn offer(cwd: &Path, can_ask: bool) -> Trust {
+pub fn offer(cwd: &Path, can_ask: bool) -> Trust {
     let dir = crate::platform::canonicalize(cwd).unwrap_or_else(|_| cwd.to_path_buf());
     let shown = dir.to_string_lossy().into_owned();
     let home = is_home(cwd);

@@ -7,7 +7,7 @@ use crate::config;
 use crate::keychain::{self, storage_dir, Inaccessible, StrictRead, WriteFailure};
 use crate::lockfile;
 
-pub(crate) mod api_key_helper;
+pub mod api_key_helper;
 
 const CLIENT_ID: &str = "9d1c250a-e61b-44d9-88ed-5944d1962f5e";
 const OAUTH_BETA: &str = "oauth-2025-04-20";
@@ -79,7 +79,7 @@ fn extra_scopes_registered() -> bool {
     !set("CLAUDE_CODE_CUSTOM_OAUTH_URL") && !set("CLAUDE_CODE_OAUTH_CLIENT_ID")
 }
 
-pub(crate) fn claude_ai_scopes() -> Vec<String> {
+pub fn claude_ai_scopes() -> Vec<String> {
     let mut scopes: Vec<String> = ["user:profile", "user:inference", "user:sessions:claude_code", "user:mcp_servers", "user:file_upload"]
         .iter()
         .map(|s| s.to_string())
@@ -115,9 +115,9 @@ pub fn sign_in_scopes() -> Vec<String> {
     scopes
 }
 
-pub(crate) const HYBRID_SETTINGS_SCOPE: &str = "org:desktop_config";
+pub const HYBRID_SETTINGS_SCOPE: &str = "org:desktop_config";
 
-pub(crate) fn hybrid_settings_grant_option() -> Option<&'static str> {
+pub fn hybrid_settings_grant_option() -> Option<&'static str> {
     extra_scopes_registered().then_some(HYBRID_SETTINGS_SCOPE)
 }
 
@@ -129,7 +129,7 @@ impl Endpoints {
     }
 }
 
-pub(crate) fn organization_sign_in_blockers() -> Vec<&'static str> {
+pub fn organization_sign_in_blockers() -> Vec<&'static str> {
     let mut found = Vec::new();
     if matches!(crate::gateway_signin::selection::required_method().as_deref(), Some("console" | "gateway")) {
         found.push("forceLoginMethod");
@@ -147,7 +147,7 @@ pub(crate) fn organization_sign_in_blockers() -> Vec<&'static str> {
     found
 }
 
-pub(crate) fn organization_sign_in_advice(blockers: &[&str]) -> String {
+pub fn organization_sign_in_advice(blockers: &[&str]) -> String {
     let variables: Vec<String> = blockers.iter().filter(|name| name.starts_with("CLAUDE_")).map(|name| format!("`{name}`")).collect();
     let mut advice = if variables.is_empty() {
         "`mikmik auth login` and choose the organization that your administrators manage in Anthropic's Enterprise Admin Console".to_string()
@@ -166,14 +166,14 @@ pub(crate) fn organization_sign_in_advice(blockers: &[&str]) -> String {
     advice
 }
 
-pub(crate) fn organization_gateway_refusal(organization: Option<&str>, advice: &str) -> String {
+pub fn organization_gateway_refusal(organization: Option<&str>, advice: &str) -> String {
     match organization {
         None => format!("you are not signed in to your organization \u{b7} Run {advice}"),
         Some(_) => "MikMik could not get your organization's settings \u{b7} Check your network and try again, or run /status in MikMik for details".into(),
     }
 }
 
-pub(crate) fn organization_gateway_misuse(other_option: bool, terminal: bool, in_session: bool) -> Option<&'static str> {
+pub fn organization_gateway_misuse(other_option: bool, terminal: bool, in_session: bool) -> Option<&'static str> {
     if other_option {
         Some("--organization-gateway can't be used with another sign-in option.")
     } else if !terminal || in_session {
@@ -296,7 +296,7 @@ const PROD_CLAUDE_AI_ORIGIN: &str = "https://claude.ai";
 const PROD_MANUAL_REDIRECT_URL: &str = "https://platform.claude.com/oauth/code/callback";
 const CONSOLE_CLIENT_ID: &str = "41077d10-94b8-4194-be48-d251e9eb21b4";
 
-pub(crate) fn sign_in_link(address: &str) -> String {
+pub fn sign_in_link(address: &str) -> String {
     if crate::env_registry::env_bool("CLAUDE_CODE_FULL_SIGN_IN_LINK") {
         return address.to_string();
     }
@@ -434,16 +434,16 @@ pub async fn exchange_code(
     parse_tokens(&value, None)
 }
 
-pub(crate) const PASTED_CODE_REFUSED: &str = "That code wasn't accepted. It may be incomplete, expired, already used, or from an earlier sign-in attempt. Sign in again to get a new code.";
+pub const PASTED_CODE_REFUSED: &str = "That code wasn't accepted. It may be incomplete, expired, already used, or from an earlier sign-in attempt. Sign in again to get a new code.";
 
-pub(crate) fn pasted_code_refused(error: &anyhow::Error) -> bool {
+pub fn pasted_code_refused(error: &anyhow::Error) -> bool {
     error.downcast_ref::<RefreshRefusal>().is_some_and(RefreshRefusal::invalid_grant)
 }
 
 const SIGN_IN_REQUEST_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 #[derive(Debug)]
-pub(crate) struct UnansweredRequest {
+pub struct UnansweredRequest {
     message: String,
     code: Option<&'static str>,
     timed_out: bool,
@@ -471,7 +471,7 @@ impl std::fmt::Display for UnansweredRequest {
 
 impl std::error::Error for UnansweredRequest {}
 
-pub(crate) fn sign_in_request_message(error: &anyhow::Error) -> Option<String> {
+pub fn sign_in_request_message(error: &anyhow::Error) -> Option<String> {
     let (status, message, code, timed_out) = if let Some(refusal) = error.downcast_ref::<RefreshRefusal>() {
         (Some(refusal.status), refusal.to_string(), None, false)
     } else {
@@ -534,7 +534,7 @@ fn no_proxy_names(url: &str, get: &dyn Fn(&str) -> Option<String>) -> bool {
     })
 }
 
-pub(crate) fn parse_pasted_code(text: &str) -> std::result::Result<(String, String), &'static str> {
+pub fn parse_pasted_code(text: &str) -> std::result::Result<(String, String), &'static str> {
     use regex::Regex;
     use std::sync::LazyLock;
     static LOCAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)https?://(localhost|127\.0\.0\.1|\[::1\])[:/]").unwrap());
@@ -611,7 +611,7 @@ pub async fn refresh_token_expiring(
 }
 
 #[derive(Debug)]
-pub(crate) struct RefreshRefusal {
+pub struct RefreshRefusal {
     pub status: u16,
     pub body: Value,
 }
@@ -994,7 +994,7 @@ fn storage_write_lock() -> Result<lockfile::DirLock> {
 }
 
 #[derive(Debug)]
-pub(crate) struct StorageLockFailed {
+pub struct StorageLockFailed {
     lock: std::path::PathBuf,
     code: Option<&'static str>,
     error: std::io::Error,
@@ -1041,12 +1041,12 @@ fn errno_name(code: i32) -> Option<&'static str> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct SaveFault<'a> {
+pub struct SaveFault<'a> {
     pub at: &'static str,
     pub code: &'a str,
 }
 
-pub(crate) fn login_not_saved_text(fault: Option<SaveFault>, transient: bool, keychain: bool, config_dir: &str, readable: bool) -> String {
+pub fn login_not_saved_text(fault: Option<SaveFault>, transient: bool, keychain: bool, config_dir: &str, readable: bool) -> String {
     const UNCONFIRMED: &str = "Couldn't confirm that your login was saved";
     let glt = |body: String, lead: Option<&str>| format!("{}. {body}, then log in again.", lead.unwrap_or("Couldn't save your login"));
     let lead = fault.filter(|fault| fault.at == "file" && !readable).map(|_| UNCONFIRMED);
@@ -1103,7 +1103,7 @@ fn save_fault(error: &anyhow::Error) -> (Option<SaveFault<'static>>, bool) {
     (code.map(|code| SaveFault { at: "file", code }), false)
 }
 
-pub(crate) fn save_login(tokens: &TokenSet, profile: Option<&Profile>) -> Result<(), String> {
+pub fn save_login(tokens: &TokenSet, profile: Option<&Profile>) -> Result<(), String> {
     if !inference_scope(&tokens.scopes) || tokens.refresh_token.is_empty() || !tokens.expires_known {
         return Ok(());
     }
@@ -1125,17 +1125,17 @@ pub(crate) fn save_login(tokens: &TokenSet, profile: Option<&Profile>) -> Result
     Err(login_not_saved_text(fault, transient, cfg!(target_os = "macos"), &save_folder_named(), !matches!(read, StrictRead::Failed)))
 }
 
-pub(crate) fn with_storage_lock<T>(body: impl FnOnce() -> T) -> Result<T> {
+pub fn with_storage_lock<T>(body: impl FnOnce() -> T) -> Result<T> {
     let _guard = CREDENTIAL_WRITES.lock();
     let _storage = storage_write_lock()?;
     Ok(body())
 }
 
-pub(crate) fn read_credentials() -> Value {
+pub fn read_credentials() -> Value {
     keychain::read()
 }
 
-pub(crate) fn read_credentials_strict(mode: Inaccessible) -> StrictRead {
+pub fn read_credentials_strict(mode: Inaccessible) -> StrictRead {
     keychain::read_strict(mode)
 }
 
@@ -1154,7 +1154,7 @@ fn update_credentials(value: &Value) -> Result<()> {
 }
 
 #[derive(Debug)]
-pub(crate) struct CredentialReadFailed;
+pub struct CredentialReadFailed;
 
 impl std::fmt::Display for CredentialReadFailed {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -1165,7 +1165,7 @@ impl std::fmt::Display for CredentialReadFailed {
 impl std::error::Error for CredentialReadFailed {}
 
 #[derive(Debug)]
-pub(crate) struct KeychainLocked;
+pub struct KeychainLocked;
 
 impl std::fmt::Display for KeychainLocked {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -1176,7 +1176,7 @@ impl std::fmt::Display for KeychainLocked {
 impl std::error::Error for KeychainLocked {}
 
 #[derive(Debug)]
-pub(crate) struct WriteTransient;
+pub struct WriteTransient;
 
 impl std::fmt::Display for WriteTransient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -1186,7 +1186,7 @@ impl std::fmt::Display for WriteTransient {
 
 impl std::error::Error for WriteTransient {}
 
-pub(crate) fn mutate_credentials(edit: impl FnOnce(&mut Value) -> bool) -> Result<bool> {
+pub fn mutate_credentials(edit: impl FnOnce(&mut Value) -> bool) -> Result<bool> {
     with_storage_lock(|| mutate_locked(&mut crate::util::once_mut(edit)))?
 }
 
@@ -1249,15 +1249,15 @@ pub fn store_tokens(tokens: &TokenSet, profile: Option<&Profile>) -> Result<()> 
     }))
 }
 
-pub(crate) fn storage_backend() -> &'static str {
+pub fn storage_backend() -> &'static str {
     crate::keychain::backend_name()
 }
 
-pub(crate) fn inference_scope(scopes: &[String]) -> bool {
+pub fn inference_scope(scopes: &[String]) -> bool {
     scopes.iter().any(|scope| scope == "user:inference")
 }
 
-pub(crate) fn save_sign_in_tokens(tokens: &TokenSet, profile: Option<&Profile>) -> Result<(), bool> {
+pub fn save_sign_in_tokens(tokens: &TokenSet, profile: Option<&Profile>) -> Result<(), bool> {
     if !inference_scope(&tokens.scopes) || tokens.refresh_token.is_empty() || !tokens.expires_known {
         return Ok(());
     }
@@ -1270,9 +1270,9 @@ pub(crate) fn save_sign_in_tokens(tokens: &TokenSet, profile: Option<&Profile>) 
     .map_err(|error| error.downcast_ref::<CredentialReadFailed>().is_some() || error.downcast_ref::<KeychainLocked>().is_some())
 }
 
-pub(crate) const ENDED_LOGIN_KEPT: &str = "Couldn't remove your expired login, so this sign-in didn't go through. Try again. If that fails, make sure your disk has space, your config files (~/.claude and ~/.claude.json by default) are writable and, on a Mac, your keychain is unlocked. Then restart MikMik and sign in again.";
+pub const ENDED_LOGIN_KEPT: &str = "Couldn't remove your expired login, so this sign-in didn't go through. Try again. If that fails, make sure your disk has space, your config files (~/.claude and ~/.claude.json by default) are writable and, on a Mac, your keychain is unlocked. Then restart MikMik and sign in again.";
 
-pub(crate) const DEPARTING_LOGIN_NOTICE: &str = "Sign in again to take your previous account or API key off the config file.";
+pub const DEPARTING_LOGIN_NOTICE: &str = "Sign in again to take your previous account or API key off the config file.";
 
 const DEPARTING_ACCOUNT_FIELDS: [&str; 28] = [
     "oauthAccount",
@@ -1325,7 +1325,7 @@ fn clear_departing_account(root: &mut Value, incoming: &Identity) {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Identity {
+pub struct Identity {
     account_uuid: Option<String>,
     organization_uuid: Option<String>,
 }
@@ -1355,7 +1355,7 @@ impl Identity {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct DepartingLogin {
+pub struct DepartingLogin {
     pub(crate) may_remain: bool,
 }
 
@@ -1371,7 +1371,7 @@ fn departing_login_on_file(path: &std::path::Path) -> bool {
     }
 }
 
-pub(crate) async fn clear_for_sign_in(endpoints: &Endpoints, tokens: &TokenSet, profile: Option<&Profile>) -> Result<DepartingLogin, &'static str> {
+pub async fn clear_for_sign_in(endpoints: &Endpoints, tokens: &TokenSet, profile: Option<&Profile>) -> Result<DepartingLogin, &'static str> {
     let keep_stored_login = inference_scope(&tokens.scopes) && !tokens.refresh_token.is_empty() && tokens.expires_known;
     if !keep_stored_login && refresh_token_blank() {
         let removed = mutate_credentials(|root| {
@@ -1451,7 +1451,7 @@ fn delete_keychain_api_key() {
     let _ = keychain::security(&["delete-generic-password", "-a", &keychain::account(), "-s", &keychain::service_for("")], None);
 }
 
-pub(crate) fn store_api_key(key: &str) -> Result<()> {
+pub fn store_api_key(key: &str) -> Result<()> {
     if !api_key_format_ok(key) {
         bail!("Invalid API key format. API key must contain only alphanumeric characters, dashes, and underscores.");
     }
@@ -1493,7 +1493,7 @@ pub(crate) fn store_api_key(key: &str) -> Result<()> {
     })
 }
 
-pub(crate) fn remove_api_key() {
+pub fn remove_api_key() {
     delete_keychain_api_key();
     let _ = config::transact_global(|root| {
         if let Some(object) = root.as_object_mut() {
@@ -1503,7 +1503,7 @@ pub(crate) fn remove_api_key() {
     });
 }
 
-pub(crate) fn stored_api_key() -> Option<String> {
+pub fn stored_api_key() -> Option<String> {
     if crate::runtime_env::var_os("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST").is_some_and(|value| !value.is_empty()) || organization_login_ended() || keychain::read_unavailable() {
         return None;
     }
@@ -1563,12 +1563,12 @@ fn api_message_line(message: &str) -> Option<String> {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum KeyMintFailure {
+pub enum KeyMintFailure {
     Verbatim(String),
     Other(String),
 }
 
-pub(crate) async fn create_api_key(endpoints: &Endpoints, access_token: &str) -> Result<Option<String>, KeyMintFailure> {
+pub async fn create_api_key(endpoints: &Endpoints, access_token: &str) -> Result<Option<String>, KeyMintFailure> {
     let unanswered = |error: anyhow::Error| KeyMintFailure::Other(sign_in_request_message(&error).unwrap_or_else(|| error.to_string()));
     let response = sign_in_client()
         .post(&endpoints.api_key_url)
@@ -1617,7 +1617,7 @@ fn key_mint_failure(status: u16, body: &Value) -> KeyMintFailure {
 
 const ON_HOLD_FALLBACK_URL: &str = "https://claude.ai/restricted";
 
-pub(crate) fn on_hold_url(uri: Option<&str>) -> String {
+pub fn on_hold_url(uri: Option<&str>) -> String {
     let checked = || -> Option<String> {
         let uri = uri.filter(|uri| uri.len() <= 2048)?;
         let url = reqwest::Url::parse(uri).ok()?;
@@ -1642,15 +1642,15 @@ pub(crate) fn on_hold_url(uri: Option<&str>) -> String {
     checked().unwrap_or_else(|| ON_HOLD_FALLBACK_URL.to_string())
 }
 
-pub(crate) fn on_hold_message(url: &str) -> String {
+pub fn on_hold_message(url: &str) -> String {
     format!("Your account is on hold and can't sign in to MikMik. View details or appeal: {url}")
 }
 
-pub(crate) const CONSOLE_PROFILE_CLIENT: &str = "41077d10-94b8-4194-be48-d251e9eb21b4";
-pub(crate) const CONSOLE_PROFILE_SCOPES: [&str; 2] = ["user:profile", "user:inference"];
+pub const CONSOLE_PROFILE_CLIENT: &str = "41077d10-94b8-4194-be48-d251e9eb21b4";
+pub const CONSOLE_PROFILE_SCOPES: [&str; 2] = ["user:profile", "user:inference"];
 const PROFILE_CREATOR: &str = "claude-code";
 
-pub(crate) struct ProfileRefusal {
+pub struct ProfileRefusal {
     pub message: String,
     class: &'static str,
 }
@@ -1672,7 +1672,7 @@ impl ProfileRefusal {
     }
 }
 
-pub(crate) struct ProfileTarget {
+pub struct ProfileTarget {
     profile: String,
     config_dir: std::path::PathBuf,
 }
@@ -1681,7 +1681,7 @@ fn env_value(name: &str) -> Option<String> {
     crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
-pub(crate) fn anthropic_config_dir() -> Option<std::path::PathBuf> {
+pub fn anthropic_config_dir() -> Option<std::path::PathBuf> {
     let trimmed = |name: &str| crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty());
     if let Some(dir) = trimmed("ANTHROPIC_CONFIG_DIR") {
         return Some(dir.into());
@@ -1696,7 +1696,7 @@ fn profile_name_ok(name: &str) -> bool {
     !name.is_empty() && name != "." && name != ".." && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'.' | b'-'))
 }
 
-pub(crate) fn active_profile(dir: &std::path::Path) -> String {
+pub fn active_profile(dir: &std::path::Path) -> String {
     std::fs::read_to_string(dir.join("active_config"))
         .ok()
         .map(|text| text.trim().to_string())
@@ -1734,7 +1734,7 @@ fn third_party_refusal(provider: &str) -> Option<ProfileRefusal> {
     })
 }
 
-pub(crate) fn console_profile_target(key_approved: bool, api_key_helper: bool) -> Result<ProfileTarget, ProfileRefusal> {
+pub fn console_profile_target(key_approved: bool, api_key_helper: bool) -> Result<ProfileTarget, ProfileRefusal> {
     let explicit = crate::runtime_env::var("ANTHROPIC_PROFILE").ok();
     if !explicit.as_deref().is_some_and(profile_name_ok) && env_value("ANTHROPIC_FEDERATION_RULE_ID").is_some() && env_value("ANTHROPIC_ORGANIZATION_ID").is_some() {
         return Err(ProfileRefusal::new(
@@ -1827,7 +1827,7 @@ fn create_private_dir(path: &std::path::Path) -> std::io::Result<()> {
     builder.create(path)
 }
 
-pub(crate) fn write_private_json(path: &std::path::Path, value: &Value) -> Result<()> {
+pub fn write_private_json(path: &std::path::Path, value: &Value) -> Result<()> {
     use std::io::Write;
     if let Some(parent) = path.parent() {
         create_private_dir(parent)?;
@@ -1853,7 +1853,7 @@ pub(crate) fn write_private_json(path: &std::path::Path, value: &Value) -> Resul
     written
 }
 
-pub(crate) struct ProfileSignIn<'a> {
+pub struct ProfileSignIn<'a> {
     pub access_token: &'a str,
     pub refresh_token: &'a str,
     pub expires_at_ms: i64,
@@ -1865,7 +1865,7 @@ pub(crate) struct ProfileSignIn<'a> {
     pub workspace_name: Option<String>,
 }
 
-pub(crate) fn write_console_profile(sign_in: &ProfileSignIn, key_approved: bool, api_key_helper: bool) -> Result<()> {
+pub fn write_console_profile(sign_in: &ProfileSignIn, key_approved: bool, api_key_helper: bool) -> Result<()> {
     let target = console_profile_target(key_approved, api_key_helper).map_err(|refusal| anyhow!(refusal.message))?;
     let ProfileTarget { profile, config_dir } = target;
     create_private_dir(&config_dir.join("credentials"))?;
@@ -1941,18 +1941,18 @@ fn own_profile_credentials() -> Option<(std::path::PathBuf, Option<String>)> {
     Some((path, refresh))
 }
 
-pub(crate) fn console_profile_holds(refresh: &str) -> bool {
+pub fn console_profile_holds(refresh: &str) -> bool {
     own_profile_credentials().is_some_and(|(_, held)| held.as_deref() == Some(refresh))
 }
 
-pub(crate) fn remove_console_profile() -> Option<String> {
+pub fn remove_console_profile() -> Option<String> {
     let (path, refresh) = own_profile_credentials()?;
     std::fs::remove_file(path).ok()?;
     crate::wif::reset();
     refresh
 }
 
-pub(crate) struct ProfileToken {
+pub struct ProfileToken {
     pub access_token: String,
     expires_at: Option<i64>,
     refresh_token: Option<String>,
@@ -1961,7 +1961,7 @@ pub(crate) struct ProfileToken {
     path: std::path::PathBuf,
 }
 
-pub(crate) fn profile_token(api_key_helper: bool) -> Option<ProfileToken> {
+pub fn profile_token(api_key_helper: bool) -> Option<ProfileToken> {
     let shadowed = ["ANTHROPIC_UNIX_SOCKET", "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"]
         .iter()
         .any(|name| env_value(name).is_some());
@@ -2518,7 +2518,7 @@ fn login_cannot_renew(record: &Value, now: i64) -> bool {
             || record.get("refreshTokenExpiresAt").and_then(Value::as_i64).is_some_and(|end| end <= now))
 }
 
-pub(crate) fn notification_login_expired() -> bool {
+pub fn notification_login_expired() -> bool {
     read_credentials().get("claudeAiOauth")
         .is_some_and(|record| login_cannot_renew(record, crate::util::now_ms_i64()))
 }
@@ -2758,7 +2758,7 @@ pub fn refresh_token_blank() -> bool {
 
 // A refused organization login still owns the session after its tokens
 // have been cleared. Never silently move the next request to Console.
-pub(crate) fn organization_login_ended() -> bool {
+pub fn organization_login_ended() -> bool {
     ended_organization_record(&read_credentials())
 }
 
@@ -2867,10 +2867,10 @@ pub fn signed_in() -> bool {
         || custom_headers_have_auth()
 }
 
-pub(crate) const LEFT_ON_FILE: &str = "Your account or API key may still be in the config file. Run mikmik auth logout.";
+pub const LEFT_ON_FILE: &str = "Your account or API key may still be in the config file. Run mikmik auth logout.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct LeftOnFile {
+pub struct LeftOnFile {
     pub(crate) key: bool,
 }
 
@@ -2971,7 +2971,7 @@ fn claude_ai_session(api_key_helper: bool) -> bool {
         && profile_token(api_key_helper).is_none()
 }
 
-pub(crate) fn claude_ai_inference_session() -> bool {
+pub fn claude_ai_inference_session() -> bool {
     let helper = crate::config::merged_setting("apiKeyHelper").is_some_and(|value| value.as_str().is_some_and(|text| !text.is_empty()));
     if crate::tips::provider() != "firstParty" || helper || ["ANTHROPIC_UNIX_SOCKET", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].iter().any(|name| env_value(name).is_some()) {
         return false;
@@ -2991,7 +2991,7 @@ fn sign_in_end(stored: &Stored, now: i64) -> Option<i64> {
     Some(end)
 }
 
-pub(crate) fn sign_in_ends_at(api_key_helper: bool) -> Option<i64> {
+pub fn sign_in_ends_at(api_key_helper: bool) -> Option<i64> {
     if !claude_ai_session(api_key_helper) {
         return None;
     }
@@ -3038,17 +3038,17 @@ fn sign_in_end_line_text(end: i64, now: i64) -> String {
     format!("{lead} ({})", iso_millis(end))
 }
 
-pub(crate) fn warn_sign_in_ending(api_key_helper: bool) {
+pub fn warn_sign_in_ending(api_key_helper: bool) {
     if let Some(text) = sign_in_ends_at(api_key_helper).and_then(|end| expiry_warning_text(end, chrono::Utc::now().timestamp_millis())) {
         eprint!("{text}");
     }
 }
 
-pub(crate) fn sign_in_end_line(api_key_helper: bool) -> Option<String> {
+pub fn sign_in_end_line(api_key_helper: bool) -> Option<String> {
     sign_in_ends_at(api_key_helper).map(|end| sign_in_end_line_text(end, chrono::Utc::now().timestamp_millis()))
 }
 
-pub(crate) fn login_expires_at(api_key_helper: bool) -> Option<String> {
+pub fn login_expires_at(api_key_helper: bool) -> Option<String> {
     sign_in_ends_at(api_key_helper).map(iso_millis)
 }
 
@@ -3073,12 +3073,12 @@ fn ant_profile_warning_text(organization: &str) -> String {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ProfileBilling {
+pub struct ProfileBilling {
     pub login_ended: bool,
     pub organization: String,
 }
 
-pub(crate) fn ant_profile_billing(api_key_helper: bool) -> Option<ProfileBilling> {
+pub fn ant_profile_billing(api_key_helper: bool) -> Option<ProfileBilling> {
     let gate = crate::config::growthbook_feature("tengu_memoized_newt").map_or(true, |value| value.as_bool() != Some(false) && !value.is_null());
     let implicit = crate::runtime_env::var("ANTHROPIC_PROFILE").ok().is_none_or(|name| name.trim().is_empty())
         && !["ANTHROPIC_FEDERATION_RULE_ID", "ANTHROPIC_ORGANIZATION_ID"].iter().all(|name| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty()));
@@ -3104,7 +3104,7 @@ pub(crate) fn ant_profile_billing(api_key_helper: bool) -> Option<ProfileBilling
     Some(ProfileBilling { login_ended, organization: console_organization(record.get("organization_name").and_then(Value::as_str)) })
 }
 
-pub(crate) fn warn_ant_profile_billing(api_key_helper: bool) {
+pub fn warn_ant_profile_billing(api_key_helper: bool) {
     if let Some(billing) = ant_profile_billing(api_key_helper).filter(|billing| billing.login_ended) {
         eprint!("{}", ant_profile_warning_text(&billing.organization));
     }
@@ -3113,7 +3113,7 @@ pub(crate) fn warn_ant_profile_billing(api_key_helper: bool) {
 const CUSTOM_KEY_SETTING: &str = "turn off \"Use custom API key\" in /config";
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct BothAuthNotice {
+pub struct BothAuthNotice {
     pub headline: String,
     pub detail: Vec<String>,
 }
@@ -3143,7 +3143,7 @@ fn token_source(helper: bool) -> &'static str {
     "none"
 }
 
-pub(crate) fn api_key_source(helper: bool) -> &'static str {
+pub fn api_key_source(helper: bool) -> &'static str {
     let env_key = env_value("ANTHROPIC_API_KEY");
     if crate::config::bare_session() {
         return if env_key.is_some() { "ANTHROPIC_API_KEY" } else if helper { "apiKeyHelper" } else { "none" };
@@ -3172,7 +3172,7 @@ fn token_source_remedy(source: &str) -> String {
     }
 }
 
-pub(crate) fn api_auth_reason(prefix: &str, suffix: &str) -> String {
+pub fn api_auth_reason(prefix: &str, suffix: &str) -> String {
     if env_value("ANTHROPIC_UNIX_SOCKET").is_some() && env_value("CLAUDE_CODE_OAUTH_TOKEN").is_none() {
         return format!("{prefix} ANTHROPIC_UNIX_SOCKET is set without CLAUDE_CODE_OAUTH_TOKEN, so requests on the socket carry no claude.ai login (on a mikmik ssh remote: the local machine is API-key-authed).");
     }
@@ -3206,7 +3206,7 @@ fn console_profile_login_allowed() -> bool {
         && field("forceLoginMethod").and_then(Value::as_str) != Some("claudeai")
 }
 
-pub(crate) fn both_auth_methods_notice(helper: bool) -> Option<BothAuthNotice> {
+pub fn both_auth_methods_notice(helper: bool) -> Option<BothAuthNotice> {
     let key_source = api_key_source(helper);
     let token = token_source(helper);
     if key_source == "none" || token == "none" || (key_source == "apiKeyHelper" && token == "apiKeyHelper") {
@@ -3258,7 +3258,7 @@ fn both_auth_text(key_source: &str, token: &str, profile: Option<Option<String>>
     }
 }
 
-pub(crate) fn custom_headers_name(name: &str) -> bool {
+pub fn custom_headers_name(name: &str) -> bool {
     crate::runtime_env::var("ANTHROPIC_CUSTOM_HEADERS")
         .unwrap_or_default()
         .lines()

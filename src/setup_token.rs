@@ -228,14 +228,14 @@ fn form(value: &str) -> String {
     out
 }
 
-pub(crate) fn random_b64() -> String {
+pub fn random_b64() -> String {
     let mut bytes = Vec::with_capacity(32);
     bytes.extend_from_slice(uuid::Uuid::new_v4().as_bytes());
     bytes.extend_from_slice(uuid::Uuid::new_v4().as_bytes());
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
 }
 
-pub(crate) fn authorize_url(endpoints: &crate::oauth::Endpoints, redirect: &str, challenge: &str, state: &str) -> String {
+pub fn authorize_url(endpoints: &crate::oauth::Endpoints, redirect: &str, challenge: &str, state: &str) -> String {
     format!(
         "{}?code=true&client_id={}&response_type=code&redirect_uri={}&scope={}&code_challenge={challenge}&code_challenge_method=S256&state={state}",
         endpoints.claude_ai_authorize_url,
@@ -245,11 +245,11 @@ pub(crate) fn authorize_url(endpoints: &crate::oauth::Endpoints, redirect: &str,
     )
 }
 
-pub(crate) fn open_browser(url: &str) {
+pub fn open_browser(url: &str) {
     crate::platform::opener::spawn_url(url);
 }
 
-pub(crate) async fn exchange(endpoints: &crate::oauth::Endpoints, code: &str, verifier: &str, state: &str, redirect: &str, pasted: bool) -> Result<(String, i64), String> {
+pub async fn exchange(endpoints: &crate::oauth::Endpoints, code: &str, verifier: &str, state: &str, redirect: &str, pasted: bool) -> Result<(String, i64), String> {
     exchange_tokens(endpoints, code, verifier, state, redirect, pasted).await.map_err(|error| error.to_string())
 }
 
@@ -260,15 +260,15 @@ async fn exchange_tokens(endpoints: &crate::oauth::Endpoints, code: &str, verifi
     Ok((token, chrono::Utc::now().timestamp_millis() + expires_in * 1000))
 }
 
-pub(crate) enum Incoming {
+pub enum Incoming {
     Code(String, Option<tokio::net::TcpStream>),
     Failed(String),
     Denied { error: String, description: Option<String>, uri: Option<String> },
 }
 
-pub(crate) const ACCOUNT_ON_HOLD: &str = "account_on_hold";
+pub const ACCOUNT_ON_HOLD: &str = "account_on_hold";
 
-pub(crate) fn denial_message(error: &str, description: Option<&str>) -> String {
+pub fn denial_message(error: &str, description: Option<&str>) -> String {
     match description {
         Some(description) => format!("{error}: {description}"),
         None => error.to_string(),
@@ -280,13 +280,13 @@ fn query_value(target: &str, key: &str) -> Option<String> {
     url.query_pairs().find(|(name, _)| name == key).map(|(_, value)| value.into_owned())
 }
 
-pub(crate) async fn respond(socket: &mut tokio::net::TcpStream, status: &str, headers: &str, body: &str) {
+pub async fn respond(socket: &mut tokio::net::TcpStream, status: &str, headers: &str, body: &str) {
     let response = format!("HTTP/1.1 {status}\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
     let _ = socket.write_all(response.as_bytes()).await;
     let _ = socket.shutdown().await;
 }
 
-pub(crate) async fn serve_callback(listener: tokio::net::TcpListener, state: String, deliver: tokio::sync::mpsc::UnboundedSender<Incoming>) {
+pub async fn serve_callback(listener: tokio::net::TcpListener, state: String, deliver: tokio::sync::mpsc::UnboundedSender<Incoming>) {
     loop {
         let Ok((mut socket, _)) = listener.accept().await else { return };
         let mut head = vec![0u8; 16 * 1024];

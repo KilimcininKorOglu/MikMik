@@ -319,7 +319,7 @@ pub fn recognized_base64_media_type(data: &str) -> Option<&'static str> {
     recognized_image_format(&prefix).map(|(_, _, media_type)| media_type)
 }
 
-pub(crate) fn sniff_media_type(data: &str) -> Result<&'static str> {
+pub fn sniff_media_type(data: &str) -> Result<&'static str> {
     image_format(&base64_prefix(data)?).map(|(_, _, media_type)| media_type)
 }
 

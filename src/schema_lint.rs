@@ -8,7 +8,7 @@ const QUOTED_PATH: usize = 300;
 const TYPES: [&str; 7] = ["object", "array", "string", "integer", "number", "boolean", "null"];
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Finding {
+pub struct Finding {
     reason: &'static str,
     whole: bool,
     pub(crate) message: String,
@@ -26,7 +26,7 @@ impl Finding {
     }
 }
 
-pub(crate) fn lint(schema: &Value) -> Option<Finding> {
+pub fn lint(schema: &Value) -> Option<Finding> {
     let root = schema.as_object()?;
     if root.get("type").and_then(Value::as_str) != Some("object") {
         return Some(Finding {

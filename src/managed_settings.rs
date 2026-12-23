@@ -136,7 +136,7 @@ fn merge_with(dst: &mut Doc, src: &Doc, customizer: Customizer) {
     }
 }
 
-pub(crate) fn merge_setting(key: &str, dst: Option<&Value>, src: &Value) -> Value {
+pub fn merge_setting(key: &str, dst: Option<&Value>, src: &Value) -> Value {
     match dst {
         Some(dst) => merge_layers(key, &[dst, src]),
         None => src.clone(),
@@ -220,7 +220,7 @@ fn is_true(doc: &Doc, key: &str) -> bool {
     doc.get(key) == Some(&Value::Bool(true))
 }
 
-pub(crate) fn root() -> &'static Path {
+pub fn root() -> &'static Path {
     Path::new(if cfg!(target_os = "macos") {
         "/Library/Application Support/ClaudeCode"
     } else if cfg!(windows) {
@@ -348,7 +348,7 @@ fn parse_document(text: &str, file: &str, notices: &mut Vec<Notice>) -> Option<D
     }
 }
 
-pub(crate) fn drop_in_dir() -> PathBuf {
+pub fn drop_in_dir() -> PathBuf {
     root().join("managed-settings.d")
 }
 
@@ -368,7 +368,7 @@ fn drop_in_names(dir: &Path) -> std::io::Result<Vec<String>> {
     Ok(names)
 }
 
-pub(crate) fn drop_in_files() -> Vec<PathBuf> {
+pub fn drop_in_files() -> Vec<PathBuf> {
     list_drop_ins().unwrap_or_default()
 }
 
@@ -408,17 +408,17 @@ fn file_tier() -> FileTier {
     FileTier { settings: settings.filter(has_policy_keys), has_base, has_drop_ins, notices }
 }
 
-pub(crate) fn file_settings() -> Option<Doc> {
+pub fn file_settings() -> Option<Doc> {
     file_tier().settings
 }
 
 mod policy_schema;
 
 use policy_schema::salvage;
-pub(crate) use policy_schema::user_file::{parse_document as parse_settings_document, read_file as read_settings_file, FileError as SettingsFileError};
-pub(crate) use policy_schema::user_file::Severity as SettingsSeverity;
-pub(crate) use policy_schema::user_file::edit_problems as settings_edit_problems;
-pub(crate) use policy_schema::{entries_a_write_would_drop, settings_for_write};
+pub use policy_schema::user_file::{parse_document as parse_settings_document, read_file as read_settings_file, FileError as SettingsFileError};
+pub use policy_schema::user_file::Severity as SettingsSeverity;
+pub use policy_schema::user_file::edit_problems as settings_edit_problems;
+pub use policy_schema::{entries_a_write_would_drop, settings_for_write};
 
 type PlistRead = (Option<Doc>, Vec<Notice>);
 
@@ -433,7 +433,7 @@ fn plist_tier() -> PlistRead {
     read
 }
 
-pub(crate) fn refresh_plist() -> bool {
+pub fn refresh_plist() -> bool {
     let before = resolve();
     let read = read_plists();
     *MDM.lock().unwrap_or_else(|error| error.into_inner()) = Some(read);
@@ -875,13 +875,13 @@ fn truthy(value: &Value) -> bool {
     }
 }
 
-pub(crate) struct Restriction {
+pub struct Restriction {
     pub(crate) path: &'static [&'static str],
     pub(crate) values: Vec<Value>,
     pub(crate) boolean_like: bool,
 }
 
-pub(crate) static RESTRICTIONS: LazyLock<Vec<Restriction>> = LazyLock::new(|| {
+pub static RESTRICTIONS: LazyLock<Vec<Restriction>> = LazyLock::new(|| {
     let on = || vec![Value::Bool(true)];
     let off = || vec![Value::Bool(false)];
     let text = |values: &[&str]| values.iter().map(|v| Value::String(v.to_string())).collect::<Vec<_>>();
@@ -1300,7 +1300,7 @@ pub fn all_tiers() -> Vec<Doc> {
 }
 
 /// Whether any managed tier of the last load, outranked or not, sets `key` to `value`.
-pub(crate) fn any_tier_sets(key: &str, value: &Value) -> bool {
+pub fn any_tier_sets(key: &str, value: &Value) -> bool {
     let tiers = TIERS.lock().unwrap_or_else(|error| error.into_inner());
     tiers.0.iter().chain(tiers.1.iter()).any(|doc| doc.get(key) == Some(value))
 }
@@ -1320,12 +1320,12 @@ pub fn models_held_closed() -> bool {
     LOAD.lock().unwrap_or_else(|error| error.into_inner()).0.iter().any(|notice| notice.fatal && !notice.denied)
 }
 
-pub(crate) fn load_failed() -> bool {
+pub fn load_failed() -> bool {
     let _ = resolve();
     LOAD.lock().unwrap_or_else(|error| error.into_inner()).0.iter().any(|notice| notice.fatal)
 }
 
-pub(crate) fn load_records_name(keys: &[&str]) -> bool {
+pub fn load_records_name(keys: &[&str]) -> bool {
     let _ = resolve();
     records_name(&LOAD.lock().unwrap_or_else(|error| error.into_inner()).0, keys)
 }
@@ -1337,7 +1337,7 @@ fn records_name(records: &[Notice], keys: &[&str]) -> bool {
 /// Whether the records of the last settings load keep `key` at its most
 /// restrictive: a managed file that did not load, an error, or a warning
 /// about `key` itself.
-pub(crate) fn load_records_bind(key: &str) -> bool {
+pub fn load_records_bind(key: &str) -> bool {
     let load = LOAD.lock().unwrap_or_else(|error| error.into_inner());
     records_bind(&load.0, key) || load.1
 }
@@ -1349,19 +1349,19 @@ fn records_bind(records: &[Notice], key: &str) -> bool {
 /// Whether a managed tier of this computer sets `key` to `value`: MDM,
 /// managed-settings.json with its drop-ins, or a policy helper that does
 /// not stand in for server-managed settings.
-pub(crate) fn machine_tiers_set(key: &str, value: &Value) -> bool {
+pub fn machine_tiers_set(key: &str, value: &Value) -> bool {
     let Read { file, mdm, .. } = read_tiers();
     let helper = crate::policy_helpers::tier().filter(|tier| !tier.remote_slot).map(|tier| tier.settings);
     [mdm, file.settings, helper].into_iter().flatten().any(|doc| doc.get(key) == Some(value))
 }
 
-pub(crate) fn admin_sources_set(key: &str) -> bool {
+pub fn admin_sources_set(key: &str) -> bool {
     let Read { file, mdm, remote, .. } = read_tiers();
     let set = [remote.as_ref(), mdm.as_ref(), file.settings.as_ref()].into_iter().flatten().any(|doc| doc.contains_key(key));
     set
 }
 
-pub(crate) fn admin_tier_value(key: &str) -> Option<Value> {
+pub fn admin_tier_value(key: &str) -> Option<Value> {
     let policy = resolve()?;
     if policy.contains_key(key) {
         return None;
@@ -1370,10 +1370,10 @@ pub(crate) fn admin_tier_value(key: &str) -> Option<Value> {
     [mdm, file.settings, parent].into_iter().flatten().find_map(|mut doc| doc.remove(key))
 }
 
-pub(crate) const UNLOADED_HOOKS_NOTICE: &str =
+pub const UNLOADED_HOOKS_NOTICE: &str =
     "Some checks your organization set up (hooks) did not load, so they are not running in this session. Ask your admin to look at MikMik's managed settings.";
 
-pub(crate) fn unloaded_hooks() -> usize {
+pub fn unloaded_hooks() -> usize {
     let policy = resolve();
     let disabled = policy.as_ref().is_some_and(|policy| policy.get("disableAllHooks") == Some(&Value::Bool(true)));
     let ruled: Vec<Notice> = {
@@ -1398,13 +1398,13 @@ fn unloaded_hook_records(records: &[Notice], ruled: &[Notice], hooks_disabled: b
         .count()
 }
 
-pub(crate) fn gateway_login() -> bool {
+pub fn gateway_login() -> bool {
     resolve().is_some_and(|policy| {
         policy.get("forceLoginMethod").and_then(Value::as_str) == Some("gateway") || policy.get("forceLoginGatewayUrl").is_some_and(|url| !url.is_null())
     })
 }
 
-pub(crate) fn append_startup_warnings(errors: &mut Vec<SettingsFileError>) {
+pub fn append_startup_warnings(errors: &mut Vec<SettingsFileError>) {
     let load = LOAD.lock().unwrap_or_else(|error| error.into_inner());
     errors.extend(load.0.iter()
         .filter(|n| !n.status_only && !n.fatal && !n.startup_fatal)
@@ -1452,7 +1452,7 @@ pub fn doctor_records() -> (Vec<String>, Vec<String>) {
     (invalid, status)
 }
 
-pub(crate) fn status_records() -> Vec<String> {
+pub fn status_records() -> Vec<String> {
     let _ = resolve();
     let notices = LOAD.lock().unwrap_or_else(|error| error.into_inner()).0.clone();
     let mut status: Vec<String> = notices
@@ -1588,7 +1588,7 @@ struct Read {
     notices: Vec<Notice>,
 }
 
-pub(crate) fn machine_settings() -> Option<Doc> {
+pub fn machine_settings() -> Option<Doc> {
     let file = file_settings();
     let (mdm, _) = plist_tier();
     compose(None, mdm.as_ref(), file.as_ref(), None).admin
@@ -1608,7 +1608,7 @@ fn machine_header_command<'a>(doc: &'a Doc, gateway: &str) -> Option<&'a str> {
     doc.get("customHeadersHelper")?.as_str().filter(|command| !command.trim().is_empty())
 }
 
-pub(crate) async fn gateway_headers(gateway: &str) -> Option<crate::api::custom_headers_helper::Sent> {
+pub async fn gateway_headers(gateway: &str) -> Option<crate::api::custom_headers_helper::Sent> {
     let machine = machine_settings()?;
     let command = machine_header_command(&machine, gateway)?;
     Some(crate::api::custom_headers_helper::gateway(command).await)
@@ -1640,7 +1640,7 @@ fn ignored_admin_console_list(machine: &Doc) -> Option<Notice> {
     })
 }
 
-pub(crate) fn gateway_refusal() -> Option<&'static str> {
+pub fn gateway_refusal() -> Option<&'static str> {
     let policy = resolve();
     if policy_unreadable() {
         return Some("Unable to read managed policy settings, which may restrict the API providers this machine may use (allowedProviders), so the Cloud gateway server will not start here. Contact your administrator.");
@@ -1661,7 +1661,7 @@ pub(crate) fn gateway_refusal() -> Option<&'static str> {
     None
 }
 
-pub(crate) fn helper_base() -> (Option<Doc>, Option<Tier>, Vec<Notice>) {
+pub fn helper_base() -> (Option<Doc>, Option<Tier>, Vec<Notice>) {
     let mut notices = Vec::new();
     let file = file_tier();
     let (mdm, mdm_notices) = plist_tier();
@@ -1685,21 +1685,21 @@ pub(crate) fn helper_base() -> (Option<Doc>, Option<Tier>, Vec<Notice>) {
     (base, origin, notices)
 }
 
-pub(crate) fn remote_doc() -> Option<Doc> {
+pub fn remote_doc() -> Option<Doc> {
     remote_tier().map(|doc| salvage(doc, "remote managed settings", &mut Vec::new()))
 }
 
-pub(crate) fn strict_issues(doc: &Doc) -> Vec<String> {
+pub fn strict_issues(doc: &Doc) -> Vec<String> {
     policy_schema::strict_issues(doc)
 }
 
-pub(crate) fn salvage_payload(doc: Doc, file: &str) -> (Doc, Vec<Notice>) {
+pub fn salvage_payload(doc: Doc, file: &str) -> (Doc, Vec<Notice>) {
     let mut notices = Vec::new();
     let doc = salvage(doc, file, &mut notices);
     (doc, notices)
 }
 
-pub(crate) fn withhold_unverified(doc: Doc) -> Doc {
+pub fn withhold_unverified(doc: Doc) -> Doc {
     unverified_view(doc)
 }
 
@@ -1927,7 +1927,7 @@ pub fn last_resolution() -> Option<Resolution> {
     LAST.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
-pub(crate) fn policy_origin() -> Option<&'static str> {
+pub fn policy_origin() -> Option<&'static str> {
     let resolution = last_resolution()?;
     Some(match resolution.helper {
         Some(helper) if !helper.remote_slot => "helper",
@@ -1942,7 +1942,7 @@ pub(crate) fn policy_origin() -> Option<&'static str> {
     })
 }
 
-pub(crate) fn policy_origin_trusted() -> bool {
+pub fn policy_origin_trusted() -> bool {
     match policy_origin() {
         Some("helper" | "plist" | "hklm" | "file") => true,
         Some("remote") => remote_verified(),
@@ -1950,7 +1950,7 @@ pub(crate) fn policy_origin_trusted() -> bool {
     }
 }
 
-pub(crate) fn model_pricing() -> Option<Value> {
+pub fn model_pricing() -> Option<Value> {
     let policy = crate::config::setting_by_source("modelPricing").into_iter().find(|(source, _)| source == "policySettings");
     if let Some((_, pricing)) = policy {
         let trusted = policy_origin_trusted();
@@ -2356,7 +2356,7 @@ fn machine_pins_org() -> bool {
         .is_some_and(|admin| admin.contains_key("forceLoginOrgUUID"))
 }
 
-pub(crate) fn pinned_orgs() -> Result<Option<Vec<String>>, &'static str> {
+pub fn pinned_orgs() -> Result<Option<Vec<String>>, &'static str> {
     let file = file_tier();
     let (mdm, mdm_notices) = plist_tier();
     if file.notices.iter().chain(&mdm_notices).any(|notice| notice.fatal) {
@@ -2470,7 +2470,7 @@ fn remote_tier() -> Option<Doc> {
     Some(session)
 }
 
-pub(crate) fn checksum(doc: &Doc) -> String {
+pub fn checksum(doc: &Doc) -> String {
     use sha2::Digest;
     fn sorted(value: &Value) -> Value {
         match value {
@@ -2752,7 +2752,7 @@ static AUTO_ENTRY_RECHECK: std::sync::atomic::AtomicBool = std::sync::atomic::At
 /// mode off there reaches the session soon after: a changed policy goes
 /// through the same reload as a changed managed settings file, which leaves
 /// auto mode when the policy turns it off.
-pub(crate) fn recheck_on_auto_mode_entry() {
+pub fn recheck_on_auto_mode_entry() {
     // The file watcher may still be waiting for a write to settle. A local
     // policy applies even when this session cannot fetch remote settings.
     let before = resolve().map(Value::Object);
@@ -2780,7 +2780,7 @@ pub(crate) fn recheck_on_auto_mode_entry() {
 
 static INTERACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn forget_eligibility() {
+pub fn forget_eligibility() {
     remote_state().eligible = None;
 }
 
@@ -3001,11 +3001,11 @@ fn known_status() -> Option<Status> {
     eligibility().err().map(Status::Ineligible)
 }
 
-pub(crate) fn remote_settings_awaited() -> bool {
+pub fn remote_settings_awaited() -> bool {
     remote_eligible() && remote_state().session.is_none()
 }
 
-pub(crate) fn remote_load_given_up() -> bool {
+pub fn remote_load_given_up() -> bool {
     match remote_state().status {
         Some(Status::Failed(_)) => true,
         Some(Status::StaleCache { withheld, .. }) => withheld,
@@ -3032,7 +3032,7 @@ pub fn doctor_line() -> String {
     }
 }
 
-pub(crate) fn doctor_connectivity_refusal() -> Option<String> {
+pub fn doctor_connectivity_refusal() -> Option<String> {
     let (status, raw, verified) = {
         let state = remote_state();
         (state.status, state.session.clone(), state.verified)
@@ -3099,13 +3099,13 @@ const DESKTOP_MISSING: &str = "Remote managed settings did not load";
 const DESKTOP_LOADED: &str = "Remote managed settings have now loaded";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct DesktopSaid {
+pub struct DesktopSaid {
     pub word: &'static str,
     pub epoch: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct DesktopNotice {
+pub struct DesktopNotice {
     pub said: Option<DesktopSaid>,
     pub frame: Option<(String, &'static str)>,
 }
@@ -3162,7 +3162,7 @@ fn desktop_notice_with(gate: bool, status: Option<Status>, not_loaded: bool, loa
     Some(DesktopNotice { said: Some(DesktopSaid { word, epoch }), frame: Some((text, level)) })
 }
 
-pub(crate) fn desktop_notice(said: Option<DesktopSaid>) -> Option<DesktopNotice> {
+pub fn desktop_notice(said: Option<DesktopSaid>) -> Option<DesktopNotice> {
     let (status, eligible) = {
         let state = remote_state();
         (state.status, state.eligible == Some(Ok(())))
@@ -3193,7 +3193,7 @@ fn settings_requests_skip_proxy() -> bool {
     settings_requests_skip_proxy_with(env_set, crate::config::growthbook_safe_gate("tengu_foamy_rabbit", true))
 }
 
-pub(crate) fn settings_request_client(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+pub fn settings_request_client(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     if settings_requests_skip_proxy() { builder.no_proxy() } else { builder }
 }
 
@@ -3210,11 +3210,11 @@ fn all_proxy_note() -> &'static str {
     all_proxy_note_with(env_set, crate::config::growthbook_safe_gate("tengu_foamy_rabbit", true))
 }
 
-pub(crate) fn refresh_required() -> bool {
+pub fn refresh_required() -> bool {
     resolve().is_some_and(|policy| is_true(&policy, "forceRemoteSettingsRefresh"))
 }
 
-pub(crate) fn required_refresh_refusal() -> Option<String> {
+pub fn required_refresh_refusal() -> Option<String> {
     if !refresh_required() {
         return None;
     }
@@ -3237,7 +3237,7 @@ fn gateway_required_by_host_policy() -> bool {
     config::env_flag("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST") != Some(true) && crate::gateway_signin::selection::policy_requires_gateway()
 }
 
-pub(crate) fn gateway_load_failure() -> Option<crate::gateway_signin::managed::Exit> {
+pub fn gateway_load_failure() -> Option<crate::gateway_signin::managed::Exit> {
     use crate::gateway_signin::managed;
     let auth = crate::gateway_signin::held()?;
     if refresh_required() {
@@ -3334,25 +3334,25 @@ fn required_refresh_message(failure: Failure, api_key_only: bool, desktop_headle
     format!("{REQUIRED_UNAVAILABLE} {remedy}{}", if errno { all_proxy_note() } else { "" })
 }
 
-pub(crate) fn remote_eligible() -> bool {
+pub fn remote_eligible() -> bool {
     eligibility().is_ok()
 }
 
-pub(crate) fn remote_verified() -> bool {
+pub fn remote_verified() -> bool {
     let state = remote_state();
     state.session.is_some() && state.verified
 }
 
-pub(crate) fn remote_load_ok() -> bool {
+pub fn remote_load_ok() -> bool {
     matches!(remote_state().status, Some(Status::Ok { .. }))
 }
 
-pub(crate) fn remote_consented() -> bool {
+pub fn remote_consented() -> bool {
     let state = remote_state();
     state.session.is_some() && state.verified && (state.deferred || state.session == state.consented)
 }
 
-pub(crate) fn remote_session_raw() -> Option<Doc> {
+pub fn remote_session_raw() -> Option<Doc> {
     remote_state().session.clone()
 }
 
@@ -3497,7 +3497,7 @@ fn risky_headers(value: &str) -> bool {
     })
 }
 
-pub(crate) fn safe_env(name: &str, value: &str) -> bool {
+pub fn safe_env(name: &str, value: &str) -> bool {
     let upper = name.to_uppercase();
     SAFE_ENV.contains(&upper.as_str())
         || (matches!(
@@ -3514,16 +3514,16 @@ pub(crate) fn safe_env(name: &str, value: &str) -> bool {
         || (upper == "ANTHROPIC_CUSTOM_HEADERS" && !risky_headers(value))
 }
 
-pub(crate) type Entries = indexmap::IndexMap<String, String>;
+pub type Entries = indexmap::IndexMap<String, String>;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct ScriptSize {
+pub struct ScriptSize {
     pub(crate) bytes: usize,
     pub(crate) lines: usize,
 }
 
 #[derive(Clone, Default, PartialEq, Debug)]
-pub(crate) struct Dangerous {
+pub struct Dangerous {
     pub(crate) shell: Entries,
     pub(crate) script_sizes: indexmap::IndexMap<String, ScriptSize>,
     pub(crate) env: Entries,
@@ -3834,7 +3834,7 @@ fn helper_command(value: Option<&Value>) -> Option<(String, Option<ScriptSize>)>
     Some((json!([program, or_null("timeoutMs"), or_null("refreshIntervalMs")]).to_string(), size))
 }
 
-pub(crate) fn script_digest(script: &str) -> String {
+pub fn script_digest(script: &str) -> String {
     use sha2::Digest;
     let quoted = json_text(Some(&Value::String(script.into())));
     sha2::Sha256::digest(quoted.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect()
@@ -3886,7 +3886,7 @@ fn js_string(value: &Value) -> String {
     }
 }
 
-pub(crate) fn json_text(value: Option<&Value>) -> String {
+pub fn json_text(value: Option<&Value>) -> String {
     value.map_or_else(|| "undefined".into(), |value| serde_json::to_string(value).unwrap_or_default())
 }
 
@@ -3935,11 +3935,11 @@ fn consent_needed(consented: Option<&Doc>, payload: &Doc) -> bool {
     !previous.needs_consent() || previous.spelling() != next.spelling()
 }
 
-pub(crate) fn doc_needs_consent(doc: &Doc) -> bool {
+pub fn doc_needs_consent(doc: &Doc) -> bool {
     Dangerous::of(doc).needs_consent()
 }
 
-pub(crate) fn payload_slot_needs_consent(doc: &Doc, field: &str) -> bool {
+pub fn payload_slot_needs_consent(doc: &Doc, field: &str) -> bool {
     Dangerous::of(doc).slots.iter().any(|(path, _)| *path == field)
 }
 

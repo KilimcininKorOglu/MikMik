@@ -7,19 +7,19 @@ use indexmap::IndexMap;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 
-pub(crate) const SHOWN_PCT: f64 = 10.0;
+pub const SHOWN_PCT: f64 = 10.0;
 const MOST_RECOMMENDATIONS: usize = 5;
 const WEEK_MS: f64 = 604_800_000.0;
 const DAY_MS: f64 = 86_400_000.0;
 const BATCH: usize = 4;
-pub(crate) const BUCKET_MS: f64 = 300_000.0;
+pub const BUCKET_MS: f64 = 300_000.0;
 const BYTES_PER_TOKEN: f64 = 2.5;
 const TOP_SESSIONS: usize = 15;
 const LOOP_PROMPT_UNITS: usize = 200;
 const LOOP_SCAN_BYTES: usize = 6 * LOOP_PROMPT_UNITS;
 const CRON_UNITS: usize = 64;
 const CRON_SCAN_BYTES: usize = 6 * CRON_UNITS;
-pub(crate) const FIX_LEAD: &str = "Fix what /usage flagged.";
+pub const FIX_LEAD: &str = "Fix what /usage flagged.";
 const WORKFLOW_SUBAGENT: &str = "workflow-subagent";
 const TOOL_USES_KEPT: usize = 64;
 const TOOL_NAME_MAX: usize = 120;
@@ -190,7 +190,7 @@ fn js_number(value: f64) -> String {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Loop {
+pub struct Loop {
     pub prompt: String,
     pub cron: Option<String>,
     pub is_dynamic: bool,
@@ -706,7 +706,7 @@ impl Tracker {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct Parts {
+pub struct Parts {
     pub memory: f64,
     pub skills: f64,
     pub mcp: f64,
@@ -738,7 +738,7 @@ struct LargeResult {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Evidence {
+pub struct Evidence {
     projects: IndexMap<&'static str, IndexMap<String, f64>>,
     always_on_starts: IndexMap<String, AlwaysOnStart>,
     large_results: IndexMap<String, LargeResult>,
@@ -1031,7 +1031,7 @@ struct BucketFold {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct LoopRow {
+pub struct LoopRow {
     pub prompt: String,
     pub cron: Option<String>,
     pub is_dynamic: bool,
@@ -1222,20 +1222,20 @@ fn shares(map: &IndexMap<String, f64>, total: f64) -> Vec<Share> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Behavior {
+pub struct Behavior {
     pub key: &'static str,
     pub cost: f64,
     pub count: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Share {
+pub struct Share {
     pub name: String,
     pub pct: i64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Period {
+pub struct Period {
     pub total_cost: f64,
     pub request_count: usize,
     pub session_count: usize,
@@ -1264,7 +1264,7 @@ impl Period {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Scan {
+pub struct Scan {
     pub day: Period,
     pub week: Period,
     pub session_usage: Vec<(Option<String>, Vec<(i64, i64)>)>,
@@ -1346,7 +1346,7 @@ fn read_file(path: &Path, since: f64, evidence: bool) -> (FileOut, Option<FileEv
     (out, reader)
 }
 
-pub(crate) fn scan_in(projects: &Path, now: f64) -> Scan {
+pub fn scan_in(projects: &Path, now: f64) -> Scan {
     let week_since = now - WEEK_MS;
     let day_since = now - DAY_MS;
     let mut day = Fold::default();
@@ -1453,25 +1453,25 @@ fn session_usage(by_session: &IndexMap<String, IndexMap<i64, f64>>, total: f64, 
         .collect()
 }
 
-pub(crate) fn scan() -> Scan {
+pub fn scan() -> Scan {
     scan_in(&crate::config::config_dir().join("projects"), now_ms())
 }
 
 use crate::util::now_ms_frac as now_ms;
 
-pub(crate) fn allowed() -> bool {
+pub fn allowed() -> bool {
     crate::tui::usage_tab::scan_denial().is_none()
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Action {
+pub enum Action {
     Switch(String),
     Command(String),
     Prompt(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Recommendation {
+pub struct Recommendation {
     pub key: &'static str,
     pub pct: i64,
     pub title: String,
@@ -1480,7 +1480,7 @@ pub(crate) struct Recommendation {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Live {
+pub struct Live {
     pub effort_below_max: Option<String>,
     pub effort_below_max_saved: bool,
     pub effort_switch_free: bool,
@@ -1653,7 +1653,7 @@ fn quotable(share: Option<&Share>) -> Option<&Share> {
     })
 }
 
-pub(crate) fn recommendations(period: &Period, evidence: &Evidence, live: Option<&Live>) -> Vec<Recommendation> {
+pub fn recommendations(period: &Period, evidence: &Evidence, live: Option<&Live>) -> Vec<Recommendation> {
     if period.total_cost == 0.0 {
         return Vec::new();
     }
@@ -1725,12 +1725,12 @@ pub(crate) fn recommendations(period: &Period, evidence: &Evidence, live: Option
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Fix {
+pub struct Fix {
     pub keys: Vec<&'static str>,
     pub messages: Vec<String>,
 }
 
-pub(crate) fn fix(recommendations: &[Recommendation]) -> Option<Fix> {
+pub fn fix(recommendations: &[Recommendation]) -> Option<Fix> {
     let fixable: Vec<&Recommendation> =
         recommendations.iter().filter(|r| matches!(r.action, Some(Action::Switch(_) | Action::Prompt(_)))).collect();
     if fixable.is_empty() || !tidy_abacus() {
@@ -1747,7 +1747,7 @@ pub(crate) fn fix(recommendations: &[Recommendation]) -> Option<Fix> {
     Some(Fix { keys: fixable.iter().map(|r| r.key).collect(), messages })
 }
 
-pub(crate) fn fix_hint(fixed: usize, of: usize) -> String {
+pub fn fix_hint(fixed: usize, of: usize) -> String {
     if fixed < of {
         return format!("fix {fixed} of {of}");
     }
@@ -1758,7 +1758,7 @@ pub(crate) fn fix_hint(fixed: usize, of: usize) -> String {
     }
 }
 
-pub(crate) fn doctor_check(local: bool, live: &Live) -> String {
+pub fn doctor_check(local: bool, live: &Live) -> String {
     if !tidy_abacus() || !crate::usage_limits::subscriber() || !allowed() || !local {
         return String::new();
     }
@@ -1795,7 +1795,7 @@ fn shares_json(shares: &[Share]) -> Value {
     Value::Array(shares.iter().map(|share| json!({"name": share.name, "pct": share.pct})).collect())
 }
 
-pub(crate) fn period_report(period: &Period, evidence: &Evidence, live: Option<&Live>) -> Value {
+pub fn period_report(period: &Period, evidence: &Evidence, live: Option<&Live>) -> Value {
     let recommendations = recommendations(period, evidence, live);
     let scheduled = if period.total_cost > 0.0 { period.scheduled_cost / period.total_cost * 100.0 } else { 0.0 };
     let mut out = Map::new();
@@ -1843,7 +1843,7 @@ pub(crate) fn period_report(period: &Period, evidence: &Evidence, live: Option<&
     Value::Object(out)
 }
 
-pub(crate) fn report(scan: &Scan, live: Option<&Live>) -> Value {
+pub fn report(scan: &Scan, live: Option<&Live>) -> Value {
     let mut out = Map::new();
     out.insert("day".into(), period_report(&scan.day, &scan.day_evidence, live));
     out.insert("week".into(), period_report(&scan.week, &scan.week_evidence, live));
@@ -1900,7 +1900,7 @@ fn period_text(title: &str, period: &Period, recommendations: &[Recommendation])
     Some(lines.join("\n"))
 }
 
-pub(crate) fn headless_text(scan: &Scan, recommend: bool) -> Option<String> {
+pub fn headless_text(scan: &Scan, recommend: bool) -> Option<String> {
     let advice = |period: &Period, evidence: &Evidence| if recommend { recommendations(period, evidence, None) } else { Vec::new() };
     let blocks: Vec<String> = [
         period_text("Last 24h", &scan.day, &advice(&scan.day, &scan.day_evidence)),

@@ -122,7 +122,7 @@ pub fn prompt(agent_type: &str, scope: MemoryScope, cwd: &Path) -> String {
 use crate::bundled_assets::PROMPT_FULL as SYSTEM_PROMPT;
 const READ_ONLY: &str = "This memory is read-only this session \u{2014} you cannot save new memories to it.";
 
-pub(crate) fn place(text: String, dir: &Path) -> String {
+pub fn place(text: String, dir: &Path) -> String {
     place_for_mode(text, dir, crate::code_mode::enabled())
 }
 

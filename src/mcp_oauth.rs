@@ -130,12 +130,12 @@ fn is_unauthorized(error: &anyhow::Error) -> bool {
     error.downcast_ref::<RegistrationDeferred>().is_some() || error.downcast_ref::<Unauthorized>().is_some()
 }
 
-pub(crate) mod xaa;
+pub mod xaa;
 
 mod storage {
     use serde_json::Value;
 
-    pub(crate) use crate::keychain::{Inaccessible, StrictRead};
+    pub use crate::keychain::{Inaccessible, StrictRead};
 
     #[cfg(not(test))]
     pub fn read() -> Value {
@@ -323,11 +323,11 @@ fn configured_callback_port(config: &ServerConfig) -> Option<u16> {
     oauth_field(config, "callbackPort").and_then(Value::as_u64).and_then(|port| u16::try_from(port).ok()).filter(|port| *port > 0)
 }
 
-pub(crate) fn configured_metadata_url(config: &ServerConfig) -> Option<String> {
+pub fn configured_metadata_url(config: &ServerConfig) -> Option<String> {
     non_empty(oauth_field(config, "authServerMetadataUrl").and_then(Value::as_str).map(str::to_string))
 }
 
-pub(crate) fn configured_scopes(config: &ServerConfig) -> Option<String> {
+pub fn configured_scopes(config: &ServerConfig) -> Option<String> {
     non_empty(oauth_field(config, "scopes").and_then(Value::as_str).map(str::to_string))
 }
 
@@ -419,7 +419,7 @@ pub fn forget_needs_auth(name: &str) {
     }
 }
 
-pub(crate) fn metadata_found(name: &str, config: &ServerConfig) -> bool {
+pub fn metadata_found(name: &str, config: &ServerConfig) -> bool {
     stored_entry(&server_key(name, config)).is_some_and(|entry| entry.get("discoveryState").and_then(|s|s.get("oauthMetadataFound")).and_then(Value::as_bool) == Some(true))
 }
 
@@ -475,7 +475,7 @@ fn stub_entry_pending_with(name: &str, config: &ServerConfig, redial: bool) -> b
         && entry.get("discoveryState").and_then(|state| state.get("oauthMetadataFound")).and_then(Value::as_bool) == Some(true)
 }
 
-pub(crate) fn sign_in_pending_or_lapsed(name: &str, config: &ServerConfig) -> bool {
+pub fn sign_in_pending_or_lapsed(name: &str, config: &ServerConfig) -> bool {
     if stub_entry_pending_with(name, config, false) {
         return true;
     }
@@ -1210,7 +1210,7 @@ struct AuthRequest {
     scope: Option<String>,
 }
 
-pub(crate) fn persist_step_up_scope(server: &str, config: &ServerConfig, scope: &str) {
+pub fn persist_step_up_scope(server: &str, config: &ServerConfig, scope: &str) {
     let key = server_key(server, config);
     let mut stored = false;
     mutate_entries(|entries| {
@@ -3048,7 +3048,7 @@ pub fn quoted_name(name: &str) -> String {
     sanitize_text(&name.replace(['\'', '`'], " "), 64)
 }
 
-pub(crate) fn sanitize_text(text: &str, limit: usize) -> String {
+pub fn sanitize_text(text: &str, limit: usize) -> String {
     const STRIP: &str = "<>\";\u{2018}\u{2019}\u{201A}\u{201C}\u{201D}\u{201E}\u{00AB}\u{00BB}\u{2039}\u{203A}\u{2329}\u{232A}\u{27E8}\u{27E9}\u{27EA}\u{27EB}\u{3008}\u{3009}\u{300A}\u{300B}";
     let cleaned: String = text
         .chars()
@@ -3314,7 +3314,7 @@ pub fn take_pasted_refused(tool_use_id: &str) -> bool {
     PASTED_REFUSED.lock().remove(tool_use_id)
 }
 
-pub(crate) fn stub_guard(rt: &crate::tools::Runtime, full_name: &str, tool_use_id: &str, input: &Value) -> Option<crate::tools::ToolOutput> {
+pub fn stub_guard(rt: &crate::tools::Runtime, full_name: &str, tool_use_id: &str, input: &Value) -> Option<crate::tools::ToolOutput> {
     if !full_name.starts_with("mcp__") || !crate::mcp::is_auth_stub(full_name) {
         return None;
     }

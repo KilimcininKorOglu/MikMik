@@ -6,7 +6,7 @@ use std::sync::{LazyLock, Mutex};
 use serde_json::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Reader {
+pub enum Reader {
     Cached,
     Safe,
     Pinned,
@@ -18,7 +18,7 @@ fn reader(key: &str) -> Reader {
     find(&table::DEFAULT_ON).or_else(|| find(&table::DEFAULT_OFF)).unwrap_or(Reader::Cached)
 }
 
-pub(crate) fn truthy(value: &Value) -> bool {
+pub fn truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(flag) => *flag,
@@ -28,7 +28,7 @@ pub(crate) fn truthy(value: &Value) -> bool {
     }
 }
 
-pub(crate) fn on(key: &str) -> bool {
+pub fn on(key: &str) -> bool {
     match reader(key) {
         Reader::Safe => crate::config::growthbook_safe_gate(key, true),
         Reader::Cached => crate::config::growthbook_feature(key).map_or(true, |value| truthy(&value)),
@@ -39,7 +39,7 @@ pub(crate) fn on(key: &str) -> bool {
 
 const MCP_SERVE_RESTRICTED: &str = "Error: mikmik mcp serve cannot enforce restricted mode, so it did not start. To serve every tool, start it without --restricted and set CLAUDE_CODE_RESTRICTED=0 in its environment (the program that starts it may have set the variable).";
 
-pub(crate) fn mcp_serve_restricted_refusal() -> Option<&'static str> {
+pub fn mcp_serve_restricted_refusal() -> Option<&'static str> {
     let served_off = crate::config::growthbook_feature("tengu_wiggly_teacup") == Some(Value::Bool(false));
     (crate::config::restricted() && !served_off).then_some(MCP_SERVE_RESTRICTED)
 }
@@ -47,11 +47,11 @@ pub(crate) fn mcp_serve_restricted_refusal() -> Option<&'static str> {
 static OTEL_HELPER_FAILURE: Mutex<Option<String>> = Mutex::new(None);
 static OTEL_HELPER_ANNOUNCED: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn note_otel_helper_failure(message: &str) {
+pub fn note_otel_helper_failure(message: &str) {
     *OTEL_HELPER_FAILURE.lock().unwrap_or_else(|error| error.into_inner()) = Some(message.to_string());
 }
 
-pub(crate) fn otel_helper_notice() -> Option<String> {
+pub fn otel_helper_notice() -> Option<String> {
     if OTEL_HELPER_ANNOUNCED.load(Ordering::SeqCst) || !on("tengu_quirky_teacup") {
         return None;
     }
@@ -60,8 +60,8 @@ pub(crate) fn otel_helper_notice() -> Option<String> {
     Some(format!("otelHeadersHelper failed; telemetry is not being exported. See /status: {}", display_text(&failure, 120)))
 }
 
-pub(crate) const OTEL_HELPER_NOTICE_KEY: &str = "otel-headers-helper-failed";
-pub(crate) const OTEL_HELPER_NOTICE_MS: u64 = 30_000;
+pub const OTEL_HELPER_NOTICE_KEY: &str = "otel-headers-helper-failed";
+pub const OTEL_HELPER_NOTICE_MS: u64 = 30_000;
 
 static ANSI: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"\x1b\[[\x30-\x3f]*[\x20-\x2f]*[\x40-\x7e]|\x1b[\]PX^_][^\x1b\x07]*(?:\x07|\x1b\\)").expect("escape pattern")
@@ -112,7 +112,7 @@ fn strip_escapes(text: &str) -> String {
     current
 }
 
-pub(crate) fn display_text(text: &str, max: usize) -> String {
+pub fn display_text(text: &str, max: usize) -> String {
     let stripped = strip_escapes(head(text, max));
     let spaced = CONTROLS.replace_all(&stripped, " ");
     let single = SPACES.replace_all(&spaced, " ");

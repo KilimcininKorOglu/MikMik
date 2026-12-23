@@ -130,7 +130,7 @@ fn collapse_whitespace(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub(crate) fn truncate_units(text: &str, units: usize) -> String {
+pub fn truncate_units(text: &str, units: usize) -> String {
     let mut used = 0;
     let mut out = String::new();
     for c in text.chars() {
@@ -143,7 +143,7 @@ pub(crate) fn truncate_units(text: &str, units: usize) -> String {
     out
 }
 
-pub(crate) fn truncate_width(text: &str, max: usize) -> String {
+pub fn truncate_width(text: &str, max: usize) -> String {
     use bun_width::StringWidth;
     if text.width() <= max {
         return text.to_string();
@@ -165,7 +165,7 @@ pub(crate) fn truncate_width(text: &str, max: usize) -> String {
     out
 }
 
-pub(crate) fn first_line_width(text: &str, max: usize) -> String {
+pub fn first_line_width(text: &str, max: usize) -> String {
     use bun_width::StringWidth;
     if let Some(newline) = text.find('\n') {
         let line = &text[..newline];

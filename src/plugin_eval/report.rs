@@ -170,7 +170,7 @@ fn plural<'a>(count: f64, one: &'a str, many: &'a str) -> &'a str {
     if count == 1.0 { one } else { many }
 }
 
-pub(crate) fn relative(from: &str, to: &str) -> String {
+pub fn relative(from: &str, to: &str) -> String {
     let from = crate::node_path::resolve(from);
     let to = crate::node_path::resolve(to);
     let separators: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
@@ -285,7 +285,7 @@ fn clip_name(text: &str, max: usize) -> String {
     if js::units(&cleaned) > max { format!("{}\u{2026}", js::cut(&cleaned, max)) } else { cleaned.into_owned() }
 }
 
-pub(crate) fn title(result: &Value) -> String {
+pub fn title(result: &Value) -> String {
     static PLAIN_NAME: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^[0-9A-Za-z._@/-]{1,80}$").expect("name pattern"));
     static PLAIN_VERSION: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^[0-9A-Za-z._+-]{1,40}$").expect("version pattern"));
     let plugins = result.get("suite").map(|suite| list(suite, "plugins")).unwrap_or_default();
@@ -526,7 +526,7 @@ fn case_block(case: &Value, index: usize, markdown: &mut Markdown, threshold: f6
     )
 }
 
-pub(crate) fn render_fragment(result: &Value) -> String {
+pub fn render_fragment(result: &Value) -> String {
     let mut markdown = Markdown::default();
     let cases = list(result, "cases");
     let aggregates = result.get("aggregates").cloned().unwrap_or(Value::Null);
@@ -742,7 +742,7 @@ fn mismatch_note(result: &Value) -> String {
     }
 }
 
-pub(crate) fn wrap_document(result: &Value, fragment: &str) -> String {
+pub fn wrap_document(result: &Value, fragment: &str) -> String {
     format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Eval report \u{2014} {}</title>\n</head>\n<body>\n{fragment}\n</body>\n</html>\n",
         esc(&title(result))
@@ -1068,7 +1068,7 @@ fn markdown_html(source: &str) -> String {
     out
 }
 
-pub(crate) fn write_output_file(path: &Path, contents: &[u8], exclusive: bool) -> Result<(), String> {
+pub fn write_output_file(path: &Path, contents: &[u8], exclusive: bool) -> Result<(), String> {
     use crate::platform::{MetadataExt, OpenOptionsExt};
 
     let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
@@ -1146,26 +1146,26 @@ pub(crate) fn write_output_file(path: &Path, contents: &[u8], exclusive: bool) -
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PublishGate {
+pub enum PublishGate {
     Available,
     ArtifactsOff,
     NeedsApproval,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PublishMeta {
+pub struct PublishMeta {
     pub title: String,
     pub favicon: String,
     pub icon: String,
     pub description: String,
 }
 
-pub(crate) trait ReportPublisher {
+pub trait ReportPublisher {
     fn gate(&self) -> Result<PublishGate, String>;
     fn publish(&self, fragment: &str, meta: &PublishMeta, aborted: &AtomicBool) -> Result<Result<String, String>, String>;
 }
 
-pub(crate) struct ClaudeAiPublisher;
+pub struct ClaudeAiPublisher;
 
 fn block_on<T: Send + 'static>(future: impl Future<Output = T> + Send + 'static) -> Option<T> {
     std::thread::spawn(move || tokio::runtime::Builder::new_current_thread().enable_all().build().ok().map(|runtime| runtime.block_on(future)))
@@ -1200,7 +1200,7 @@ impl ReportPublisher for ClaudeAiPublisher {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct ReportOptions<'a> {
+pub struct ReportOptions<'a> {
     pub report: Option<&'a str>,
     pub publish_report: bool,
     pub publish: bool,
@@ -1208,7 +1208,7 @@ pub(crate) struct ReportOptions<'a> {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct ReportEnv {
+pub struct ReportEnv {
     pub started_by_session: bool,
     pub interview_session: bool,
     pub publish_gate: bool,
@@ -1228,7 +1228,7 @@ impl ReportEnv {
     }
 }
 
-pub(crate) struct ReportRequest<'a> {
+pub struct ReportRequest<'a> {
     pub options: ReportOptions<'a>,
     pub aborted: &'a AtomicBool,
     pub result: &'a Value,
@@ -1246,7 +1246,7 @@ fn terminal_text(text: &str) -> String {
         .collect()
 }
 
-pub(crate) fn finish(request: ReportRequest<'_>, publisher: &dyn ReportPublisher) {
+pub fn finish(request: ReportRequest<'_>, publisher: &dyn ReportPublisher) {
     let ReportRequest { options, aborted, result, default_report_dir, verify_default_report_dir, cwd, env, stderr } = request;
     let asked_file = options.report.is_some();
     let asked_publish = options.publish_report;

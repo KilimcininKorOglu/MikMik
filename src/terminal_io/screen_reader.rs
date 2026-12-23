@@ -52,14 +52,14 @@ pub fn refusal(flag: bool, sources: &[(String, Value)]) -> Option<String> {
 
 static STARTUP: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
 
-pub(crate) fn prepare_startup(source: Option<&str>, flag: bool, sources: &[(String, Value)]) {
+pub fn prepare_startup(source: Option<&str>, flag: bool, sources: &[(String, Value)]) {
     *STARTUP.lock() = match source {
         Some(source) => Some(banner(Some(source))),
         None => refusal(flag, sources),
     };
 }
 
-pub(crate) fn announce_startup() {
+pub fn announce_startup() {
     if let Some(line) = STARTUP.lock().take() {
         println!("{line}");
         if crate::terminal_setup::screen_reader_on() {
@@ -147,7 +147,7 @@ static RENDERER: parking_lot::Mutex<Option<Renderer>> = parking_lot::Mutex::new(
 
 // User input ends startup silence and dismisses the last non-blocking
 // announcement even when the key leaves the underlying form unchanged.
-pub(crate) fn input_received() {
+pub fn input_received() {
     QUIET_ENDED.store(true, std::sync::atomic::Ordering::Relaxed);
     if let Some(renderer) = RENDERER.lock().as_mut() {
         if renderer.hold_until.is_none() {

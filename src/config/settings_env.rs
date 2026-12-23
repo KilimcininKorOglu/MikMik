@@ -253,7 +253,7 @@ fn launch_set(name: &str) -> bool {
     super::launch_env(name).is_some_and(|value| !value.is_empty())
 }
 
-pub(crate) fn shown_name(name: &str) -> String {
+pub fn shown_name(name: &str) -> String {
     let upper = name.to_uppercase();
     if upper.starts_with(DIR_SWITCH_PREFIX) {
         format!("{DIR_SWITCH_PREFIX}*")
@@ -299,7 +299,7 @@ fn refused_value(name: &str, value: &str) -> bool {
         || upper == "CLAUDE_CODE_REMOTE_TOOLS_FORWARD"
 }
 
-pub(crate) fn no_settings_file(name: &str, value: &str) -> bool {
+pub fn no_settings_file(name: &str, value: &str) -> bool {
     HOST_SUPPLIED.contains(&name.to_uppercase().as_str()) || refused_value(name, value)
 }
 

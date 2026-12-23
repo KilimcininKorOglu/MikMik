@@ -1,23 +1,23 @@
 mod client;
-pub(crate) mod config;
-pub(crate) mod diagnostics;
+pub mod config;
+pub mod diagnostics;
 mod manager;
 mod server;
-pub(crate) mod uri;
+pub mod uri;
 
 use parking_lot::Mutex;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-pub(crate) use manager::Manager;
-pub(crate) use server::take_stream_notices;
-pub(crate) use server::{note_session_folders, SessionFolders};
+pub use manager::Manager;
+pub use server::take_stream_notices;
+pub use server::{note_session_folders, SessionFolders};
 
 use crate::skills::{debug_log_at, debug_log_line};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Status {
+pub enum Status {
     NotStarted,
     Pending,
     Success,
@@ -37,7 +37,7 @@ static SLOT: Mutex<Slot> = Mutex::new(Slot { manager: None, status: Status::NotS
 static EVER_CONNECTED: AtomicBool = AtomicBool::new(false);
 static RUNTIME: std::sync::LazyLock<tokio::runtime::Handle> = std::sync::LazyLock::new(tokio::runtime::Handle::current);
 
-pub(crate) fn deferred_to_remote_host() -> bool {
+pub fn deferred_to_remote_host() -> bool {
     let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
         || crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").is_ok_and(|value| !value.is_empty())
         || crate::runtime_env::var("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE").is_ok_and(|value| !value.is_empty());
@@ -49,7 +49,7 @@ pub(crate) fn deferred_to_remote_host() -> bool {
     deferred
 }
 
-pub(crate) fn initialize(cwd: &Path) {
+pub fn initialize(cwd: &Path) {
     if crate::config::safe_mode() || crate::config::bare_session() {
         return;
     }
@@ -110,7 +110,7 @@ fn settle(generation: u64, loaded: Result<config::Loaded, String>) {
     }
 }
 
-pub(crate) fn reinitialize() {
+pub fn reinitialize() {
     let (cwd, old) = {
         let mut slot = SLOT.lock();
         let Some(cwd) = slot.cwd.clone() else { return };
@@ -132,15 +132,15 @@ pub(crate) fn reinitialize() {
     initialize(&cwd);
 }
 
-pub(crate) fn get() -> Option<Arc<Manager>> {
+pub fn get() -> Option<Arc<Manager>> {
     SLOT.lock().manager.clone()
 }
 
-pub(crate) fn status() -> Status {
+pub fn status() -> Status {
     SLOT.lock().status.clone()
 }
 
-pub(crate) async fn wait_for_initialization() {
+pub async fn wait_for_initialization() {
     let loading = {
         let slot = SLOT.lock();
         if slot.status != Status::Pending {
@@ -157,14 +157,14 @@ fn connected() -> bool {
     get().is_some_and(|manager| manager.servers().values().any(|server| server.state() != server::State::Error))
 }
 
-pub(crate) fn has_ever_connected() -> bool {
+pub fn has_ever_connected() -> bool {
     if !EVER_CONNECTED.load(Ordering::SeqCst) && connected() {
         EVER_CONNECTED.store(true, Ordering::SeqCst);
     }
     EVER_CONNECTED.load(Ordering::SeqCst)
 }
 
-pub(crate) fn notify_written(path: &Path, content: &str) {
+pub fn notify_written(path: &Path, content: &str) {
     let Some(manager) = get() else { return };
     let path = path.to_string_lossy().into_owned();
     diagnostics::clear_delivered_for_file(&path);
@@ -183,7 +183,7 @@ pub(crate) fn notify_written(path: &Path, content: &str) {
     });
 }
 
-pub(crate) async fn shutdown() {
+pub async fn shutdown() {
     let manager = {
         let mut slot = SLOT.lock();
         if slot.manager.is_none() && slot.status != Status::Pending {

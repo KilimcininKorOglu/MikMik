@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub(crate) const ARGV0: &str = "apply-seccomp";
+pub const ARGV0: &str = "apply-seccomp";
 
 #[cfg(target_os = "linux")]
 mod filter {
@@ -60,18 +60,18 @@ mod filter {
     }
 }
 
-pub(crate) fn supported() -> bool {
+pub fn supported() -> bool {
     cfg!(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))
 }
 
-pub(crate) fn helper(allow_all_unix_sockets: bool) -> Option<PathBuf> {
+pub fn helper(allow_all_unix_sockets: bool) -> Option<PathBuf> {
     if allow_all_unix_sockets || !supported() {
         return None;
     }
     std::env::current_exe().ok()
 }
 
-pub(crate) fn main(args: Vec<OsString>) -> ! {
+pub fn main(args: Vec<OsString>) -> ! {
     #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         use std::os::unix::process::CommandExt;

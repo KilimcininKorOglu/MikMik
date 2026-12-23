@@ -21,13 +21,13 @@ mod relocate;
 mod row_repair;
 #[cfg(unix)]
 mod safety_commit;
-pub(crate) mod start_folder;
+pub mod start_folder;
 mod transcript_gc;
 
 /// Waits for the transcript's safety decisions still committing in the
 /// background (see [`SafetyGuard::finish_deferred`]).
 #[cfg(unix)]
-pub(crate) use safety_commit::await_commits as await_safety_commits;
+pub use safety_commit::await_commits as await_safety_commits;
 
 #[cfg(not(unix))]
 pub(crate) fn await_safety_commits(_transcript: &Path) {}
@@ -91,7 +91,7 @@ const SAFETY_FOLDER: &std::ffi::CStr = c".session-safety";
 
 /// Where the safety records of `transcript` are kept: the private folder
 /// beside it on Unix, the transcript's own folder on Windows.
-pub(crate) fn safety_records_dir(transcript: &Path) -> Option<PathBuf> {
+pub fn safety_records_dir(transcript: &Path) -> Option<PathBuf> {
     let dir = transcript.parent()?;
     #[cfg(unix)]
     let dir = dir.join(SAFETY_FOLDER.to_str().ok()?);
@@ -195,7 +195,7 @@ fn note_flushed(file: &std::fs::File) {
     }
 }
 
-pub(crate) fn fsync(file: &std::fs::File) -> std::io::Result<()> {
+pub fn fsync(file: &std::fs::File) -> std::io::Result<()> {
     #[cfg(unix)]
     loop {
         // SAFETY: `fsync` on a descriptor `file` owns for this call.
@@ -675,15 +675,15 @@ fn writer_health_moved(old: Option<&Path>, new: &Path) {
     }
 }
 
-pub(crate) fn write_failure_notice() -> Option<(String, &'static str)> {
+pub fn write_failure_notice() -> Option<(String, &'static str)> {
     writer_health().notice()
 }
 
-pub(crate) fn print_write_warning(session_id: &str) -> Option<String> {
+pub fn print_write_warning(session_id: &str) -> Option<String> {
     writer_health().print_warning(session_id)
 }
 
-pub(crate) fn full_disk_losses() -> Option<(&'static str, Vec<PathBuf>)> {
+pub fn full_disk_losses() -> Option<(&'static str, Vec<PathBuf>)> {
     writer_health().full_disk.clone()
 }
 
@@ -706,7 +706,7 @@ fn folder_mark(path: &Path) -> PathBuf {
     deleted_mark(&format!("{folder}/{}", file_name_of(path)))
 }
 
-pub(crate) fn mark_deleted_transcripts(paths: &[PathBuf]) {
+pub fn mark_deleted_transcripts(paths: &[PathBuf]) {
     if paths.is_empty() {
         return;
     }
@@ -734,7 +734,7 @@ pub(crate) fn mark_deleted_transcripts(paths: &[PathBuf]) {
     }
 }
 
-pub(crate) fn transcript_deleted_since(path: &Path, since_ms: i64) -> bool {
+pub fn transcript_deleted_since(path: &Path, since_ms: i64) -> bool {
     if !config::growthbook_gate("tengu_drifting_fiddle") {
         return false;
     }
@@ -928,7 +928,7 @@ fn read_safety_audit(path: &Path) -> Result<std::collections::HashMap<String, Va
 
 /// Copies the safety audit of `from` to sit beside `to`: the entries of the
 /// audit kept for it, and of one an earlier build left beside it.
-pub(crate) fn copy_safety_audit(from: &Path, to: &Path) -> std::io::Result<()> {
+pub fn copy_safety_audit(from: &Path, to: &Path) -> std::io::Result<()> {
     let invalid = || std::io::Error::from(std::io::ErrorKind::InvalidInput);
     let name = |path: &Path| path.file_stem().and_then(|stem| stem.to_str()).map(|stem| format!(".session-audit-{}", stem.to_ascii_lowercase()));
     let (source, target) = (name(from).ok_or_else(invalid)?, name(to).ok_or_else(invalid)?);
@@ -1229,7 +1229,7 @@ pub struct ResumeContext {
     pub(crate) source_snapshot_partial: parking_lot::Mutex<bool>,
 }
 
-pub(crate) fn resume_context(
+pub fn resume_context(
     records: &[Value],
     messages: &[Message],
     prior_cwd: Option<PathBuf>,
@@ -1238,7 +1238,7 @@ pub(crate) fn resume_context(
     resume_context_with_deferred(records, messages, prior_cwd, source_request_usage, None)
 }
 
-pub(crate) fn resume_context_with_deferred(
+pub fn resume_context_with_deferred(
     records: &[Value], messages: &[Message], prior_cwd: Option<PathBuf>, source_request_usage: Option<u64>,
     deferred: Option<crate::agent::DeferredResume>,
 ) -> std::sync::Arc<ResumeContext> {
@@ -1270,7 +1270,7 @@ fn resume_pending_tool_ids(records: &[Value], messages: &[Message]) -> Option<Ve
     recovery::Calls::read(records).pending(messages)
 }
 
-pub(crate) fn has_unclosed_recovery(records: &[Value], messages: &[Message]) -> bool {
+pub fn has_unclosed_recovery(records: &[Value], messages: &[Message]) -> bool {
     use crate::api::ContentBlock;
     let Some(last) = messages.iter().rev().find(|message| matches!(message.role.as_str(), "user" | "assistant")) else { return false };
     let open = recovery::unclosed(records, None);
@@ -1311,7 +1311,7 @@ fn mark_not_typed_prompt(records: &mut [Value]) {
 // Offsets in the current, unsynced write batch only. The first interactive
 // query materializes metadata, API attempts and conversation rows separately.
 #[derive(Clone, Copy)]
-pub(crate) enum Opening {
+pub enum Opening {
     Route(usize),
     Titled { route: usize, skill: bool },
     Context(usize),
@@ -1378,7 +1378,7 @@ impl Titles {
     }
 }
 
-pub(crate) fn local_command_output(turn: &crate::localcmd::LocalTurn) -> String {
+pub fn local_command_output(turn: &crate::localcmd::LocalTurn) -> String {
     format!("<{0}>{1}</{0}>", turn.stream.tag(), turn.record_text)
 }
 
@@ -6950,7 +6950,7 @@ impl<'p> RecordsRewrite<'p> {
     }
 }
 
-pub(crate) struct RewindSnapshot {
+pub struct RewindSnapshot {
     pub(crate) rows: Vec<Value>,
     offsets: Vec<usize>,
     end: usize,
@@ -7074,7 +7074,7 @@ pub struct LoadedSession {
     pub has_conversation: bool,
 }
 
-pub(crate) fn touch_transcript(path: &Path) {
+pub fn touch_transcript(path: &Path) {
     let now = std::time::SystemTime::now();
     if let Ok(file) = std::fs::OpenOptions::new().write(true).open(path) {
         let _ = file.set_times(std::fs::FileTimes::new().set_accessed(now).set_modified(now));
@@ -7136,7 +7136,7 @@ fn content_line(line: &[u8]) -> bool {
     })
 }
 
-pub(crate) fn read_rows(path: &Path) -> Vec<Value> {
+pub fn read_rows(path: &Path) -> Vec<Value> {
     std::sync::Arc::unwrap_or_clone(shared_rows(path)).into_rows()
 }
 
@@ -7162,7 +7162,7 @@ enum Slot {
 }
 
 #[derive(Default)]
-pub(crate) struct TranscriptRows {
+pub struct TranscriptRows {
     // The rows [`kept_row`] keeps, in file order: a resume's records share
     // them rather than copy them. The other rows, in file order, and where
     // each row of the file is held.
@@ -7228,7 +7228,7 @@ impl Clone for TranscriptRows {
 
 /// The rows of a [`TranscriptRows`] in file order.
 #[derive(Clone)]
-pub(crate) struct Rows<'a> {
+pub struct Rows<'a> {
     rows: &'a TranscriptRows,
     slots: std::slice::Iter<'a, Slot>,
 }
@@ -7506,7 +7506,7 @@ static SHARED_ROWS: std::sync::Mutex<Option<(PathBuf, FileStamp, std::sync::Arc<
 /// The shared parse of `path` when it still matches the file. A file
 /// touched or grown since its parse (the retention heartbeat touches it at
 /// startup) is read again and checked against the parse first.
-pub(crate) fn cached_rows(path: &Path) -> Option<std::sync::Arc<TranscriptRows>> {
+pub fn cached_rows(path: &Path) -> Option<std::sync::Arc<TranscriptRows>> {
     if !SHARING.load(std::sync::atomic::Ordering::SeqCst) {
         return None;
     }
@@ -7522,7 +7522,7 @@ pub(crate) fn cached_rows(path: &Path) -> Option<std::sync::Arc<TranscriptRows>>
     shared_rows_checked(path).ok()
 }
 
-pub(crate) fn shared_rows(path: &Path) -> std::sync::Arc<TranscriptRows> {
+pub fn shared_rows(path: &Path) -> std::sync::Arc<TranscriptRows> {
     shared_rows_checked(path).unwrap_or_default()
 }
 
@@ -7532,7 +7532,7 @@ fn cache_rows(path: &Path, stamp: Option<FileStamp>, rows: &std::sync::Arc<Trans
     }
 }
 
-pub(crate) fn shared_rows_checked(path: &Path) -> std::io::Result<std::sync::Arc<TranscriptRows>> {
+pub fn shared_rows_checked(path: &Path) -> std::io::Result<std::sync::Arc<TranscriptRows>> {
     let stamp = SHARING.load(std::sync::atomic::Ordering::SeqCst).then(|| file_stamp(path)).flatten();
     let mut previous = None;
     let mut held = None;
@@ -7580,7 +7580,7 @@ pub(crate) fn shared_rows_checked(path: &Path) -> std::io::Result<std::sync::Arc
     Ok(rows)
 }
 
-pub(crate) fn release_shared_rows() {
+pub fn release_shared_rows() {
     SHARING.store(false, std::sync::atomic::Ordering::SeqCst);
     let released = SHARED_ROWS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take();
     // A large parse is freed off the caller's thread: the TUI releases it
@@ -7593,7 +7593,7 @@ pub(crate) fn release_shared_rows() {
 
 static SHARING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn share_rows() {
+pub fn share_rows() {
     SHARING.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
@@ -7633,9 +7633,9 @@ pub(crate) fn grow_thread_heap(bytes: usize) {
 }
 
 #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
-pub(crate) fn grow_thread_heap(_bytes: usize) {}
+pub fn grow_thread_heap(_bytes: usize) {}
 
-pub(crate) fn parse_rows(text: &str, keep: impl Fn(usize, &str) -> bool + Sync) -> Vec<(usize, Value)> {
+pub fn parse_rows(text: &str, keep: impl Fn(usize, &str) -> bool + Sync) -> Vec<(usize, Value)> {
     let parse = |index: usize, line: &str| {
         if !keep(index, line) {
             return None;
@@ -7664,7 +7664,7 @@ pub(crate) fn parse_rows(text: &str, keep: impl Fn(usize, &str) -> bool + Sync) 
     })
 }
 
-pub(crate) fn read_transcript(path: &Path) -> std::io::Result<String> {
+pub fn read_transcript(path: &Path) -> std::io::Result<String> {
     let bytes = std::fs::read(path)?;
     Ok(String::from_utf8(bytes).unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
 }
@@ -7787,7 +7787,7 @@ fn answer_window(row: &Value) -> Option<u64> {
     Some(sum(window) + count(window, "output_tokens"))
 }
 
-pub(crate) fn resume_start_fields<'a>(
+pub fn resume_start_fields<'a>(
     rows: impl IntoIterator<Item = &'a Value, IntoIter: DoubleEndedIterator + ExactSizeIterator + Clone> + Copy,
     model: Option<&str>,
     now_ms: i64,
@@ -7839,7 +7839,7 @@ pub(crate) fn resume_start_fields<'a>(
     fields
 }
 
-pub(crate) fn resume_start_fields_at(path: &Path, model: Option<&str>) -> serde_json::Map<String, Value> {
+pub fn resume_start_fields_at(path: &Path, model: Option<&str>) -> serde_json::Map<String, Value> {
     let rows = shared_rows(path);
     resume_start_fields(&*rows, model, chrono::Utc::now().timestamp_millis())
 }
@@ -8117,7 +8117,7 @@ pub fn handoff_prefill_text(partial: &str) -> Option<String> {
     Some(text[start..].to_string())
 }
 
-pub(crate) fn has_partial_resume_tool_round(records: &[Value]) -> bool {
+pub fn has_partial_resume_tool_round(records: &[Value]) -> bool {
     let Some(index) = last_reconciled_index(records, false) else { return false };
     let is_result = |row: &Value| row.pointer("/message/content").and_then(Value::as_array)
         .is_some_and(|blocks| blocks.iter().any(|block| block.get("type").and_then(Value::as_str) == Some("tool_result")));
@@ -8301,7 +8301,7 @@ pub fn state_resumed_effort(messages: &mut Vec<Message>, effort: Option<&str>) {
 
 const RESUME_UNKNOWN_TOOL_OUTCOME: &str = "[Tool call interrupted: the session ended before this call's result was recorded, so its outcome is unknown. Check whether it took effect before relying on it or running it again.]";
 
-pub(crate) fn project_resume_tool_results(messages: &mut Vec<Message>, pending: &[String]) {
+pub fn project_resume_tool_results(messages: &mut Vec<Message>, pending: &[String]) {
     project_resume_tool_results_inner(messages, pending, None);
 }
 
@@ -8417,7 +8417,7 @@ fn insert_recovery_rows(messages: &mut Vec<Message>, insertions: Vec<(usize, Mes
     messages.extend(tail);
 }
 
-pub(crate) fn materialize_resume_recovery(
+pub fn materialize_resume_recovery(
     context: Option<&ResumeContext>,
     messages: &mut Vec<Message>,
     session: Option<&mut Session>,
@@ -8636,7 +8636,7 @@ fn launch_transcript(project: &Path, target: &str, path: &Path) -> bool {
         && std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file() && crate::platform::owned_by_euid(&meta))
 }
 
-pub(crate) fn load_launch_session(cwd: &Path, target: &str) -> Result<LoadedSession> {
+pub fn load_launch_session(cwd: &Path, target: &str) -> Result<LoadedSession> {
     if let Some(hint) = crate::env_registry::env_str("CLAUDE_CODE_RESUME_TRANSCRIPT_PATH") {
         let path = Path::new(&hint);
         if launch_transcript(&config::project_dir(cwd), target, path) {
@@ -8665,7 +8665,7 @@ fn restore_session(loaded: LoadedSession, id_or_name: &str) -> Result<LoadedSess
 }
 
 #[derive(Debug)]
-pub(crate) struct MissingConversation(String);
+pub struct MissingConversation(String);
 
 impl std::fmt::Display for MissingConversation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -8855,7 +8855,7 @@ pub fn fork_rows_from_text(text: &str, drop_unanswered: bool) -> Result<ForkRows
     Ok(ForkRows { rows, dropped_unanswered })
 }
 
-pub(crate) fn selected_fork_records(records: &[Value], copied: &[Value], dropped_unanswered: Option<&str>) -> Result<Vec<Value>> {
+pub fn selected_fork_records(records: &[Value], copied: &[Value], dropped_unanswered: Option<&str>) -> Result<Vec<Value>> {
     let present: std::collections::HashSet<&str> = records.iter()
         .filter_map(|row| row.get("uuid").and_then(Value::as_str)).collect();
     let ordered: Vec<&Value> = copied.iter().filter(|row| {
@@ -9421,7 +9421,7 @@ pub fn messages_from_rows(rows: &[Value]) -> Result<Vec<Message>> {
     Ok(replay_rows(rows)?.0)
 }
 
-pub(crate) fn messages_from_scoped_rows(rows: &mut Vec<Value>) -> Result<Vec<Message>> {
+pub fn messages_from_scoped_rows(rows: &mut Vec<Value>) -> Result<Vec<Message>> {
     let (messages, path) = replay_rows(rows)?;
     if let Some(path) = path {
         let mut scoped = std::sync::Arc::new(std::mem::take(rows));
@@ -9898,7 +9898,7 @@ enum IndexedMessage {
 }
 
 #[derive(Default)]
-pub(crate) struct Replay<'a> {
+pub struct Replay<'a> {
     messages: Vec<Cow<'a, Value>>,
     blobs: std::collections::HashMap<String, Value>,
     by_hash: std::collections::HashMap<String, IndexedMessage>,
@@ -10336,7 +10336,7 @@ impl<'a> Replay<'a> {
 
 /// `f` of each item, in order. A long list is mapped in contiguous chunks on
 /// threads of their own.
-pub(crate) fn map_in_order<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+pub fn map_in_order<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     const PARALLEL_FROM: usize = 256;
     let threads = std::thread::available_parallelism().map_or(1, usize::from).min(4);
     if items.len() < PARALLEL_FROM || threads < 2 {
@@ -10681,7 +10681,7 @@ fn wire_projection(message: &Value) -> Value {
     Value::Object(out)
 }
 
-pub(crate) fn value_to_message(value: &Value) -> Option<Message> {
+pub fn value_to_message(value: &Value) -> Option<Message> {
     if let Some(text) = value.get("content").and_then(Value::as_str) {
         // The legacy string form is a single text block. Decode only the
         // message fields, without cloning the whole row into a JSON tree.

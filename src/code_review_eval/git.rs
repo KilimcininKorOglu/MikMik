@@ -18,7 +18,7 @@ const REPOSITORY_VARS: [&str; 17] = [
     "GIT_REFERENCE_BACKEND", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG",
 ];
 
-pub(crate) const CONFIG_PARAMETERS: &str =
+pub const CONFIG_PARAMETERS: &str =
     "'alias.remote-none=version' 'alias.remote-none.command=version' 'alias.remote-/.command=version' 'fetch.bundleURI=' 'help.autocorrect=0'";
 
 const HOOKS: [&str; 28] = [
@@ -30,7 +30,7 @@ const HOOKS: [&str; 28] = [
 
 const ALTERNATE_REFS: &str = "f() { git --git-dir=\"$1\" for-each-ref --format='%(objectname)'; }; f";
 
-pub(crate) fn pinned_config() -> Vec<(String, String)> {
+pub fn pinned_config() -> Vec<(String, String)> {
     let mut pins: Vec<(String, String)> = [
         ("core.fsmonitor", ""),
         ("core.hooksPath", "/dev/null"),
@@ -52,7 +52,7 @@ pub(crate) fn pinned_config() -> Vec<(String, String)> {
     pins
 }
 
-pub(crate) fn add_config(env: &mut BTreeMap<String, String>, pins: &[(String, String)]) {
+pub fn add_config(env: &mut BTreeMap<String, String>, pins: &[(String, String)]) {
     let held = env.iter().find(|(key, _)| key.eq_ignore_ascii_case("GIT_CONFIG_COUNT")).and_then(|(_, value)| value.parse::<u64>().ok()).unwrap_or(0);
     env.insert("GIT_CONFIG_COUNT".into(), (held + pins.len() as u64).to_string());
     for (index, (key, value)) in pins.iter().enumerate() {
@@ -62,13 +62,13 @@ pub(crate) fn add_config(env: &mut BTreeMap<String, String>, pins: &[(String, St
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Repository {
+pub struct Repository {
     pub(crate) git_dir: PathBuf,
     pub(crate) work_tree: Option<PathBuf>,
     pub(crate) common_dir: PathBuf,
 }
 
-pub(crate) fn repository_of(dir: &Path) -> Option<Repository> {
+pub fn repository_of(dir: &Path) -> Option<Repository> {
     let dot_git = dir.join(".git");
     let meta = std::fs::symlink_metadata(&dot_git).ok()?;
     let top = crate::platform::canonicalize(dir).ok()?;
@@ -97,7 +97,7 @@ pub(crate) fn repository_of(dir: &Path) -> Option<Repository> {
 
 const NOT_A_REPOSITORY: &str = "/dev/null/not-a-git-repository";
 
-pub(crate) fn environment(dir: &Path, user_locale: bool) -> BTreeMap<String, String> {
+pub fn environment(dir: &Path, user_locale: bool) -> BTreeMap<String, String> {
     let mut env: BTreeMap<String, String> = crate::runtime_env::vars().collect();
     env.retain(|key, _| {
         let upper = key.to_ascii_uppercase();
@@ -150,7 +150,7 @@ pub(crate) fn environment(dir: &Path, user_locale: bool) -> BTreeMap<String, Str
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GitOpts<'a> {
+pub struct GitOpts<'a> {
     pub(crate) env: Vec<(String, String)>,
     pub(crate) input: Option<&'a [u8]>,
     pub(crate) bytes: bool,
@@ -158,7 +158,7 @@ pub(crate) struct GitOpts<'a> {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GitOut {
+pub struct GitOut {
     pub(crate) code: i32,
     pub(crate) exit_code: Option<i32>,
     pub(crate) stdout: String,
@@ -169,7 +169,7 @@ pub(crate) struct GitOut {
 const TIMEOUT: Duration = Duration::from_millis(600_000);
 const MAX_BUFFER: usize = 268_435_456;
 
-pub(crate) fn git(dir: &Path, args: &[String], opts: &GitOpts<'_>) -> GitOut {
+pub fn git(dir: &Path, args: &[String], opts: &GitOpts<'_>) -> GitOut {
     let mut env = environment(dir, false);
     for (key, value) in &opts.env {
         env.insert(key.clone(), value.clone());
@@ -201,11 +201,11 @@ pub(crate) fn git(dir: &Path, args: &[String], opts: &GitOpts<'_>) -> GitOut {
     }
 }
 
-pub(crate) fn git_args(dir: &Path, args: &[&str], opts: &GitOpts<'_>) -> GitOut {
+pub fn git_args(dir: &Path, args: &[&str], opts: &GitOpts<'_>) -> GitOut {
     git(dir, &args.iter().map(|arg| arg.to_string()).collect::<Vec<_>>(), opts)
 }
 
-pub(crate) fn git_ok(dir: &Path, args: &[String], opts: &GitOpts<'_>) -> Result<String, Fault> {
+pub fn git_ok(dir: &Path, args: &[String], opts: &GitOpts<'_>) -> Result<String, Fault> {
     let out = git(dir, args, opts);
     if out.code != 0 {
         return Err(Fault::new(format!("git {} failed: {}", args.join(" "), out.stderr.trim()), "git failed in a code review eval"));
@@ -213,6 +213,6 @@ pub(crate) fn git_ok(dir: &Path, args: &[String], opts: &GitOpts<'_>) -> Result<
     Ok(out.stdout)
 }
 
-pub(crate) fn literal(path: &str) -> String {
+pub fn literal(path: &str) -> String {
     format!(":(literal){path}")
 }

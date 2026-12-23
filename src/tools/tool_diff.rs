@@ -9,7 +9,7 @@ const RUN_TIMEOUT: Duration = Duration::from_millis(3000);
 const PATCH_LIMIT: usize = 65_536;
 const UNTRACKED_LIMIT: u64 = 1_000_000;
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     use crate::env_registry::{env_bool, env_str};
     if env_bool("CLAUDE_CODE_REMOTE") {
         return true;
@@ -17,7 +17,7 @@ pub(crate) fn enabled() -> bool {
     env_str("CLAUDE_CODE_ENVIRONMENT_KIND").as_deref() == Some("bridge") && crate::flags::on("tengu_bridge_child_tool_diff")
 }
 
-pub(crate) async fn read(file: &Path) -> Option<Value> {
+pub async fn read(file: &Path) -> Option<Value> {
     let file = file.to_path_buf();
     let cwd = std::env::current_dir().ok()?;
     let diff = tokio::task::spawn_blocking(move || file_diff(&file, &cwd)).await.ok()??;

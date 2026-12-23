@@ -1237,7 +1237,7 @@ fn type_extensions(kind: &str) -> &'static [&'static str] {
     }
 }
 
-pub(crate) fn read_deny_reaches(cwd: &Path, policy: &PermissionPolicy, search_root: &Path) -> bool {
+pub fn read_deny_reaches(cwd: &Path, policy: &PermissionPolicy, search_root: &Path) -> bool {
     let deny = SearchDeny::build(cwd, policy, search_root);
     deny.everything || !deny.excludes.is_empty() || deny.judge_every
 }

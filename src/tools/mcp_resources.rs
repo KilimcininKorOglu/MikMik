@@ -4,7 +4,7 @@ use serde_json::{json, Map, Value};
 use super::{Runtime, ToolOutput};
 use crate::mcp::resources::{self, ReadFailure, LIST, READ, READ_DIR};
 
-pub(crate) const PERSIST_LIMIT: usize = 104_857_600;
+pub const PERSIST_LIMIT: usize = 104_857_600;
 
 pub async fn execute(rt: &Runtime, name: &str, input: &Value) -> ToolOutput {
     match name {
@@ -173,7 +173,7 @@ fn content_row(rt: &Runtime, server: &str, index: usize, item: &Value) -> Value 
     Value::Object(row)
 }
 
-pub(crate) fn decode_base64(blob: &str) -> Vec<u8> {
+pub fn decode_base64(blob: &str) -> Vec<u8> {
     let mut clean: String = blob.chars()
         .filter_map(|c| match c {
             'A'..='Z' | 'a'..='z' | '0'..='9' | '+' | '/' => Some(c),
@@ -194,7 +194,7 @@ pub(crate) fn decode_base64(blob: &str) -> Vec<u8> {
     engine.decode(clean).unwrap_or_default()
 }
 
-pub(crate) fn extension(mime: Option<&str>) -> &'static str {
+pub fn extension(mime: Option<&str>) -> &'static str {
     let Some(mime) = mime.filter(|mime| !mime.is_empty()) else {
         return "bin";
     };

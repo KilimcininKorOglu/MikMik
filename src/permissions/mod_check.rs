@@ -3,7 +3,7 @@ use serde_json::{json, Map, Value};
 use super::{Denial, Verdict};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Approver {
+pub enum Approver {
     Host,
     Person,
     Nobody,
@@ -112,7 +112,7 @@ impl super::PermissionPolicy {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct OwnCeiling {
+pub struct OwnCeiling {
     pub ceiling: Option<&'static str>,
     pub unread: bool,
 }
@@ -143,13 +143,13 @@ fn chrome_upload_paths(tool: &str, input: &Value) -> Vec<String> {
     }
 }
 
-pub(crate) fn setting(asked: Option<&Denial>) -> Option<&'static str> {
+pub fn setting(asked: Option<&Denial>) -> Option<&'static str> {
     asked
         .filter(|denial| denial.code == "outsideReadsBlocked" && denial.reason_type == Some("safetyCheck"))
         .map(|_| "permissions.blockReadsOutsideWorkingDirectories")
 }
 
-pub(crate) struct Question<'a> {
+pub struct Question<'a> {
     pub tool: &'a str,
     pub input: &'a Value,
     pub tool_use_id: &'a str,
@@ -188,7 +188,7 @@ impl Question<'_> {
     }
 }
 
-pub(crate) fn core_answer(decision: &str, reason: Option<&str>, rule: Option<&str>, hook: Option<&str>, setting: Option<&str>, ceiling: Option<&str>) -> Value {
+pub fn core_answer(decision: &str, reason: Option<&str>, rule: Option<&str>, hook: Option<&str>, setting: Option<&str>, ceiling: Option<&str>) -> Value {
     let mut made = Map::new();
     made.insert("decision".into(), json!(decision));
     for (key, value) in [("reason", reason), ("rule", rule), ("hook", hook), ("setting", setting), ("ceiling", ceiling)] {
@@ -199,7 +199,7 @@ pub(crate) fn core_answer(decision: &str, reason: Option<&str>, rule: Option<&st
     Value::Object(made)
 }
 
-pub(crate) fn decision_of(verdict: &Verdict) -> &'static str {
+pub fn decision_of(verdict: &Verdict) -> &'static str {
     match verdict {
         Verdict::Allow(_) => "allow",
         Verdict::Deny(_) => "deny",
@@ -226,7 +226,7 @@ impl Answer {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Settled {
+pub enum Settled {
     Keep,
     Reworded(String),
     Allow,
@@ -291,7 +291,7 @@ fn merge(answer: &Answer, decided: &str, decided_message: Option<&str>, tool: &s
     }
 }
 
-pub(crate) fn settle(made: &Value, decided: &str, decided_message: Option<&str>, tool: &str, approver: Approver, hooked: &[String]) -> Settled {
+pub fn settle(made: &Value, decided: &str, decided_message: Option<&str>, tool: &str, approver: Approver, hooked: &[String]) -> Settled {
     let Some(answer) = Answer::of(made) else { return Settled::Keep };
     let refused = answer.decision == "ask" && answer.plugin.is_some() && approver == Approver::Nobody;
     if !refused {

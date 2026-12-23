@@ -34,12 +34,12 @@ fn key(name: &str) -> String {
     kept.trim().to_lowercase().split_whitespace().collect::<Vec<_>>().join("-")
 }
 
-pub(crate) fn register(name: &str, source: &str, since: i64, session_id: &str) {
+pub fn register(name: &str, source: &str, since: i64, session_id: &str) {
     let mut names = NAMES.lock();
     names.registered = Some(Registered { name: name.to_string(), source: source.to_string(), since, session_id: session_id.to_string() });
 }
 
-pub(crate) fn rename(name: &str, source: &str, session_id: &str, now: i64) -> Vec<(&'static str, Value)> {
+pub fn rename(name: &str, source: &str, session_id: &str, now: i64) -> Vec<(&'static str, Value)> {
     let mut names = NAMES.lock();
     let new_key = key(name);
     let previous = names.registered.take();
@@ -69,33 +69,33 @@ pub(crate) fn rename(name: &str, source: &str, session_id: &str, now: i64) -> Ve
     ]
 }
 
-pub(crate) fn holds(name: &str) -> bool {
+pub fn holds(name: &str) -> bool {
     NAMES.lock().registered.as_ref().is_some_and(|registered| key(&registered.name) == key(name))
 }
 
-pub(crate) fn holds_given(name: &str) -> bool {
+pub fn holds_given(name: &str) -> bool {
     NAMES.lock().registered.as_ref().is_some_and(|registered| {
         key(&registered.name) == key(name) && registered.source != "derived" && registered.source != "auto"
     })
 }
 
-pub(crate) fn same_name(a: &str, b: &str) -> bool {
+pub fn same_name(a: &str, b: &str) -> bool {
     key(a) == key(b)
 }
 
 const NAME_MAX: usize = 200;
 const SUFFIX_TRIES: usize = 16;
-pub(crate) const SETTLED_RECHECK: std::time::Duration = std::time::Duration::from_secs(3);
+pub const SETTLED_RECHECK: std::time::Duration = std::time::Duration::from_secs(3);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Moment {
+pub enum Moment {
     Startup,
     Recheck,
     Rename,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct LiveName {
+pub struct LiveName {
     pub pid: i64,
     pub session_id: String,
     pub name: Option<String>,
@@ -191,7 +191,7 @@ fn earlier_yield(desired: &str, current: Option<&str>) -> Option<String> {
     (current_base.to_lowercase() == clipped.to_lowercase()).then(|| current.to_string())
 }
 
-pub(crate) fn claim_unique(desired: &str, moment: Moment, suffix_base: Option<&str>) -> Option<String> {
+pub fn claim_unique(desired: &str, moment: Moment, suffix_base: Option<&str>) -> Option<String> {
     if !uniqueness_enabled() {
         return None;
     }
@@ -212,7 +212,7 @@ pub(crate) fn claim_unique(desired: &str, moment: Moment, suffix_base: Option<&s
     Some(name)
 }
 
-pub(crate) fn live_names() -> Vec<LiveName> {
+pub fn live_names() -> Vec<LiveName> {
     let Ok(entries) = std::fs::read_dir(crate::config::config_dir().join("sessions")) else { return Vec::new() };
     entries
         .flatten()
@@ -233,7 +233,7 @@ pub(crate) fn live_names() -> Vec<LiveName> {
         .collect()
 }
 
-pub(crate) fn rename_notice(former: &str, name: &str, contested: &str) -> String {
+pub fn rename_notice(former: &str, name: &str, contested: &str) -> String {
     format!(
         "This session was renamed from \"{former}\" to \"{name}\" (\"{contested}\" is held by another live session on this machine). Address this one as \"{name}\" from now on."
     )

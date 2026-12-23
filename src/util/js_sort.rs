@@ -13,7 +13,7 @@ const FORCE_RUN_LENGTH: usize = 64;
 /// Reorders `items` as `items.sort((a, b) => …)` would, where `less(a, b)`
 /// is the comparator's `(items[a], items[b]) < 0` over positions in the
 /// unsorted `items`.
-pub(crate) fn sort<T>(items: &mut Vec<T>, less: impl FnMut(usize, usize) -> bool) {
+pub fn sort<T>(items: &mut Vec<T>, less: impl FnMut(usize, usize) -> bool) {
     if items.len() < 2 {
         return;
     }

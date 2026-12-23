@@ -360,7 +360,7 @@ pub(super) fn run_in_foreground() -> Walk {
     walk(Pass::Foreground)
 }
 
-pub(crate) fn run_in_background(picked: &[String]) -> Vec<(String, bool)> {
+pub fn run_in_background(picked: &[String]) -> Vec<(String, bool)> {
     let walked = walk(Pass::Background(picked));
     walked.added.into_iter().chain(walked.requirements).collect()
 }

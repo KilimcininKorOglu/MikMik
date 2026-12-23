@@ -1,7 +1,7 @@
 mod address;
-pub(crate) mod headless;
-pub(crate) mod idle;
-pub(crate) mod inbound;
+pub mod headless;
+pub mod idle;
+pub mod inbound;
 mod receipt;
 
 use sha2::{Digest, Sha256};
@@ -79,7 +79,7 @@ pub fn socket_path() -> String {
     path
 }
 
-pub(crate) fn pid_domain() -> &'static str {
+pub fn pid_domain() -> &'static str {
     if cfg!(target_os = "macos") {
         "darwin"
     } else if cfg!(target_os = "windows") {
@@ -371,7 +371,7 @@ fn key_path() -> PathBuf {
     crate::config::config_dir().join("sessions").join(format!("{}.{}.key", std::process::id(), hex(&hash)))
 }
 
-pub(crate) fn key_socket(socket: &str) -> String {
+pub fn key_socket(socket: &str) -> String {
     #[cfg(windows)]
     if let Some(name) = crate::platform::local_socket::pipe_name(socket) {
         return format!(r"\\.\pipe\{}", name.to_ascii_lowercase());
@@ -790,7 +790,7 @@ static FALLBACK_SOCKET: std::sync::Mutex<Option<String>> = std::sync::Mutex::new
 
 static SOCKET_DIR_REFUSED: std::sync::Mutex<Option<Option<String>>> = std::sync::Mutex::new(None);
 
-pub(crate) fn socket_dir_refusal() -> Option<String> {
+pub fn socket_dir_refusal() -> Option<String> {
     if active_socket_path().is_some() {
         return None;
     }
@@ -1639,7 +1639,7 @@ fn peer_refs(peers: &[PeerSession]) -> Vec<String> {
     refs
 }
 
-pub(crate) fn addressed_peer<'a>(peers: &'a [PeerSession], to: &str) -> Option<&'a PeerSession> {
+pub fn addressed_peer<'a>(peers: &'a [PeerSession], to: &str) -> Option<&'a PeerSession> {
     if to.ends_with(']') {
         let (name, reference) = to.strip_suffix(']')?.rsplit_once(" [")?;
         return peers.iter().zip(peer_refs(peers)).find_map(|(peer, token)| {
@@ -1665,7 +1665,7 @@ fn peer_note(mention: &str, tokens: &[String]) -> Option<(serde_json::Value, Str
     Some((json!({"type":"peer_mention","mention":mention,"status":if total == 1 {"resolved"} else {"ask"},"candidates":candidates,"total":total}), text))
 }
 
-pub(crate) fn mention_notes(prompt: &str, cwd: &std::path::Path) -> Vec<(serde_json::Value, String)> {
+pub fn mention_notes(prompt: &str, cwd: &std::path::Path) -> Vec<(serde_json::Value, String)> {
     use std::sync::LazyLock;
     static MENTION: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(
         r#"(?:^|[\s。、？！])@(?:"([^"\n\r<>]{1,64})"|([a-zA-Z0-9_-]{1,128}))(?:[ \t]*\[([0-9a-f]{6,12})\])?"#

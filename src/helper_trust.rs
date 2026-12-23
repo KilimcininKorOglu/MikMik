@@ -29,7 +29,7 @@ pub fn refuses(facts: Facts) -> bool {
     facts.runs_subcommand && !facts.trusted && !facts.named_by_owned_source && !facts.home_folder && facts.gate
 }
 
-pub(crate) fn named_by_folder(sources: &[(String, Value)], setting: &str, command: &str) -> bool {
+pub fn named_by_folder(sources: &[(String, Value)], setting: &str, command: &str) -> bool {
     sources
         .iter()
         .any(|(name, source)| matches!(name.as_str(), "projectSettings" | "localSettings") && source.get(setting).and_then(Value::as_str) == Some(command))

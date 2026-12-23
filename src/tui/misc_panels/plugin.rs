@@ -2270,13 +2270,13 @@ fn footer(out: &mut Vec<Line<'static>>, text: &str, inner: usize, theme: &Theme)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Owner {
+pub enum Owner {
     Settings,
     Synced,
     Plugin,
 }
 
-pub(crate) struct SkillStat {
+pub struct SkillStat {
     pub(crate) name: String,
     pub(crate) source: String,
     pub(crate) owner: Owner,
@@ -2285,7 +2285,7 @@ pub(crate) struct SkillStat {
     pub(crate) listing_tokens: Option<u64>,
 }
 
-pub(crate) fn skill_stats(cwd: &Path, model: &str) -> Vec<SkillStat> {
+pub fn skill_stats(cwd: &Path, model: &str) -> Vec<SkillStat> {
     use crate::commands::CommandScope;
     use crate::skills::SkillSource;
     let skills = crate::skills::discover(cwd);
@@ -2379,7 +2379,7 @@ fn utf16_prefix(text: &str, units: usize) -> &str {
     text
 }
 
-pub(crate) fn listing_cost(tokens: u64) -> String {
+pub fn listing_cost(tokens: u64) -> String {
     if tokens < 20 {
         return "< 20".into();
     }

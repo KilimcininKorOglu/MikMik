@@ -32,7 +32,7 @@ fn subject_from(description: &str) -> String {
     cut.trim().to_string()
 }
 
-pub(crate) fn create(input: &Value) -> Option<Value> {
+pub fn create(input: &Value) -> Option<Value> {
     let map = input.as_object()?;
     if lists_tasks(map) {
         return None;
@@ -93,7 +93,7 @@ pub(crate) fn create(input: &Value) -> Option<Value> {
     changed.then_some(Value::Object(out))
 }
 
-pub(crate) fn update(input: &Value) -> Option<Value> {
+pub fn update(input: &Value) -> Option<Value> {
     let mut out = input.as_object()?.clone();
     let mut changed = false;
     for (aliases, key) in [(&["id", "task_id"][..], "taskId"), (&["active_form"][..], "activeForm")] {
@@ -108,7 +108,7 @@ pub(crate) fn update(input: &Value) -> Option<Value> {
     changed.then_some(Value::Object(out))
 }
 
-pub(crate) fn create_steer(input: &Value, short: bool) -> Option<&'static str> {
+pub fn create_steer(input: &Value, short: bool) -> Option<&'static str> {
     let map = input.as_object()?;
     let task = map.get("task").and_then(Value::as_object);
     if lists_tasks(map) || task.is_some_and(lists_tasks) {

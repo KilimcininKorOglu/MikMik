@@ -1,6 +1,6 @@
-pub(crate) const REQUIRED_UNLOADED: &str = "Your organization requires remote managed settings to load, but they could not be loaded.";
+pub const REQUIRED_UNLOADED: &str = "Your organization requires remote managed settings to load, but they could not be loaded.";
 
-pub(crate) fn network_advice(certificate_error: bool) -> &'static str {
+pub fn network_advice(certificate_error: bool) -> &'static str {
     if certificate_error {
         "Could not verify the gateway's TLS certificate. Check your connection, and join your organization's network if the gateway needs it."
     } else {
@@ -9,7 +9,7 @@ pub(crate) fn network_advice(certificate_error: bool) -> &'static str {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Failure {
+pub enum Failure {
     Unauthorized,
     Forbidden,
     RuledEmpty { rulings: String },
@@ -17,14 +17,14 @@ pub(crate) enum Failure {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Exit {
+pub struct Exit {
     pub ended_session: bool,
     pub forbidden: bool,
     pub message: String,
     pub reason: &'static str,
 }
 
-pub(crate) fn exit(url: &str, failure: &Failure, runner: bool, required: bool) -> Exit {
+pub fn exit(url: &str, failure: &Failure, runner: bool, required: bool) -> Exit {
     let shown = super::address::shown(url);
     match failure {
         Failure::Unauthorized => Exit {

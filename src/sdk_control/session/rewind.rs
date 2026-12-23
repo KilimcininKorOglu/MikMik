@@ -224,7 +224,7 @@ pub async fn rewind_conversation(ctx: Ctx, request: Request) -> HandlerResult {
     rewind(ctx, request, None).await
 }
 
-pub(crate) async fn rewind_hosted(ctx: Ctx, request: Request, timing: crate::bridge::worker::RewindTiming) -> HandlerResult {
+pub async fn rewind_hosted(ctx: Ctx, request: Request, timing: crate::bridge::worker::RewindTiming) -> HandlerResult {
     rewind(ctx, request, Some(timing)).await
 }
 

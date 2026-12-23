@@ -2,7 +2,7 @@ use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct NotPlain {
+pub struct NotPlain {
     pub target: PathBuf,
 }
 
@@ -16,7 +16,7 @@ impl NotPlain {
 }
 
 #[derive(Debug)]
-pub(crate) enum Refused {
+pub enum Refused {
     NotPlain(NotPlain),
     Io(std::io::Error),
 }
@@ -45,7 +45,7 @@ fn own(path: &Path) -> Result<(), Refused> {
     }
 }
 
-pub(crate) fn check(parent: &Path, owned: &[&Path], present: &[PathBuf]) -> Result<(), Refused> {
+pub fn check(parent: &Path, owned: &[&Path], present: &[PathBuf]) -> Result<(), Refused> {
     std::fs::DirBuilder::new().recursive(true).mode(0o700).create(parent).map_err(Refused::Io)?;
     for path in owned {
         own(path)?;
@@ -60,7 +60,7 @@ pub(crate) fn check(parent: &Path, owned: &[&Path], present: &[PathBuf]) -> Resu
     Ok(())
 }
 
-pub(crate) fn steps(session_dir: &Path, folder: &Path) -> Vec<PathBuf> {
+pub fn steps(session_dir: &Path, folder: &Path) -> Vec<PathBuf> {
     match folder.strip_prefix(session_dir) {
         Ok(rest) if folder != session_dir => {
             let mut at = session_dir.to_path_buf();
@@ -73,7 +73,7 @@ pub(crate) fn steps(session_dir: &Path, folder: &Path) -> Vec<PathBuf> {
     }
 }
 
-pub(crate) fn repository_hint(base_dir: &Path, refused: &NotPlain) -> Option<String> {
+pub fn repository_hint(base_dir: &Path, refused: &NotPlain) -> Option<String> {
     let target = &refused.target;
     let rest = target.strip_prefix(base_dir).ok().filter(|rest| !rest.as_os_str().is_empty())?;
     if target.starts_with(base_dir.join("_sessions")) || target.starts_with(base_dir.join("_repos")) {

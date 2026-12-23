@@ -9,7 +9,7 @@ use crate::api::{ContentBlock, MessagesRequest, StreamEvent, Usage};
 
 use super::{current, Dispatch, Engine, Step};
 
-pub(crate) type Sink<'a> = Box<dyn FnMut(StreamEvent) + Send + 'a>;
+pub type Sink<'a> = Box<dyn FnMut(StreamEvent) + Send + 'a>;
 
 const STOP_REASONS: [&str; 8] = ["end_turn", "max_tokens", "stop_sequence", "tool_use", "pause_turn", "compaction", "refusal", "model_context_window_exceeded"];
 
@@ -33,7 +33,7 @@ fn effort_of(request: &MessagesRequest) -> Option<&str> {
     request.output_config.as_ref()?.get("effort")?.as_str()
 }
 
-pub(crate) fn facts(request: &MessagesRequest, agent_id: Option<&str>, is_main_loop: bool) -> Option<Value> {
+pub fn facts(request: &MessagesRequest, agent_id: Option<&str>, is_main_loop: bool) -> Option<Value> {
     (agent_id.is_some() || is_main_loop).then_some(())?;
     if is_main_loop && agent_id.is_none() {
         super::you_should_know::step();
@@ -57,7 +57,7 @@ pub(crate) fn facts(request: &MessagesRequest, agent_id: Option<&str>, is_main_l
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct Rewrite {
+pub struct Rewrite {
     model: Option<String>,
     effort: Option<String>,
 }
@@ -370,7 +370,7 @@ struct Reader {
 
 static WROTE_CALLS: std::sync::LazyLock<Mutex<std::collections::HashSet<String>>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn mod_wrote_call(tool_use_id: &str) -> bool {
+pub fn mod_wrote_call(tool_use_id: &str) -> bool {
     wrote(tool_use_id) && super::host::off_persons_machine()
 }
 
@@ -575,7 +575,7 @@ fn deliver<E: FnMut(StreamEvent)>(events: Vec<StreamEvent>, requests: u32, held_
     }
 }
 
-pub(crate) async fn around<'a, C, Fut, E>(facts: Option<Value>, call: C, on_event: E) -> anyhow::Result<()>
+pub async fn around<'a, C, Fut, E>(facts: Option<Value>, call: C, on_event: E) -> anyhow::Result<()>
 where
     C: FnOnce(Rewrite, Sink<'a>) -> Fut,
     Fut: Future<Output = anyhow::Result<()>>,

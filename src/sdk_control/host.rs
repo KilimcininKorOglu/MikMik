@@ -358,7 +358,7 @@ pub fn hook_layer(hooks: &Value) -> Result<crate::config::Hooks, ControlError> {
     serde_json::from_value(Value::Object(layer)).map_err(|_| ControlError::new(SHAPE))
 }
 
-pub(crate) async fn run_callback(hook: &HookCommand, input: &Value, timeout: Duration) -> Reply {
+pub async fn run_callback(hook: &HookCommand, input: &Value, timeout: Duration) -> Reply {
     let callback_id = hook.command.clone();
     let mut request = Map::new();
     request.insert("subtype".into(), json!("hook_callback"));

@@ -4,10 +4,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
-pub(crate) mod diagnostics;
+pub mod diagnostics;
 
 #[cfg(test)]
-pub(crate) static TEST_CONNECTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub static TEST_CONNECTION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Clone, Debug)]
 pub struct Ide {
@@ -462,12 +462,12 @@ pub fn epoch() -> u64 {
     state().epoch
 }
 
-pub(crate) fn connection_pending(epoch: u64) -> bool {
+pub fn connection_pending(epoch: u64) -> bool {
     let state = state();
     state.epoch == epoch && state.status == Status::Pending
 }
 
-pub(crate) fn with_current_epoch<T>(epoch: u64, pending: bool, action: impl FnOnce() -> T) -> Option<T> {
+pub fn with_current_epoch<T>(epoch: u64, pending: bool, action: impl FnOnce() -> T) -> Option<T> {
     let state = state();
     if state.epoch != epoch || (pending && state.status != Status::Pending) {
         return None;
@@ -475,7 +475,7 @@ pub(crate) fn with_current_epoch<T>(epoch: u64, pending: bool, action: impl FnOn
     Some(action())
 }
 
-pub(crate) fn publish_connection(epoch: u64, publish: impl FnOnce()) -> bool {
+pub fn publish_connection(epoch: u64, publish: impl FnOnce()) -> bool {
     let mut state = state();
     if state.epoch != epoch || state.status != Status::Pending {
         return false;

@@ -12,7 +12,7 @@ use super::Runtime;
 mod reply;
 
 #[path = "artifact_autoreact_ledger.rs"]
-pub(crate) mod ledger;
+pub mod ledger;
 
 const COALESCE_MS: u64 = 5_000;
 const CONFIRM_DWELL_MS: i64 = 2_000;
@@ -288,7 +288,7 @@ fn cancel_wakes(state: &mut State, slug: Option<&str>) {
     }
 }
 
-pub(crate) fn pause_on_interrupt() -> usize {
+pub fn pause_on_interrupt() -> usize {
     let paused = state(|state| {
         cancel_wakes(state, None);
         state.latches.scan_generation += 1;
@@ -313,7 +313,7 @@ pub(crate) fn pause_on_interrupt() -> usize {
     paused
 }
 
-pub(crate) fn paused_notice(count: usize, chord: bool, catch_up: bool) -> Option<(String, bool)> {
+pub fn paused_notice(count: usize, chord: bool, catch_up: bool) -> Option<(String, bool)> {
     if count == 0 {
         return None;
     }
@@ -394,7 +394,7 @@ pub(super) fn resume_in_place(rt: &Runtime, slug: &str, url: &str, name: &str, t
     lifted
 }
 
-pub(crate) fn human_turn() -> usize {
+pub fn human_turn() -> usize {
     human_turn_with(super::artifact_watch::reply_task_open)
 }
 

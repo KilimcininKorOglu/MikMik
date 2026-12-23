@@ -13,7 +13,7 @@ const RULE_SHAPE: &str = "rule must be a non-empty string of at most 10000 chara
 const BEHAVIORS: [&str; 3] = ["allow", "deny", "ask"];
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(crate) struct RuleValue {
+pub struct RuleValue {
     pub(crate) tool: String,
     pub(crate) content: Option<String>,
 }
@@ -47,7 +47,7 @@ fn shape(rule: &str) -> Shape {
     Shape::Call { tool, raw: chars[open + 1..close].iter().collect() }
 }
 
-pub(crate) const LEGACY_TOOL_NAMES: [(&str, &str); 8] = [
+pub const LEGACY_TOOL_NAMES: [(&str, &str); 8] = [
     ("Task", "Agent"),
     ("KillShell", "TaskStop"),
     ("KillBash", "TaskStop"),
@@ -58,11 +58,11 @@ pub(crate) const LEGACY_TOOL_NAMES: [(&str, &str); 8] = [
     ("ReadMcpResourceDir", "ReadMcpResourceDirTool"),
 ];
 
-pub(crate) fn current_tool_name(name: &str) -> &str {
+pub fn current_tool_name(name: &str) -> &str {
     LEGACY_TOOL_NAMES.iter().find(|(legacy, _)| *legacy == name).map_or(name, |(_, current)| *current)
 }
 
-pub(crate) fn parse_rule(rule: &str) -> RuleValue {
+pub fn parse_rule(rule: &str) -> RuleValue {
     match shape(rule) {
         Shape::Call { tool, raw } if !tool.is_empty() => {
             let tool = current_tool_name(&tool).to_string();
@@ -76,7 +76,7 @@ pub(crate) fn parse_rule(rule: &str) -> RuleValue {
     }
 }
 
-pub(crate) fn unescape_rule_content(raw: &str) -> Cow<'_, str> {
+pub fn unescape_rule_content(raw: &str) -> Cow<'_, str> {
     if raw.as_bytes().windows(2).any(|pair| pair[0] == b'\\' && matches!(pair[1], b'(' | b')' | b'\\')) {
         Cow::Owned(raw.replace("\\(", "(").replace("\\)", ")").replace("\\\\", "\\"))
     } else {
@@ -84,7 +84,7 @@ pub(crate) fn unescape_rule_content(raw: &str) -> Cow<'_, str> {
     }
 }
 
-pub(crate) fn format_rule(rule: &RuleValue) -> String {
+pub fn format_rule(rule: &RuleValue) -> String {
     match rule.content.as_deref() {
         None | Some("") => rule.tool.clone(),
         Some(content) => {
@@ -103,7 +103,7 @@ enum Verdict {
     Invalid(String, Option<String>),
 }
 
-pub(crate) struct RuleWarning {
+pub struct RuleWarning {
     pub text: String,
     pub notice: Option<String>,
 }
@@ -375,18 +375,18 @@ fn validate(rule: &str, behavior: &str) -> Verdict {
     Verdict::Valid(None)
 }
 
-pub(crate) fn rule_is_valid(rule: &str, behavior: &str) -> bool {
+pub fn rule_is_valid(rule: &str, behavior: &str) -> bool {
     matches!(validate(rule, behavior), Verdict::Valid(_))
 }
 
-pub(crate) fn rule_refusal(rule: &str, behavior: &str) -> Option<(String, Option<String>)> {
+pub fn rule_refusal(rule: &str, behavior: &str) -> Option<(String, Option<String>)> {
     match validate(rule, behavior) {
         Verdict::Invalid(error, suggestion) => Some((error, suggestion)),
         Verdict::Valid(_) => None,
     }
 }
 
-pub(crate) fn rule_warning(rule: &str, behavior: &str) -> Option<RuleWarning> {
+pub fn rule_warning(rule: &str, behavior: &str) -> Option<RuleWarning> {
     match validate(rule, behavior) {
         Verdict::Valid(warning) => warning,
         Verdict::Invalid(..) => None,
@@ -613,7 +613,7 @@ impl Failure {
     }
 }
 
-pub(crate) fn run(ctx: &Ctx, request: &Value) -> (Value, Option<String>) {
+pub fn run(ctx: &Ctx, request: &Value) -> (Value, Option<String>) {
     let op = request.get("op").and_then(Value::as_str);
     if op == Some("compose") {
         return (compose::run(ctx, request), None);

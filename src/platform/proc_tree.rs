@@ -1,7 +1,7 @@
 use std::io;
 
 #[cfg(unix)]
-pub(crate) fn kill_tree(pid: u32, signal: i32) -> io::Result<()> {
+pub fn kill_tree(pid: u32, signal: i32) -> io::Result<()> {
     let pid = pid as i32;
     match super::kill(-pid, signal) {
         Ok(()) => Ok(()),

@@ -2,7 +2,7 @@ use regex::Regex;
 use std::collections::HashSet;
 use std::sync::{LazyLock, Mutex};
 
-pub(crate) const MAX_NAME: usize = 256;
+pub const MAX_NAME: usize = 256;
 
 const RULE: &str = "a name may not hold hidden, direction-changing or blank-like characters, < or >, or be over 256 characters";
 
@@ -62,7 +62,7 @@ fn units(text: &str) -> usize {
     text.chars().map(char::len_utf16).sum()
 }
 
-pub(crate) fn plain(name: &str) -> bool {
+pub fn plain(name: &str) -> bool {
     !name.is_empty()
         && units(name) <= MAX_NAME
         && !name.chars().any(|ch| matches!(ch, '\0'..='\x1f' | '\x7f'..='\u{9f}' | '\u{2028}' | '\u{2029}' | '<' | '>'))
@@ -254,7 +254,7 @@ fn stray_mark(chars: &[char]) -> bool {
     false
 }
 
-pub(crate) fn shown(name: &str) -> bool {
+pub fn shown(name: &str) -> bool {
     clean(name) && !name.contains("  ") && !stray_mark(&folded(name))
 }
 
@@ -262,7 +262,7 @@ fn strict() -> bool {
     !matches!(crate::config::growthbook_feature("tengu_slate_wicket"), Some(serde_json::Value::Bool(false)))
 }
 
-pub(crate) fn showable(name: &str) -> bool {
+pub fn showable(name: &str) -> bool {
     shown(name) || (plain(name) && !strict())
 }
 
@@ -275,7 +275,7 @@ fn colon_spaced(name: &str) -> bool {
         || name.contains(" :")
 }
 
-pub(crate) fn offered(name: &str) -> bool {
+pub fn offered(name: &str) -> bool {
     (shown(name) && !colon_spaced(name)) || (plain(name) && !strict())
 }
 
@@ -296,7 +296,7 @@ fn told_key(name: &str, why: &str) -> String {
     format!("{spelled} {why}")
 }
 
-pub(crate) fn refuse(name: &str, why: &str) {
+pub fn refuse(name: &str, why: &str) {
     let key = told_key(name, why);
     let mut told = TOLD.lock().unwrap_or_else(|error| error.into_inner());
     if told.contains(&key) || told.len() >= MOST_TOLD {
@@ -307,7 +307,7 @@ pub(crate) fn refuse(name: &str, why: &str) {
     crate::skills::debug_log_at("WARN", &format!("[names] {key}: {RULE}{last}"));
 }
 
-pub(crate) fn agent_name_problem(name: &str) -> Option<String> {
+pub fn agent_name_problem(name: &str) -> Option<String> {
     if name.starts_with('-') {
         return Some("Invalid \"name\": names must not start with \"-\"".to_string());
     }
@@ -320,7 +320,7 @@ pub(crate) fn agent_name_problem(name: &str) -> Option<String> {
     None
 }
 
-pub(crate) fn one_line(text: &str) -> String {
+pub fn one_line(text: &str) -> String {
     static CONTROL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{Cc}\p{Cf}]").expect("static class"));
     let spaced = CONTROL.replace_all(text, " ");
     let collapsed = spaced.split_whitespace().collect::<Vec<_>>().join(" ");

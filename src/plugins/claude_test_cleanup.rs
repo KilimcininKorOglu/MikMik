@@ -5,7 +5,7 @@ const OLD_ID: &str = "claude-test@builtin";
 const RENAMED_ID: &str = "cc-plugin-claude-test@builtin";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Removed,
     Absent,
     NotDirectory,
@@ -99,7 +99,7 @@ fn log(id: &str, outcome: Outcome) -> Outcome {
     outcome
 }
 
-pub(crate) fn run() -> Outcome {
+pub fn run() -> Outcome {
     let outcome = log(OLD_ID, remove(OLD_ID, true));
     log(RENAMED_ID, remove(RENAMED_ID, false));
     outcome

@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use std::{collections::HashMap, rc::Rc, sync::{Arc, Weak, mpsc}, time::{Duration, Instant}};
 
 #[derive(Default)]
-pub(crate) struct Clients(Mutex<Registry>);
+pub struct Clients(Mutex<Registry>);
 
 #[derive(Default)]
 struct Registry {
@@ -17,7 +17,7 @@ struct Registry {
 }
 
 #[derive(Clone, Default, PartialEq)]
-pub(crate) struct Snapshot {
+pub struct Snapshot {
     pub tree: Arc<Value>,
     pub pointer: bool,
     pub key: bool,
@@ -106,7 +106,7 @@ impl Clients {
     pub(crate) fn forget(&self, plugin: &str) { self.0.lock().remove(|_, m| m.plugin == plugin); }
 }
 
-pub(crate) fn window(focused: bool, reduced: bool) {
+pub fn window(focused: bool, reduced: bool) {
     let Some(engine) = mods::current() else { return };
     let mut registry = engine.clients.0.lock();
     if registry.window.replace((focused, reduced)) == Some((focused, reduced)) { return; }
@@ -117,13 +117,13 @@ pub(crate) fn window(focused: bool, reduced: bool) {
     }
 }
 
-pub(crate) fn snapshot(id: u64) -> Option<Snapshot> {
+pub fn snapshot(id: u64) -> Option<Snapshot> {
     let engine = mods::current()?;
     let registry = engine.clients.0.lock();
     Some(registry.instances.get(&id)?.drawn.clone())
 }
 
-pub(crate) fn resize(id: u64, columns: usize, rows: usize) {
+pub fn resize(id: u64, columns: usize, rows: usize) {
     let Some(engine) = mods::current() else { return };
     let mut registry = engine.clients.0.lock();
     let Some(mount) = registry.instances.get_mut(&id) else { return };
@@ -133,7 +133,7 @@ pub(crate) fn resize(id: u64, columns: usize, rows: usize) {
     }
 }
 
-pub(crate) fn send(id: u64, kind: &'static str, value: Value) {
+pub fn send(id: u64, kind: &'static str, value: Value) {
     let Some(engine) = mods::current() else { return };
     let registry = engine.clients.0.lock();
     if let Some(tx) = &registry.tx { let _ = tx.send(Command::Send(id, kind, value)); }

@@ -634,7 +634,7 @@ fn s_check(env: &Env, raw: &str, resolved: &str, op: &str) -> PC {
     PC { allowed: false, resolved: resolved.to_string(), reason: None, in_wd: Some(d) }
 }
 
-pub(crate) fn chi(env: &Env, abs: &str, op: &str) -> PC {
+pub fn chi(env: &Env, abs: &str, op: &str) -> PC {
     // `abs` is resolved once for both its landing and the checked target.
     let real = crate::platform::canonicalize(abs).ok().map(|r| r.display().to_string());
     let landing = real.clone().unwrap_or_else(|| abs.to_string());

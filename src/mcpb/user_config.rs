@@ -22,7 +22,7 @@ fn settings_values(plugin_id: &str, server: &str, only: Option<&str>) -> Option<
     merged
 }
 
-pub(crate) fn saved(plugin_id: &str, server: &str) -> Option<Map<String, Value>> {
+pub fn saved(plugin_id: &str, server: &str) -> Option<Map<String, Value>> {
     let settings = settings_values(plugin_id, server, None);
     let credentials = crate::oauth::read_credentials();
     let secrets = credentials
@@ -44,7 +44,7 @@ fn finite(value: &Value) -> Option<f64> {
     value.as_f64().filter(|number| number.is_finite())
 }
 
-pub(crate) fn problems(values: &Map<String, Value>, schema: &Map<String, Value>) -> Vec<String> {
+pub fn problems(values: &Map<String, Value>, schema: &Map<String, Value>) -> Vec<String> {
     let mut errors = Vec::new();
     for (key, option) in schema {
         let label = option.get("title").and_then(Value::as_str).filter(|title| !title.is_empty()).unwrap_or(key);
@@ -104,7 +104,7 @@ fn js_text(value: &Value) -> String {
     }
 }
 
-pub(crate) fn save(plugin_id: &str, server: &str, values: &Map<String, Value>, schema: &Map<String, Value>) -> Result<(), String> {
+pub fn save(plugin_id: &str, server: &str, values: &Map<String, Value>, schema: &Map<String, Value>) -> Result<(), String> {
     let failed = |message: String| {
         crate::skills::debug_log_at("ERROR", &format!("Failed to save user config for {plugin_id}/{server}: {message}"));
         format!("Failed to save user configuration for {plugin_id}/{server}: {message}")

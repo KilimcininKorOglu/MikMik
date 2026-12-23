@@ -115,7 +115,7 @@ fn refuse(message: &str) -> i32 {
     1
 }
 
-pub(crate) fn parse_leaf(
+pub fn parse_leaf(
     args: &[String],
     positional_only: bool,
     help: &str,
@@ -211,7 +211,7 @@ fn parse_json(text: &str) -> Option<Value> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Source {
+pub enum Source {
     User,
     Project,
     Local,
@@ -263,7 +263,7 @@ enum Stored {
     Unreadable(String),
 }
 
-pub(crate) struct Ctx {
+pub struct Ctx {
     pub(crate) cwd: PathBuf,
     allowed: Option<Vec<String>>,
     pub(crate) flag: Option<Map<String, Value>>,
@@ -441,7 +441,7 @@ fn merge_settings(target: &mut Map<String, Value>, source: &Map<String, Value>) 
     }
 }
 
-pub(crate) enum Patch {
+pub enum Patch {
     Put(Value),
     Remove,
     Merge(Vec<(String, Patch)>),
@@ -487,7 +487,7 @@ fn apply_patch_value(target: &mut Map<String, Value>, key: String, merge: Patch)
     }
 }
 
-pub(crate) fn js_numbers(value: &Value) -> Value {
+pub fn js_numbers(value: &Value) -> Value {
     match value {
         Value::Number(number) if number.is_f64() => {
             let float = number.as_f64().unwrap_or_default();
@@ -503,12 +503,12 @@ pub(crate) fn js_numbers(value: &Value) -> Value {
     }
 }
 
-pub(crate) fn js_string(value: &Value) -> String {
+pub fn js_string(value: &Value) -> String {
     serde_json::to_string(&js_numbers(value)).unwrap_or_default()
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Seg {
+pub enum Seg {
     Key(String),
     Index(usize),
 }
@@ -523,7 +523,7 @@ impl std::fmt::Display for Seg {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Issue {
+pub struct Issue {
     pub(crate) path: Vec<Seg>,
     pub(crate) code: &'static str,
     pub(crate) message: String,
@@ -539,7 +539,7 @@ impl Issue {
     }
 }
 
-pub(crate) fn received(value: Option<&Value>) -> &'static str {
+pub fn received(value: Option<&Value>) -> &'static str {
     match value {
         None => "undefined",
         Some(Value::Null) => "null",
@@ -551,16 +551,16 @@ pub(crate) fn received(value: Option<&Value>) -> &'static str {
     }
 }
 
-pub(crate) fn invalid_type(path: Vec<Seg>, expected: &str, value: Option<&Value>) -> Issue {
+pub fn invalid_type(path: Vec<Seg>, expected: &str, value: Option<&Value>) -> Issue {
     Issue::new(path, "invalid_type", format!("Invalid input: expected {expected}, received {}", received(value)))
 }
 
-pub(crate) fn invalid_option(path: Vec<Seg>, options: &[&str]) -> Issue {
+pub fn invalid_option(path: Vec<Seg>, options: &[&str]) -> Issue {
     let list = options.iter().map(|option| format!("\"{option}\"")).collect::<Vec<_>>().join("|");
     Issue::new(path, "invalid_value", format!("Invalid option: expected one of {list}"))
 }
 
-pub(crate) fn unrecognized(path: Vec<Seg>, object: &Map<String, Value>, shape: &[&str]) -> Option<Issue> {
+pub fn unrecognized(path: Vec<Seg>, object: &Map<String, Value>, shape: &[&str]) -> Option<Issue> {
     let keys: Vec<String> =
         object.keys().filter(|key| !shape.contains(&key.as_str())).map(|key| format!("\"{key}\"")).collect();
     if keys.is_empty() {
@@ -570,15 +570,15 @@ pub(crate) fn unrecognized(path: Vec<Seg>, object: &Map<String, Value>, shape: &
     Some(Issue::new(path, "unrecognized_keys", format!("Unrecognized key{plural}: {}", keys.join(", "))))
 }
 
-pub(crate) fn key(name: &str) -> Vec<Seg> {
+pub fn key(name: &str) -> Vec<Seg> {
     vec![Seg::Key(name.to_string())]
 }
 
-pub(crate) fn utf16_len(text: &str) -> usize {
+pub fn utf16_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-pub(crate) fn js_trim(text: &str) -> &str {
+pub fn js_trim(text: &str) -> &str {
     let space = |c: char| {
         matches!(
             c,

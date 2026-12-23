@@ -104,7 +104,7 @@ fn account_request(builder: reqwest::RequestBuilder, token: &str) -> reqwest::Re
         .header("anthropic-beta", OAUTH_BETA)
 }
 
-pub(crate) fn client_os() -> &'static str {
+pub fn client_os() -> &'static str {
     match crate::runtime_env::var("CLAUDE_CODE_HOST_PLATFORM").as_deref() {
         Ok("win32") => "win32",
         Ok("darwin") => "darwin",
@@ -133,7 +133,7 @@ async fn send_refreshing(build: impl Fn(&str) -> reqwest::RequestBuilder) -> Opt
 
 static GROVE_CONFIG: Mutex<Option<Value>> = Mutex::new(None);
 
-pub(crate) fn remember_grove_config(body: &Value) {
+pub fn remember_grove_config(body: &Value) {
     let Some(enabled) = body.get("grove_enabled").and_then(Value::as_bool) else { return };
     let shaped = json!({
         "grove_enabled": enabled,
@@ -224,7 +224,7 @@ pub const ACCOUNT_CHANGED: &str = "The signed-in account changed.";
 pub const SAVE_FAILED: &str = "Couldn't save your choice. Please try again.";
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct HeldLogin {
+pub struct HeldLogin {
     token: String,
     account: Option<String>,
 }

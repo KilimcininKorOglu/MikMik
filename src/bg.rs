@@ -109,11 +109,11 @@ fn remove_job_files(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn job_record(id: &str) -> Option<Map<String, Value>> {
+pub fn job_record(id: &str) -> Option<Map<String, Value>> {
     read_state(id)
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct JobIdentity {
+pub struct JobIdentity {
     device: u64,
     inode: u64,
     session: Option<String>,
@@ -136,12 +136,12 @@ fn identity_in(dir: &Path, state: &Map<String, Value>) -> std::io::Result<JobIde
     })
 }
 
-pub(crate) fn job_identity(id: &str) -> Option<JobIdentity> {
+pub fn job_identity(id: &str) -> Option<JobIdentity> {
     let state = read_state(id)?;
     identity_in(&job_dir(id), &state).ok()
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct JobStatus {
+pub struct JobStatus {
     state: Option<Value>,
     tempo: Option<Value>,
     worker_pid: Option<Value>,
@@ -155,12 +155,12 @@ fn status_of(state: &Map<String, Value>) -> JobStatus {
     }
 }
 
-pub(crate) fn job_status(id: &str) -> Option<JobStatus> {
+pub fn job_status(id: &str) -> Option<JobStatus> {
     read_state(id).as_ref().map(status_of)
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct JobVersion {
+pub struct JobVersion {
     #[cfg(unix)]
     _file: std::sync::Arc<std::fs::File>,
     stamp: (u64, u64, i64, i64, i64, i64, u64),
@@ -188,7 +188,7 @@ fn state_stamp(metadata: &crate::platform::Stat) -> (u64, u64, i64, i64, i64, i6
         metadata.mtime(), metadata.mtime_nsec(), metadata.len())
 }
 
-pub(crate) fn job_version(id: &str) -> Option<JobVersion> {
+pub fn job_version(id: &str) -> Option<JobVersion> {
     if id.is_empty() || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_') {
         return None;
     }
@@ -314,12 +314,12 @@ fn write_fleet_draft_at(jobs: &Path, cwd: &str, q: Option<&str>, blocked: Option
     write_private_bytes(&path, &bytes)
 }
 
-pub(crate) fn save_fleet_draft(cwd: &str, q: Option<&str>, blocked: Option<bool>) -> std::result::Result<(), String> {
+pub fn save_fleet_draft(cwd: &str, q: Option<&str>, blocked: Option<bool>) -> std::result::Result<(), String> {
     save_fleet_draft_at(&crate::config::config_dir().join("jobs"), cwd, q, blocked)
         .map_err(|error| format!("Couldn't save fleet draft: {error}"))
 }
 
-pub(crate) fn save_dispatched_fleet_draft(cwd: &str) -> std::result::Result<(), String> {
+pub fn save_dispatched_fleet_draft(cwd: &str) -> std::result::Result<(), String> {
     write_fleet_draft_at(&crate::config::config_dir().join("jobs"), cwd, Some(""), None, false)
         .map_err(|error| format!("Couldn't save fleet draft: {error}"))
 }
@@ -333,7 +333,7 @@ fn read_pins(jobs: &Path) -> std::result::Result<Vec<String>, String> {
     }
 }
 
-pub(crate) fn load_pins() -> std::result::Result<Vec<String>, String> {
+pub fn load_pins() -> std::result::Result<Vec<String>, String> {
     let jobs = crate::config::config_dir().join("jobs");
     let pins = read_pins(&jobs)?;
     if pins.is_empty() && jobs.is_dir() && !jobs.join("pins.json").exists() {
@@ -419,7 +419,7 @@ fn toggle_pin_in(jobs: &Path, id: &str) -> std::result::Result<Vec<String>, Stri
     Ok(pins)
 }
 
-pub(crate) fn toggle_pin_checked(id: &str, identity: &JobIdentity) -> std::result::Result<Vec<String>, String> {
+pub fn toggle_pin_checked(id: &str, identity: &JobIdentity) -> std::result::Result<Vec<String>, String> {
     let _serial = lock_wake(id).map_err(|_| format!("Cannot pin {id}: the job is missing."))?;
     if job_identity(id).as_ref() != Some(identity) {
         return Err(format!("Cannot pin {id}: the job has changed."));
@@ -437,7 +437,7 @@ fn js_number_text(value: f64) -> String {
     }
 }
 
-pub(crate) fn write_sort_orders(orders: &[(String, f64)], state: bool) -> std::result::Result<(), String> {
+pub fn write_sort_orders(orders: &[(String, f64)], state: bool) -> std::result::Result<(), String> {
     use crate::platform::OpenOptionsExt;
     let jobs = crate::config::config_dir().join("jobs");
     std::fs::create_dir_all(&jobs).map_err(|error| error.to_string())?;
@@ -467,7 +467,7 @@ fn valid_job_id(id: &str) -> bool {
     !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }
 
-pub(crate) struct JobLock {
+pub struct JobLock {
     path: PathBuf,
     _file: std::fs::File,
 }
@@ -583,7 +583,7 @@ fn rename_job_in(dir: &Path, id: &str, identity: &JobIdentity, name: &str) -> st
     write_reference_record(&path, record).map_err(|error| format!("Writing {}: {error}", path.display()))
 }
 
-pub(crate) fn rename_job_checked(id: &str, identity: &JobIdentity, name: &str) -> std::result::Result<(), String> {
+pub fn rename_job_checked(id: &str, identity: &JobIdentity, name: &str) -> std::result::Result<(), String> {
     rename_job_in(&job_dir(id), id, identity, name)
 }
 
@@ -601,7 +601,7 @@ fn queued_reply(state: &Map<String, Value>) -> Option<&str> {
     state.get("queuedPrompt").and_then(Value::as_str).filter(|text| !reply_unsendable(text, None))
 }
 
-pub(crate) fn queue_reply(id: &str, text: &str) -> bool {
+pub fn queue_reply(id: &str, text: &str) -> bool {
     if !valid_job_id(id) {
         return false;
     }
@@ -622,7 +622,7 @@ pub(crate) fn queue_reply(id: &str, text: &str) -> bool {
     saved
 }
 
-pub(crate) fn reply_delivered(id: &str, text: &str) {
+pub fn reply_delivered(id: &str, text: &str) {
     if !valid_job_id(id) {
         return;
     }
@@ -635,7 +635,7 @@ pub(crate) fn reply_delivered(id: &str, text: &str) {
     });
 }
 
-pub(crate) fn mark_session_parked(job: &str) {
+pub fn mark_session_parked(job: &str) {
     let path = crate::config::config_dir().join("sessions").join(format!("{}.json", std::process::id()));
     let Ok(text) = std::fs::read_to_string(&path) else { return };
     let Ok(Value::Object(mut record)) = serde_json::from_str::<Value>(&text) else { return };
@@ -654,7 +654,7 @@ fn name_overwritable(state: &Map<String, Value>, accepted: Option<&[String]>) ->
         || accepted.iter().any(|candidate| candidate == name)
 }
 
-pub(crate) fn sync_own_job_name(name: &str, source: &str, accepted: Option<&[String]>) {
+pub fn sync_own_job_name(name: &str, source: &str, accepted: Option<&[String]>) {
     let Some(id) = crate::bg_rv::job_id() else { return };
     update_state(id, |state| {
         if state_str(state, "name") == name || (source == "auto" && !state_str(state, "name").is_empty()) {
@@ -670,7 +670,7 @@ pub(crate) fn sync_own_job_name(name: &str, source: &str, accepted: Option<&[Str
     });
 }
 
-pub(crate) fn sync_own_job_color(color: Option<&str>) {
+pub fn sync_own_job_color(color: Option<&str>) {
     let Some(id) = crate::bg_rv::job_id() else { return };
     update_state(id, |state| {
         if state.get("color").and_then(Value::as_str) == color {
@@ -718,7 +718,7 @@ fn replace_flag(flags: &[String], flag: &str, aliases: &[&str], value: Option<&s
     kept
 }
 
-pub(crate) fn sync_respawn_flag(flag: &str, aliases: &[&str], value: Option<&str>, extra: Option<&Map<String, Value>>, accepted: Option<&[String]>) {
+pub fn sync_respawn_flag(flag: &str, aliases: &[&str], value: Option<&str>, extra: Option<&Map<String, Value>>, accepted: Option<&[String]>) {
     let Some(id) = crate::bg_rv::job_id() else { return };
     update_state(id, |state| {
         let Some(Value::Array(current)) = state.get("respawnFlags") else { return false };
@@ -749,7 +749,7 @@ fn update_state(id: &str, change: impl FnOnce(&mut Map<String, Value>) -> bool) 
     Some((before, state))
 }
 
-pub(crate) fn rehome_job(cwd: &Path) {
+pub fn rehome_job(cwd: &Path) {
     if !crate::bg_rv::background_session() {
         return;
     }
@@ -780,7 +780,7 @@ pub fn mark_running(id: &str, _pid: u32) {
     });
 }
 
-pub(crate) fn record_worker(id: &str, pid: u32, identity: &str) {
+pub fn record_worker(id: &str, pid: u32, identity: &str) {
     update_state(id, |state| {
         state.insert("workerPid".into(), json!(pid));
         state.insert("workerIdentity".into(), json!(identity));
@@ -809,7 +809,7 @@ fn worker_gone(state: &Map<String, Value>) -> bool {
     pid != 0 && crate::bg_service::process_gone(pid, state_str(state, "workerIdentity"))
 }
 
-pub(crate) fn worker_ended(id: &str, state: &Map<String, Value>) -> bool {
+pub fn worker_ended(id: &str, state: &Map<String, Value>) -> bool {
     liveness(id, state) == Liveness::Gone
 }
 
@@ -864,13 +864,13 @@ fn legacy_worker_gone(id: &str, state: &Map<String, Value>) -> bool {
     worker_gone(state) || crate::bg_service::roster_worker_gone(id) == Some(true)
 }
 
-pub(crate) const NEEDS_PROMPT: &str = "send a prompt to start";
+pub const NEEDS_PROMPT: &str = "send a prompt to start";
 
 pub fn apply_state(id: &str, patch: &Map<String, Value>, text: Option<&str>) {
     apply_state_if(id, patch, text, |_| true);
 }
 
-pub(crate) fn apply_state_if(
+pub fn apply_state_if(
     id: &str,
     patch: &Map<String, Value>,
     text: Option<&str>,
@@ -897,7 +897,7 @@ pub(crate) fn apply_state_if(
     true
 }
 
-pub(crate) struct ClassifierFacts {
+pub struct ClassifierFacts {
     pub in_flight: Value,
     pub tokens: u64,
     pub session_id: String,
@@ -1034,7 +1034,7 @@ fn short_id_uuid(short: &str) -> Option<String> {
     Some(format!("{}-{}-{}-{}-{}", &hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..]))
 }
 
-pub(crate) fn write_classification(
+pub fn write_classification(
     id: &str,
     patch: &Map<String, Value>,
     facts: &ClassifierFacts,
@@ -1133,7 +1133,7 @@ pub(crate) fn write_classification(
     Some(before)
 }
 
-pub(crate) fn unfinished_job_names() -> Vec<String> {
+pub fn unfinished_job_names() -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(crate::config::config_dir().join("jobs")) else { return Vec::new() };
     entries.flatten()
         .filter_map(|entry| read_state(entry.file_name().to_str()?))
@@ -1142,7 +1142,7 @@ pub(crate) fn unfinished_job_names() -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn write_auto_name(id: &str, name: &str) -> bool {
+pub fn write_auto_name(id: &str, name: &str) -> bool {
     let Some(_lock) = lock_job(id, ".state.lock") else { return false };
     let Some(raw) = read_state(id) else { return false };
     if raw.get("name").and_then(Value::as_str).is_some_and(|name| !name.is_empty()) {
@@ -1183,18 +1183,18 @@ fn note_worker_end(state: &mut Map<String, Value>, worker_exited: bool) {
     }
 }
 
-pub(crate) const ABANDONED_WORKER_MS: i64 = 172_800_000;
+pub const ABANDONED_WORKER_MS: i64 = 172_800_000;
 
 const DEAD_EPOCH_DETAIL: &str = "ended while the background service was off";
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Reaped {
+pub enum Reaped {
     None,
     Settled,
     DeadEpoch,
 }
 
-pub(crate) fn write_reaped_end(id: &str, outcome: &str, detail: &str, auto_resume: bool) -> Reaped {
+pub fn write_reaped_end(id: &str, outcome: &str, detail: &str, auto_resume: bool) -> Reaped {
     let now = chrono::Utc::now();
     let mut reaped = Reaped::None;
     let written = update_state(id, |state| {
@@ -1357,7 +1357,7 @@ pub async fn start(line: &[String], cwd: &Path) -> Result<i32> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum CopyReason {
+pub enum CopyReason {
     Running,
     OpenElsewhere,
     HandleTaken,
@@ -1369,7 +1369,7 @@ pub(crate) enum CopyReason {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum ResumePlan {
+pub enum ResumePlan {
     Copy { reason: CopyReason, original: Option<String> },
     Continue { session_id: String, wake: Option<String> },
 }
@@ -1394,7 +1394,7 @@ fn record_unreadable(short: &str) -> bool {
     }
 }
 
-pub(crate) fn resume_plan(target: Option<&str>, restricted: bool, own_options: bool) -> ResumePlan {
+pub fn resume_plan(target: Option<&str>, restricted: bool, own_options: bool) -> ResumePlan {
     let copy = |reason, original: Option<&str>| ResumePlan::Copy { reason, original: original.map(str::to_string) };
     let Some(session_id) = target.filter(|id| id.len() == 36 && Uuid::parse_str(id).is_ok() && *id == id.to_ascii_lowercase()) else {
         return copy(CopyReason::Unresolved, None);
@@ -1438,7 +1438,7 @@ pub(crate) fn resume_plan(target: Option<&str>, restricted: bool, own_options: b
     ResumePlan::Continue { session_id: session_id.to_string(), wake: state.is_some().then(|| short.to_string()) }
 }
 
-pub(crate) fn copy_note(reason: CopyReason, original: Option<&str>, short: &str) -> String {
+pub fn copy_note(reason: CopyReason, original: Option<&str>, short: &str) -> String {
     let original = original.unwrap_or_default();
     match reason {
         CopyReason::Running => format!("note: session {original} is already running in the background, so this started a copy as {short}. `mikmik attach {original}` opens the original."),
@@ -1531,20 +1531,20 @@ fn wake_resumed(job: &str, prompt: &str) -> i32 {
     0
 }
 
-pub(crate) enum LaunchOutcome {
+pub enum LaunchOutcome {
     Started(String),
     Unconfirmed(String, String),
     Failed(String),
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum LaunchTemplate<'a> {
+pub enum LaunchTemplate<'a> {
     Background,
     Fleet { agent: &'a str, staged: Option<&'a std::sync::mpsc::Sender<String>> },
     Spare { session_id: &'a str },
 }
 
-pub(crate) fn launch(prompt: &str, cwd: &Path, flags: &[String], template: LaunchTemplate<'_>) -> Result<LaunchOutcome> {
+pub fn launch(prompt: &str, cwd: &Path, flags: &[String], template: LaunchTemplate<'_>) -> Result<LaunchOutcome> {
     launch_with(prompt, cwd, flags, template, None)
 }
 
@@ -1749,7 +1749,7 @@ fn fleet_record(agent: &str, respawn_flags: &[String], restrictions: &Map<String
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct SpareJob {
+pub struct SpareJob {
     pub(crate) job_id: String,
     pub(crate) session_id: String,
     pub(crate) cwd: PathBuf,
@@ -1978,7 +1978,7 @@ fn session_live_in(sessions: &Path, session_id: &str) -> bool {
 }
 
 #[allow(dead_code)] // Called by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) fn ensure_spare(cwd: &Path, agent: &str, flags: &[String], revive: bool) {
+pub fn ensure_spare(cwd: &Path, agent: &str, flags: &[String], revive: bool) {
     let (cwd, agent, flags) = (cwd.to_path_buf(), agent.to_string(), flags.to_vec());
     std::thread::spawn(move || {
         let cwd = crate::platform::canonicalize(&cwd).unwrap_or(cwd);
@@ -1987,7 +1987,7 @@ pub(crate) fn ensure_spare(cwd: &Path, agent: &str, flags: &[String], revive: bo
 }
 
 #[allow(dead_code)] // Called by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) fn note_spare_live() {
+pub fn note_spare_live() {
     let Some(spare) = SPARE_POOL.spare().filter(|spare| !spare.ready) else { return };
     if session_live_in(&crate::config::config_dir().join("sessions"), &spare.session_id) {
         SPARE_POOL.mark_ready(&spare.session_id);
@@ -1995,7 +1995,7 @@ pub(crate) fn note_spare_live() {
 }
 
 #[allow(dead_code)] // Called by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) fn spare_takes(cwd: &Path, agent: &str, flags: &[String], text: &str) -> bool {
+pub fn spare_takes(cwd: &Path, agent: &str, flags: &[String], text: &str) -> bool {
     let cwd = crate::platform::canonicalize(cwd).unwrap_or_else(|_| cwd.to_path_buf());
     SPARE_POOL.spare().is_some_and(|spare| spare.ready && spare.cwd == cwd && spare.agent == agent && spare.flags == flags)
         && !text.contains('\n')
@@ -2003,26 +2003,26 @@ pub(crate) fn spare_takes(cwd: &Path, agent: &str, flags: &[String], text: &str)
 }
 
 #[allow(dead_code)] // Called by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) fn claim_spare(intent: &str, cwd: &Path, agent: &str, flags: &[String]) -> Result<LaunchOutcome> {
+pub fn claim_spare(intent: &str, cwd: &Path, agent: &str, flags: &[String]) -> Result<LaunchOutcome> {
     SPARE_POOL.claim(intent, cwd, agent, flags, &LIVE_SPARE_OPS)
 }
 
 #[allow(dead_code)] // Called by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) fn retire_spare() {
+pub fn retire_spare() {
     if let Some(spare) = SPARE_POOL.retire() {
         std::thread::spawn(move || delete_spare_job(&spare.job_id, false));
     }
 }
 
 #[allow(dead_code)] // Called by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) fn discard_spare() {
+pub fn discard_spare() {
     if let Some(spare) = SPARE_POOL.discard() {
         delete_spare_job(&spare.job_id, false);
     }
 }
 
 #[allow(dead_code)] // Held by the agents view once it is wired (bench-bg-warm-spares).
-pub(crate) struct SpareDiscard;
+pub struct SpareDiscard;
 
 impl Drop for SpareDiscard {
     fn drop(&mut self) {
@@ -2077,14 +2077,14 @@ fn without_channels(flags: &[String]) -> Vec<String> {
     kept
 }
 
-pub(crate) fn check_inline_agents(value: &str) -> std::result::Result<(), String> {
+pub fn check_inline_agents(value: &str) -> std::result::Result<(), String> {
     match serde_json::from_str::<serde_json::Value>(value) {
         Ok(serde_json::Value::Object(_)) => Ok(()),
         _ => Err("--agents must be an inline JSON object in a background session".into()),
     }
 }
 
-pub(crate) fn check_worker_flags(args: &[String], prompt: bool) -> std::result::Result<(), String> {
+pub fn check_worker_flags(args: &[String], prompt: bool) -> std::result::Result<(), String> {
     let mut index = 0;
     while index < args.len() {
         let flag = args[index].as_str();
@@ -2129,7 +2129,7 @@ pub(crate) fn check_worker_flags(args: &[String], prompt: bool) -> std::result::
     Ok(())
 }
 
-pub(crate) fn owned_transcript(path: &Path, cwd: &Path) -> std::result::Result<String, String> {
+pub fn owned_transcript(path: &Path, cwd: &Path) -> std::result::Result<String, String> {
     let refuse = || format!("{} is not a saved conversation of {}", path.display(), cwd.display());
     if !path.is_absolute() || path.extension().and_then(|ext| ext.to_str()) != Some("jsonl") {
         return Err(refuse());
@@ -2523,7 +2523,7 @@ fn write_fork_snapshot(dir: &Path, transcript: &Path, text: &str, required: &[Va
     Ok(path)
 }
 
-pub(crate) fn owned_fork_snapshot(path: &Path) -> std::result::Result<String, String> {
+pub fn owned_fork_snapshot(path: &Path) -> std::result::Result<String, String> {
     let refuse = || format!("{} is not a fork snapshot", path.display());
     let short = path.parent().filter(|_| path.file_name().and_then(|name| name.to_str()) == Some(FORK_SNAPSHOT))
         .and_then(|dir| dir.file_name()).and_then(|name| name.to_str()).ok_or_else(refuse)?;
@@ -2537,7 +2537,7 @@ pub(crate) fn owned_fork_snapshot(path: &Path) -> std::result::Result<String, St
     Ok(path.display().to_string())
 }
 
-pub(crate) fn fork_source(path: &Path, cwd: &Path) -> std::result::Result<String, String> {
+pub fn fork_source(path: &Path, cwd: &Path) -> std::result::Result<String, String> {
     owned_fork_snapshot(path).or_else(|_| owned_transcript(path, cwd))
 }
 
@@ -2548,7 +2548,7 @@ pub fn background_session(handoff: &Handoff) -> std::result::Result<Backgrounded
 
 static HANDED_FOLDER: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
-pub(crate) fn handed_folder() -> Option<PathBuf> {
+pub fn handed_folder() -> Option<PathBuf> {
     HANDED_FOLDER.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
@@ -2556,7 +2556,7 @@ pub fn fork_session(handoff: &Handoff, plan: ForkPlan) -> std::result::Result<Ba
     start_background(handoff, Some(plan), None)
 }
 
-pub(crate) fn fork_answered(handoff: &Handoff, plan: ForkPlan, question: &str, answer: &str) -> std::result::Result<Backgrounded, HandoffError> {
+pub fn fork_answered(handoff: &Handoff, plan: ForkPlan, question: &str, answer: &str) -> std::result::Result<Backgrounded, HandoffError> {
     start_background(handoff, Some(plan), Some((question, answer)))
 }
 
@@ -2827,7 +2827,7 @@ fn start_background(handoff: &Handoff, fork: Option<ForkPlan>, exchange: Option<
     }
 }
 
-pub(crate) fn promote_session(session_id: &str, title: &str, cwd: &Path, transcript: &Path) -> std::result::Result<String, String> {
+pub fn promote_session(session_id: &str, title: &str, cwd: &Path, transcript: &Path) -> std::result::Result<String, String> {
     let short: String = session_id.chars().take(8).collect();
     let jobs = crate::config::config_dir().join("jobs");
     create_private_dirs(&jobs).map_err(|error| format!("creating {}: {error}", jobs.display()))?;
@@ -2880,7 +2880,7 @@ pub(crate) fn promote_session(session_id: &str, title: &str, cwd: &Path, transcr
     Ok(short)
 }
 
-pub(crate) fn job_session_ids() -> std::collections::HashSet<String> {
+pub fn job_session_ids() -> std::collections::HashSet<String> {
     job_states()
         .into_iter()
         .flat_map(|(_, state)| [state_str(&state, "sessionId").to_string(), state_str(&state, "resumeSessionId").to_string()])
@@ -2888,7 +2888,7 @@ pub(crate) fn job_session_ids() -> std::collections::HashSet<String> {
         .collect()
 }
 
-pub(crate) fn job_exists(short: &str) -> bool {
+pub fn job_exists(short: &str) -> bool {
     read_state(short).is_some()
 }
 
@@ -2955,7 +2955,7 @@ fn is_turn(row: &Value) -> bool {
     matches!(row.get("type").and_then(Value::as_str), Some("user" | "assistant"))
 }
 
-pub(crate) fn has_conversation(path: &Path) -> bool {
+pub fn has_conversation(path: &Path) -> bool {
     transcript_rows(path).any(|row| is_turn(&row))
 }
 
@@ -2968,11 +2968,11 @@ fn conversation_saved_in(state: &Map<String, Value>, transcript: &Path) -> bool 
     })
 }
 
-pub(crate) fn conversation_saved(id: &str, transcript: &Path) -> bool {
+pub fn conversation_saved(id: &str, transcript: &Path) -> bool {
     read_state(id).is_some_and(|state| conversation_saved_in(&state, transcript))
 }
 
-pub(crate) fn fresh_fork_id(cwd: &Path) -> String {
+pub fn fresh_fork_id(cwd: &Path) -> String {
     let project = crate::config::project_dir(cwd);
     loop {
         let id = Uuid::new_v4().to_string();
@@ -2984,7 +2984,7 @@ pub(crate) fn fresh_fork_id(cwd: &Path) -> String {
 
 const FORK_ID_KEYS: &[&str] = &["sessionId", "resumeSessionId", "linkScanOffset", "priorSessionIds"];
 
-pub(crate) fn record_fork_id(id: &str, session_id: &str) -> Option<Map<String, Value>> {
+pub fn record_fork_id(id: &str, session_id: &str) -> Option<Map<String, Value>> {
     let (before, _) = update_state(id, |state| {
         let previous = state_str(state, "sessionId").to_string();
         let mut prior: Vec<Value> = state.get("priorSessionIds").and_then(Value::as_array).cloned().unwrap_or_default();
@@ -3000,7 +3000,7 @@ pub(crate) fn record_fork_id(id: &str, session_id: &str) -> Option<Map<String, V
     Some(before)
 }
 
-pub(crate) fn restore_fork_ids(id: &str, session_id: &str, before: &Map<String, Value>) {
+pub fn restore_fork_ids(id: &str, session_id: &str, before: &Map<String, Value>) {
     update_state(id, |state| {
         if state_str(state, "sessionId") != session_id {
             return false;
@@ -3047,7 +3047,7 @@ enum Delivery {
     Failed,
 }
 
-pub(crate) fn background_holder(session_id: &str) -> Option<Option<String>> {
+pub fn background_holder(session_id: &str) -> Option<Option<String>> {
     let holder = crate::agentview::session_holders(session_id).into_iter().find(|holder| !holder.interactive)?;
     Some(holder.job.filter(|job| {
         valid_job_id(job)
@@ -3071,11 +3071,11 @@ pub fn resume_held(session_id: &str, title: Option<&str>, prompt: Option<&str>) 
     })
 }
 
-pub(crate) fn held_refusal_in_session(title: Option<&str>, job: Option<&str>) -> String {
+pub fn held_refusal_in_session(title: Option<&str>, job: Option<&str>) -> String {
     held_refusal(title, job, &HeldOpen::NotOpenable, false)
 }
 
-pub(crate) fn quoted_title(title: &str) -> String {
+pub fn quoted_title(title: &str) -> String {
     let plain: String = title
         .chars()
         .filter(|c| !c.is_control())
@@ -3207,7 +3207,7 @@ fn respawn_flag_filter(flags: &[String]) -> Vec<String> {
     kept
 }
 
-pub(crate) fn saved_launch_flags(flags: &[String]) -> std::result::Result<Vec<String>, String> {
+pub fn saved_launch_flags(flags: &[String]) -> std::result::Result<Vec<String>, String> {
     let redirect = flags.iter()
         .take_while(|flag| flag.as_str() != "--")
         .map(|flag| flag.split_once('=').map_or(flag.as_str(), |(name, _)| name))
@@ -3235,7 +3235,7 @@ struct Wake {
     resumes: Option<String>,
 }
 
-pub(crate) const RUNNING_IN_ANOTHER_TERMINAL: &str = "Can't open \u{2014} this session is running in another terminal";
+pub const RUNNING_IN_ANOTHER_TERMINAL: &str = "Can't open \u{2014} this session is running in another terminal";
 
 fn resume_conflict(id: &str, holders: &[crate::agentview::Holder]) -> Option<&'static str> {
     let others: Vec<&crate::agentview::Holder> = holders.iter().filter(|holder| holder.job.as_deref() != Some(id)).collect();
@@ -3247,7 +3247,7 @@ fn resume_conflict(id: &str, holders: &[crate::agentview::Holder]) -> Option<&'s
     })
 }
 
-pub(crate) fn held_in_terminal(id: &str) -> bool {
+pub fn held_in_terminal(id: &str) -> bool {
     let Some(state) = read_state(id) else { return false };
     let session = [state_str(&state, "resumeSessionId"), state_str(&state, "sessionId")].into_iter().find(|value| !value.is_empty());
     session.is_some_and(|session| crate::agentview::session_holders(session).iter().any(|holder| holder.interactive))
@@ -3340,7 +3340,7 @@ fn plan_wake(id: &str, initial_prompt: Option<&str>) -> std::result::Result<Wake
     Ok(Wake { dispatch, fork_id, resumes })
 }
 
-pub(crate) fn lock_wake(id: &str) -> std::result::Result<JobLock, String> {
+pub fn lock_wake(id: &str) -> std::result::Result<JobLock, String> {
     lock_job(id, ".wake.lock").ok_or_else(|| "Can't respawn \u{2014} that job's saved state is missing".into())
 }
 
@@ -3350,7 +3350,7 @@ fn wake_prompt<'a>(state: &'a Map<String, Value>, prompt: Option<&'a str>) -> &'
     prompt.unwrap_or_else(|| if !previous.is_empty() && previous != state_str(state, "sessionId") { "" } else { state_str(state, "intent") })
 }
 
-pub(crate) const SIDECAR_WAIT: std::time::Duration = std::time::Duration::from_millis(3500);
+pub const SIDECAR_WAIT: std::time::Duration = std::time::Duration::from_millis(3500);
 
 fn prepare_wake(id: &str) -> Result<JobLock, String> {
     let serial = lock_wake(id)?;
@@ -3406,7 +3406,7 @@ fn signal_sidecar(root: &Path, id: &str, state: &Map<String, Value>) -> Result<u
     Err(failure.into())
 }
 
-pub(crate) fn stop_sidecar(id: &str, expected: &JobIdentity) -> Result<u32, String> {
+pub fn stop_sidecar(id: &str, expected: &JobIdentity) -> Result<u32, String> {
     let _serial = lock_wake(id)?;
     let state = read_state(id).ok_or("the job has changed")?;
     if !records_no_process(&state) || job_identity(id).as_ref() != Some(expected)
@@ -3417,7 +3417,7 @@ pub(crate) fn stop_sidecar(id: &str, expected: &JobIdentity) -> Result<u32, Stri
     signal_sidecar(&crate::config::config_dir(), id, &state)
 }
 
-pub(crate) fn wake_with_prompt(id: &str, prompt: &str) -> std::result::Result<(), String> {
+pub fn wake_with_prompt(id: &str, prompt: &str) -> std::result::Result<(), String> {
     let _serial = lock_wake(id)?;
     wake_locked(id, Some(prompt))
 }
@@ -3662,9 +3662,9 @@ fn settled(state: &Map<String, Value>) -> bool {
     finished && !(state_str(state, "state") == "done" && wakes)
 }
 
-pub(crate) const LEFTOVER_KINDS: [&str; 5] = ["local_bash", "in_process_teammate", "dream", "auto_mode_scan", "post_turn_memory"];
+pub const LEFTOVER_KINDS: [&str; 5] = ["local_bash", "in_process_teammate", "dream", "auto_mode_scan", "post_turn_memory"];
 
-pub(crate) fn in_flight_holds(state: &Map<String, Value>) -> bool {
+pub fn in_flight_holds(state: &Map<String, Value>) -> bool {
     let flight = state.get("inFlight");
     let count = |key: &str| flight.and_then(|flight| flight.get(key)).and_then(Value::as_i64).unwrap_or(0);
     let drainable = count("drainableMonitors");
@@ -3679,7 +3679,7 @@ pub(crate) fn in_flight_holds(state: &Map<String, Value>) -> bool {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum InFlightRefresh {
+pub enum InFlightRefresh {
     Hold(Option<&'static str>),
     Write(Value),
 }
@@ -3689,7 +3689,7 @@ fn has_session_cron(flight: Option<&Value>) -> bool {
         .is_some_and(|kinds| kinds.iter().any(|kind| kind == "session_cron"))
 }
 
-pub(crate) fn in_flight_refresh(record: &Map<String, Value>, live: &Value, busy: bool, agent_running: bool, second_clean: bool) -> InFlightRefresh {
+pub fn in_flight_refresh(record: &Map<String, Value>, live: &Value, busy: bool, agent_running: bool, second_clean: bool) -> InFlightRefresh {
     let recorded = record.get("inFlight").filter(|flight| !flight.is_null());
     let live_cron = has_session_cron(Some(live));
     let recorded_cron = has_session_cron(recorded);
@@ -3714,7 +3714,7 @@ pub(crate) fn in_flight_refresh(record: &Map<String, Value>, live: &Value, busy:
     InFlightRefresh::Write(written)
 }
 
-pub(crate) fn refresh_in_flight(id: &str, live: &Value, busy: bool, agent_running: bool, second_clean: bool) -> Option<&'static str> {
+pub fn refresh_in_flight(id: &str, live: &Value, busy: bool, agent_running: bool, second_clean: bool) -> Option<&'static str> {
     let _lock = lock_job(id, ".state.lock")?;
     let raw = read_state(id)?;
     match in_flight_refresh(&raw, live, busy, agent_running, second_clean) {
@@ -3732,7 +3732,7 @@ pub(crate) fn refresh_in_flight(id: &str, live: &Value, busy: bool, agent_runnin
     }
 }
 
-pub(crate) fn mark_retired(id: &str, worker_exited: bool, delete: bool) {
+pub fn mark_retired(id: &str, worker_exited: bool, delete: bool) {
     if delete {
         if valid_job_id(id) {
             let _ = remove_job_files(&job_dir(id));
@@ -4100,7 +4100,7 @@ fn attach_unavailable(from_view: bool, reason: &str) -> String {
 }
 
 // Keep the agents view in raw mode until a service is ready to take over.
-pub(crate) fn prepare_attach(arg: &str, extras: bool, from_view: bool)
+pub fn prepare_attach(arg: &str, extras: bool, from_view: bool)
     -> Result<Option<impl FnOnce() -> Result<i32, String>>, String>
 {
     use crate::daemon_client as daemon;
@@ -4316,11 +4316,11 @@ pub fn stop(arg: &str) -> i32 {
     }
 }
 
-pub(crate) fn stop_job(id: &str) -> std::result::Result<(), String> {
+pub fn stop_job(id: &str) -> std::result::Result<(), String> {
     stop_job_checked(id, None, None, None, None).map(|_| ())
 }
 
-pub(crate) fn stop_job_checked(id: &str, identity: Option<&JobIdentity>, status: Option<&JobStatus>, version: Option<&JobVersion>, group_unchanged: Option<&dyn Fn() -> bool>) -> std::result::Result<Option<JobVersion>, String> {
+pub fn stop_job_checked(id: &str, identity: Option<&JobIdentity>, status: Option<&JobStatus>, version: Option<&JobVersion>, group_unchanged: Option<&dyn Fn() -> bool>) -> std::result::Result<Option<JobVersion>, String> {
     // A restart under way finishes first, and none starts until the stop's
     // outcome is recorded, so a session woken meanwhile can't outlive a
     // stop reported as done.
@@ -4421,7 +4421,7 @@ fn mark_stopped_reference(id: &str) {
     }
 }
 
-pub(crate) fn stop_from_session(id: &str) {
+pub fn stop_from_session(id: &str) {
     let Some(_lock) = lock_job(id, ".state.lock") else { return };
     let Some(raw) = read_state(id) else { return };
     let finished = matches!(state_str(&raw, "state"), "done" | "failed" | "stopped") && state_str(&raw, "tempo") != "active";
@@ -4447,14 +4447,14 @@ pub(crate) fn stop_from_session(id: &str) {
     let _ = write_reference_record(&state_path(id), record);
 }
 
-pub(crate) fn request_stop(id: &str) -> bool {
+pub fn request_stop(id: &str) -> bool {
     update_state(id, |state| {
         state.insert("stopRequested".into(), Value::Bool(true));
         true
     }).is_some()
 }
 
-pub(crate) fn request_stop_guarded(id: &str, identity: &JobIdentity, version: &JobVersion) -> std::result::Result<(), String> {
+pub fn request_stop_guarded(id: &str, identity: &JobIdentity, version: &JobVersion) -> std::result::Result<(), String> {
     if !valid_job_id(id) { return Err("invalid job id".into()); }
     request_stop_guarded_in(&job_dir(id), identity, version)
 }
@@ -4470,7 +4470,7 @@ fn request_stop_guarded_in(dir: &Path, identity: &JobIdentity, version: &JobVers
     write_record(&path, &state).map_err(|error| format!("couldn't record the stop request: {error}"))
 }
 
-pub(crate) fn stop_requested(id: &str) -> bool {
+pub fn stop_requested(id: &str) -> bool {
     read_state(id).is_some_and(|state| state.get("stopRequested") == Some(&Value::Bool(true)))
 }
 
@@ -4626,7 +4626,7 @@ pub fn respawn(arg: &str) -> i32 {
     0
 }
 
-pub(crate) const OAUTH_TOKEN_UNREACHABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN wouldn't reach a background session, which would use another sign-in, such as your saved login. Keep working in this terminal, or start MikMik without that variable";
+pub const OAUTH_TOKEN_UNREACHABLE: &str = "CLAUDE_CODE_OAUTH_TOKEN wouldn't reach a background session, which would use another sign-in, such as your saved login. Keep working in this terminal, or start MikMik without that variable";
 
 fn token_verdict(held: Option<bool>, saved_login_takes_over: impl FnOnce() -> bool) -> Option<&'static str> {
     if held.unwrap_or_else(|| !saved_login_takes_over()) { None } else { Some(OAUTH_TOKEN_UNREACHABLE) }
@@ -4650,9 +4650,9 @@ fn token_check_wanted(gate: &TokenCheckGate<'_>) -> bool {
     elsewhere && gate.pin_env_oauth && gate.steady_anchor && gate.first_party && !gate.remote_session && !gate.host_routed
 }
 
-pub(crate) const BARE_KEY_NOT_CARRIED: &str = "a background session started from here isn't --bare, so it can't use this session's API key, which nobody approved. Run it in this terminal. A new one started with mikmik --bare --bg gets the key only if the background service has it or isn't running yet";
+pub const BARE_KEY_NOT_CARRIED: &str = "a background session started from here isn't --bare, so it can't use this session's API key, which nobody approved. Run it in this terminal. A new one started with mikmik --bare --bg gets the key only if the background service has it or isn't running yet";
 
-pub(crate) const SERVICE_LACKS_CREDENTIAL: &str = "the background service doesn't have this session's API key, token or workload identity, so run it in this terminal. Or, unless the service was set up with mikmik daemon install, run mikmik daemon stop --any, which stops every project's background sessions, and try again from here; other background sessions may then use this key, token or identity instead of their own sign-in";
+pub const SERVICE_LACKS_CREDENTIAL: &str = "the background service doesn't have this session's API key, token or workload identity, so run it in this terminal. Or, unless the service was set up with mikmik daemon install, run mikmik daemon stop --any, which stops every project's background sessions, and try again from here; other background sessions may then use this key, token or identity instead of their own sign-in";
 
 const PIN_VARIABLES: [(&str, &[&str]); 4] = [
     ("env-key", &["ANTHROPIC_API_KEY"]),
@@ -4772,7 +4772,7 @@ fn scrypt(password: &[u8], salt: &[u8], n: usize, r: usize, p: usize, len: usize
     pbkdf2_once(password, &bytes, len)
 }
 
-pub(crate) fn pin_held_in(pin: &str, env: crate::env_registry::Getter<'_>) -> Option<bool> {
+pub fn pin_held_in(pin: &str, env: crate::env_registry::Getter<'_>) -> Option<bool> {
     let (kind, salt, digest) = digest_pin(pin)?;
     let vars = pin_variables(kind)?;
     let values: Option<Vec<String>> = vars.iter().map(|name| env(name).map(|value| value.trim().to_string()).filter(|value| !value.is_empty())).collect();
@@ -4781,7 +4781,7 @@ pub(crate) fn pin_held_in(pin: &str, env: crate::env_registry::Getter<'_>) -> Op
     Some(computed.len() == digest.len() && computed.bytes().zip(digest.bytes()).fold(0u8, |diff, (a, b)| diff | (a ^ b)) == 0)
 }
 
-pub(crate) fn pin_held(pin: &str) -> Option<bool> {
+pub fn pin_held(pin: &str) -> Option<bool> {
     pin_held_in(pin, &|name| crate::runtime_env::var(name).ok())
 }
 
@@ -4789,9 +4789,9 @@ fn own_pin() -> Option<String> {
     crate::bg_rv::background_session().then(|| crate::runtime_env::var("CLAUDE_BG_SESSION_CREDENTIAL").ok()).flatten().filter(|pin| valid_pin(pin))
 }
 
-pub(crate) const SESSION_PROFILE_HELD: &str = "Nothing was sent: this session's profile isn't here, changed organization, or is overruled by settings. Sign in to that profile again, or stop this session first and reopen it as you started it.";
+pub const SESSION_PROFILE_HELD: &str = "Nothing was sent: this session's profile isn't here, changed organization, or is overruled by settings. Sign in to that profile again, or stop this session first and reopen it as you started it.";
 
-pub(crate) const SESSION_PROFILE_ADDRESS_HELD: &str = "Nothing was sent: ANTHROPIC_BASE_URL (see /status) was changed from what MikMik started with. It usually comes from the \"env\" block of a settings file. Remove it there, then exit and run mikmik --resume. If you resume before removing it, this session and its sign-in may go to the new address.";
+pub const SESSION_PROFILE_ADDRESS_HELD: &str = "Nothing was sent: ANTHROPIC_BASE_URL (see /status) was changed from what MikMik started with. It usually comes from the \"env\" block of a settings file. Remove it there, then exit and run mikmik --resume. If you resume before removing it, this session and its sign-in may go to the new address.";
 
 const UNNAMED_ORGANIZATION: &str = "unnamed";
 
@@ -4877,12 +4877,12 @@ fn profile_pin_hash(dir: &str, profile: &str) -> String {
     Sha256::digest(place.as_bytes()).iter().take(8).map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) struct ProfileSelection {
+pub struct ProfileSelection {
     pub(crate) dir: String,
     pub(crate) profile: String,
 }
 
-pub(crate) fn profile_selection() -> Option<ProfileSelection> {
+pub fn profile_selection() -> Option<ProfileSelection> {
     let dir = crate::oauth::anthropic_config_dir()?;
     let dir = crate::config::normalize_lexically(&std::path::absolute(&dir).unwrap_or(dir));
     let profile = crate::runtime_env::var("ANTHROPIC_PROFILE")
@@ -4975,11 +4975,11 @@ fn unnamed_profile_pin(pin: &str) -> String {
     }
 }
 
-pub(crate) const SESSION_ENVIRONMENT_HELD: &str = "Nothing was sent: this background session can't use its API key, token or workload identity here. To go on, stop it, then run mikmik --resume in a terminal that has it.";
+pub const SESSION_ENVIRONMENT_HELD: &str = "Nothing was sent: this background session can't use its API key, token or workload identity here. To go on, stop it, then run mikmik --resume in a terminal that has it.";
 
 static ENVIRONMENT_HOLD_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn session_sign_in_hold(first_party: bool) -> Option<&'static str> {
+pub fn session_sign_in_hold(first_party: bool) -> Option<&'static str> {
     let own = own_pin()?;
     if own.starts_with("profile:") {
         return profile_pin_hold(&own, first_party);
@@ -5051,9 +5051,9 @@ fn session_pin() -> Option<String> {
     (kind != "env-oauth").then(|| make_pin(kind, &secret))
 }
 
-pub(crate) const SAVED_LOGIN_PIN: &str = "env-login";
+pub const SAVED_LOGIN_PIN: &str = "env-login";
 
-pub(crate) fn valid_pin(pin: &str) -> bool {
+pub fn valid_pin(pin: &str) -> bool {
     let lower_hex = |text: &str, len: usize| text.len() == len && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
     if pin == "none" {
         return true;
@@ -5069,7 +5069,7 @@ pub(crate) fn valid_pin(pin: &str) -> bool {
     }
 }
 
-pub(crate) fn pin_kind(pin: &str) -> &str {
+pub fn pin_kind(pin: &str) -> &str {
     match pin.split_once(':') {
         Some((kind, _)) if kind.strip_prefix("env-").is_some_and(|name| !name.is_empty() && name.bytes().all(|byte| byte.is_ascii_lowercase())) => kind,
         _ => pin,
@@ -5093,12 +5093,12 @@ fn on_saved_login(api_key_helper: bool) -> bool {
         && crate::oauth::stored_api_key().is_none()
 }
 
-pub(crate) struct DispatchPin {
+pub struct DispatchPin {
     pub(crate) pin: String,
     pub(crate) profile: Option<String>,
 }
 
-pub(crate) fn dispatch_pin() -> DispatchPin {
+pub fn dispatch_pin() -> DispatchPin {
     let own = own_pin();
     if let Some(own) = own.as_deref().filter(|pin| digest_pin(pin).is_some()) {
         return DispatchPin { pin: pin_kind(own).to_string(), profile: None };
@@ -5120,7 +5120,7 @@ pub(crate) fn dispatch_pin() -> DispatchPin {
     DispatchPin { pin, profile: None }
 }
 
-pub(crate) fn pin_config_dir(env: &mut Map<String, Value>, kept_record: bool) {
+pub fn pin_config_dir(env: &mut Map<String, Value>, kept_record: bool) {
     let profile = env.get("CLAUDE_BG_SESSION_CREDENTIAL").and_then(Value::as_str).is_some_and(|pin| pin.starts_with("profile:"));
     let dir = if profile {
         profile_selection().map(|selection| selection.dir)
@@ -5140,7 +5140,7 @@ fn credential_pin_override(kind: &str, pin: Option<String>, same_folder: bool, l
     (!moved).then_some(pin)
 }
 
-pub(crate) fn pin_dispatch_credential(env: &mut Map<String, Value>, same_folder: bool) {
+pub fn pin_dispatch_credential(env: &mut Map<String, Value>, same_folder: bool) {
     let kind = env.get("CLAUDE_BG_SESSION_CREDENTIAL").and_then(Value::as_str).unwrap_or("").to_string();
     if !kind.starts_with("env-") {
         return;
@@ -5267,7 +5267,7 @@ fn pin_refusal(pin: &str, args: &[String]) -> Option<&'static str> {
     pin_refusal_in(pin, args, &check, crate::daemon_client::holds_credential)
 }
 
-pub(crate) fn environment_credential_refusal() -> Option<&'static str> {
+pub fn environment_credential_refusal() -> Option<&'static str> {
     oauth_token_refusal().or_else(|| session_pin().and_then(|pin| pin_refusal(&pin, &[])))
 }
 
@@ -5658,7 +5658,7 @@ fn remove_job_with_worktree(id: &str, discard: Option<&(String, String)>) -> std
     remove_job_files(&job_dir(id)).map_err(|_| RmRefusal::Error(format!("Failed to remove job '{id}'")))?;
     Ok(((!path.is_empty()).then(|| path.to_string()), shared))
 }
-pub(crate) enum RemoveError {
+pub enum RemoveError {
     Changed(String),
     Other(String),
 }
@@ -5667,7 +5667,7 @@ impl From<String> for RemoveError {
     fn from(error: String) -> Self { Self::Other(error) }
 }
 
-pub(crate) fn remove_job(id: &str) -> std::result::Result<(), String> {
+pub fn remove_job(id: &str) -> std::result::Result<(), String> {
     remove_job_checked(id, None, None, None).map_err(|error| match error {
         RemoveError::Changed(message) | RemoveError::Other(message) => message,
     })
@@ -5689,7 +5689,7 @@ fn guarded_evict_result(reply: &Value) -> std::result::Result<(), String> {
     }
 }
 
-pub(crate) fn guarded_evict_job(id: &str, identity: &JobIdentity, version: &JobVersion) -> std::result::Result<(), String> {
+pub fn guarded_evict_job(id: &str, identity: &JobIdentity, version: &JobVersion) -> std::result::Result<(), String> {
     let identity = identity.wire();
     let version = version.wire();
     let reply = crate::daemon_client::kill(id, crate::daemon_client::KillMode::GuardedEvict {
@@ -5698,7 +5698,7 @@ pub(crate) fn guarded_evict_job(id: &str, identity: &JobIdentity, version: &JobV
     guarded_evict_result(&reply)
 }
 
-pub(crate) fn remove_job_checked(id: &str, identity: Option<&JobIdentity>, status: Option<&JobStatus>, group_unchanged: Option<&dyn Fn() -> bool>) -> std::result::Result<(), RemoveError> {
+pub fn remove_job_checked(id: &str, identity: Option<&JobIdentity>, status: Option<&JobStatus>, group_unchanged: Option<&dyn Fn() -> bool>) -> std::result::Result<(), RemoveError> {
     let missing = || {
         let message = format!("No session matching '{id}'");
         if identity.is_some() { RemoveError::Changed(message) } else { RemoveError::Other(message) }
@@ -5713,7 +5713,7 @@ pub(crate) fn remove_job_checked(id: &str, identity: Option<&JobIdentity>, statu
     remove_job_locked(id, identity, status, group_unchanged)
 }
 
-pub(crate) fn remove_job_locked(id: &str, identity: Option<&JobIdentity>, status: Option<&JobStatus>, group_unchanged: Option<&dyn Fn() -> bool>) -> std::result::Result<(), RemoveError> {
+pub fn remove_job_locked(id: &str, identity: Option<&JobIdentity>, status: Option<&JobStatus>, group_unchanged: Option<&dyn Fn() -> bool>) -> std::result::Result<(), RemoveError> {
     let missing = || {
         let message = format!("No session matching '{id}'");
         if identity.is_some() { RemoveError::Changed(message) } else { RemoveError::Other(message) }

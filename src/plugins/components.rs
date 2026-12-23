@@ -11,12 +11,12 @@ impl InstallCatalogs {
     }
 }
 
-pub(crate) fn conflicts(entry: &Value) -> bool {
+pub fn conflicts(entry: &Value) -> bool {
     entry.get("strict") == Some(&Value::Bool(false)) && ["commands", "agents", "skills", "hooks", "outputStyles", "themes", "syntaxHighlighting"]
         .iter().any(|key| entry.get(*key).is_some_and(|v| !v.is_null()))
 }
 
-pub(crate) struct Components<'a> {
+pub struct Components<'a> {
     pub name: &'a str,
     pub id: &'a str,
     pub root: &'a Path,

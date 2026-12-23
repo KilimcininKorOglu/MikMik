@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use super::script::{ALIAS_SHADOW, LOAD_GUARD, PARSE_SCRIPT, PREFIX};
 use crate::bash_ast::jsre::{checked, re};
 
-pub(crate) const MODULE_LOAD_WHILE_PARSING: &str = "ModuleLoadWhileParsing";
+pub const MODULE_LOAD_WHILE_PARSING: &str = "ModuleLoadWhileParsing";
 
 const LIBRARY_PATH_MESSAGE: &str = "This command has text like [name, path]. PowerShell reads that as a type and the library file that holds it, and loads the file while it reads the command. Claude Code stopped before that, so it could not fully check your permission rules.";
 
@@ -25,26 +25,26 @@ const LIBRARY_PATH_EXIT: i32 = 77;
 const UNCACHED: &[&str] = &["PwshSpawnError", "PwshError", "PwshTimeout", "EmptyOutput", "InvalidJson", "InputMismatch", "EncodeError", "UnexpectedError"];
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ParseError {
+pub struct ParseError {
     pub message: String,
     pub error_id: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Redirection {
+pub struct Redirection {
     pub operator: &'static str,
     pub target: String,
     pub is_merging: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Child {
+pub struct Child {
     pub kind: &'static str,
     pub text: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Default)]
-pub(crate) struct Element {
+pub struct Element {
     pub name: String,
     pub name_type: &'static str,
     pub element_type: &'static str,
@@ -60,7 +60,7 @@ pub(crate) struct Element {
 }
 
 #[derive(Clone, Debug, PartialEq, Default)]
-pub(crate) struct SecurityPatterns {
+pub struct SecurityPatterns {
     pub has_member_invocations: bool,
     pub has_sub_expressions: bool,
     pub has_expandable_strings: bool,
@@ -68,7 +68,7 @@ pub(crate) struct SecurityPatterns {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Statement {
+pub struct Statement {
     pub statement_type: &'static str,
     pub commands: Vec<Element>,
     pub redirections: Vec<Redirection>,
@@ -78,19 +78,19 @@ pub(crate) struct Statement {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Variable {
+pub struct Variable {
     pub path: String,
     pub is_splatted: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AliasShadow {
+pub struct AliasShadow {
     pub name: String,
     pub target: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Parsed {
+pub struct Parsed {
     pub valid: bool,
     pub errors: Vec<ParseError>,
     pub statements: Vec<Statement>,
@@ -126,7 +126,7 @@ impl Parsed {
     }
 }
 
-pub(crate) fn ybe(e: &str) -> String {
+pub fn ybe(e: &str) -> String {
     e.replace(['\u{2013}', '\u{2014}', '\u{2015}'], "-")
 }
 
@@ -183,7 +183,7 @@ fn element_kind(e: &str, expression: Option<&str>) -> &'static str {
     }
 }
 
-pub(crate) fn name_type(e: &str) -> &'static str {
+pub fn name_type(e: &str) -> &'static str {
     if re(r"^[A-Za-z]+-[A-Za-z][A-Za-z0-9_]*$", "").is_match(e) {
         "cmdlet"
     } else if e.contains(['.', '\\', '/']) {
@@ -341,7 +341,7 @@ fn statement(e: &Value) -> Statement {
     }
 }
 
-pub(crate) fn shape(raw: &Value) -> Parsed {
+pub fn shape(raw: &Value) -> Parsed {
     let stop_value = raw.get("hasStopParsingValue").and_then(Value::as_bool);
     Parsed {
         valid: flag(raw, "valid"),
@@ -370,7 +370,7 @@ fn spaced(word: &str) -> String {
     word.chars().map(|c| c.to_string()).collect::<Vec<_>>().join(SPACED)
 }
 
-pub(crate) fn may_load_code(e: &str) -> bool {
+pub fn may_load_code(e: &str) -> bool {
     checked(|| may_load_code_inner(e)).unwrap_or(true)
 }
 
@@ -458,7 +458,7 @@ fn guarded(pwsh: &Path, e: &str) -> bool {
         && load_guard_on()
 }
 
-pub(crate) fn alias_shadow_check_on() -> bool {
+pub fn alias_shadow_check_on() -> bool {
     !crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_POWERSHELL_ALIAS_SHADOW_CHECK") && crate::config::growthbook_safe_gate("bot_protected_tengu_dynamic_pike", true)
 }
 
@@ -472,7 +472,7 @@ fn encoded(e: &str) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
 }
 
-pub(crate) fn invocation(command: &str, guard: bool) -> (Vec<String>, String) {
+pub fn invocation(command: &str, guard: bool) -> (Vec<String>, String) {
     let mut text = script(guard);
     if crate::config::growthbook_safe_gate("bot_protected_tengu_mellow_reef", true) {
         text = format!("{PREFIX}{text}");
@@ -604,7 +604,7 @@ thread_local! {
 }
 
 #[cfg(test)]
-pub(crate) fn with_answer<T>(command: &str, raw: &Value, f: impl FnOnce() -> T) -> T {
+pub fn with_answer<T>(command: &str, raw: &Value, f: impl FnOnce() -> T) -> T {
     ANSWERS.with(|answers| answers.borrow_mut().insert(command.to_string(), raw.clone()));
     let result = f();
     ANSWERS.with(|answers| answers.borrow_mut().remove(command));
@@ -613,7 +613,7 @@ pub(crate) fn with_answer<T>(command: &str, raw: &Value, f: impl FnOnce() -> T) 
 
 static CACHE: LazyLock<Mutex<HashMap<String, Parsed>>> = LazyLock::new(Mutex::default);
 
-pub(crate) fn parse(command: &str) -> Parsed {
+pub fn parse(command: &str) -> Parsed {
     let Ok(loads_code) = checked(|| may_load_code(command)) else {
         return Parsed::failed(command, GUARDED_MESSAGE, MODULE_LOAD_WHILE_PARSING);
     };

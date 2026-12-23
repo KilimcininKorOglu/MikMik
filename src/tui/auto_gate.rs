@@ -92,7 +92,7 @@ static SEEN_IN_AUTO: AtomicU8 = AtomicU8::new(UNCHECKED);
 static REARMED: AtomicBool = AtomicBool::new(false);
 static FLAG_CLI: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn set_flag_cli() {
+pub fn set_flag_cli() {
     FLAG_CLI.store(true, Ordering::SeqCst);
 }
 
@@ -101,7 +101,7 @@ pub(super) async fn refresh_after_login(session_id: String) {
     REARMED.store(true, Ordering::SeqCst);
 }
 
-pub(crate) fn closed_reason(model: &str) -> Option<&'static str> {
+pub fn closed_reason(model: &str) -> Option<&'static str> {
     let by_settings = crate::config::with_settings_sources(|sources| sources.iter().any(|(_, source)| crate::classifier_rules::disables_auto_mode(source)));
     let circuit_broken = crate::config::growthbook_feature("tengu_auto_mode_config")
         .and_then(|config| config.get("enabled").and_then(Value::as_str).map(str::to_string))
@@ -130,15 +130,15 @@ fn managed_disabled(sources: &[(String, Value)], current: Option<&Value>) -> boo
         || sources.iter().any(|(name, source)| name == "policySettings" && crate::classifier_rules::disables_auto_mode(source))
 }
 
-pub(crate) fn managed_entry_refusal() -> Option<&'static str> {
+pub fn managed_entry_refusal() -> Option<&'static str> {
     managed_entry_disabled().then_some("auto mode disabled by settings")
 }
 
-pub(crate) fn entry_refusal(model: &str) -> Option<&'static str> {
+pub fn entry_refusal(model: &str) -> Option<&'static str> {
     managed_entry_refusal().or_else(|| closed_reason(model))
 }
 
-pub(crate) fn approval_mode(mode: Mode) -> Mode {
+pub fn approval_mode(mode: Mode) -> Mode {
     if mode == Mode::Auto && managed_entry_disabled() {
         super::note_auto_mode_left_by_settings();
         Mode::Manual

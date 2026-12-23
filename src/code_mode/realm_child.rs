@@ -210,7 +210,7 @@ fn native_progress(_: &JsValue, args: &[JsValue], context: &mut Context) -> JsRe
 }
 
 #[cfg(unix)]
-pub(crate) fn restrict_process() -> std::io::Result<()> {
+pub fn restrict_process() -> std::io::Result<()> {
     fn limit(resource: libc::c_int, value: libc::rlim_t) -> std::io::Result<()> {
         let limit = libc::rlimit { rlim_cur: value, rlim_max: value };
         if unsafe { libc::setrlimit(resource as _, &limit) } == 0 { Ok(()) } else { Err(std::io::Error::last_os_error()) }
@@ -251,7 +251,7 @@ pub(crate) fn restrict_process() -> std::io::Result<()> {
     Ok(())
 }
 
-pub(crate) fn enter_sandbox() -> bool {
+pub fn enter_sandbox() -> bool {
     #[cfg(target_os = "macos")]
     { crate::workflow_js::enter_code_mode_sandbox() }
     #[cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))]

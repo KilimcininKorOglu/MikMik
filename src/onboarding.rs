@@ -16,13 +16,13 @@ use bun_width::{CharWidth, StringWidth};
 
 use crate::config;
 
-pub(crate) mod added_folders;
-pub(crate) mod aws_http;
+pub mod added_folders;
+pub mod aws_http;
 pub use external_includes::ExternalIncludesGate;
-pub(crate) mod provider;
+pub mod provider;
 mod external_includes;
 mod terminal_step;
-pub(crate) mod trust;
+pub mod trust;
 mod truecolor;
 mod welcome;
 
@@ -37,7 +37,7 @@ static ONBOARDING_EXITING: std::sync::atomic::AtomicBool =
 
 static ONBOARDING_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn onboarding_shown() -> bool {
+pub fn onboarding_shown() -> bool {
     ONBOARDING_SHOWN.load(std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -47,7 +47,7 @@ fn powerup_env() -> Option<String> {
     config::launch_env("CLAUDE_CODE_POWERUP_ONBOARDING")
 }
 
-pub(crate) fn powerup_arm() -> String {
+pub fn powerup_arm() -> String {
     if let Some(value) = powerup_env().filter(|value| matches!(value.as_str(), "banner" | "step")) {
         return value;
     }
@@ -57,7 +57,7 @@ pub(crate) fn powerup_arm() -> String {
     }
 }
 
-pub(crate) fn powerup_banner() -> Option<&'static str> {
+pub fn powerup_banner() -> Option<&'static str> {
     (ONBOARDING_SHOWN.load(std::sync::atomic::Ordering::SeqCst) && powerup_arm() == "banner").then_some(POWERUP_BANNER)
 }
 
@@ -75,7 +75,7 @@ static ONBOARDING_INPUT: std::sync::Mutex<Option<OnboardingInput>> =
     std::sync::Mutex::new(None);
 
 #[cfg(unix)]
-pub(crate) fn terminal_disconnected() -> bool {
+pub fn terminal_disconnected() -> bool {
     use std::os::fd::AsRawFd;
     let input = ONBOARDING_INPUT.lock().unwrap_or_else(|e| e.into_inner());
     let input_fd = match input.as_ref() {
@@ -92,14 +92,14 @@ pub(crate) fn terminal_disconnected() -> bool {
     false
 }
 
-pub(crate) fn disconnected_during_onboarding() -> bool {
+pub fn disconnected_during_onboarding() -> bool {
     ONBOARDING_DISCONNECTED.load(std::sync::atomic::Ordering::SeqCst)
         || (ONBOARDING_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) && terminal_disconnected())
         || ONBOARDING_DISCONNECTED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
 #[derive(Debug)]
-pub(crate) struct TerminalDisconnected;
+pub struct TerminalDisconnected;
 
 impl std::fmt::Display for TerminalDisconnected {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -110,13 +110,13 @@ impl std::fmt::Display for TerminalDisconnected {
 impl std::error::Error for TerminalDisconnected {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum AgentsTrust {
+pub enum AgentsTrust {
     Skip,
     Trusted,
     Ask,
 }
 
-pub(crate) fn agents_trust_decision(cwd: &Path) -> AgentsTrust {
+pub fn agents_trust_decision(cwd: &Path) -> AgentsTrust {
     // Demo mode asks like any other start; only CLAUBBIT never does.
     if crate::demo_mode::claubbit() {
         AgentsTrust::Skip
@@ -127,7 +127,7 @@ pub(crate) fn agents_trust_decision(cwd: &Path) -> AgentsTrust {
     }
 }
 
-pub(crate) async fn ensure_agents_workspace_trust() -> Result<()> {
+pub async fn ensure_agents_workspace_trust() -> Result<()> {
     use crossterm::event::{DisableBracketedPaste, DisableFocusChange, EnableBracketedPaste, EnableFocusChange};
     let cwd = std::env::current_dir()?;
     config::gate_launch_folder(&cwd);
@@ -155,7 +155,7 @@ pub(crate) async fn ensure_agents_workspace_trust() -> Result<()> {
     Ok(())
 }
 
-pub(crate) struct OnboardingWriter {
+pub struct OnboardingWriter {
     inner: crate::ansi::AnsiStdout,
     muted: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
@@ -238,7 +238,7 @@ fn parked_cursor(screen: &Buffer, rows: u16) -> ratatui::layout::Position {
         .map_or(ratatui::layout::Position::new(0, rows), at)
 }
 
-pub(crate) struct OnboardingTerminal {
+pub struct OnboardingTerminal {
     terminal: Terminal<CrosstermBackend<OnboardingWriter>>,
     muted: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
@@ -328,7 +328,7 @@ fn unset_theme_for(global: &serde_json::Value) -> &'static str {
 
 const ART_MIN_HEIGHT: u16 = 30;
 
-pub(crate) fn welcome_rows(theme: &str, area: Rect) -> Vec<Line<'static>> {
+pub fn welcome_rows(theme: &str, area: Rect) -> Vec<Line<'static>> {
     let asset = Assets::load().get(theme);
     let apple = crate::tips::terminal().as_deref() == Some("Apple_Terminal");
     let mut lines = welcome::rows(crate::system_theme::resolve(theme), &asset, area.height >= ART_MIN_HEIGHT && area.width >= 60, apple);
@@ -345,7 +345,7 @@ const EXIT_CONFIRM_WINDOW: Duration = Duration::from_millis(800);
 const EXIT_KEYS: [&str; 2] = ["Ctrl-C", "Ctrl-D"];
 
 #[derive(Default)]
-pub(crate) struct ExitPresses {
+pub struct ExitPresses {
     deadlines: [Option<Instant>; 2],
     pub(crate) notice: Option<&'static str>,
 }
@@ -1004,7 +1004,7 @@ impl Picker {
 
 const SPINNER: [&str; 6] = ["·", "✢", "✳", "✶", "✻", "✽"];
 
-pub(crate) struct OauthFlow {
+pub struct OauthFlow {
     endpoints: crate::oauth::Endpoints,
     pub(crate) url: String,
     verifier: String,
@@ -1014,19 +1014,19 @@ pub(crate) struct OauthFlow {
     console_profile: Option<(bool, bool)>,
 }
 
-pub(crate) enum OauthFailure {
+pub enum OauthFailure {
     InvalidCode,
     Failed(String),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SessionAuth {
+pub enum SessionAuth {
     Fresh,
     Previous,
     None,
 }
 
-pub(crate) struct StorageFailure {
+pub struct StorageFailure {
     pub(crate) backend: &'static str,
     pub(crate) session: SessionAuth,
     pub(crate) transient: bool,
@@ -1055,13 +1055,13 @@ impl StorageFailure {
     }
 }
 
-pub(crate) struct SignedIn {
+pub struct SignedIn {
     pub(crate) scopes: Vec<String>,
     pub(crate) storage: Option<StorageFailure>,
     pub(crate) departing_login_may_remain: bool,
 }
 
-pub(crate) enum SignInError {
+pub enum SignInError {
     Message(String),
     Verbatim(String),
 }
@@ -1074,7 +1074,7 @@ impl SignInError {
     }
 }
 
-pub(crate) const LOGIN_NOT_SAVED: &str = if cfg!(target_os = "macos") {
+pub const LOGIN_NOT_SAVED: &str = if cfg!(target_os = "macos") {
     "Couldn't save your login. If your Mac's keychain is locked, unlock it and log in again."
 } else {
     "Couldn't save your login. Try logging in again."
@@ -1389,12 +1389,12 @@ pub struct Wizard {
     agents_only: bool,
 }
 
-pub(crate) struct ProviderSetup {
+pub struct ProviderSetup {
     wizard: Wizard,
     reading_fresh: bool,
 }
 
-pub(crate) enum SetupOutcome {
+pub enum SetupOutcome {
     Back,
     Done(String),
 }
@@ -1909,7 +1909,7 @@ impl Wizard {
 }
 
 #[derive(Default)]
-pub(crate) struct InlineFrame {
+pub struct InlineFrame {
     last_frame: LastFrame,
     on_screen: Buffer,
     parked_row: u16,
@@ -4682,7 +4682,7 @@ fn trust_palette(name: &str) -> (Color, Color, Color, Modifier) {
     }
 }
 
-pub(crate) fn gate_theme() -> String {
+pub fn gate_theme() -> String {
     std::env::current_dir()
         .ok()
         .and_then(|cwd| config::load_settings(&cwd, None, None, false).merged.theme.clone())
@@ -4690,7 +4690,7 @@ pub(crate) fn gate_theme() -> String {
         .unwrap_or_else(|| "dark".into())
 }
 
-pub(crate) fn screen_gate_palette(theme: &str, bypass: bool, color_level: u8) -> (Color, Color, Color, Modifier) {
+pub fn screen_gate_palette(theme: &str, bypass: bool, color_level: u8) -> (Color, Color, Color, Modifier) {
     let measured = matches!(theme, "auto" | "dark" | "light");
     if color_level < 3 || !measured {
         let mut palette = if bypass { gate_palette(theme) } else { trust_palette(theme) };
@@ -5002,7 +5002,7 @@ fn styled_urls(text: String) -> Line<'static> {
     Line::from(spans)
 }
 
-pub(crate) fn wrap(text: &str, width: usize) -> Vec<String> {
+pub fn wrap(text: &str, width: usize) -> Vec<String> {
     if text.is_empty() {
         return Vec::new();
     }
@@ -5060,7 +5060,7 @@ pub(crate) fn wrap(text: &str, width: usize) -> Vec<String> {
     rows
 }
 
-pub(crate) fn wrap_styled_rows(lines: &mut Vec<Line<'static>>, start: usize, width: usize, indent: usize) {
+pub fn wrap_styled_rows(lines: &mut Vec<Line<'static>>, start: usize, width: usize, indent: usize) {
     let width = width.max(1);
     let indent = indent.min(width.saturating_sub(1));
     let rows: Vec<_> = lines.drain(start..).collect();
@@ -5160,7 +5160,7 @@ fn open_browser(url: &str) {
     crate::platform::opener::spawn_url(url);
 }
 
-pub(crate) fn copy_to_clipboard(text: &str) -> bool {
+pub fn copy_to_clipboard(text: &str) -> bool {
     use std::io::Write;
     let command = if cfg!(target_os = "macos") {
         "pbcopy"

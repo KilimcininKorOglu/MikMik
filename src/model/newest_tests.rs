@@ -34,7 +34,7 @@ pub(super) fn install_rows(rows: &[Value]) {
     published::install(Some(Catalog { surface: "cc".into(), config: serde_json::from_value(config).unwrap(), state: None }), false);
 }
 
-pub(crate) fn install_newer_models() {
+pub fn install_newer_models() {
     install_rows(&[
         newer_row("claude-opus-9", "opus", "Opus 9"),
         newer_row("claude-sonnet-9", "sonnet", "Sonnet 9"),

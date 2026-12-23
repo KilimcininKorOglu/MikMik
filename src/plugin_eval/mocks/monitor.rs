@@ -12,11 +12,11 @@ use super::wiring::RunMocks;
 use super::{expect, js, server_prefix, ResponderKind, ABORT_MARKER, REAL_SERVER_REFUSAL, RELAY_FAILED};
 use crate::plugin_eval::{one_line, quote_name};
 
-pub(crate) use crate::plugin_eval::graders::MockMark as CallMock;
+pub use crate::plugin_eval::graders::MockMark as CallMock;
 
-pub(crate) const CALL_LOG_LIMIT: u64 = 16_777_216;
+pub const CALL_LOG_LIMIT: u64 = 16_777_216;
 
-pub(crate) trait TraceToolCall {
+pub trait TraceToolCall {
     fn name(&self) -> &str;
     fn input(&self) -> &Value;
     fn output(&self) -> Option<&str>;
@@ -52,7 +52,7 @@ impl TraceToolCall for crate::plugin_eval::graders::ToolCall {
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum StopKind {
+    pub enum StopKind {
         Abort = "abort",
         Integrity = "integrity",
         Identity = "identity",
@@ -62,7 +62,7 @@ string_enum! {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Stop {
+pub struct Stop {
     pub(crate) kind: StopKind,
     pub(crate) message: String,
     pub(crate) abort: Option<Aborted>,
@@ -75,7 +75,7 @@ impl Stop {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct CallRecord {
+pub struct CallRecord {
     pub(crate) seq: f64,
     pub(crate) replay: Option<String>,
     pub(crate) server: String,
@@ -111,7 +111,7 @@ fn number(value: f64) -> Value {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct CallLog {
+pub struct CallLog {
     pub(crate) records: Vec<CallRecord>,
     pub(crate) truncated: bool,
 }
@@ -159,13 +159,13 @@ fn parse_record(line: &str, nonce: &str) -> Option<CallRecord> {
     })
 }
 
-pub(crate) fn read_call_log(path: &Path, nonce: &str) -> CallLog {
+pub fn read_call_log(path: &Path, nonce: &str) -> CallLog {
     let (text, truncated) = read_log(path);
     let records = text.split('\n').filter(|line| !js::trim(line).is_empty()).filter_map(|line| parse_record(line, nonce)).collect();
     CallLog { records, truncated }
 }
 
-pub(crate) fn identified_servers(path: &Path, nonce: &str) -> HashSet<String> {
+pub fn identified_servers(path: &Path, nonce: &str) -> HashSet<String> {
     let (text, _) = read_log(path);
     let mut servers = HashSet::new();
     for line in text.split('\n').filter(|line| line.contains("\"ready\"")) {
@@ -179,7 +179,7 @@ pub(crate) fn identified_servers(path: &Path, nonce: &str) -> HashSet<String> {
     servers
 }
 
-pub(crate) fn result_text(content: Option<&Value>) -> String {
+pub fn result_text(content: Option<&Value>) -> String {
     match content {
         Some(Value::String(text)) => text.clone(),
         Some(Value::Array(blocks)) => blocks
@@ -211,7 +211,7 @@ fn real_server_refusal(text: &str, mocks: &RunMocks) -> Option<Stop> {
     ))
 }
 
-pub(crate) struct Watcher<'a> {
+pub struct Watcher<'a> {
     mocks: &'a RunMocks,
     mocked: HashSet<&'a str>,
     guards: HashMap<&'a str, (&'a str, &'a str, &'a serde_json::Map<String, Value>)>,
@@ -374,7 +374,7 @@ fn check_init(init: &Value, mocks: &RunMocks) -> Option<Stop> {
     None
 }
 
-pub(crate) fn tag_calls<C: TraceToolCall>(calls: &mut [C], mocks: &RunMocks) {
+pub fn tag_calls<C: TraceToolCall>(calls: &mut [C], mocks: &RunMocks) {
     let abort_prefix = format!("{ABORT_MARKER} {}:", mocks.nonce);
     let mut kinds: HashMap<&str, ResponderKind> = HashMap::new();
     for server in &mocks.servers {
@@ -397,7 +397,7 @@ pub(crate) fn tag_calls<C: TraceToolCall>(calls: &mut [C], mocks: &RunMocks) {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Provoke {
+pub enum Provoke {
     Unprovokable,
     Provokable,
 }
@@ -408,7 +408,7 @@ fn client_answered(output: &str) -> bool {
     GONE.is_match(output)
 }
 
-pub(crate) fn unserved_check<C: TraceToolCall>(calls: &[C], records: Option<&[CallRecord]>, mocks: &RunMocks, provoke: Option<Provoke>) -> Option<String> {
+pub fn unserved_check<C: TraceToolCall>(calls: &[C], records: Option<&[CallRecord]>, mocks: &RunMocks, provoke: Option<Provoke>) -> Option<String> {
     let Some(records) = records else {
         return Some(format!("the mock call log exceeded {} MiB, so the stand-ins' records cannot be verified against the trace \u{2014} reduce per-call payloads or split the case; the run is not graded", CALL_LOG_LIMIT / 1_048_576));
     };
@@ -476,13 +476,13 @@ pub(crate) fn unserved_check<C: TraceToolCall>(calls: &[C], records: Option<&[Ca
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct MockTally {
+pub struct MockTally {
     pub(crate) total: usize,
     pub(crate) errors: usize,
     pub(crate) unmocked: Vec<(String, usize)>,
 }
 
-pub(crate) fn tally<C: TraceToolCall>(calls: &[C], mocks: &RunMocks) -> MockTally {
+pub fn tally<C: TraceToolCall>(calls: &[C], mocks: &RunMocks) -> MockTally {
     let mocked: HashSet<&str> = mocks.mocked_tools.iter().map(String::as_str).collect();
     let prefixes: Vec<(String, &str)> = mocks.servers.iter().map(|server| (format!("mcp__{}__", server.segment), server.dir_name.as_str())).collect();
     let mut result = MockTally::default();
@@ -504,14 +504,14 @@ pub(crate) fn tally<C: TraceToolCall>(calls: &[C], mocks: &RunMocks) -> MockTall
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct AnswersCheck {
+pub struct AnswersCheck {
     pub(crate) mismatch: Option<String>,
     pub(crate) absorbed_in_flight_answer: bool,
     pub(crate) inputs_rewritten: usize,
     pub(crate) denied_by_child: usize,
 }
 
-pub(crate) fn answers_integrity<C: TraceToolCall>(answers: &[RelayAnswer], calls: &[C], killed_in_flight: bool, mocks: &RunMocks) -> AnswersCheck {
+pub fn answers_integrity<C: TraceToolCall>(answers: &[RelayAnswer], calls: &[C], killed_in_flight: bool, mocks: &RunMocks) -> AnswersCheck {
     let mut agent_tools: HashMap<&str, (&str, &str)> = HashMap::new();
     for server in &mocks.servers {
         for tool in &server.tools {
@@ -593,7 +593,7 @@ pub(crate) fn answers_integrity<C: TraceToolCall>(answers: &[RelayAnswer], calls
     }
 }
 
-pub(crate) fn outcome_event(setup_failure: Option<StopKind>, aborted_reason: Option<&str>) -> &'static str {
+pub fn outcome_event(setup_failure: Option<StopKind>, aborted_reason: Option<&str>) -> &'static str {
     match setup_failure {
         Some(StopKind::Registration) => "standin_registration",
         Some(StopKind::Identity) => "standin_identity",

@@ -134,7 +134,7 @@ fn report(installed: &Installed, style: &Style) {
     }
 }
 
-pub(crate) async fn install(rest: &[String]) -> i32 {
+pub async fn install(rest: &[String]) -> i32 {
     let force = rest.iter().any(|arg| arg == "--force");
     let requested = rest.iter().map(String::as_str).find(|arg| !arg.starts_with('-'));
     let target = requested.unwrap_or("latest");

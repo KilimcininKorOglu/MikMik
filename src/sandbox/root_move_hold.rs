@@ -6,12 +6,12 @@ use serde_json::Value;
 use super::Policy;
 
 const GATE: &str = "bot_protected_tengu_partitioned_river";
-pub(crate) const ENV: &str = "CLAUDE_CODE_RELAUNCH_SANDBOX_HOLD";
+pub const ENV: &str = "CLAUDE_CODE_RELAUNCH_SANDBOX_HOLD";
 
 const KEPT_ON: &str = "The sandbox stays on for this session, though the settings here do not turn it on, so Bash commands may ask first.";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Hold {
+pub struct Hold {
     pub is_strict: bool,
     pub is_strict_by_failed_read: bool,
     pub is_required: bool,
@@ -43,7 +43,7 @@ fn gate() -> bool {
     crate::config::growthbook_safe_gate(GATE, true)
 }
 
-pub(crate) fn current() -> Option<Hold> {
+pub fn current() -> Option<Hold> {
     let hold = *slot();
     hold.filter(|_| gate())
 }
@@ -71,7 +71,7 @@ fn encode(hold: &Hold) -> String {
     std::iter::once("on").chain(hold.flags().into_iter().filter(|(_, on)| *on).map(|(name, _)| name)).collect::<Vec<_>>().join(",")
 }
 
-pub(crate) fn relaunch_env() -> Option<(&'static str, String)> {
+pub fn relaunch_env() -> Option<(&'static str, String)> {
     current().map(|hold| (ENV, encode(&hold)))
 }
 
@@ -113,15 +113,15 @@ fn hold_through(hosts_move: bool) {
     *hold = captured(policy, *hold, repo.as_deref());
 }
 
-pub(crate) fn hold_through_root_move() {
+pub fn hold_through_root_move() {
     hold_through(false);
 }
 
-pub(crate) fn hold_through_hosts_move() {
+pub fn hold_through_hosts_move() {
     hold_through(true);
 }
 
-pub(crate) fn release() {
+pub fn release() {
     *slot() = None;
 }
 
@@ -136,7 +136,7 @@ fn after_edit(hold: Option<Hold>, enabled: Option<bool>, auto_allow: Option<bool
     })
 }
 
-pub(crate) fn launch_resumes(args: &[String]) -> bool {
+pub fn launch_resumes(args: &[String]) -> bool {
     args.iter().any(|arg| match arg.strip_prefix("--") {
         Some(rest) => ["resume", "continue", "from-pr", "teleport"]
             .iter()
@@ -145,7 +145,7 @@ pub(crate) fn launch_resumes(args: &[String]) -> bool {
     })
 }
 
-pub(crate) fn after_sandbox_edit(enabled: Option<bool>, auto_allow: Option<bool>, allow_unsandboxed: Option<bool>) {
+pub fn after_sandbox_edit(enabled: Option<bool>, auto_allow: Option<bool>, allow_unsandboxed: Option<bool>) {
     let mut hold = slot();
     *hold = after_edit(*hold, enabled, auto_allow, allow_unsandboxed);
 }
@@ -212,7 +212,7 @@ fn note_text(for_model_alone: bool, locked_or_print: bool) -> String {
     }
 }
 
-pub(crate) fn kept_on_note(dir: &Path, for_model_alone: bool) -> Option<String> {
+pub fn kept_on_note(dir: &Path, for_model_alone: bool) -> Option<String> {
     let tiers = crate::config::settings_sources();
     if !kept_on(&Policy::session(), &tiers) || folder_turns_it_on(dir) {
         return None;

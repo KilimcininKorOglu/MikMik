@@ -8,7 +8,7 @@ use super::history::now_ms;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]
-pub(crate) enum AgentAction {
+pub enum AgentAction {
     Skip = 1,
     Retry = 2,
 }
@@ -18,7 +18,7 @@ const FINISHED: u8 = 3;
 pub(super) const MAX_AGENT_ATTEMPTS: u8 = 6;
 
 #[derive(Default)]
-pub(crate) struct Attempt {
+pub struct Attempt {
     state: AtomicU8,
     pub(crate) abort: Arc<AtomicBool>,
 }
@@ -56,7 +56,7 @@ fn unset(value: &bool) -> bool { !value }
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Rows {
+pub struct Rows {
     pub phases: Vec<String>,
     pub agents: BTreeMap<usize, Agent>,
     #[serde(default)]
@@ -139,7 +139,7 @@ impl Rows {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum PhaseStatus {
+pub enum PhaseStatus {
     NotStarted,
     Running,
     Done,
@@ -147,7 +147,7 @@ pub(crate) enum PhaseStatus {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct PhaseView {
+pub struct PhaseView {
     pub title: String,
     pub status: PhaseStatus,
     pub agents: Vec<usize>,
@@ -156,7 +156,7 @@ pub(crate) struct PhaseView {
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) enum State {
+pub enum State {
     Queued,
     Running,
     Done,
@@ -172,7 +172,7 @@ impl State {
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Agent {
+pub struct Agent {
     pub label: String,
     pub phase_index: Option<usize>,
     pub state: State,
@@ -204,7 +204,7 @@ impl Agent {
     }
 }
 
-pub(crate) struct Tracker {
+pub struct Tracker {
     pub session: String,
     rows: Mutex<(Rows, bool)>,
     limit_wait: Mutex<Option<super::limit_wait::Status>>,

@@ -10,26 +10,26 @@ const BODY_UNITS: usize = 200;
 const CACHE_KEY: &str = "cachedUsageUtilization";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Via {
+pub enum Via {
     Envelope,
     Http429,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Source {
+pub enum Source {
     Headers,
     Persisted,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Seed {
+pub struct Seed {
     pub utilization: Value,
     pub source: Source,
     pub fetched_at_ms: Option<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Read {
+pub enum Read {
     Ok(Value),
     NoProfileScope(Value),
     Empty,
@@ -37,7 +37,7 @@ pub(crate) enum Read {
     Seeded { utilization: Value, via: Option<Via>, source: Source, fetched_at_ms: Option<f64>, held_until_ms: Option<f64> },
 }
 
-pub(crate) fn cut_body(text: &str) -> String {
+pub fn cut_body(text: &str) -> String {
     if text.encode_utf16().count() <= BODY_UNITS {
         return text.to_string();
     }
@@ -58,7 +58,7 @@ fn iso(seconds: f64) -> Option<String> {
         .map(|at| at.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
 }
 
-pub(crate) fn has_model_scoped(limits: Option<&Value>) -> bool {
+pub fn has_model_scoped(limits: Option<&Value>) -> bool {
     limits.and_then(Value::as_array).is_some_and(|limits| {
         limits.iter().any(|limit| {
             limit.get("kind").and_then(Value::as_str) == Some("weekly_scoped")
@@ -90,7 +90,7 @@ fn window(windows: &[(&'static str, f64, f64)], name: &str) -> Option<(f64, f64)
     windows.iter().find(|(window, ..)| *window == name).map(|(_, utilization, resets_at)| (*utilization, *resets_at))
 }
 
-pub(crate) fn seed() -> Option<Seed> {
+pub fn seed() -> Option<Seed> {
     let raw = crate::quota_state::raw_windows();
     let five = window(&raw, "five_hour");
     let seven = window(&raw, "seven_day");
@@ -175,7 +175,7 @@ fn usage_shape(usage: &Value) -> bool {
     windows && ember && extra && limits
 }
 
-pub(crate) fn persisted() -> Option<(Value, f64)> {
+pub fn persisted() -> Option<(Value, f64)> {
     let root = crate::config::read_global_root();
     let cache = root.get(CACHE_KEY)?;
     let fetched_at_ms = cache.get("fetchedAtMs").and_then(Value::as_f64)?;
@@ -240,7 +240,7 @@ fn seeded(seed: Seed, via: Option<Via>, held_until_ms: Option<f64>) -> Read {
     Read::Seeded { utilization: seed.utilization, via, source: seed.source, fetched_at_ms: seed.fetched_at_ms, held_until_ms }
 }
 
-pub(crate) fn settle(answer: Result<super::Answer, CallError>, profile: bool, now: f64, seed: impl FnOnce() -> Option<Seed>) -> Read {
+pub fn settle(answer: Result<super::Answer, CallError>, profile: bool, now: f64, seed: impl FnOnce() -> Option<Seed>) -> Read {
     let answer = match answer {
         Ok(answer) if answer.ok() => answer,
         Ok(answer) => {
@@ -306,7 +306,7 @@ fn with_header_week(read: Read) -> Read {
     }
 }
 
-pub(crate) async fn read() -> Read {
+pub async fn read() -> Read {
     let asked_for = account_uuid();
     let profile = subscriber() && profile_scope();
     if profile {
@@ -323,7 +323,7 @@ pub(crate) async fn read() -> Read {
     with_header_week(read)
 }
 
-pub(crate) fn utilization(read: &Read) -> Option<&Value> {
+pub fn utilization(read: &Read) -> Option<&Value> {
     match read {
         Read::Ok(usage) | Read::Seeded { utilization: usage, .. } => Some(usage),
         _ => None,

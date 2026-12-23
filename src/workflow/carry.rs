@@ -20,7 +20,7 @@ fn transcript_dir(cwd: &Path, session: &str, run_id: &str) -> PathBuf {
     crate::config::project_dir(cwd).join(session).join("subagents").join("workflows").join(run_id)
 }
 
-pub(crate) fn adoptable(rt: &Runtime) -> Vec<Value> {
+pub fn adoptable(rt: &Runtime) -> Vec<Value> {
     if !crate::tools::task::adopt_enabled() {
         return Vec::new();
     }
@@ -49,7 +49,7 @@ pub(crate) fn adoptable(rt: &Runtime) -> Vec<Value> {
     carried
 }
 
-pub(crate) fn checkpoint(rt: &Runtime, task_ids: &[String]) {
+pub fn checkpoint(rt: &Runtime, task_ids: &[String]) {
     let mut carried = CARRIED.lock().unwrap_or_else(|error| error.into_inner());
     for id in task_ids {
         if super::pause_run(&rt.owner_session_id, id).is_some() {
@@ -134,7 +134,7 @@ fn carried_notice(description: &str, reason: &str, resume: Option<(&str, &str, O
     )
 }
 
-pub(crate) fn adopt(rt: &Runtime, entries: &[Value], session_id: &str) {
+pub fn adopt(rt: &Runtime, entries: &[Value], session_id: &str) {
     let cwd = rt.cwd();
     let dont_ask = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode.as_str() == "dontAsk";
     for entry in entries {

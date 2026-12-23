@@ -12,14 +12,14 @@ use super::signal::Signal;
 use super::Fault;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Next {
+pub enum Next {
     Retry,
     GiveUp,
     StopRun,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ReviewFailure {
+pub struct ReviewFailure {
     pub(crate) message: String,
     pub(crate) cost_usd: Option<f64>,
     pub(crate) next: Next,
@@ -34,7 +34,7 @@ impl ReviewFailure {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Thrown {
+pub enum Thrown {
     Review(ReviewFailure),
     Fault(Fault),
 }
@@ -60,14 +60,14 @@ impl From<Fault> for Thrown {
     }
 }
 
-pub(crate) const BASH: &str = "Bash";
-pub(crate) const READ: &str = "Read";
-pub(crate) const GREP: &str = "Grep";
-pub(crate) const GLOB: &str = "Glob";
-pub(crate) const AGENT: &str = "Agent";
+pub const BASH: &str = "Bash";
+pub const READ: &str = "Read";
+pub const GREP: &str = "Grep";
+pub const GLOB: &str = "Glob";
+pub const AGENT: &str = "Agent";
 
 #[derive(Clone, Debug)]
-pub(crate) struct ChildRequest {
+pub struct ChildRequest {
     pub(crate) cwd: PathBuf,
     pub(crate) prompt: String,
     pub(crate) model: String,
@@ -80,7 +80,7 @@ pub(crate) struct ChildRequest {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ToolCall {
+pub struct ToolCall {
     pub(crate) input: Option<Value>,
     pub(crate) failed: bool,
     pub(crate) denied: bool,
@@ -88,7 +88,7 @@ pub(crate) struct ToolCall {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ChildOutput {
+pub struct ChildOutput {
     pub(crate) commands: Vec<String>,
     pub(crate) command: Option<String>,
     pub(crate) fork_prompt: Option<String>,
@@ -103,7 +103,7 @@ pub(crate) struct ChildOutput {
     pub(crate) transcript: String,
 }
 
-pub(crate) trait ChildRunner: Send + Sync {
+pub trait ChildRunner: Send + Sync {
     fn run(&self, request: &ChildRequest) -> Result<ChildOutput, ReviewFailure>;
 }
 
@@ -200,14 +200,14 @@ fn api_error_of(line: &Value) -> ApiError {
     }
 }
 
-pub(crate) fn same_model(a: &str, b: &str) -> bool {
+pub fn same_model(a: &str, b: &str) -> bool {
     crate::model::canonical(a) == crate::model::canonical(b)
 }
 
 const ERROR_LINE: usize = 200;
 const FORK_PREFIX: &str = "forked-command-";
 
-pub(crate) fn read_output(result: &ExecResult, request: &ChildRequest, version: &str) -> Result<ChildOutput, ReviewFailure> {
+pub fn read_output(result: &ExecResult, request: &ChildRequest, version: &str) -> Result<ChildOutput, ReviewFailure> {
     let stdout = String::from_utf8_lossy(&result.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&result.stderr).into_owned();
     let schema = stream_line_schema();
@@ -384,7 +384,7 @@ fn disallowed() -> Vec<String> {
     out
 }
 
-pub(crate) fn child_args(request: &ChildRequest, settings: &Path) -> Vec<String> {
+pub fn child_args(request: &ChildRequest, settings: &Path) -> Vec<String> {
     let mut args = vec![
         "-p".to_string(),
         "--output-format=stream-json".into(),
@@ -409,7 +409,7 @@ pub(crate) fn child_args(request: &ChildRequest, settings: &Path) -> Vec<String>
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Confinement {
+pub struct Confinement {
     pub(crate) deny_rules: Vec<String>,
     pub(crate) path: String,
 }
@@ -418,7 +418,7 @@ fn user_settings() -> Map<String, Value> {
     settings_file(&crate::config::config_dir().join("settings.json")).0.unwrap_or_default()
 }
 
-pub(crate) fn child_settings(cwd: &Path, confinement: &Confinement) -> String {
+pub fn child_settings(cwd: &Path, confinement: &Confinement) -> String {
     let user = user_settings();
     let mut map = Map::new();
     for key in ["apiKeyHelper", "proxyAuthHelper", "awsAuthRefresh", "awsCredentialExport", "gcpAuthRefresh", "modelOverrides", "disableAutoMode"] {
@@ -480,7 +480,7 @@ fn loads_code(name: &str) -> bool {
     PATHS.contains(&upper.as_str()) || LOADERS.contains(&upper.as_str()) || PATTERN.is_match(&upper)
 }
 
-pub(crate) fn child_env(cwd: &Path, confinement: &Confinement) -> BTreeMap<String, String> {
+pub fn child_env(cwd: &Path, confinement: &Confinement) -> BTreeMap<String, String> {
     let base = super::git::environment(cwd, true);
     let mut env = base.clone();
     env.insert("GIT_CONFIG_GLOBAL".into(), "/dev/null".into());
@@ -528,7 +528,7 @@ fn managed_auto_allow() -> bool {
         .any(|(name, source)| name == "policySettings" && source.pointer("/sandbox/autoAllowBashIfSandboxed") == Some(&Value::Bool(true)))
 }
 
-pub(crate) struct ClaudeChild {
+pub struct ClaudeChild {
     pub(crate) confinement: Confinement,
     pub(crate) version: String,
 }
@@ -688,7 +688,7 @@ fn covering_rule(repo: &[PathBuf], rules: &[String]) -> Option<(String, String)>
     None
 }
 
-pub(crate) fn deny_rules(repo: &Path, real: &Path) -> Result<Vec<String>, Fault> {
+pub fn deny_rules(repo: &Path, real: &Path) -> Result<Vec<String>, Fault> {
     let project = [repo.join(".claude").join("settings.json"), repo.join(".claude").join("settings.local.json")];
     let user_path = crate::config::config_dir().join("settings.json");
     for path in project.iter().chain(std::iter::once(&user_path)) {
@@ -756,7 +756,7 @@ pub(crate) fn deny_rules(repo: &Path, real: &Path) -> Result<Vec<String>, Fault>
     Ok(dedupe(rewritten))
 }
 
-pub(crate) fn confined_path(repo: &Path) -> String {
+pub fn confined_path(repo: &Path) -> String {
     let path = crate::runtime_env::var("PATH").unwrap_or_default();
     let mut roots: Vec<PathBuf> = vec![repo.to_path_buf()];
     if let Some(root) = super::place::git_root(repo) {

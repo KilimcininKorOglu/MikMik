@@ -3,11 +3,11 @@ use std::time::{Duration, Instant};
 
 use crate::config::{self, LoadedSettings};
 
-pub(crate) fn commit() -> &'static str {
+pub fn commit() -> &'static str {
     &config::GIT_SHA[..12]
 }
 
-pub(crate) fn sandbox_issue() -> Option<(String, String)> {
+pub fn sandbox_issue() -> Option<(String, String)> {
     if !cfg!(target_os = "linux") || crate::sandbox::wsl1() {
         return None;
     }
@@ -49,7 +49,7 @@ fn doctor_distinguishes_missing_bubblewrap_from_a_failed_trial() {
     assert_eq!(issue.1, "failed to create namespace");
 }
 
-pub(crate) fn keychain_issue() -> Option<(String, String)> {
+pub fn keychain_issue() -> Option<(String, String)> {
     if !cfg!(target_os = "macos") {
         return None;
     }
@@ -272,7 +272,7 @@ fn failure_text(error: &reqwest::Error, sign_in: bool) -> String {
     }
 }
 
-pub(crate) async fn connectivity(settings: &LoadedSettings) -> Vec<String> {
+pub async fn connectivity(settings: &LoadedSettings) -> Vec<String> {
     if let Some(lines) = refusal(settings) {
         return lines;
     }
@@ -361,7 +361,7 @@ fn route_reason() -> Option<String> {
     None
 }
 
-pub(crate) async fn remote_control() -> Vec<String> {
+pub async fn remote_control() -> Vec<String> {
     use crate::bridge::endpoint;
     if !endpoint::relay_named() || crate::cmd_update::env_truthy("CLAUDE_CODE_REMOTE") {
         return claude_ai_remote_control().await;

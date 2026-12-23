@@ -18,9 +18,9 @@ const MAX_MESSAGE: usize = 4 * 1024 * 1024;
 
 const MAX_MESSAGE_DEPTH: usize = 100_002;
 
-pub(crate) const RUN_STACK: usize = 512 * 1024 * 1024;
+pub const RUN_STACK: usize = 512 * 1024 * 1024;
 
-pub(crate) fn read_deep(bytes: &[u8]) -> Result<Value> {
+pub fn read_deep(bytes: &[u8]) -> Result<Value> {
     let (mut depth, mut quoted, mut escaped) = (0usize, false, false);
     for &byte in bytes {
         if quoted {
@@ -45,7 +45,7 @@ pub(crate) fn read_deep(bytes: &[u8]) -> Result<Value> {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn enter_code_mode_sandbox() -> bool {
+pub fn enter_code_mode_sandbox() -> bool {
     unsafe { native::enter_deny_all_or_inherit() }
 }
 

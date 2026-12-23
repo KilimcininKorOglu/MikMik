@@ -980,7 +980,7 @@ fn hook_refusal(run: &crate::hooks::HookRun) -> Option<&'static str> {
     None
 }
 
-pub(crate) async fn check_call(rt: &Arc<Runtime>, id: &str, name: &str, input: &mut Value) -> Result<(), String> {
+pub async fn check_call(rt: &Arc<Runtime>, id: &str, name: &str, input: &mut Value) -> Result<(), String> {
     use crate::hooks::HookEvent;
     gate(name, input)?;
     if rt.hooks.has(HookEvent::PreToolUse) {

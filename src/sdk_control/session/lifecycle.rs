@@ -97,7 +97,7 @@ pub fn note_origin(command_uuid: &str, origin: &crate::scheduled_firing::SdkOrig
     origins.push((command_uuid.to_string(), value));
 }
 
-pub(crate) fn take_turn_origin(command_uuids: &[String]) -> serde_json::Value {
+pub fn take_turn_origin(command_uuids: &[String]) -> serde_json::Value {
     let mut origins = ORIGINS.lock().unwrap_or_else(|error| error.into_inner());
     let last = command_uuids.last().and_then(|last| origins.iter().find(|(uuid, _)| uuid == last).map(|(_, origin)| origin.clone()));
     origins.retain(|(uuid, _)| !command_uuids.contains(uuid));
@@ -117,11 +117,11 @@ pub fn stamp_turn(rt: &crate::tools::Runtime, command_uuids: &[String]) {
 
 static REPLAY_ENABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn configure_replay(enabled: bool) {
+pub fn configure_replay(enabled: bool) {
     REPLAY_ENABLED.store(enabled, std::sync::atomic::Ordering::Relaxed);
 }
 
-pub(crate) fn replay_enabled() -> bool {
+pub fn replay_enabled() -> bool {
     REPLAY_ENABLED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
@@ -140,12 +140,12 @@ fn replay(content: Value, uuid: &str, timestamp: &str) -> Value {
     })
 }
 
-pub(crate) fn prompt_replay(item: &crate::transcript::Queued) -> Value {
+pub fn prompt_replay(item: &crate::transcript::Queued) -> Value {
     let uuid = crate::stream_events::client_uuid_of(&item.uuid);
     replay(item.content.as_value(), uuid.as_deref().unwrap_or(&item.uuid), &item.arrived)
 }
 
-pub(crate) fn notification_replay(note: &crate::tools::TaskNotification) -> Value {
+pub fn notification_replay(note: &crate::tools::TaskNotification) -> Value {
     let mut frame = replay(json!(note.text), &note.uuid, &note.arrived);
     frame["origin"] = note.origin.clone();
     frame

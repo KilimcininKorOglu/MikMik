@@ -5,7 +5,7 @@ use std::sync::Mutex;
 const CAPACITY: usize = 100;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RecentError {
+pub struct RecentError {
     pub error: String,
     pub timestamp: String,
 }
@@ -56,11 +56,11 @@ fn disabled() -> bool {
         || set("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
 }
 
-pub(crate) fn error_text(message: &str) -> String {
+pub fn error_text(message: &str) -> String {
     if message.is_empty() { "Error".to_string() } else { format!("Error: {message}") }
 }
 
-pub(crate) fn remember(error: &str) {
+pub fn remember(error: &str) {
     if disabled() {
         return;
     }
@@ -80,19 +80,19 @@ pub(crate) fn remember(error: &str) {
     });
 }
 
-pub(crate) fn remember_message(message: &str) {
+pub fn remember_message(message: &str) {
     remember(&error_text(message));
 }
 
-pub(crate) fn remember_safe(message: &str) {
+pub fn remember_safe(message: &str) {
     remember(&format!("TelemetrySafeError: {message}"));
 }
 
-pub(crate) fn recent() -> Vec<RecentError> {
+pub fn recent() -> Vec<RecentError> {
     with_ring(|ring| ring.errors.iter().cloned().collect())
 }
 
-pub(crate) fn feedback_errors() -> Vec<serde_json::Value> {
+pub fn feedback_errors() -> Vec<serde_json::Value> {
     recent()
         .into_iter()
         .map(|entry| serde_json::json!({"error": crate::redact_secrets::redact_str(&entry.error), "timestamp": entry.timestamp}))
@@ -100,13 +100,13 @@ pub(crate) fn feedback_errors() -> Vec<serde_json::Value> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Mark(u64);
+pub struct Mark(u64);
 
-pub(crate) fn mark() -> Mark {
+pub fn mark() -> Mark {
     with_ring(|ring| Mark(ring.written))
 }
 
-pub(crate) fn since(mark: Mark) -> Vec<String> {
+pub fn since(mark: Mark) -> Vec<String> {
     with_ring(|ring| {
         let added = ring.written.saturating_sub(mark.0) as usize;
         let skip = if mark.0 == 0 || added >= ring.errors.len() { 0 } else { ring.errors.len() - added };
@@ -114,7 +114,7 @@ pub(crate) fn since(mark: Mark) -> Vec<String> {
     })
 }
 
-pub(crate) fn ede_diagnostic(result_type: Option<&str>, last_content_type: Option<&str>, stop_reason: &str) -> String {
+pub fn ede_diagnostic(result_type: Option<&str>, last_content_type: Option<&str>, stop_reason: &str) -> String {
     let result_type = result_type.unwrap_or("undefined");
     let content = match result_type {
         "assistant" => last_content_type.unwrap_or("none"),
@@ -123,13 +123,13 @@ pub(crate) fn ede_diagnostic(result_type: Option<&str>, last_content_type: Optio
     format!("[ede_diagnostic] result_type={result_type} last_content_type={content} stop_reason={stop_reason}")
 }
 
-pub(crate) fn ede_errors(result_type: Option<&str>, last_content_type: Option<&str>, stop_reason: &str, mark: Mark) -> Vec<String> {
+pub fn ede_errors(result_type: Option<&str>, last_content_type: Option<&str>, stop_reason: &str, mark: Mark) -> Vec<String> {
     let mut errors = vec![ede_diagnostic(result_type, last_content_type, stop_reason)];
     errors.extend(since(mark));
     errors
 }
 
-pub(crate) fn result_errors(first: &str, rest: &[String], mark: Mark) -> Vec<String> {
+pub fn result_errors(first: &str, rest: &[String], mark: Mark) -> Vec<String> {
     let remembered = since(mark);
     let mut errors = vec![first.to_string()];
     errors.extend(rest.iter().filter(|error| !remembered.contains(error)).cloned());
@@ -138,7 +138,7 @@ pub(crate) fn result_errors(first: &str, rest: &[String], mark: Mark) -> Vec<Str
 }
 
 #[cfg(test)]
-pub(crate) fn reset_for_test() {
+pub fn reset_for_test() {
     with_ring(|ring| *ring = Ring::EMPTY);
 }
 

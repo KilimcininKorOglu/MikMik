@@ -527,7 +527,7 @@ fn format_errors(code: &str, errors: &[Located]) -> TransformError {
     TransformError { message, line, column }
 }
 
-pub(crate) fn parse_failure_text(code: &str, offset: usize, message: &str) -> String {
+pub fn parse_failure_text(code: &str, offset: usize, message: &str) -> String {
     let at = locate(code, &diagnostics::Diag { offset, message: message.to_owned(), eof: false });
     format_errors(code, &[at]).message
 }

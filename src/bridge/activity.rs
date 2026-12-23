@@ -160,7 +160,7 @@ fn tool_use<'a>(content: &'a [Value], name: &str) -> Option<&'a Value> {
     content.iter().find(|block| block.str_at("type") == Some("tool_use") && block.str_at("name") == Some(name))
 }
 
-pub(crate) fn summary(value: &Value) -> Option<Value> {
+pub fn summary(value: &Value) -> Option<Value> {
     let map = value.as_object()?;
     let kind = map.str_at("type").unwrap_or_default();
     let subtype = map.get("subtype");
@@ -258,7 +258,7 @@ pub fn frame(value: &Value) {
     }
 }
 
-pub(crate) fn pre_tool_failure(managed: bool, reason: &str, refused: bool) {
+pub fn pre_tool_failure(managed: bool, reason: &str, refused: bool) {
     let tier = if managed { "managed" } else { "other" };
     tee(&json!({"type":"system", "subtype":"hook_no_verdict", "tier":tier, "reason":reason, "callRefused":refused}));
 }

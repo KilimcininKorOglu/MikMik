@@ -2986,7 +2986,7 @@ pub(super) fn wrapped(text: &str, width: usize) -> (Text, Vec<Range<usize>>) {
     (t, ranges)
 }
 
-pub(crate) fn wrap_rows(text: &str, width: usize) -> Vec<Range<usize>> {
+pub fn wrap_rows(text: &str, width: usize) -> Vec<Range<usize>> {
     wrapped(text, width).1
 }
 

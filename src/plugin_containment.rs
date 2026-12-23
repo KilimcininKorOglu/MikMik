@@ -1,13 +1,13 @@
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
-pub(crate) const MCPB_CACHE: &str = ".mcpb-cache";
+pub const MCPB_CACHE: &str = ".mcpb-cache";
 
-pub(crate) const INTO_MCPB_CACHE: &str =
+pub const INTO_MCPB_CACHE: &str =
     "it leads into .mcpb-cache, which MikMik may have overwritten when it unpacked the plugin's MCP bundles; the plugin's author needs to move it to another folder";
 
 #[derive(Clone, Debug)]
-pub(crate) struct Anchor {
+pub struct Anchor {
     roots: Result<Vec<PathBuf>, String>,
     boundary: &'static str,
 }
@@ -32,7 +32,7 @@ fn folded(part: &str) -> String {
     stripped.to_uppercase().to_lowercase().trim_end_matches(['.', ' ']).to_string()
 }
 
-pub(crate) fn into_mcpb_cache(root: &Path, path: &Path) -> bool {
+pub fn into_mcpb_cache(root: &Path, path: &Path) -> bool {
     let Ok(below) = path.strip_prefix(root) else { return false };
     below.components().any(|part| matches!(part, Component::Normal(part) if folded(&part.to_string_lossy()) == MCPB_CACHE))
 }
@@ -93,7 +93,7 @@ fn escapes(anchor: &Anchor, path: &Path) -> Option<String> {
     same_file(path, &real)
 }
 
-pub(crate) fn link_escape(anchor: &Anchor, base: &Path, relative: &Path) -> Option<String> {
+pub fn link_escape(anchor: &Anchor, base: &Path, relative: &Path) -> Option<String> {
     let mut at = base.to_path_buf();
     let mut linked = false;
     for part in relative.components() {
@@ -117,7 +117,7 @@ pub(crate) fn link_escape(anchor: &Anchor, base: &Path, relative: &Path) -> Opti
     escapes(anchor, &base.join(relative))
 }
 
-pub(crate) fn named_path(anchor: &Anchor, root: &Path, full: &Path) -> Result<(), String> {
+pub fn named_path(anchor: &Anchor, root: &Path, full: &Path) -> Result<(), String> {
     if into_mcpb_cache(root, full) {
         return Err(INTO_MCPB_CACHE.to_string());
     }
@@ -126,14 +126,14 @@ pub(crate) fn named_path(anchor: &Anchor, root: &Path, full: &Path) -> Result<()
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Withheld {
+pub struct Withheld {
     pub path: PathBuf,
     pub reason: String,
 }
 
 const SKILL_FILE_MAX: u64 = 1_048_576;
 
-pub(crate) fn withheld_skills(anchor: &Anchor, folder: &Path) -> Vec<Withheld> {
+pub fn withheld_skills(anchor: &Anchor, folder: &Path) -> Vec<Withheld> {
     let mut out = Vec::new();
     let check = |relative: PathBuf, out: &mut Vec<Withheld>| -> bool {
         let reason = link_escape(anchor, folder, &relative);

@@ -10,8 +10,8 @@ use crate::api::ToolDef;
 use crate::config;
 
 pub const NAME: &str = "Artifact";
-pub(crate) const SWITCHED_OFF: &str = "switched_off";
-pub(crate) const SWITCHED_OFF_MESSAGE: &str = "Artifacts are turned off in settings, so every Artifact call is refused and this one did nothing. Do not retry it, do not try another Artifact action and do not change the setting; tell the user that Artifacts are off.";
+pub const SWITCHED_OFF: &str = "switched_off";
+pub const SWITCHED_OFF_MESSAGE: &str = "Artifacts are turned off in settings, so every Artifact call is refused and this one did nothing. Do not retry it, do not try another Artifact action and do not change the setting; tell the user that Artifacts are off.";
 
 fn claude_ai_login() -> bool {
     if crate::tips::provider() != "firstParty" {
@@ -62,7 +62,7 @@ fn switched_off_by_settings(cwd: &Path) -> bool {
     })
 }
 
-pub(crate) fn switched_off_in(cwd: &Path) -> bool {
+pub fn switched_off_in(cwd: &Path) -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_ARTIFACT")
         || [("enableArtifact", false), ("disableArtifact", true)].iter().any(|(key, off)| {
             config::setting_by_source(key).iter().any(|(source, value)| {
@@ -131,14 +131,14 @@ pub fn hidden_for_mcp() -> bool {
     crate::mcp::artifacts_laptop::hidden()
 }
 
-pub(crate) fn off_part() -> Option<&'static str> {
+pub fn off_part() -> Option<&'static str> {
     if !claude_ai_login() {
         return Some("login");
     }
     withholding_gate()
 }
 
-pub(crate) fn withholding_gate() -> Option<&'static str> {
+pub fn withholding_gate() -> Option<&'static str> {
     if switched_off() {
         return Some(SWITCHED_OFF);
     }
@@ -159,7 +159,7 @@ pub(crate) fn withholding_gate() -> Option<&'static str> {
     None
 }
 
-pub(crate) fn mcp_frame_headers() -> Vec<(&'static str, String)> {
+pub fn mcp_frame_headers() -> Vec<(&'static str, String)> {
     let mut headers = vec![
         ("x-frame-surface", "code".to_string()),
         ("x-frame-platform", "cli".to_string()),
@@ -446,7 +446,7 @@ pub fn kick_roster() {
     });
 }
 
-pub(crate) fn account_changed() {
+pub fn account_changed() {
     TITLES.lock().unwrap_or_else(|error| error.into_inner()).clear();
     super::artifact_frame::account_changed();
     super::artifact_consent::account_changed();
@@ -575,9 +575,9 @@ async fn refresh_roster() -> bool {
     }
 }
 
-pub(crate) const READ_PROMPT: &str = super::artifact_frame::DEFAULT_READ_PROMPT;
+pub const READ_PROMPT: &str = super::artifact_frame::DEFAULT_READ_PROMPT;
 
-pub(crate) fn artifact_url(slug: &str) -> String {
+pub fn artifact_url(slug: &str) -> String {
     format!("https://claude.ai/code/artifact/{slug}")
 }
 
@@ -591,7 +591,7 @@ pub(super) fn title_of(slug: &str) -> Option<String> {
     TITLES.lock().ok().and_then(|titles| titles.get(slug).cloned())
 }
 
-pub(crate) fn slug_of(url: &str) -> Option<String> {
+pub fn slug_of(url: &str) -> Option<String> {
     let rest = url.trim().strip_prefix("https://claude.ai")?;
     let rest = rest.strip_prefix("/code/artifact/").or_else(|| rest.strip_prefix("/artifact/"))?;
     let slug = rest.split(['/', '?', '#']).next()?;
@@ -605,27 +605,27 @@ fn clean_title(raw: &str) -> Option<String> {
     (!joined.is_empty()).then_some(joined)
 }
 
-pub(crate) async fn browser_call(method: reqwest::Method, path: &str, body: Option<&Value>, timeout: Duration) -> Result<(u16, Value, Option<u64>), BrowserMiss> {
+pub async fn browser_call(method: reqwest::Method, path: &str, body: Option<&Value>, timeout: Duration) -> Result<(u16, Value, Option<u64>), BrowserMiss> {
     let link = Link::current().map_err(BrowserMiss::NoLogin)?;
     let answer = frame_send_to(&link, method, path, body, &[], timeout).await.map_err(|_| BrowserMiss::Network)?;
     let retry_after = answer.headers.get("retry-after").and_then(|value| value.to_str().ok()).and_then(|value| value.trim().parse::<f64>().ok()).filter(|secs| *secs >= 0.0).map(|secs| (secs * 1000.0) as u64);
     Ok((answer.status, answer.data, retry_after))
 }
 
-pub(crate) enum BrowserMiss {
+pub enum BrowserMiss {
     NoLogin(String),
     Network,
 }
 
-pub(crate) fn browser_title(raw: &str) -> Option<String> {
+pub fn browser_title(raw: &str) -> Option<String> {
     clean_title(raw)
 }
 
-pub(crate) fn browser_session_pages() -> Vec<(std::path::PathBuf, String, String, i64)> {
+pub fn browser_session_pages() -> Vec<(std::path::PathBuf, String, String, i64)> {
     super::artifact_frame::session_pages()
 }
 
-pub(crate) async fn browser_attach_watch(rt: &std::sync::Arc<Runtime>, slug: &str) -> (bool, bool) {
+pub async fn browser_attach_watch(rt: &std::sync::Arc<Runtime>, slug: &str) -> (bool, bool) {
     super::artifact_watch::note_runtime(rt);
     let Ok(link) = Link::current() else { return (false, false) };
     let arm = super::artifact_watch::Arm {
@@ -643,7 +643,7 @@ pub(crate) async fn browser_attach_watch(rt: &std::sync::Arc<Runtime>, slug: &st
     (!skipped, skipped && outcome.get("reason").and_then(Value::as_str) == Some("stop_latched"))
 }
 
-pub(crate) fn browser_deleted(slug: &str) {
+pub fn browser_deleted(slug: &str) {
     super::artifact_frame::forget_page(slug);
     super::artifact_watch::deleted(slug);
 }

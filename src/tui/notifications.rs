@@ -347,7 +347,7 @@ pub fn slot_overflow_row(count: usize) -> Option<String> {
     (count > 0).then(|| format!("{count} more {} hidden", notice_word(count)))
 }
 
-pub(crate) fn system_frame(key: &str, text: &str, priority: &str, color: Option<&str>, timeout_ms: Option<u64>, session_id: &str) -> Value {
+pub fn system_frame(key: &str, text: &str, priority: &str, color: Option<&str>, timeout_ms: Option<u64>, session_id: &str) -> Value {
     let mut frame = Map::new();
     frame.insert("type".into(), json!("system"));
     frame.insert("subtype".into(), json!("notification"));

@@ -268,9 +268,9 @@ fn with_store<T>(f: impl FnOnce(&mut Store) -> T) -> T {
     f(guard.get_or_insert_with(Store::default))
 }
 
-pub(crate) use crate::util::now_ms_frac as now_ms;
+pub use crate::util::now_ms_frac as now_ms;
 
-pub(crate) fn js_number(text: &str) -> f64 {
+pub fn js_number(text: &str) -> f64 {
     let text = text.trim();
     match text {
         "" => 0.0,
@@ -287,7 +287,7 @@ fn js_round(value: f64) -> f64 {
     if value.is_finite() { (value + 0.5).floor() } else { value }
 }
 
-pub(crate) fn js_value(value: f64) -> Value {
+pub fn js_value(value: f64) -> Value {
     if !value.is_finite() {
         Value::Null
     } else if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {

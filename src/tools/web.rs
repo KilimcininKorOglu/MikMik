@@ -115,7 +115,7 @@ impl Budget {
 
 static BUDGET: std::sync::Mutex<Option<Budget>> = std::sync::Mutex::new(None);
 
-pub(crate) fn reset_search_budget() {
+pub fn reset_search_budget() {
     *BUDGET.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }
 
@@ -404,7 +404,7 @@ fn domain_lists_refusal(input: &Value) -> Option<&'static str> {
 
 /// WebSearch input with empty domain lists dropped and repeated entries
 /// kept once.
-pub(crate) fn coerce_search(input: &serde_json::Map<String, Value>) -> Option<serde_json::Map<String, Value>> {
+pub fn coerce_search(input: &serde_json::Map<String, Value>) -> Option<serde_json::Map<String, Value>> {
     let mut out = input.clone();
     let mut changed = false;
     for key in ["allowed_domains", "blocked_domains"] {
@@ -885,7 +885,7 @@ pub async fn execute(rt: Arc<Runtime>, input: Value) -> ToolOutput {
     fetch_answer(result, data, summary)
 }
 
-pub(crate) fn helper_effort(rt: &Runtime, model: &str) -> Option<String> {
+pub fn helper_effort(rt: &Runtime, model: &str) -> Option<String> {
     if !crate::model::supports_effort(model) {
         return None;
     }

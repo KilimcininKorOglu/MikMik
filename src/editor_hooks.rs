@@ -18,7 +18,7 @@ const PROTOTYPE_NAMES: [&str; 12] = [
     "toLocaleString",
 ];
 
-pub(crate) struct Failure {
+pub struct Failure {
     pub(crate) error: String,
     code: &'static str,
     refusal: Option<(&'static str, String)>,
@@ -655,7 +655,7 @@ fn policy_refusal(ctx: &Ctx) -> Option<&'static str> {
     None
 }
 
-pub(crate) fn run(ctx: &Ctx, edit: &Value) -> Result<(), Failure> {
+pub fn run(ctx: &Ctx, edit: &Value) -> Result<(), Failure> {
     if let Some(refusal) = policy_refusal(ctx) {
         return Err(Failure::new("policy_locked", refusal.to_string()));
     }

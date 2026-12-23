@@ -20,7 +20,7 @@ pub const MALFORMED_HOST: &str = "malformed host";
 pub const MANAGED_ONLY_REASON: &str =
     "the organization's managed allowlist does not include this host, and only managed settings can add it";
 
-pub(crate) fn port_of(text: &str) -> Option<u16> {
+pub fn port_of(text: &str) -> Option<u16> {
     let bytes = text.as_bytes();
     if bytes.is_empty() || bytes.len() > 5 || bytes[0] == b'0' || !bytes.iter().all(u8::is_ascii_digit) {
         return None;
@@ -36,7 +36,7 @@ pub fn unbracket(host: &str) -> &str {
     host.strip_prefix('[').and_then(|rest| rest.strip_suffix(']')).unwrap_or(host)
 }
 
-pub(crate) fn ip_family(text: &str) -> u8 {
+pub fn ip_family(text: &str) -> u8 {
     if text.parse::<Ipv4Addr>().is_ok() {
         4
     } else if text.parse::<Ipv6Addr>().is_ok() {
@@ -63,7 +63,7 @@ fn ipv4_number(part: &str) -> Option<u64> {
     u64::from_str_radix(digits, radix).ok()
 }
 
-pub(crate) fn whatwg_ipv4(host: &str) -> Option<Option<Ipv4Addr>> {
+pub fn whatwg_ipv4(host: &str) -> Option<Option<Ipv4Addr>> {
     let mut parts: Vec<&str> = host.split('.').collect();
     if parts.last() == Some(&"") {
         if parts.len() == 1 {

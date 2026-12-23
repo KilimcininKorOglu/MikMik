@@ -1,5 +1,5 @@
 mod chain;
-pub(crate) mod store;
+pub mod store;
 mod system;
 
 use base64::Engine;
@@ -38,13 +38,13 @@ const DENIED_KEYS: [&str; 8] = [
     "63ecefee431d49523bc1136c4e72d0206a477086caf606cd5cf025686c109cf8",
 ];
 
-pub(crate) struct Deny<'a> {
+pub struct Deny<'a> {
     pub certificates: &'a [(&'a str, &'a str)],
 }
 
-pub(crate) const CLI_DENY: Deny<'static> = Deny { certificates: &DENIED };
+pub const CLI_DENY: Deny<'static> = Deny { certificates: &DENIED };
 
-pub(crate) fn pem_blocks(text: &str) -> Vec<(usize, usize)> {
+pub fn pem_blocks(text: &str) -> Vec<(usize, usize)> {
     let find = |needle: &str, from: usize| text[from.min(text.len())..].find(needle).map(|at| at + from);
     let mut blocks = Vec::new();
     let mut begin = find("-----BEGIN ", 0);
@@ -156,7 +156,7 @@ fn denied_hash(der: &[u8], deny: &Deny<'_>) -> Option<String> {
     (deny.certificates.iter().any(|(_, denied)| *denied == key) || DENIED_KEYS.contains(&key.as_str())).then_some(certificate)
 }
 
-pub(crate) fn unreadable_block_notice() -> &'static str {
+pub fn unreadable_block_notice() -> &'static str {
     "MikMik ignored a block in the NODE_EXTRA_CA_CERTS file: the block holds a root certificate on the CLI's deny list, in a form MikMik could not read. The other certificates in the file are still used."
 }
 
@@ -194,7 +194,7 @@ fn cut_once(pem: &str, source: &str, deny: &Deny<'_>) -> (String, Vec<String>, b
     (kept, log, unreadable, cut)
 }
 
-pub(crate) fn unjudged_blocks(pem: &str) -> Vec<&str> {
+pub fn unjudged_blocks(pem: &str) -> Vec<&str> {
     pem_blocks(pem)
         .into_iter()
         .map(|(start, end)| &pem[start..end])
@@ -205,14 +205,14 @@ pub(crate) fn unjudged_blocks(pem: &str) -> Vec<&str> {
         .collect()
 }
 
-pub(crate) struct Filtered {
+pub struct Filtered {
     pub text: String,
     pub log: Vec<String>,
     pub unreadable: bool,
     pub nested: bool,
 }
 
-pub(crate) fn filter(pem: &str, source: &str, deny: &Deny<'_>) -> Filtered {
+pub fn filter(pem: &str, source: &str, deny: &Deny<'_>) -> Filtered {
     let mut text = pem.to_string();
     let mut log = Vec::new();
     let mut unreadable = false;
@@ -242,7 +242,7 @@ fn say_once(kind: &str, key: &str, message: &str) {
 
 const NESTED_NOTICE: &str = "MikMik ignored all of the NODE_EXTRA_CA_CERTS file: it holds root certificates on the CLI's deny list nested too deeply to cut out. Remove them so the rest of the file is used.";
 
-pub(crate) fn extra_file(pem: &[u8]) -> Vec<u8> {
+pub fn extra_file(pem: &[u8]) -> Vec<u8> {
     let Ok(text) = std::str::from_utf8(pem) else {
         return pem.to_vec();
     };

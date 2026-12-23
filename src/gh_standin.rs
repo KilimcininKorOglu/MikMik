@@ -101,7 +101,7 @@ static NEXT_LINK: LazyLock<Regex> = LazyLock::new(|| re(r#"<([^>]+)>;\s*rel="nex
 static JSON_TYPE: LazyLock<Regex> = LazyLock::new(|| re(r"[/+]json(;|$)"));
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Hosts {
+pub enum Hosts {
     Any,
     Listed(Vec<String>),
 }
@@ -116,7 +116,7 @@ impl Hosts {
 }
 
 #[derive(Debug)]
-pub(crate) enum Fail {
+pub enum Fail {
     Say(String),
     StdoutGone,
     Tunnel { status: u16, headers: Vec<(String, String)> },
@@ -1201,7 +1201,7 @@ fn errno_name(error: &std::io::Error) -> &'static str {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Request {
+pub struct Request {
     pub method: String,
     pub url: Url,
     pub body: Option<Vec<u8>>,
@@ -1209,7 +1209,7 @@ pub(crate) struct Request {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Response {
+pub struct Response {
     pub status: u16,
     pub status_text: String,
     pub headers: Vec<(String, Vec<String>)>,
@@ -1355,7 +1355,7 @@ fn tool_stderr(text: &[u8]) -> String {
     }
 }
 
-pub(crate) trait Out {
+pub trait Out {
     fn stdout(&mut self, bytes: &[u8]) -> Result<(), Fail>;
     fn stderr(&mut self, text: &str);
 }
@@ -1373,7 +1373,7 @@ impl Out for Terminal {
     }
 }
 
-pub(crate) struct Context<'a> {
+pub struct Context<'a> {
     pub cwd: PathBuf,
     pub path: String,
     pub gh_host: Option<String>,
@@ -1814,7 +1814,7 @@ fn relay_secret(ca_path: &Path, port: &str) -> Option<String> {
     (parts.next() == Some(port)).then(|| parts.next().map(str::to_string)).flatten()
 }
 
-pub(crate) fn run(rest: &[String]) -> i32 {
+pub fn run(rest: &[String]) -> i32 {
     let port = rest.first().cloned().unwrap_or_default();
     let ca_path = rest.get(1).cloned().unwrap_or_default();
     let mut tail: Vec<String> = rest.get(2..).map(<[String]>::to_vec).unwrap_or_default();

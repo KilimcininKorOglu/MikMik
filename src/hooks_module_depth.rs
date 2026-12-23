@@ -10,7 +10,7 @@ use oxc_parser::Parser;
 use oxc_span::{GetSpan, SourceType, Span};
 use oxc_syntax::scope::ScopeFlags;
 
-pub(crate) const MAX_SCOPES: usize = 2000;
+pub const MAX_SCOPES: usize = 2000;
 const EXCERPT: usize = 80;
 const MAX_BRACKETS: usize = 2500;
 const MAX_PARSED_BRACKETS: usize = 20_000;
@@ -19,7 +19,7 @@ const STACK: usize = 512 * 1024 * 1024;
 const SCOPES_PAST: &str = "code nested too deep to scan: more than 2000 scopes (functions, blocks, loops) open inside one another";
 const PARSER_STOPPED: &str = "code nested too deep to scan (the parser stopped: Maximum call stack size exceeded.)";
 
-pub(crate) fn refusal(plugin: &str, file: &Path, line: Option<usize>, excerpt: Option<&str>, construct: &str) -> String {
+pub fn refusal(plugin: &str, file: &Path, line: Option<usize>, excerpt: Option<&str>, construct: &str) -> String {
     let at = match (line, excerpt) {
         (None, _) => String::new(),
         (Some(line), None) => format!(":{line}"),
@@ -31,7 +31,7 @@ pub(crate) fn refusal(plugin: &str, file: &Path, line: Option<usize>, excerpt: O
     )
 }
 
-pub(crate) fn excerpt(line: &str) -> String {
+pub fn excerpt(line: &str) -> String {
     let trimmed = line.trim();
     if trimmed.encode_utf16().count() <= EXCERPT {
         return trimmed.to_string();
@@ -44,7 +44,7 @@ pub(crate) fn excerpt(line: &str) -> String {
     format!("{kept}...")
 }
 
-pub(crate) fn line_of(text: &str, offset: usize) -> usize {
+pub fn line_of(text: &str, offset: usize) -> usize {
     let mut line = 1;
     let mut chars = text.char_indices().peekable();
     while let Some((at, ch)) = chars.next() {
@@ -319,11 +319,11 @@ fn check(plugin: &str, path: &Path, compiled: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn compiled(plugin: &str, path: &Path, source: &str) -> Result<String, String> {
+pub fn compiled(plugin: &str, path: &Path, source: &str) -> Result<String, String> {
     guarded(plugin, path, source)?.map_err(|error| format!("{}: {error}", path.display()))
 }
 
-pub(crate) fn nesting_refusal(plugin: &str, path: &Path, source: &str) -> Option<String> {
+pub fn nesting_refusal(plugin: &str, path: &Path, source: &str) -> Option<String> {
     guarded(plugin, path, source).err()
 }
 

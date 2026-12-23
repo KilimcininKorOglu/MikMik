@@ -5,10 +5,10 @@ use super::js;
 const DIALECT: &str = "expect: /regex/ guards use a small dialect \u{2014} literals, \".\", escapes, character classes, and quantifiers (* + ? {m,n}) on single atoms, with optional ^ and $; no groups \"(\u{2026})\", alternation \"|\", backreferences, or lookaround. Use a list of literals, a type name, or several simpler guards instead";
 const SUBJECT_SEARCH: f64 = 8192.0;
 const BUDGET: f64 = 5e7;
-pub(crate) const MAX_GUARDS: usize = 32;
+pub const MAX_GUARDS: usize = 32;
 const TYPE_NAMES: [&str; 6] = ["string", "number", "bool", "boolean", "object", "array"];
 
-pub(crate) fn dialect(source: &str) -> Result<usize, String> {
+pub fn dialect(source: &str) -> Result<usize, String> {
     let chars: Vec<char> = source.chars().collect();
     let (mut unbounded, mut bounded, mut atoms) = (0u32, 1f64, 0f64);
     let (mut anchored, mut atom, mut quantified) = (false, false, false);
@@ -142,12 +142,12 @@ pub(crate) fn dialect(source: &str) -> Result<usize, String> {
 
 static QUANTIFIER: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^\{(\d+)(?:,(\d*))?\}").unwrap());
 
-pub(crate) struct Guard {
+pub struct Guard {
     pub(crate) body: String,
     pub(crate) flags: String,
 }
 
-pub(crate) fn guard_parts(text: &str) -> Option<Guard> {
+pub fn guard_parts(text: &str) -> Option<Guard> {
     let rest = text.strip_prefix('/')?;
     let end = rest.rfind('/')?;
     let (body, flags) = (&rest[..end], &rest[end + 1..]);
@@ -157,7 +157,7 @@ pub(crate) fn guard_parts(text: &str) -> Option<Guard> {
     Some(Guard { body: body.to_string(), flags: flags.to_string() })
 }
 
-pub(crate) fn compile(guard: &Guard) -> Result<regex::Regex, String> {
+pub fn compile(guard: &Guard) -> Result<regex::Regex, String> {
     let mut seen = String::new();
     for flag in guard.flags.chars() {
         if !"dgimsuvy".contains(flag) || seen.contains(flag) || (flag == 'u' && seen.contains('v')) || (flag == 'v' && seen.contains('u')) {
@@ -415,7 +415,7 @@ fn equals(value: Option<&Value>, literal: &str) -> bool {
     }
 }
 
-pub(crate) fn check(input: &Value, expect: &Map<String, Value>) -> Option<String> {
+pub fn check(input: &Value, expect: &Map<String, Value>) -> Option<String> {
     check_at(input, expect, "")
 }
 
@@ -485,7 +485,7 @@ fn count(expect: &Map<String, Value>) -> usize {
     total
 }
 
-pub(crate) fn validate(expect: &Map<String, Value>) -> Vec<String> {
+pub fn validate(expect: &Map<String, Value>) -> Vec<String> {
     validate_at(expect, "")
 }
 

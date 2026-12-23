@@ -20,9 +20,9 @@ mod health;
 mod host_config;
 #[cfg(unix)]
 mod host_snapshot;
-pub(crate) mod mcp_ownership;
+pub mod mcp_ownership;
 
-pub(crate) mod reply_gate {
+pub mod reply_gate {
     use crate::api::{ContentBlock, Message, ToolDef};
     use crate::turn_reminders::Reminder;
     use serde::Deserialize;
@@ -95,7 +95,7 @@ pub(crate) mod reply_gate {
         Some(policy)
     }
 
-    pub(crate) fn capture() {
+    pub fn capture() {
         const KEY: &str = "CLAUDE_CODE_REPLY_GATE_POLICY";
         if let Some(raw) = std::env::var_os(KEY) {
             std::env::remove_var(KEY);
@@ -113,9 +113,9 @@ pub(crate) mod reply_gate {
     }
 
     #[derive(Default)]
-    pub(crate) struct LookState { looked: bool, told: bool }
+    pub struct LookState { looked: bool, told: bool }
 
-    pub(crate) struct Turn<'a> {
+    pub struct Turn<'a> {
         policy: &'a Policy,
         since: Instant,
         cap: u8,
@@ -126,7 +126,7 @@ pub(crate) mod reply_gate {
         worked: bool,
     }
 
-    pub(crate) fn begin(main: bool, person: bool, own_task: bool) -> Option<Turn<'static>> {
+    pub fn begin(main: bool, person: bool, own_task: bool) -> Option<Turn<'static>> {
         let p = POLICY.get()?;
         if !main || crate::config::merged_setting("disableReplyCheck") == Some(Value::Bool(true)) { return None; }
         Some(Turn::new(p, person, own_task))
@@ -268,7 +268,7 @@ mod work;
 const TOOL_FLAGS: [&str; 5] = ["tools", "allowedTools", "allowed-tools", "disallowedTools", "disallowed-tools"];
 
 #[cfg(unix)]
-pub(crate) fn expand_wizard(args: &mut Vec<String>) {
+pub fn expand_wizard(args: &mut Vec<String>) {
     let Some(first) = args.first() else { return };
     let (which, end) = if first == "--self-hosted-runner-wizard" {
         let Some(which) = args.get(1) else { return };
@@ -309,7 +309,7 @@ fn stage_tool_lists(dir: &std::path::Path, sdk: &str, args: &mut serde_json::Map
 }
 
 #[cfg(unix)]
-pub(crate) fn expand_tool_lists(args: &mut Vec<String>, dir: &std::path::Path) -> Option<()> {
+pub fn expand_tool_lists(args: &mut Vec<String>, dir: &std::path::Path) -> Option<()> {
     use sha2::{Digest, Sha256};
     use std::io::Read;
     use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
@@ -357,7 +357,7 @@ fn long_tool_lists_are_bound_to_the_session_and_file_contents() {
 }
 
 #[cfg(unix)]
-pub(crate) fn resumed_by_runner(prompt: Option<&str>) -> bool {
+pub fn resumed_by_runner(prompt: Option<&str>) -> bool {
     prompt.is_some_and(|prompt| prompt == session::RESUME_PROMPT || prompt == session::RESUME_PROMPT_CUT_OFF)
 }
 

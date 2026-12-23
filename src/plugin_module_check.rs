@@ -26,7 +26,7 @@ struct CompilerInput {
     limit: u64,
 }
 
-pub(crate) fn run(args: &[String]) -> i32 {
+pub fn run(args: &[String]) -> i32 {
     let (entry, root, limit) = match args {
         [entry, root] => (entry, root, MEMORY),
         [entry, root, limit] => match bytes(limit) {

@@ -8,7 +8,7 @@ enum Automounter {
     Macos,
 }
 
-pub(crate) struct Hosts {
+pub struct Hosts {
     prepared: Option<bool>,
     automounter: Automounter,
     automount_points: Vec<String>,
@@ -474,7 +474,7 @@ fn macos_automounter() -> bool {
     }
 }
 
-pub(crate) fn is_automount_root(path: &Path) -> bool {
+pub fn is_automount_root(path: &Path) -> bool {
     let listed = crate::env_registry::env_str("CLAUDE_CODE_AUTOMOUNT_ROOTS").is_some_and(|roots| {
         let delimiter = if cfg!(windows) { ';' } else { ':' };
         roots.split(delimiter).any(|root| {
@@ -542,7 +542,7 @@ pub(crate) fn is_autofs_map_root(path: &Path) -> bool {
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(crate) fn is_autofs_map_root(_path: &Path) -> bool {
+pub fn is_autofs_map_root(_path: &Path) -> bool {
     false
 }
 

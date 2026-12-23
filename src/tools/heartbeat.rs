@@ -13,7 +13,7 @@ const INTERVAL: Duration = Duration::from_millis(30_000);
 const DESCRIPTION_WIDTH: usize = 200;
 const DESCRIBED: [&str; 5] = ["Bash", "PowerShell", "Agent", "Task", "Monitor"];
 
-pub(crate) struct Heartbeat(tokio::task::AbortHandle);
+pub struct Heartbeat(tokio::task::AbortHandle);
 
 impl Drop for Heartbeat {
     fn drop(&mut self) {
@@ -33,7 +33,7 @@ fn safe_line(text: &str) -> String {
     crate::redact_secrets::redact_head(line, DESCRIPTION_WIDTH).trim().to_string()
 }
 
-pub(crate) fn description(tool: &str, input: &Value) -> String {
+pub fn description(tool: &str, input: &Value) -> String {
     if !DESCRIBED.contains(&tool) {
         return String::new();
     }
@@ -41,7 +41,7 @@ pub(crate) fn description(tool: &str, input: &Value) -> String {
     crate::scheduled_firing::truncate_width(&safe_line(text.trim()), DESCRIPTION_WIDTH)
 }
 
-pub(crate) fn start(rt: &Arc<Runtime>, tool: &str, input: &Value, tool_use_id: &str, tx: &UnboundedSender<AgentEvent>) -> Option<Heartbeat> {
+pub fn start(rt: &Arc<Runtime>, tool: &str, input: &Value, tool_use_id: &str, tx: &UnboundedSender<AgentEvent>) -> Option<Heartbeat> {
     start_with(rt, tool, input, tool_use_id, tx, crate::skills_sync::activity::parked_on_user)
 }
 

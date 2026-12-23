@@ -10,7 +10,7 @@ use super::repl::{self, Step};
 use crate::agent::PermissionResponse;
 use crate::permissions::Denial;
 
-pub(crate) struct Ask<'a> {
+pub struct Ask<'a> {
     pub tool: &'a str,
     pub input: &'a Value,
     pub tool_use_id: &'a str,
@@ -23,7 +23,7 @@ pub(crate) struct Ask<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Answer {
+pub struct Answer {
     pub allow: bool,
     pub updated_input: Option<Value>,
     pub updated_permissions: Option<Vec<Value>>,
@@ -31,7 +31,7 @@ pub(crate) struct Answer {
     pub message: Option<String>,
 }
 
-pub(crate) struct Forwarded {
+pub struct Forwarded {
     pub request_id: String,
     pub reply: oneshot::Receiver<Answer>,
 }
@@ -72,7 +72,7 @@ const BROWSER_PREFIXES: [&str; 8] = [
     "mcp__Claude_Browser__",
     "mcp__remote-devices__Claude_Browser__",
 ];
-pub(crate) const ANSWER_CHANGED_CALL: &str =
+pub const ANSWER_CHANGED_CALL: &str =
     "The permission answer changed the tool call, and this session runs a call only as it was asked. Nothing ran.";
 const ACTIVITY_CELLS: usize = 50;
 const LISTED_ACTIONS: usize = 32;
@@ -83,7 +83,7 @@ fn browser(tool: &str) -> bool {
     BROWSER_PREFIXES.iter().any(|prefix| tool.starts_with(prefix))
 }
 
-pub(crate) fn display_name(tool: &str) -> String {
+pub fn display_name(tool: &str) -> String {
     match tool {
         "mcp__remote-devices__device_bash" => return "Run a command on your computer".into(),
         "mcp__remote-devices__device_commit_files" => return "Save files to your computer".into(),
@@ -145,7 +145,7 @@ const KEEP_WHOLE: usize = 3500;
 const KEEP_HEAD: usize = 2000;
 const KEEP_TAIL: usize = 1500;
 
-pub(crate) fn one_line(text: &str) -> String {
+pub fn one_line(text: &str) -> String {
     static IGNORABLE: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"[\p{Default_Ignorable_Code_Point}\x{2800}\x{1D159}\x{13441}\x{13442}\x{FFFC}]").expect("ignorable pattern")
     });
@@ -430,7 +430,7 @@ fn with_session(frame: &Value, cse: &str) -> Value {
     frame
 }
 
-pub(crate) fn forward(ask: &Ask) -> Option<Forwarded> {
+pub fn forward(ask: &Ask) -> Option<Forwarded> {
     let chrome = if browser(ask.tool) { crate::chrome::permission::prompt_for(ask.tool, ask.input) } else { None };
     forward_with(ask, chrome.as_ref())
 }
@@ -453,7 +453,7 @@ fn account_memory_ask(request: &Value) -> bool {
     }
 }
 
-pub(crate) fn kept_at_terminal(request_id: &str, frame: &Value) -> bool {
+pub fn kept_at_terminal(request_id: &str, frame: &Value) -> bool {
     let request = frame.get("request").unwrap_or(&Value::Null);
     let why = if account_memory_ask(request) {
         "Keeping an account memory prompt at the terminal (not sent to Remote Control)"
@@ -470,7 +470,7 @@ pub(crate) fn kept_at_terminal(request_id: &str, frame: &Value) -> bool {
     true
 }
 
-pub(crate) fn forward_frame(frame: Value) -> Option<Forwarded> {
+pub fn forward_frame(frame: Value) -> Option<Forwarded> {
     let request_id = frame.non_empty_str("request_id")?.to_string();
     if kept_at_terminal(&request_id, &frame) {
         return None;
@@ -548,7 +548,7 @@ fn parse_answer(response: &Value) -> Option<Answer> {
     })
 }
 
-pub(crate) fn answer(payload: &Value) -> bool {
+pub fn answer(payload: &Value) -> bool {
     let Some(request_id) = payload.pointer("/response/request_id").and_then(Value::as_str) else { return false };
     let dialogs = super::dialog::waiting();
     let settled = {
@@ -583,7 +583,7 @@ pub(crate) fn answer(payload: &Value) -> bool {
     true
 }
 
-pub(crate) fn forget(request_id: &str) -> bool {
+pub fn forget(request_id: &str) -> bool {
     let dialogs = super::dialog::waiting();
     let steps = {
         let mut forwards = FORWARDS.lock();
@@ -595,7 +595,7 @@ pub(crate) fn forget(request_id: &str) -> bool {
     true
 }
 
-pub(crate) fn settle(request_id: &str, response: Option<Value>) {
+pub fn settle(request_id: &str, response: Option<Value>) {
     let dialogs = super::dialog::waiting();
     let steps = {
         let mut forwards = FORWARDS.lock();
@@ -619,7 +619,7 @@ pub(crate) fn settle(request_id: &str, response: Option<Value>) {
     });
 }
 
-pub(crate) fn terminal_decision(response: &PermissionResponse, shown: &Value, expired: Option<&str>) -> Option<Value> {
+pub fn terminal_decision(response: &PermissionResponse, shown: &Value, expired: Option<&str>) -> Option<Value> {
     Some(match response {
         PermissionResponse::Allow { updates, input, .. } => json!({
             "behavior": "allow",
@@ -636,7 +636,7 @@ pub(crate) fn terminal_decision(response: &PermissionResponse, shown: &Value, ex
     })
 }
 
-pub(crate) fn wire_update(update: &crate::agent::PermissionUpdate) -> Option<Value> {
+pub fn wire_update(update: &crate::agent::PermissionUpdate) -> Option<Value> {
     use crate::agent::PermissionUpdate;
     Some(match update {
         PermissionUpdate::AddRules { behavior, rules, persist } => {
@@ -859,7 +859,7 @@ fn only_skill_rule(updates: Vec<Value>, rule: Option<&Value>) -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn decide(answer: Answer, ask: &Ask, denied: impl Fn(&Value) -> bool, saved: impl Fn(&str, &str) -> bool) -> PermissionResponse {
+pub fn decide(answer: Answer, ask: &Ask, denied: impl Fn(&Value) -> bool, saved: impl Fn(&str, &str) -> bool) -> PermissionResponse {
     if !answer.allow {
         return PermissionResponse::Deny { feedback: answer.message.filter(|message| !message.is_empty()) };
     }
@@ -911,11 +911,11 @@ pub(crate) fn decide(answer: Answer, ask: &Ask, denied: impl Fn(&Value) -> bool,
     }
 }
 
-pub(crate) fn saved_in<'a>(mut rules: impl Iterator<Item = &'a crate::permissions::Rule>, rule: &str, destination: &str) -> bool {
+pub fn saved_in<'a>(mut rules: impl Iterator<Item = &'a crate::permissions::Rule>, rule: &str, destination: &str) -> bool {
     rules.any(|held| held.source == destination && crate::editor_permissions::format_rule(&crate::editor_permissions::parse_rule(&held.raw)) == rule)
 }
 
-pub(crate) fn pending_requests() -> Vec<Value> {
+pub fn pending_requests() -> Vec<Value> {
     FORWARDS.lock().pending.iter().map(|pending| pending.frame.clone()).collect()
 }
 
@@ -928,7 +928,7 @@ pub(super) fn reconnected() -> Option<Vec<Step>> {
     Some(state_steps(&mut forwards, dialogs))
 }
 
-pub(crate) fn reset() {
+pub fn reset() {
     let mut forwards = FORWARDS.lock();
     forwards.pending.clear();
     forwards.retired.clear();

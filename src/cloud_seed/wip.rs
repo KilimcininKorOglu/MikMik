@@ -26,7 +26,7 @@ const EMPTY_BLOB: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
 const T9E: &str = "HEAD's commit or its .gitattributes could not be read to be verified";
 const BUILT_TREES_UNREADABLE: &str = "the trees just built could not be read back as what their ids name";
 
-pub(crate) enum Capture {
+pub enum Capture {
     None { left_out: Vec<String> },
     Created { commit: String, left_out: Vec<String>, deleted_here: Vec<String> },
     Stopped { message: String, reason: &'static str },
@@ -1151,7 +1151,7 @@ fn run(layout: &Layout) -> Result<Capture, Stop> {
     Ok(Capture::Created { commit: wip, left_out: sorted(&left_out), deleted_here })
 }
 
-pub(crate) fn capture(layout: &Layout, partial_clone: bool) -> Capture {
+pub fn capture(layout: &Layout, partial_clone: bool) -> Capture {
     match run(layout) {
         Ok(capture) => capture,
         Err(Stop::Refused(kept)) => Capture::Stopped { message: refusal(&kept), reason: "uncommitted_credentials" },
@@ -1197,7 +1197,7 @@ fn listed(paths: &[String], max: usize) -> String {
     if more > 0 { format!("{} and {more} more", shown.join(", ")) } else { shown.join(", ") }
 }
 
-pub(crate) fn left_out_notice(paths: &[String]) -> String {
+pub fn left_out_notice(paths: &[String]) -> String {
     let n = paths.len();
     format!(
         "Left on this machine: {n} uncommitted {} named like credentials or keys, hard-linked to another file, kept by a git filter such as LFS, or still being written by another program while {} read ({}), {} not uploaded \u{2014} the cloud session starts with the version git already holds for {} (committed or staged), or without {}.",
@@ -1210,7 +1210,7 @@ pub(crate) fn left_out_notice(paths: &[String]) -> String {
     )
 }
 
-pub(crate) fn deleted_notice(paths: &[String]) -> String {
+pub fn deleted_notice(paths: &[String]) -> String {
     let n = paths.len();
     format!(
         "{n} tracked {} {} missing when read and {} uploaded as deleted ({}) \u{2014} if a build was rewriting {} just then, start the session again once it settles.",

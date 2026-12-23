@@ -9,8 +9,8 @@ const GATE: &str = "tengu_fancy_truffle";
 
 const PASTED_TEXT_LABEL: &str = "Pasted text:";
 
-pub(crate) const SLASH_AS_TEXT_KEY: &str = "piped-slash-as-text";
-pub(crate) const SLASH_AS_TEXT_NOTICE: &str = "Piped text sent as a message, not run as a command";
+pub const SLASH_AS_TEXT_KEY: &str = "piped-slash-as-text";
+pub const SLASH_AS_TEXT_NOTICE: &str = "Piped text sent as a message, not run as a command";
 
 const MENTIONS_NOTICE: &str = "Didn't apply @ mentions or skill names in a piped prompt \u{b7} type them in your next message";
 

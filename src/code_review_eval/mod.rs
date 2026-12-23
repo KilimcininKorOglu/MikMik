@@ -1,23 +1,23 @@
-pub(crate) mod cases_file;
-pub(crate) mod checkout;
-pub(crate) mod child;
-pub(crate) mod cli;
-pub(crate) mod find;
-pub(crate) mod format;
-pub(crate) mod git;
-pub(crate) mod judge;
-pub(crate) mod place;
-pub(crate) mod process;
-pub(crate) mod reviewer;
-pub(crate) mod rules;
-pub(crate) mod run;
-pub(crate) mod schema;
-pub(crate) mod scores;
-pub(crate) mod set_ops;
-pub(crate) mod show;
-pub(crate) mod signal;
-pub(crate) mod store;
-pub(crate) mod yaml_out;
+pub mod cases_file;
+pub mod checkout;
+pub mod child;
+pub mod cli;
+pub mod find;
+pub mod format;
+pub mod git;
+pub mod judge;
+pub mod place;
+pub mod process;
+pub mod reviewer;
+pub mod rules;
+pub mod run;
+pub mod schema;
+pub mod scores;
+pub mod set_ops;
+pub mod show;
+pub mod signal;
+pub mod store;
+pub mod yaml_out;
 
 use std::io::{IsTerminal, Read, Write};
 use std::path::Path;
@@ -28,7 +28,7 @@ use place::{read_set_file, Place, SetFile};
 use schema::{cases_unknown, config_unknown, read_cases, read_config, Case, Config, CASES_FILE, CONFIG_FILE};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Fault {
+pub struct Fault {
     pub(crate) message: String,
     pub(crate) telemetry: Option<String>,
     pub(crate) class: Option<&'static str>,
@@ -59,18 +59,18 @@ impl std::fmt::Display for Fault {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Done(String),
     Partly { code: &'static str, stdout: String },
     Refused { code: &'static str, message: String },
 }
 
-pub(crate) fn refused(code: &'static str, message: &str) -> Outcome {
+pub fn refused(code: &'static str, message: &str) -> Outcome {
     Outcome::Refused { code, message: format::ef(message) }
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Set {
+pub struct Set {
     pub(crate) config: Config,
     pub(crate) cases: Vec<Case>,
     pub(crate) config_text: String,
@@ -78,7 +78,7 @@ pub(crate) struct Set {
     pub(crate) notes: Vec<String>,
 }
 
-pub(crate) fn read_set(place: &Place) -> Result<Set, Vec<String>> {
+pub fn read_set(place: &Place) -> Result<Set, Vec<String>> {
     let config_file = read_set_file(place, CONFIG_FILE);
     let cases_file = read_set_file(place, CASES_FILE);
     let config = match &config_file {
@@ -102,7 +102,7 @@ pub(crate) fn read_set(place: &Place) -> Result<Set, Vec<String>> {
     }
 }
 
-pub(crate) fn load_set(place: &Place) -> Result<Set, Outcome> {
+pub fn load_set(place: &Place) -> Result<Set, Outcome> {
     match read_set(place) {
         Ok(set) => Ok(set),
         Err(errors) => {
@@ -122,7 +122,7 @@ pub(crate) fn load_set(place: &Place) -> Result<Set, Outcome> {
     }
 }
 
-pub(crate) fn is_invocation(args: &[String]) -> bool {
+pub fn is_invocation(args: &[String]) -> bool {
     args.windows(2).any(|pair| pair[0] == "code-review" && pair[1] == "eval")
 }
 
@@ -154,7 +154,7 @@ fn price_note(model: &str) -> &'static str {
     }
 }
 
-pub(crate) fn cost_limit() -> f64 {
+pub fn cost_limit() -> f64 {
     match crate::config::growthbook_feature("tengu_smooth_pine").and_then(|value| value.as_f64()) {
         Some(limit) if limit.is_finite() && limit > 0.0 => limit,
         _ => 100.0,
@@ -196,12 +196,12 @@ fn repo_trusted(repo: &Path) -> bool {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Gate {
+pub struct Gate {
     pub(crate) vouched: bool,
     pub(crate) on: bool,
 }
 
-pub(crate) fn gated(
+pub fn gated(
     mode: &str,
     cwd: &Path,
     eval_dir: Option<&str>,
@@ -242,13 +242,13 @@ pub(crate) fn gated(
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Ending {
+pub struct Ending {
     pub(crate) stdout: Option<String>,
     pub(crate) stderr: Option<String>,
     pub(crate) code: i32,
 }
 
-pub(crate) fn ending(outcome: Outcome, interrupted: i32) -> Ending {
+pub fn ending(outcome: Outcome, interrupted: i32) -> Ending {
     if interrupted != 0 {
         return match outcome {
             Outcome::Refused { message, .. } => Ending { stdout: None, stderr: Some(message), code: interrupted },
@@ -284,7 +284,7 @@ fn read_stdin() -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-pub(crate) async fn main(args: &[String], settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
+pub async fn main(args: &[String], settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
     let action = match cli::parse(args, &cli::Widths::current()) {
         cli::Parsed::Exit { code, stdout, stderr } => {
             print!("{stdout}");

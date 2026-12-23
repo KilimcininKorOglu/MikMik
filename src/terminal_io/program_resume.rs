@@ -323,7 +323,7 @@ pub fn relaunch_env() -> Option<(&'static str, String)> {
 }
 
 #[cfg(test)]
-pub(crate) fn reset_for_tests() {
+pub fn reset_for_tests() {
     *lock(&TOKEN) = None;
     ARMED.store(false, Ordering::Relaxed);
     *lock(&STATE) = State::new();

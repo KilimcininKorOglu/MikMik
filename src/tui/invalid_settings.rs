@@ -10,7 +10,7 @@ use super::permission_dialog::wrap_runs;
 use crate::managed_settings::SettingsFileError;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Answer {
+pub enum Answer {
     Continue,
     Fix,
     Exit,
@@ -207,7 +207,7 @@ impl Dialog<'_> {
     }
 }
 
-pub(crate) async fn ask(errors: &[SettingsFileError], managed_warnings: bool, theme: &Theme) -> Answer {
+pub async fn ask(errors: &[SettingsFileError], managed_warnings: bool, theme: &Theme) -> Answer {
     let mut dialog = Dialog { errors, managed_warnings, focus: 0, exit_pending: None };
     let Ok(mut terminal) = super::setup_terminal() else { return Answer::Continue };
     let mut cleanup = super::TerminalCleanup(true);
@@ -247,7 +247,7 @@ pub(crate) async fn ask(errors: &[SettingsFileError], managed_warnings: bool, th
 
 const CONFIG_CHOICES: [&str; 2] = ["Exit and fix manually", "Reset to default configuration"];
 
-pub(crate) fn config_error(path: &std::path::Path, message: &str) -> ! {
+pub fn config_error(path: &std::path::Path, message: &str) -> ! {
     use super::apply_settings::Screen;
 
     // The dialog is drawn with the dark theme whatever the file said.

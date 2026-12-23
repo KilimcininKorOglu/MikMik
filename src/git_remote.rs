@@ -228,7 +228,7 @@ fn ambiguous(text: &str) -> bool {
     hosts.iter().any(|host| *host != hosts[0])
 }
 
-pub(crate) fn normalized_remote(url: &str) -> Option<String> {
+pub fn normalized_remote(url: &str) -> Option<String> {
     static SCP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^git@([^:/@]+):(.+?)(?:\.git)?$").expect("static pattern"));
     static URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:https?|ssh)://(?:[^@/?#]*@)?([^/?#@]+)/(.+?)(?:\.git)?$").expect("static pattern"));
     let url = url.trim();

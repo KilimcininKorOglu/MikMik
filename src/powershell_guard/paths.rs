@@ -5,7 +5,7 @@ use super::{be, is_dash, jp, n_we, o_re, q4};
 use crate::bash_ast::jsre::re;
 use crate::bash_ast::perm::{self, PC, PR};
 
-pub(crate) struct Spec {
+pub struct Spec {
     pub op: &'static str,
     pub path_params: &'static [&'static str],
     pub leaf_only: &'static [&'static str],
@@ -64,11 +64,11 @@ static TABLE: &[(&str, Spec)] = &[
     ("export-alias", s("write", P, &["-append", "-force", "-noclobber", "-passthru", "-whatif", "-confirm"], &["-name", "-description", "-scope", "-as"])),
 ];
 
-pub(crate) fn spec(name: &str) -> Option<&'static Spec> {
+pub fn spec(name: &str) -> Option<&'static Spec> {
     TABLE.iter().find(|(key, _)| *key == name).map(|(_, s)| s)
 }
 
-pub(crate) fn writes_paths(name: &str) -> bool {
+pub fn writes_paths(name: &str) -> bool {
     spec(name).is_some()
 }
 
@@ -145,14 +145,14 @@ fn tilde(e: &str, home: &str) -> String {
     if e == "~" || e.starts_with("~/") || e.starts_with("~\\") { format!("{home}{}", &e[1..]) } else { e.to_string() }
 }
 
-pub(crate) struct Bound {
+pub struct Bound {
     pub paths: Vec<String>,
     pub op: &'static str,
     pub unvalidatable: bool,
     pub optional_write: bool,
 }
 
-pub(crate) fn bound(e: &Element) -> Bound {
+pub fn bound(e: &Element) -> Bound {
     let s = tt(&e.name);
     let Some(o) = spec(&s) else { return Bound { paths: vec![], op: "read", unvalidatable: false, optional_write: false } };
     let (h, b) = (&e.args, e.element_types.as_deref());
@@ -294,7 +294,7 @@ fn deny_rule(e: &str, cwd: &str, ctx: &Ctx, op: &str) -> Option<(String, &'stati
     None
 }
 
-pub(crate) struct Checked {
+pub struct Checked {
     pub allowed: bool,
     pub resolved: String,
     pub why: Option<Why>,
@@ -322,7 +322,7 @@ fn static_breaker(e: &str) -> Option<&'static str> {
     KNOWN.iter().find(|k| **k == e).copied()
 }
 
-pub(crate) fn we(e: &str, cwd: &str, ctx: &Ctx, op: &str, skip_glob: bool) -> Checked {
+pub fn we(e: &str, cwd: &str, ctx: &Ctx, op: &str, skip_glob: bool) -> Checked {
     let h = q4(e);
     let quoted = h != e;
     if quoted {
@@ -1468,7 +1468,7 @@ fn statement(e: &Statement, ctx: &Ctx, cd: bool) -> Decision {
     h.or(m).unwrap_or_else(|| Decision::pass_message("All path constraints validated successfully"))
 }
 
-pub(crate) fn validate(s: &Parsed, ctx: &Ctx, cd: bool) -> Decision {
+pub fn validate(s: &Parsed, ctx: &Ctx, cd: bool) -> Decision {
     if !s.valid {
         return Decision::pass_message("Cannot validate paths for unparsed command");
     }
@@ -1498,7 +1498,7 @@ fn mode_writer(e: &str) -> bool {
     MODE_WRITERS.contains(&tt(e).as_str())
 }
 
-pub(crate) fn mode_check(command: &str, s: &Parsed, ctx: &Ctx) -> Decision {
+pub fn mode_check(command: &str, s: &Parsed, ctx: &Ctx) -> Decision {
     let pass = Decision::pass_message;
     if ctx.mode == "bypassPermissions" || ctx.mode == "dontAsk" {
         return pass("Mode is handled in main permission flow");
@@ -1724,11 +1724,11 @@ fn names(e: &str, ctx: &Ctx, test: fn(&str) -> bool) -> bool {
     spellings(e, &ctx.env.home).iter().any(|s| test(&own_folder_dropped(&fold_path(s), cwd)) || relative_to_cwd(s, cwd).is_some_and(|c| test(&c)))
 }
 
-pub(crate) fn git_internal(e: &str, ctx: &Ctx) -> bool {
+pub fn git_internal(e: &str, ctx: &Ctx) -> bool {
     names(e, ctx, git_internal_name)
 }
 
-pub(crate) fn dot_git(e: &str, ctx: &Ctx) -> bool {
+pub fn dot_git(e: &str, ctx: &Ctx) -> bool {
     names(e, ctx, dot_git_name)
 }
 
@@ -1763,7 +1763,7 @@ fn names_cwd_or_parent(e: &str, ctx: &Ctx) -> bool {
     }
 }
 
-pub(crate) fn copy_targets_git(e: &[String], piped: bool, ctx: &Ctx) -> bool {
+pub fn copy_targets_git(e: &[String], piped: bool, ctx: &Ctx) -> bool {
     let home = ctx.env.home.clone();
     let (mut o, mut cc, mut m, mut h, mut b, mut y): (Vec<String>, Vec<String>, Option<String>, bool, bool, Vec<String>) = (vec![], vec![], None, false, false, vec![]);
     let mut i = 0;
@@ -1872,7 +1872,7 @@ pub(crate) fn copy_targets_git(e: &[String], piped: bool, ctx: &Ctx) -> bool {
     false
 }
 
-pub(crate) fn native_reads(e: &Element, ctx: &Ctx) -> Option<String> {
+pub fn native_reads(e: &Element, ctx: &Ctx) -> Option<String> {
     let o = cfg!(windows);
     let c = ctx.env.cwd.clone();
     let m = re(r"\.(?:exe|com|cmd)$", "").replace_all(&e.name.to_lowercase(), "");

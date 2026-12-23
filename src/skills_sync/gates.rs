@@ -71,7 +71,7 @@ pub(super) fn remove_hooks(roots: &std::collections::HashSet<std::path::PathBuf>
     removed
 }
 
-pub(crate) fn refresh_veto() {
+pub fn refresh_veto() {
     let vetoed = veto();
     VETOED.store(vetoed, Ordering::Relaxed);
     if vetoed && sync_off() {
@@ -79,7 +79,7 @@ pub(crate) fn refresh_veto() {
     }
 }
 
-pub(crate) fn sync_vetoed() -> bool {
+pub fn sync_vetoed() -> bool {
     VETOED.load(Ordering::Relaxed)
 }
 
@@ -99,7 +99,7 @@ fn account_tier() -> bool {
         && crate::config::growthbook_feature(FLAG) == Some(Value::Bool(true))
 }
 
-pub(crate) fn account_sync() -> bool {
+pub fn account_sync() -> bool {
     refresh_veto();
     let enabled = account_tier() && !sync_vetoed();
     ACCOUNT_ENABLED.store(enabled, Ordering::Relaxed);
@@ -116,11 +116,11 @@ pub(super) fn launch_allows(get: crate::env_registry::Getter<'_>) -> bool {
         && !crate::env_registry::env_bool_in(get, "CLAUDE_CODE_REMOTE")
 }
 
-pub(crate) fn interactive_gate() -> bool {
+pub fn interactive_gate() -> bool {
     launch_allows(&crate::env_registry::process_env) && may_sync() && tier_in_play()
 }
 
-pub(crate) fn print_gate() -> bool {
+pub fn print_gate() -> bool {
     refresh_veto();
     requested() && !sync_vetoed() && tier_in_play()
 }

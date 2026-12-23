@@ -1,5 +1,5 @@
-pub(crate) mod connectors;
-pub(crate) mod xaa;
+pub mod connectors;
+pub mod xaa;
 
 use std::collections::BTreeSet;
 use std::io::{IsTerminal, Write};
@@ -127,7 +127,7 @@ fn blocked_hosts() -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn first_party_provider() -> bool {
+pub fn first_party_provider() -> bool {
     [
         "CLAUDE_CODE_USE_BEDROCK",
         "CLAUDE_CODE_USE_FOUNDRY",

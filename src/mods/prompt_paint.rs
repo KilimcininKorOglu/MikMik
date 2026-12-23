@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 const STYLE_KEYS: [&str; 7] = ["color", "backgroundColor", "dimColor", "bold", "italic", "underline", "strikethrough"];
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Run {
+pub struct Run {
     pub start: usize,
     pub end: usize,
     pub style: Map<String, Value>,
@@ -50,7 +50,7 @@ fn snap(bounds: Option<&[usize]>, offset: usize) -> usize {
     }
 }
 
-pub(crate) fn clean_virtual_text(text: &str) -> String {
+pub fn clean_virtual_text(text: &str) -> String {
     let text = crate::policy_helpers::strip_ansi(text).replace("\r\n", "\n").replace('\r', "\n").replace('\t', "    ");
     let kept: String = text.chars().filter(|c| *c == '\n' || !c.is_control()).collect();
     crate::unicode_norm::nfc(&kept)
@@ -64,7 +64,7 @@ fn run_of(value: &Value) -> Option<(i64, i64, Map<String, Value>, Option<String>
     Some((start, end, style, run.get("virtualText").and_then(Value::as_str).map(str::to_string)))
 }
 
-pub(crate) fn normalize(runs: &[Run], text: &str) -> Vec<Run> {
+pub fn normalize(runs: &[Run], text: &str) -> Vec<Run> {
     if runs.is_empty() {
         return Vec::new();
     }
@@ -189,7 +189,7 @@ fn with<T>(f: impl FnOnce(&mut Paint) -> T) -> T {
     f(PAINT.lock().unwrap_or_else(|error| error.into_inner()).get_or_insert_with(Paint::default))
 }
 
-pub(crate) fn paint_problem(args: &Value) -> Option<String> {
+pub fn paint_problem(args: &Value) -> Option<String> {
     let Some(decorations) = args.get("decorations").and_then(Value::as_array) else {
         return Some("takes { decorations } (an array of { start, end } runs)".into());
     };
@@ -207,7 +207,7 @@ pub(crate) fn paint_problem(args: &Value) -> Option<String> {
         .map(|index| format!("decorations[{index}] must be an object with integer start and end"))
 }
 
-pub(crate) fn paint(plugin: &str, decorations: &[Value], text: &str, draft: &str, cursor: usize) -> bool {
+pub fn paint(plugin: &str, decorations: &[Value], text: &str, draft: &str, cursor: usize) -> bool {
     if !decorations.is_empty() && draft != text {
         return false;
     }
@@ -229,11 +229,11 @@ pub(crate) fn paint(plugin: &str, decorations: &[Value], text: &str, draft: &str
     true
 }
 
-pub(crate) fn forget(plugin: &str) {
+pub fn forget(plugin: &str) {
     with(|paint| paint.layers.retain(|(owner, _)| owner != plugin));
 }
 
-pub(crate) fn shown(draft: &str, cursor: usize) -> Vec<Run> {
+pub fn shown(draft: &str, cursor: usize) -> Vec<Run> {
     with(|paint| {
         if paint.layers.is_empty() {
             return Vec::new();
@@ -245,7 +245,7 @@ pub(crate) fn shown(draft: &str, cursor: usize) -> Vec<Run> {
 }
 
 #[cfg(test)]
-pub(crate) fn reset_for_test() {
+pub fn reset_for_test() {
     *PAINT.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }
 

@@ -12,13 +12,13 @@ use super::{block_bytes, der_prefix, denied_hash, filter, pem_blocks, say_once, 
 #[path = "server.rs"]
 mod server;
 
-pub(crate) use server::Unanchored;
+pub use server::Unanchored;
 
 const DEFAULT_STORES: [&str; 2] = ["bundled", "system"];
 const SERVED_LIMIT: usize = 8;
 const SYSTEM_FILES: [&str; 3] = ["/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"];
 
-pub(crate) struct Cert {
+pub struct Cert {
     der: Vec<u8>,
     serial: Vec<u8>,
     key_info: Vec<u8>,
@@ -333,7 +333,7 @@ fn judge_loops(list: &[Entry], extra: &[Option<Arc<Cert>>], served: &[Arc<Cert>]
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct Key {
+pub struct Key {
     store: Option<String>,
     node_options: Option<String>,
     extra: Option<String>,
@@ -435,7 +435,7 @@ struct Sources {
     now: i64,
 }
 
-pub(crate) struct Built {
+pub struct Built {
     trust: server::Trust,
     #[cfg_attr(not(test), allow(dead_code))]
     listed: Vec<Vec<u8>>,
@@ -587,12 +587,12 @@ fn build(sources: Sources, log: &mut Vec<(&'static str, String)>) -> Built {
 /// A verifier over a fixed CA list (certificates, plus the bundled roots when
 /// `bundled`) that judges server certificates the way `Trusting` does.
 #[derive(Debug)]
-pub(crate) struct Listed {
+pub struct Listed {
     trust: server::Trust,
     provider: Arc<rustls::crypto::CryptoProvider>,
 }
 
-pub(crate) fn listed_verifier(certificates: &[CertificateDer<'_>], bundled: bool) -> Arc<Listed> {
+pub fn listed_verifier(certificates: &[CertificateDer<'_>], bundled: bool) -> Arc<Listed> {
     let mut roots = rustls::RootCertStore::empty();
     let mut trusted: Vec<Arc<Cert>> = Vec::new();
     if bundled {
@@ -822,7 +822,7 @@ fn client_identity() -> Option<(Vec<CertificateDer<'static>>, PrivateKeyDer<'sta
     (!chain.is_empty()).then_some((chain, key))
 }
 
-pub(crate) fn trusting(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+pub fn trusting(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     trusting_with(builder, Key::now())
 }
 
@@ -833,7 +833,7 @@ fn trusting_with(builder: reqwest::ClientBuilder, key: Key) -> reqwest::ClientBu
     }
 }
 
-pub(crate) fn client_config() -> Option<Arc<rustls::ClientConfig>> {
+pub fn client_config() -> Option<Arc<rustls::ClientConfig>> {
     config_for(Key::now()).map(Arc::new)
 }
 
@@ -877,11 +877,11 @@ fn warm(key: &Key) {
     }
 }
 
-pub(crate) fn names_a_missing_issuer(code: &str) -> bool {
+pub fn names_a_missing_issuer(code: &str) -> bool {
     matches!(code, "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" | "UNABLE_TO_VERIFY_LEAF_SIGNATURE" | "UNABLE_TO_GET_ISSUER_CERT")
 }
 
-pub(crate) fn read_served_chain(base_url: &str) -> bool {
+pub fn read_served_chain(base_url: &str) -> bool {
     read_served_chain_with(&Key::now(), base_url)
 }
 
@@ -989,11 +989,11 @@ fn no_proxy_exempts(get: &dyn Fn(&str) -> Option<String>, url: &str) -> bool {
     })
 }
 
-pub(crate) fn signer_missing() -> bool {
+pub fn signer_missing() -> bool {
     lock().slots.get(&Key::now()).is_some_and(|slot| slot.signer_missing)
 }
 
-pub(crate) fn signer_missing_text(code: &str, desktop: bool) -> String {
+pub fn signer_missing_text(code: &str, desktop: bool) -> String {
     let (fix, unrelated) = if desktop {
         (
             "Ask your IT team to add that root to this computer's certificate store, if it is valid and they trust it as a root, and add the cross-certificate to the CA file your organization configured. Or ask them to have the proxy or gateway send the cross-certificate right after its own issuing CA, and keep both out of that file and that CA out of the store.",
@@ -1010,4 +1010,4 @@ pub(crate) fn signer_missing_text(code: &str, desktop: bool) -> String {
 
 #[cfg(test)]
 #[path = "store_tests.rs"]
-pub(crate) mod tests;
+pub mod tests;

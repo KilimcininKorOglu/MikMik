@@ -1,9 +1,9 @@
 mod note;
-pub(crate) mod yaml;
+pub mod yaml;
 
 use std::path::Path;
 
-pub(crate) use note::stamp;
+pub use note::stamp;
 
 fn in_memory_folder(path: &Path, cwd: &Path, bare: bool) -> bool {
     path.extension().is_some_and(|ext| ext == "md")

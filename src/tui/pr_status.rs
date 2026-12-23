@@ -197,15 +197,15 @@ fn now_ms() -> u128 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis())
 }
 
-pub(crate) fn backing_off() -> bool {
+pub fn backing_off() -> bool {
     now_ms() < shared().backoff_until_ms
 }
 
-pub(crate) fn back_off_until(until: u128) {
+pub fn back_off_until(until: u128) {
     shared().backoff_until_ms = until;
 }
 
-pub(crate) fn note_bash(tool_use_id: &str, command: &str) {
+pub fn note_bash(tool_use_id: &str, command: &str) {
     static NOTED: LazyLock<parking_lot::Mutex<std::collections::HashSet<String>>> =
         LazyLock::new(Default::default);
     if !bumps_pr_status(command) || !NOTED.lock().insert(tool_use_id.to_string()) {
@@ -638,7 +638,7 @@ impl App {
     }
 }
 
-pub(crate) fn link_supported() -> bool {
+pub fn link_supported() -> bool {
     if let Some(hyperlinks) = crate::bg_rv::attacher().and_then(|attacher| attacher.hyperlinks) {
         return hyperlinks;
     }

@@ -10,9 +10,9 @@ use super::{Runtime, ToolOutput};
 use crate::agent::AgentEvent;
 use crate::hooks::HookEvent;
 
-pub(crate) mod coerce;
+pub mod coerce;
 mod restore;
-pub(crate) use restore::restore_runner_list;
+pub use restore::restore_runner_list;
 
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 static EXPAND_REQUESTS: AtomicU64 = AtomicU64::new(0);

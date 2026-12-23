@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{LazyLock, Mutex};
 
-pub(crate) const SESSION_ONLY: &[&str] = &[
+pub const SESSION_ONLY: &[&str] = &[
     crate::code_mode::text::KEY,
     "CLAUDE_CODE_SAFE_MODE",
     "CLAUDE_CODE_SIMPLE",
@@ -136,7 +136,7 @@ pub(crate) const SESSION_ONLY: &[&str] = &[
     "FORCE_CODE_TERMINAL",
 ];
 
-pub(crate) const PROVIDER_SCOPED: &[&str] = &[
+pub const PROVIDER_SCOPED: &[&str] = &[
     "ANTHROPIC_MODEL",
     "ANTHROPIC_DEFAULT_MODEL",
     "ANTHROPIC_DEFAULT_FABLE_MODEL",
@@ -221,7 +221,7 @@ pub(crate) const PROVIDER_SCOPED: &[&str] = &[
     "CLAUDE_CODE_HOST_CREDS_FILE",
 ];
 
-pub(crate) const PROVIDER_ALLOW: &[&str] = &[
+pub const PROVIDER_ALLOW: &[&str] = &[
     "CLAUDE_CONFIG_DIR",
     "CLAUDE_INTERNAL_FC_OVERRIDES",
     "ANTHROPIC_MODEL",
@@ -300,17 +300,17 @@ const LAUNCHER_ONLY: &[&str] = &[
     "CLAUDE_PTY_HOST_NO_STABLE_PATH",
 ];
 
-pub(crate) const COMMAND_MARKS: &[&str] = &["CLAUDE_CODE_SHELL_RUN"];
+pub const COMMAND_MARKS: &[&str] = &["CLAUDE_CODE_SHELL_RUN"];
 
 fn truthy(value: &str) -> bool {
     matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on")
 }
 
-pub(crate) fn delegated_direct_api() -> bool {
+pub fn delegated_direct_api() -> bool {
     crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION_DIRECT_API").is_ok_and(|value| truthy(&value))
 }
 
-pub(crate) fn user_delegated_session() -> bool {
+pub fn user_delegated_session() -> bool {
     delegated_direct_api()
         || crate::runtime_env::var("CLAUDE_CODE_USER_DELEGATED_SESSION").is_ok_and(|value| truthy(&value))
 }
@@ -430,7 +430,7 @@ fn anthropic_api(url: &str) -> bool {
         || reqwest::Url::parse(url).is_ok_and(|parsed| parsed.host_str() == Some("api.anthropic.com") && parsed.port().is_none())
 }
 
-pub(crate) fn on_gateway(env: &BTreeMap<String, String>) -> bool {
+pub fn on_gateway(env: &BTreeMap<String, String>) -> bool {
     let selected: Vec<&Route> = ROUTES.iter().filter(|route| route.selection.is_some_and(|selector| truthy_at(env, selector))).collect();
     if !selected.is_empty() {
         return selected.iter().all(|route| set_at(env, route.endpoint).is_some());
@@ -438,7 +438,7 @@ pub(crate) fn on_gateway(env: &BTreeMap<String, String>) -> bool {
     set_at(env, "ANTHROPIC_BASE_URL").is_some_and(|url| !anthropic_api(url))
 }
 
-pub(crate) fn settings_moved_route(env: &BTreeMap<String, String>, launch: &dyn Fn(&str) -> Option<String>) -> bool {
+pub fn settings_moved_route(env: &BTreeMap<String, String>, launch: &dyn Fn(&str) -> Option<String>) -> bool {
     if truthy_at(env, "CLAUDE_CODE_USE_GATEWAY") {
         return false;
     }
@@ -454,7 +454,7 @@ pub(crate) fn settings_moved_route(env: &BTreeMap<String, String>, launch: &dyn 
     switched || if any_selected { lost_endpoint } else { launch("ANTHROPIC_BASE_URL") != env.get("ANTHROPIC_BASE_URL").cloned() }
 }
 
-pub(crate) fn shell_oauth_unrouted(env: &BTreeMap<String, String>) -> bool {
+pub fn shell_oauth_unrouted(env: &BTreeMap<String, String>) -> bool {
     let credential = env.get("CLAUDE_BG_SESSION_CREDENTIAL").map_or("", String::as_str);
     crate::bg::pin_kind(credential) == "env-oauth" && !ROUTES.iter().any(|route| route.selection.is_some_and(|selector| truthy_at(env, selector)))
 }
@@ -490,7 +490,7 @@ fn drop_shell_entrypoint(env: &mut BTreeMap<String, String>) {
     }
 }
 
-pub(crate) fn provider_env() -> Map<String, Value> {
+pub fn provider_env() -> Map<String, Value> {
     let mut carried = Map::new();
     for &name in PROVIDER_ALLOW {
         let Ok(value) = crate::runtime_env::var(name) else { continue };
@@ -529,7 +529,7 @@ fn route_env(shell: &BTreeMap<String, String>, carried: &Map<String, Value>) -> 
     routes
 }
 
-pub(crate) const PROFILE_VARIABLES: [&str; 2] = ["ANTHROPIC_PROFILE", "ANTHROPIC_CONFIG_DIR"];
+pub const PROFILE_VARIABLES: [&str; 2] = ["ANTHROPIC_PROFILE", "ANTHROPIC_CONFIG_DIR"];
 
 fn carry_code_mode(env: &mut Map<String, Value>, repl: bool) {
     // A worker reads its own user and flag settings. Only a shell opt-in
@@ -582,12 +582,12 @@ const PINNED_OUT: [(&str, &[&str]); 3] = [
     ("env-login", &["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_FEDERATION_RULE_ID", "CLAUDE_CODE_OAUTH_TOKEN"]),
 ];
 
-pub(crate) struct PinService {
+pub struct PinService {
     pub steady_anchor: bool,
     pub key_approved: bool,
 }
 
-pub(crate) fn apply_credential_pin_with(env: &mut BTreeMap<String, String>, dispatch: &Map<String, Value>, service: &PinService) {
+pub fn apply_credential_pin_with(env: &mut BTreeMap<String, String>, dispatch: &Map<String, Value>, service: &PinService) {
     let carried = accepted_dispatch_env(dispatch.get("env"));
     let Some(pin) = carried.get("CLAUDE_BG_SESSION_CREDENTIAL") else { return };
     let launch = dispatch.get("launch");
@@ -630,7 +630,7 @@ pub(crate) fn apply_credential_pin_with(env: &mut BTreeMap<String, String>, disp
     }
 }
 
-pub(crate) fn apply_credential_pin(env: &mut BTreeMap<String, String>, dispatch: &Map<String, Value>) {
+pub fn apply_credential_pin(env: &mut BTreeMap<String, String>, dispatch: &Map<String, Value>) {
     let service = PinService {
         steady_anchor: crate::config::growthbook_feature("tengu_steady_anchor") != Some(Value::Bool(false)),
         key_approved: crate::config::env_key_approved(),
@@ -696,7 +696,7 @@ pub fn accepted_dispatch_env(dispatch: Option<&Value>) -> BTreeMap<String, Strin
         .unwrap_or_default()
 }
 
-pub(crate) fn worker_dispatch_env(dispatch: &Map<String, Value>) -> BTreeMap<String, String> {
+pub fn worker_dispatch_env(dispatch: &Map<String, Value>) -> BTreeMap<String, String> {
     let raw = dispatch.get("env");
     let mut env = accepted_dispatch_env(raw);
     let key = crate::code_mode::text::KEY;
@@ -815,7 +815,7 @@ fn keep_tokens_with_their_endpoint(env: &mut BTreeMap<String, String>, service: 
     }
 }
 
-pub(crate) fn spare_env(service_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+pub fn spare_env(service_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
     let mut env = service_env.clone();
     for &name in SESSION_ONLY.iter().chain(LAUNCHER_ONLY).chain(COMMAND_MARKS) {
         env.remove(name);
@@ -992,7 +992,7 @@ fn claimable(name: &str, value: &str) -> bool {
         && !value.contains('\0')
 }
 
-pub(crate) fn claim_env(
+pub fn claim_env(
     current: &BTreeMap<String, String>,
     claimed: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
@@ -1021,7 +1021,7 @@ pub(crate) fn claim_env(
     env
 }
 
-pub(crate) fn session_label(raw: &str) -> String {
+pub fn session_label(raw: &str) -> String {
     static INVISIBLE: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r"[\p{Cc}\p{Cf}\x{2028}\x{2029}]+").expect("valid pattern"));
     let trimmed = raw.trim_matches(crate::agent_import::is_js_space);
@@ -1030,7 +1030,7 @@ pub(crate) fn session_label(raw: &str) -> String {
     capped.trim_matches(crate::agent_import::is_js_space).to_string()
 }
 
-pub(crate) const PROCESS_WRAPPER: &str = "CLAUDE_CODE_PROCESS_WRAPPER";
+pub const PROCESS_WRAPPER: &str = "CLAUDE_CODE_PROCESS_WRAPPER";
 
 #[derive(Clone, Default)]
 struct Wrapper {
@@ -1182,7 +1182,7 @@ fn wrapper_argv(raw: &str) -> Result<Vec<String>, &'static str> {
     Ok(argv)
 }
 
-pub(crate) fn process_wrapper() -> Result<Vec<String>, String> {
+pub fn process_wrapper() -> Result<Vec<String>, String> {
     let state = wrapper();
     match state.error {
         Some(error) => Err(error),
@@ -1190,11 +1190,11 @@ pub(crate) fn process_wrapper() -> Result<Vec<String>, String> {
     }
 }
 
-pub(crate) fn process_wrapper_record() -> String {
+pub fn process_wrapper_record() -> String {
     wrapper().record
 }
 
-pub(crate) fn launch_command(exe: &Path) -> Vec<String> {
+pub fn launch_command(exe: &Path) -> Vec<String> {
     let exe = exe.to_string_lossy().into_owned();
     let mut argv = wrapper().argv;
     if argv.is_empty() || argv[0] == exe {
@@ -1204,7 +1204,7 @@ pub(crate) fn launch_command(exe: &Path) -> Vec<String> {
     argv
 }
 
-pub(crate) fn launcher_runnable() -> bool {
+pub fn launcher_runnable() -> bool {
     let state = wrapper();
     if state.error.is_some() {
         return false;
@@ -1218,7 +1218,7 @@ pub(crate) fn launcher_runnable() -> bool {
     }
 }
 
-pub(crate) fn launcher_gone() -> String {
+pub fn launcher_gone() -> String {
     let launcher = wrapper().argv.into_iter().next().unwrap_or_default();
     format!(
         "{PROCESS_WRAPPER}: launcher `{launcher}` was deleted or is not executable \u{2014} restore it (or fix the setting); background sessions are not started unwrapped"

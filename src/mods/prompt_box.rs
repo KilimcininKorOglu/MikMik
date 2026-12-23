@@ -8,12 +8,12 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-pub(crate) fn utf16_offset(text: &str, chars: usize) -> usize {
+pub fn utf16_offset(text: &str, chars: usize) -> usize {
     text.chars().take(chars).map(char::len_utf16).sum()
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum ChangeOrigin {
+pub enum ChangeOrigin {
     History,
     Clear,
     Undo,
@@ -37,7 +37,7 @@ impl ChangeOrigin {
     }
 }
 
-pub(crate) fn origin_of_action(action: &str, after: &str) -> Option<ChangeOrigin> {
+pub fn origin_of_action(action: &str, after: &str) -> Option<ChangeOrigin> {
     match action {
         "history:previous" | "history:next" | "autocomplete:previous" | "autocomplete:next" => Some(ChangeOrigin::History),
         "chat:newline" => None,
@@ -142,7 +142,7 @@ static CHANGES: std::sync::LazyLock<Mutex<Changes>> = std::sync::LazyLock::new(D
 
 static TOLD: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-pub(crate) fn changed(before: &str, text: &str, cursor: usize, origin: ChangeOrigin) {
+pub fn changed(before: &str, text: &str, cursor: usize, origin: ChangeOrigin) {
     TOLD.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if before == text && lock(&CHANGES).before.is_none() {
         return;
@@ -152,11 +152,11 @@ pub(crate) fn changed(before: &str, text: &str, cursor: usize, origin: ChangeOri
     run_noted(noted);
 }
 
-pub(crate) fn told() -> u64 {
+pub fn told() -> u64 {
     TOLD.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-pub(crate) fn typed(before: &str, text: &str, cursor: usize, told_before: u64) {
+pub fn typed(before: &str, text: &str, cursor: usize, told_before: u64) {
     if before == text || told() != told_before {
         return;
     }
@@ -181,7 +181,7 @@ fn run_noted(noted: Noted) {
     }
 }
 
-pub(crate) fn ask_input(text: &str, cursor: usize) -> Option<Value> {
+pub fn ask_input(text: &str, cursor: usize) -> Option<Value> {
     let units: Vec<u16> = text.encode_utf16().collect();
     let end = cursor.min(units.len());
     let mut start = end;
@@ -200,14 +200,14 @@ fn js_space(unit: u16) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Suggestion {
+pub struct Suggestion {
     pub id: String,
     pub text: String,
     pub display: String,
     pub description: Option<String>,
 }
 
-pub(crate) fn rows_of(made: &Value, clean: impl Fn(&str) -> String) -> Vec<Suggestion> {
+pub fn rows_of(made: &Value, clean: impl Fn(&str) -> String) -> Vec<Suggestion> {
     let runs = |text: &str| {
         let mut out = String::with_capacity(text.len());
         let mut in_run = false;
@@ -261,7 +261,7 @@ struct Asked {
 
 static ASKED: std::sync::LazyLock<Mutex<Asked>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn ask(text: &str, cursor: usize, clean: fn(&str) -> String) {
+pub fn ask(text: &str, cursor: usize, clean: fn(&str) -> String) {
     let hooked = super::may_hear("prompt.autocomplete");
     let mut asked = lock(&ASKED);
     let input = if hooked && asked.dropped.as_deref() != Some(text) { ask_input(text, utf16_offset(text, cursor)) } else { None };
@@ -324,7 +324,7 @@ fn spawn_ask(input: Value, clean: fn(&str) -> String) {
     });
 }
 
-pub(crate) fn rows(text: &str, cursor: usize) -> Vec<Suggestion> {
+pub fn rows(text: &str, cursor: usize) -> Vec<Suggestion> {
     let asked = lock(&ASKED);
     let Some((answered, at, _)) = &asked.answered else { return Vec::new() };
     let exact = answered == text && *at == utf16_offset(text, cursor);
@@ -332,7 +332,7 @@ pub(crate) fn rows(text: &str, cursor: usize) -> Vec<Suggestion> {
     if exact || fresh { asked.rows.clone() } else { Vec::new() }
 }
 
-pub(crate) fn token_range(text: &str, cursor: usize) -> (usize, usize) {
+pub fn token_range(text: &str, cursor: usize) -> (usize, usize) {
     let chars: Vec<char> = text.chars().collect();
     let end = cursor.min(chars.len());
     let mut start = end;
@@ -342,7 +342,7 @@ pub(crate) fn token_range(text: &str, cursor: usize) -> (usize, usize) {
     (start, end)
 }
 
-pub(crate) fn taken(text: &str, cursor: usize, row: &Suggestion) -> (String, usize) {
+pub fn taken(text: &str, cursor: usize, row: &Suggestion) -> (String, usize) {
     let (start, end) = token_range(text, cursor);
     let mut out: String = text.chars().take(start).collect();
     out.push_str(&row.text);
@@ -351,7 +351,7 @@ pub(crate) fn taken(text: &str, cursor: usize, row: &Suggestion) -> (String, usi
     (out, caret)
 }
 
-pub(crate) fn take(text: &str, cursor: usize, row: &Suggestion) -> (usize, usize) {
+pub fn take(text: &str, cursor: usize, row: &Suggestion) -> (usize, usize) {
     let (out, _) = taken(text, cursor, row);
     let mut asked = lock(&ASKED);
     asked.dropped = Some(out);
@@ -361,7 +361,7 @@ pub(crate) fn take(text: &str, cursor: usize, row: &Suggestion) -> (usize, usize
     token_range(text, cursor)
 }
 
-pub(crate) fn char_offset(text: &str, units: usize) -> usize {
+pub fn char_offset(text: &str, units: usize) -> usize {
     let mut seen = 0;
     text.chars()
         .take_while(|c| {
@@ -372,7 +372,7 @@ pub(crate) fn char_offset(text: &str, units: usize) -> usize {
 }
 
 #[derive(Debug)]
-pub(crate) enum BoxAsk {
+pub enum BoxAsk {
     Fill { text: String, mode: String, cursor: Option<usize>, plugin: String },
     Suggest { text: String, session: String },
     Read,
@@ -419,7 +419,7 @@ where
     }
 }
 
-pub(crate) async fn engine_suggestion(text: String, session: String) {
+pub async fn engine_suggestion(text: String, session: String) {
     let Some(engine) = super::current() else { return };
     let result = raise_suggestion(&engine, text, |text| {
         let ask = BoxAsk::Suggest { text, session: session.clone() };
@@ -430,14 +430,14 @@ pub(crate) async fn engine_suggestion(text: String, session: String) {
     }
 }
 
-pub(crate) fn service_suggestions(mut show: impl FnMut(&str) -> bool) {
+pub fn service_suggestions(mut show: impl FnMut(&str) -> bool) {
     let pending = std::mem::take(&mut *lock(&SUGGESTIONS));
     for (text, done) in pending {
         done(Ok(Some(json!({ "isShown": show(&text) }))));
     }
 }
 
-pub(crate) fn bind(bound: bool) {
+pub fn bind(bound: bool) {
     BOUND.store(bound, std::sync::atomic::Ordering::SeqCst);
     if !bound {
         lock(&WAITING).clear();
@@ -445,7 +445,7 @@ pub(crate) fn bind(bound: bool) {
     }
 }
 
-pub(crate) fn take_asks() -> Vec<Waiting> {
+pub fn take_asks() -> Vec<Waiting> {
     std::mem::take(&mut *lock(&WAITING))
 }
 

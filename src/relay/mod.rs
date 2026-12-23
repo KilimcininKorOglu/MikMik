@@ -312,12 +312,12 @@ pub async fn run(rest: &[String]) -> i32 {
 
 /// A relay on a free port of this computer, for the tests of the bridge.
 #[cfg(test)]
-pub(crate) mod testing {
+pub mod testing {
     use super::*;
 
-    pub(crate) const TOKEN: &str = "an-example-shared-token-0123456789";
+    pub const TOKEN: &str = "an-example-shared-token-0123456789";
 
-    pub(crate) struct Running {
+    pub struct Running {
         pub relay: Arc<Relay>,
         pub server: http::Server,
         pub directory: tempfile::TempDir,
@@ -346,13 +346,13 @@ pub(crate) mod testing {
         }
     }
 
-    pub(crate) async fn start_in(directory: tempfile::TempDir, port: u16) -> Running {
+    pub async fn start_in(directory: tempfile::TempDir, port: u16) -> Running {
         let settings = Settings { host: "127.0.0.1".into(), port, public_url: None, tls: None, state_dir: directory.path().to_path_buf() };
         let (relay, server) = start(&settings, TOKEN).await.expect("the relay starts");
         Running { relay, server, directory }
     }
 
-    pub(crate) async fn start_relay() -> Running {
+    pub async fn start_relay() -> Running {
         start_in(tempfile::tempdir().expect("a directory for the relay"), 0).await
     }
 }

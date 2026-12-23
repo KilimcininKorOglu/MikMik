@@ -1,7 +1,7 @@
 #[cfg(windows)]
 const FILETIME_UNIX_EPOCH: u64 = 116_444_736_000_000_000;
 
-pub(crate) fn process_start(pid: u32) -> Option<String> {
+pub fn process_start(pid: u32) -> Option<String> {
     // Session start reads its own stamp several times; it never changes.
     static OWN: std::sync::LazyLock<Option<String>> = std::sync::LazyLock::new(|| read_start(std::process::id()));
     if pid == std::process::id() {
@@ -48,7 +48,7 @@ fn read_start(pid: u32) -> Option<String> {
     }
 }
 
-pub(crate) fn process_start_ms(pid: u32) -> Option<i64> {
+pub fn process_start_ms(pid: u32) -> Option<i64> {
     #[cfg(target_os = "linux")]
     {
         let ticks: f64 = process_start(pid)?.parse().ok()?;

@@ -13,7 +13,7 @@ fn findings_count(n: usize) -> String {
     format!("{n} {}", words(n, "finding"))
 }
 
-pub(crate) fn run_cost(run: &RunResult) -> String {
+pub fn run_cost(run: &RunResult) -> String {
     if run.reviews_without_cost == 0 {
         return money(run.cost_usd);
     }
@@ -100,7 +100,7 @@ fn sentence(text: &str) -> String {
     if text.ends_with(['.', '!', '?']) { text.to_string() } else { format!("{text}.") }
 }
 
-pub(crate) fn summary(run: &RunResult, comparison: Option<&Comparison>, hint: bool) -> String {
+pub fn summary(run: &RunResult, comparison: Option<&Comparison>, hint: bool) -> String {
     let visible = &run.scores.visible;
     let test = run.scores.test.as_ref();
     let reviews: Vec<&Review> = run.cases.iter().flat_map(|c| &c.reviews).collect();
@@ -206,7 +206,7 @@ fn bugs_text(bugs: &[super::scores::Bug]) -> String {
     bugs.iter().map(|b| if b.of == 1 { b.case.clone() } else { format!("{} (finding {})", b.case, b.finding + 1) }).collect::<Vec<_>>().join(", ")
 }
 
-pub(crate) fn comparison_text(c: &Comparison) -> String {
+pub fn comparison_text(c: &Comparison) -> String {
     let visible = &c.visible;
     let test = c.test.as_ref();
     let chance = visible.chance.as_ref();
@@ -346,7 +346,7 @@ pub(crate) fn comparison_text(c: &Comparison) -> String {
     lines.join("\n")
 }
 
-pub(crate) fn history(runs: &[RunResult]) -> String {
+pub fn history(runs: &[RunResult]) -> String {
     if runs.is_empty() {
         return "No runs yet.\n".into();
     }
@@ -505,7 +505,7 @@ fn case_detail(run: &CaseRun, reps: usize) -> String {
     lines.join("\n")
 }
 
-pub(crate) fn extras_text(extras: &[Extra]) -> String {
+pub fn extras_text(extras: &[Extra]) -> String {
     extras
         .iter()
         .flat_map(|e| {
@@ -586,7 +586,7 @@ fn test_case_refusal(name: &str) -> Outcome {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ShowOptions {
+pub struct ShowOptions {
     pub(crate) compare: bool,
     pub(crate) history: bool,
     pub(crate) extras: bool,
@@ -595,13 +595,13 @@ pub(crate) struct ShowOptions {
     pub(crate) json: bool,
 }
 
-pub(crate) struct ShowEnv<'a> {
+pub struct ShowEnv<'a> {
     pub(crate) version: &'a str,
     pub(crate) cost_limit: f64,
     pub(crate) in_sandbox: bool,
 }
 
-pub(crate) fn show(place: &Place, names: &[String], opts: &ShowOptions, env: &ShowEnv<'_>) -> Outcome {
+pub fn show(place: &Place, names: &[String], opts: &ShowOptions, env: &ShowEnv<'_>) -> Outcome {
     let ShowOptions { compare: comparing, history: listing, extras: wants_extras, limit, run: chosen, json: as_json } = opts;
     if limit.is_some() && (!*wants_extras || !limit.as_deref().is_some_and(positive_whole)) {
         return refused("bad_usage", "--limit goes with --extras, and takes a whole number above 0.");
@@ -846,7 +846,7 @@ pub(crate) fn show(place: &Place, names: &[String], opts: &ShowOptions, env: &Sh
     Outcome::Done(lines.join("\n") + &unread_note)
 }
 
-pub(crate) fn positive_whole(text: &str) -> bool {
+pub fn positive_whole(text: &str) -> bool {
     let mut chars = text.chars();
     chars.next().is_some_and(|c| ('1'..='9').contains(&c)) && chars.all(|c| c.is_ascii_digit())
 }

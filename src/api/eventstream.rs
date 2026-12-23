@@ -5,7 +5,7 @@ const PRELUDE: usize = 12;
 const MIN_FRAME: usize = 16;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Step {
+pub enum Step {
     More,
     Ended,
 }
@@ -13,7 +13,7 @@ pub(crate) enum Step {
 type Headers = Vec<(String, Option<String>)>;
 
 #[derive(Default)]
-pub(crate) struct Decoder {
+pub struct Decoder {
     pending: Vec<u8>,
 }
 

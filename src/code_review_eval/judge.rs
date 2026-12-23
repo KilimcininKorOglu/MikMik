@@ -41,7 +41,7 @@ fn label_item(l: &Label) -> Value {
 
 const JUDGE_TIMEOUT_MS: u64 = 1_200_000;
 
-pub(crate) struct JudgeRequest<'a> {
+pub struct JudgeRequest<'a> {
     pub(crate) findings: &'a [Finding],
     pub(crate) expected: &'a [Expected],
     pub(crate) labels: &'a [Label],
@@ -52,14 +52,14 @@ pub(crate) struct JudgeRequest<'a> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Verdict {
+pub struct Verdict {
     pub(crate) findings: Vec<Judged>,
     pub(crate) missed: Vec<Missed>,
     pub(crate) cost_usd: Option<f64>,
     pub(crate) unpriced_usage: bool,
 }
 
-pub(crate) fn judge(request: &JudgeRequest<'_>, run: &mut dyn FnMut(ChildRequest) -> Result<ChildOutput, ReviewFailure>) -> Result<Verdict, ReviewFailure> {
+pub fn judge(request: &JudgeRequest<'_>, run: &mut dyn FnMut(ChildRequest) -> Result<ChildOutput, ReviewFailure>) -> Result<Verdict, ReviewFailure> {
     let healthy = request.expected.is_empty();
     let asked = if healthy { request.labels.len() } else { request.expected.len() };
     let mut judged: Vec<Judged> = request

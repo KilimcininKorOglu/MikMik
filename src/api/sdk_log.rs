@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Level {
+pub enum Level {
     Off = 0,
     Error = 200,
     Warn = 300,
@@ -33,7 +33,7 @@ impl Level {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Shown {
+pub enum Shown {
     Undefined,
     Null,
     Bool(bool),
@@ -77,7 +77,7 @@ enum Sink {
     Console,
 }
 
-pub(crate) struct Logger {
+pub struct Logger {
     level: Level,
     sink: Sink,
     prefixed: bool,
@@ -144,7 +144,7 @@ fn headers(map: &reqwest::header::HeaderMap) -> Shown {
     }).collect())
 }
 
-pub(crate) struct Request {
+pub struct Request {
     logger: Logger,
     id: String,
     method: String,

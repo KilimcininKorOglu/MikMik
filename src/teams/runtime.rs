@@ -14,13 +14,13 @@ const LEAD_POLL_MS: u64 = 1000;
 
 static WATCHERS: Mutex<Vec<crate::fs_wake::Notifier>> = Mutex::new(Vec::new());
 
-pub(crate) fn mail_written() {
+pub fn mail_written() {
     for watcher in WATCHERS.lock().unwrap_or_else(|error| error.into_inner()).iter() {
         watcher.notify();
     }
 }
 
-pub(crate) fn watch_inboxes(
+pub fn watch_inboxes(
     paths: impl Fn() -> Vec<std::path::PathBuf> + Send + 'static,
     every: std::time::Duration,
     mut tick: impl FnMut() -> Option<std::time::Instant> + Send + 'static,
@@ -135,7 +135,7 @@ fn note_pane_idle(name: &str, idle: bool) {
     }
 }
 
-pub(crate) fn pane_spawned(name: &str) {
+pub fn pane_spawned(name: &str) {
     PANE_STATE.lock().unwrap_or_else(|error| error.into_inner()).insert(name.to_string(), (false, std::time::Instant::now()));
 }
 
@@ -144,12 +144,12 @@ const SHOWN_PLANS_MAX: usize = 1024;
 static SHOWN_PLANS: std::sync::LazyLock<Mutex<std::collections::HashMap<String, Option<String>>>> =
     std::sync::LazyLock::new(Mutex::default);
 
-pub(crate) fn plan_digest(plan: &str) -> String {
+pub fn plan_digest(plan: &str) -> String {
     use sha2::Digest;
     sha2::Sha256::digest(plan.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) fn note_shown_plan(request_id: &str, plan: &str) {
+pub fn note_shown_plan(request_id: &str, plan: &str) {
     let digest = plan_digest(plan);
     let mut shown = SHOWN_PLANS.lock().unwrap_or_else(|error| error.into_inner());
     match shown.get(request_id) {
@@ -167,7 +167,7 @@ pub(crate) fn note_shown_plan(request_id: &str, plan: &str) {
     }
 }
 
-pub(crate) fn shown_plan(request_id: &str) -> Option<String> {
+pub fn shown_plan(request_id: &str) -> Option<String> {
     SHOWN_PLANS.lock().unwrap_or_else(|error| error.into_inner()).get(request_id).cloned().flatten()
 }
 
@@ -211,7 +211,7 @@ fn ask_lead(team: &str, from: &str, request: &Value) {
     });
 }
 
-pub(crate) fn permission_response_frame(request_id: &str, tool_use_id: Option<&str>, tool: &str, response: Option<&crate::agent::PermissionResponse>, shown: &Value) -> Value {
+pub fn permission_response_frame(request_id: &str, tool_use_id: Option<&str>, tool: &str, response: Option<&crate::agent::PermissionResponse>, shown: &Value) -> Value {
     use crate::agent::PermissionResponse;
     let mut approved = serde_json::Map::new();
     if let Some(id) = tool_use_id {
@@ -579,7 +579,7 @@ fn wake(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, name: &str, task_id
     }
 }
 
-pub(crate) fn turn_summary(messages: &[crate::api::Message]) -> Option<String> {
+pub fn turn_summary(messages: &[crate::api::Message]) -> Option<String> {
     use crate::api::ContentBlock;
     for message in messages.iter().rev() {
         if message.role == "user" && !message.content.iter().any(|block| matches!(block, ContentBlock::ToolResult { .. })) {

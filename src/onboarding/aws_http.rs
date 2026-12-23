@@ -35,7 +35,7 @@ fn network(error: impl std::error::Error + 'static) -> Error {
     Error::Network(innermost(&error))
 }
 
-pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, Error> {
+pub fn tls_config() -> Result<Arc<rustls::ClientConfig>, Error> {
     use rustls::pki_types::pem::PemObject;
     let mut certificates = Vec::new();
     let extra = crate::runtime_env::var("NODE_EXTRA_CA_CERTS")
@@ -176,7 +176,7 @@ async fn exchange(method: http::Method, url: &str, headers: &[(String, String)],
 }
 
 // Metadata is link-local: never forward its requests or tokens to a proxy.
-pub(crate) async fn metadata(method: http::Method, url: &reqwest::Url, mut headers: Vec<(String, String)>) -> Option<Response> {
+pub async fn metadata(method: http::Method, url: &reqwest::Url, mut headers: Vec<(String, String)>) -> Option<Response> {
     headers.push(("host".into(), crate::api::lane::host_of(url)));
     headers.push(("connection".into(), "close".into()));
     if method == http::Method::PUT {

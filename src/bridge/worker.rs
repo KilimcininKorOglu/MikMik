@@ -1266,7 +1266,7 @@ fn human_platform(platform: Option<&str>) -> bool {
 
 const RUNNER_DISK_NOTE: &str = "When this session resumed, it may have been on another machine or in a fresh checkout, so files that earlier turns created or changed may be missing, and so may commits that were not pushed and packages that were installed. Before you rely on earlier work, check that it is there by reading its files. For this, run nothing that may ask the user for permission, such as git fetch, git -C or cd with git. A checkout may also be behind what earlier turns pushed. If something that the user would care about is missing, tell them what. If nothing is, don't mention this, and don't commit or push because of it.";
 
-pub(crate) fn runner_disk_note(rows: &[Value], prompt: Option<&str>, checkpoint: bool) -> Option<&'static str> {
+pub fn runner_disk_note(rows: &[Value], prompt: Option<&str>, checkpoint: bool) -> Option<&'static str> {
     if checkpoint || !crate::runner::resumed_by_runner(prompt) { return None; }
     let mut had_work = false;
     let mut pending = std::collections::HashSet::new();
@@ -1382,7 +1382,7 @@ pub struct SdkChild {
     turn_begun: AtomicBool,
 }
 
-pub(crate) struct ResumedWorker {
+pub struct ResumedWorker {
     pub history: Option<Vec<Value>>,
     pub state: Option<Value>,
 }
@@ -1518,7 +1518,7 @@ fn now_ms() -> u128 {
     crate::transcript::now_millis()
 }
 
-pub(crate) fn preserve_before_reload(path: &std::path::Path, rows: &[Value]) -> Result<Option<std::path::PathBuf>> {
+pub fn preserve_before_reload(path: &std::path::Path, rows: &[Value]) -> Result<Option<std::path::PathBuf>> {
     use std::io::{BufRead, Seek};
     #[cfg(windows)]
     let opened = crate::platform::at::open_nofollow(path);

@@ -14,7 +14,7 @@ impl Drop for ServerChild {
 }
 
 #[cfg(unix)]
-pub(crate) const BUDGET: Duration = Duration::from_millis(500);
+pub const BUDGET: Duration = Duration::from_millis(500);
 #[cfg(unix)]
 const TERM_AFTER: Duration = Duration::from_millis(100);
 const HELD: Duration = Duration::from_millis(50);
@@ -41,7 +41,7 @@ async fn live_servers() -> Vec<(String, ServerChild)> {
 }
 
 #[cfg(unix)]
-pub(crate) async fn stop_all() {
+pub async fn stop_all() {
     let live = live_servers().await;
     futures_util::future::join_all(live.into_iter().map(|(server, child)| stop(server, child, BUDGET))).await;
 }

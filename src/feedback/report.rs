@@ -554,7 +554,7 @@ fn hook_changed(row: &Value) -> bool {
     what.iter().any(|item| !matches!(item.as_str(), Some("beta-header" | "destination" | "thread" | "version-header")))
 }
 
-pub(crate) fn transcript_hook_changed(path: &Path) -> bool {
+pub fn transcript_hook_changed(path: &Path) -> bool {
     if scan_file(path) { return true; }
     let Some(stem) = path.file_stem() else { return true };
     let agents = path.with_file_name(stem).join("subagents");
@@ -628,7 +628,7 @@ fn strip_accounts(value: &mut Value) -> bool {
     }
 }
 
-pub(crate) fn filter_jsonl(input: &str, changed: bool) -> String {
+pub fn filter_jsonl(input: &str, changed: bool) -> String {
     let mut output = Vec::new();
     for line in input.split('\n') {
         let trimmed = line.trim_start_matches(['\0', '\u{feff}']);

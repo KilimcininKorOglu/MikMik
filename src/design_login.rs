@@ -9,7 +9,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use crate::console;
 
 const DESIGN_CLIENT_ID: &str = "59637612-477b-4836-a601-b0589eda7704";
-pub(crate) const DESIGN_SCOPES: [&str; 2] = ["user:design:read", "user:design:write"];
+pub const DESIGN_SCOPES: [&str; 2] = ["user:design:read", "user:design:write"];
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(300);
 const BY_HAND: &str = "mikmik design-login --json is run by the VS Code extension, not by hand; use /design-login in a session";
 const IN_SESSION: &str = "Claude Design cannot be signed in from inside a MikMik session. Start the editor outside the session and try again.";
@@ -19,11 +19,11 @@ pub fn stored_credential() -> Option<Value> {
     crate::oauth::read_credentials().get("designOauth").filter(|value| !value.is_null()).cloned()
 }
 
-pub(crate) fn client_id() -> String {
+pub fn client_id() -> String {
     crate::runtime_env::var("CLAUDE_CODE_DESIGN_OAUTH_CLIENT_ID").unwrap_or_else(|_| DESIGN_CLIENT_ID.to_string())
 }
 
-pub(crate) fn configured() -> bool {
+pub fn configured() -> bool {
     !client_id().starts_with("00000000-")
 }
 
@@ -34,7 +34,7 @@ async fn available() -> bool {
         && crate::mcp_login::first_party_provider()
 }
 
-pub(crate) fn manual_first() -> bool {
+pub fn manual_first() -> bool {
     ["SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"].iter().any(|name| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()))
         || crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
 }
@@ -339,7 +339,7 @@ fn save_slot(slot: Value) -> anyhow::Result<bool> {
     })
 }
 
-pub(crate) async fn sign_in_for_tool(abort: &std::sync::atomic::AtomicBool) -> Result<String, String> {
+pub async fn sign_in_for_tool(abort: &std::sync::atomic::AtomicBool) -> Result<String, String> {
     use std::sync::atomic::Ordering;
     const INTERRUPTED: &str = "Design login was interrupted.";
     let failed = |cause: &str| format!("The browser authorization failed ({cause}). Run /design-login to retry with the manual flow.");
@@ -407,7 +407,7 @@ pub(crate) async fn sign_in_for_tool(abort: &std::sync::atomic::AtomicBool) -> R
     Ok(access)
 }
 
-pub(crate) async fn exchange_code(
+pub async fn exchange_code(
     endpoints: &crate::oauth::Endpoints,
     code: &str,
     verifier: &str,
@@ -453,7 +453,7 @@ pub(crate) async fn exchange_code(
     Ok(response.json::<Value>().await?)
 }
 
-pub(crate) fn request_error(error: &reqwest::Error, url: &str) -> String {
+pub fn request_error(error: &reqwest::Error, url: &str) -> String {
     use std::net::ToSocketAddrs;
     if let Some(reason) = crate::bridge::proxy::refusal(error) {
         return reason.to_string();
@@ -483,7 +483,7 @@ pub(crate) fn request_error(error: &reqwest::Error, url: &str) -> String {
 }
 
 #[derive(Debug)]
-pub(crate) enum ScreenReport {
+pub enum ScreenReport {
     Waiting(String),
     CodeReceived,
     Processing,
@@ -491,7 +491,7 @@ pub(crate) enum ScreenReport {
     Failed { message: String, retry: bool },
 }
 
-pub(crate) struct ScreenFlow {
+pub struct ScreenFlow {
     pub(crate) reports: tokio::sync::mpsc::UnboundedReceiver<ScreenReport>,
     pasted: tokio::sync::mpsc::UnboundedSender<String>,
     cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -509,7 +509,7 @@ impl Drop for ScreenFlow {
     }
 }
 
-pub(crate) fn start_screen_flow() -> ScreenFlow {
+pub fn start_screen_flow() -> ScreenFlow {
     use crate::setup_token::Incoming;
     use std::sync::atomic::Ordering;
     let (report, reports) = tokio::sync::mpsc::unbounded_channel();

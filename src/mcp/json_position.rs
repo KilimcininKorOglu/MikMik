@@ -13,7 +13,7 @@ const BLOCK_COMMENT: u8 = 13;
 const UNKNOWN: u8 = 14;
 const EOF: u8 = 15;
 
-pub(crate) fn first_error(text: &str) -> Option<(usize, usize)> {
+pub fn first_error(text: &str) -> Option<(usize, usize)> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut walker = Walker { scanner: Scanner::new(text.encode_utf16().collect()), depth: 0 };
     match walker.walk() {

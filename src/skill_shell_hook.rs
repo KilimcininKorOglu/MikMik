@@ -68,13 +68,13 @@ const NOT_FOR_PROMPTS: &str = "prompt and agent hooks don't run on PreSkillShell
 const SUFFIXES: [&str; 6] = [ASKED, CHANGED, PERMISSIONS, NO_ANSWER, COULDNT_RUN, NOT_FOR_PROMPTS];
 const STOPPED: &str = "Operation stopped by hook";
 
-pub(crate) fn is_stop(message: &str) -> bool {
+pub fn is_stop(message: &str) -> bool {
     message.strip_prefix(STOPPED).is_some_and(|rest| rest.is_empty() || rest.starts_with(": "))
 }
 
 const NON_BLOCKING: &str = "Failed with non-blocking status code: ";
 
-pub(crate) fn normalize(answer: Value) -> Value {
+pub fn normalize(answer: Value) -> Value {
     let Value::Object(mut map) = answer else { return answer };
     let specific = map.remove("hookSpecificOutput");
     let named = |specific: &Value| specific.get("hookEventName").and_then(Value::as_str).map(str::to_string);

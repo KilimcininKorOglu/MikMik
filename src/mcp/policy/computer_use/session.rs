@@ -7,7 +7,7 @@ mod native;
 mod schema;
 pub(super) use schema::tools as catalog;
 use native::{Desktop, Mac, NO_GRANTS, TCC};
-pub(crate) use native::{permission_states, turn_ended};
+pub use native::{permission_states, turn_ended};
 
 /// The native bridge for the `--computer-use-helper` process.
 pub(super) fn native_call(method: &str, args: Value) -> Result<Value> {

@@ -54,7 +54,7 @@ pub(super) fn backoff_ms(interval: i64, failures: u32) -> i64 {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Armed {
+pub struct Armed {
     pub trigger: Trigger,
     pub delay_ms: i64,
     pub wall_ms: i64,

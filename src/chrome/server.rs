@@ -14,7 +14,7 @@ use super::bridge::{self, Bridge, CallError, CallOptions, Extension, Pick};
 const SERVER: &str = "Claude in Chrome";
 const BUG_URL: &str = "https://github.com/anthropics/claude-code/issues/new?labels=bug,claude-in-chrome";
 pub const ORG_DENIED: &str = "Claude in Chrome is disabled by your organization policy.";
-pub(crate) const CALL_TIMEOUT_MS: u64 = 60_000;
+pub const CALL_TIMEOUT_MS: u64 = 60_000;
 const LONG_CALL_TIMEOUT_MS: u64 = 150_000;
 const POLICY_TIMEOUT_MS: u64 = 3_000;
 const FRONT_LOAD_MS: u64 = 8_000;
@@ -35,7 +35,7 @@ fn tools() -> &'static Vec<Value> {
     &TOOLS
 }
 
-pub(crate) fn serves(name: &str) -> bool {
+pub fn serves(name: &str) -> bool {
     tools().iter().any(|tool| tool.get("name").and_then(Value::as_str) == Some(name))
 }
 
@@ -266,9 +266,9 @@ fn credential_upload(args: &Value) -> Option<String> {
 
 const ORG_NOTE: &str = " If the user belongs to more than one organization, the extension must also be signed in to the same organization as this conversation. To change the extension's organization, the user logs out in the extension's settings, then logs in and selects this conversation's organization. Logging out erases the shortcuts and scheduled tasks saved in the extension, so suggest it only if the other checks did not help and the user is in more than one organization, and tell the user about that loss first.";
 const ALTERNATIVES: &str = "If the user prefers, continue with alternatives (cloud browser, web search, or ask them to do the browser step themselves).";
-pub(crate) const OTHER_ORGANIZATION: &str = "Browser extension is not connected. A Chrome on the user's account was connected under another of their organizations, so this conversation could not use it. The extension follows the organization that claude.ai is on in that Chrome. In one or two short sentences, tell the user to open claude.ai in that Chrome and switch to the organization they are using here, and retry once they say they have. Do not suggest logging out of the extension or reinstalling it. If the task does not need their own Chrome, also carry on another way (another browser tool or web search, for example).";
+pub const OTHER_ORGANIZATION: &str = "Browser extension is not connected. A Chrome on the user's account was connected under another of their organizations, so this conversation could not use it. The extension follows the organization that claude.ai is on in that Chrome. In one or two short sentences, tell the user to open claude.ai in that Chrome and switch to the organization they are using here, and retry once they say they have. Do not suggest logging out of the extension or reinstalling it. If the task does not need their own Chrome, also carry on another way (another browser tool or web search, for example).";
 const PHONE: &str = "Browser extension is not connected. The user's last message came from the Claude mobile app, where Claude in Chrome cannot be set up, so give no setup or troubleshooting steps unless they ask. In one or two short sentences, tell them you could not reach Claude in Chrome, perhaps because their computer is asleep, Chrome is closed or the extension is signed out, then carry on another way if you can (cloud browser or web search, for example), and offer to try again once they are at a computer with Chrome open and the Claude in Chrome extension signed in. Unless they say Chrome is now open, do not call a Claude in Chrome tool again in this reply.";
-pub(crate) const ANTHROPIC_SIDE: &str = "The link between Claude and the user's browser failed on Anthropic's side. The failure says nothing about that browser or the Claude extension. This call did nothing on any page.";
+pub const ANTHROPIC_SIDE: &str = "The link between Claude and the user's browser failed on Anthropic's side. The failure says nothing about that browser or the Claude extension. This call did nothing on any page.";
 
 fn phone_answer() -> Option<&'static str> {
     let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") && crate::runtime_env::var("CLAUDE_CODE_ENVIRONMENT_KIND").is_err();
@@ -288,7 +288,7 @@ fn remote_unreachable() -> String {
     }
 }
 
-pub(crate) fn disconnected_text(bridge: &Bridge) -> String {
+pub fn disconnected_text(bridge: &Bridge) -> String {
     super::note_disconnected_answer();
     if bridge.account_mismatch() {
         return format!("Browser extension is not connected: the OAuth token Claude Code is using belongs to a different claude.ai account than the one Claude Code is logged in as. If CLAUDE_CODE_OAUTH_TOKEN is set in your shell or CI profile, unset it (or re-mint it for this account), then run /logout and /login in Claude Code and make sure the browser extension is signed into the same claude.ai account. If you continue to experience issues, please report a bug: {BUG_URL}");

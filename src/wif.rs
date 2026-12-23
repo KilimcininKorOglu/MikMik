@@ -26,20 +26,20 @@ const NO_RULE: &str = "oidc_federation config requires 'federation_rule_id'. Set
 const NO_ORGANIZATION: &str = "oidc_federation config requires organization_id (set ANTHROPIC_ORGANIZATION_ID or config.organization_id)";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Precedence {
+pub enum Precedence {
     ProfileExplicit,
     EnvQuad,
     ProfileImplicit,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Kind {
+pub enum Kind {
     Federation,
     UserOauth,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Error {
+pub struct Error {
     pub(crate) message: String,
     pub(crate) status: Option<u16>,
     setup: bool,
@@ -126,7 +126,7 @@ fn profile_kind(dir: &Path, name: &str) -> Option<Kind> {
     }
 }
 
-pub(crate) fn precedence() -> Option<Precedence> {
+pub fn precedence() -> Option<Precedence> {
     let dir = crate::oauth::anthropic_config_dir();
     if let Some(name) = env_trimmed("ANTHROPIC_PROFILE") {
         return profile_kind(&dir?, &name).map(|_| Precedence::ProfileExplicit);
@@ -150,7 +150,7 @@ fn shadowed(api_key_helper: bool) -> bool {
         || !crate::mcp_login::first_party_provider()
 }
 
-pub(crate) fn active(api_key_helper: bool) -> Option<Kind> {
+pub fn active(api_key_helper: bool) -> Option<Kind> {
     let precedence = precedence()?;
     if shadowed(api_key_helper) {
         return None;
@@ -172,7 +172,7 @@ pub(crate) fn active(api_key_helper: bool) -> Option<Kind> {
     Some(kind)
 }
 
-pub(crate) fn profile_base_url() -> Option<String> {
+pub fn profile_base_url() -> Option<String> {
     if !matches!(precedence()?, Precedence::ProfileExplicit | Precedence::ProfileImplicit) {
         return None;
     }
@@ -852,7 +852,7 @@ struct State {
     last: Option<Result<String, Error>>,
 }
 
-pub(crate) struct Federation {
+pub struct Federation {
     setup: std::sync::OnceLock<Result<Option<Arc<Setup>>, Error>>,
     state: Mutex<State>,
     refreshing: tokio::sync::Mutex<()>,
@@ -860,7 +860,7 @@ pub(crate) struct Federation {
 
 static FEDERATION: Mutex<Option<Arc<Federation>>> = Mutex::new(None);
 
-pub(crate) fn federation() -> Arc<Federation> {
+pub fn federation() -> Arc<Federation> {
     let mut slot = FEDERATION.lock().unwrap_or_else(|error| error.into_inner());
     slot.get_or_insert_with(|| {
         Arc::new(Federation { setup: std::sync::OnceLock::new(), state: Mutex::default(), refreshing: tokio::sync::Mutex::const_new(()) })
@@ -868,7 +868,7 @@ pub(crate) fn federation() -> Arc<Federation> {
     .clone()
 }
 
-pub(crate) fn reset() {
+pub fn reset() {
     *FEDERATION.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }
 
@@ -975,7 +975,7 @@ impl Federation {
     }
 }
 
-pub(crate) fn user_agent(entrypoint: &str) -> String {
+pub fn user_agent(entrypoint: &str) -> String {
     let tag = |name: &str, label: &str| {
         crate::runtime_env::var(name).ok().filter(|value| !value.is_empty()).map(|value| format!(", {label}/{value}")).unwrap_or_default()
     };
@@ -987,7 +987,7 @@ pub(crate) fn user_agent(entrypoint: &str) -> String {
     )
 }
 
-pub(crate) fn session_entrypoint() -> String {
+pub fn session_entrypoint() -> String {
     if !crate::transcript::interactive() {
         return "sdk-cli".to_string();
     }
@@ -996,15 +996,15 @@ pub(crate) fn session_entrypoint() -> String {
 
 static IN_USE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn note_in_use(in_use: bool) {
+pub fn note_in_use(in_use: bool) {
     IN_USE.store(in_use, std::sync::atomic::Ordering::Relaxed);
 }
 
-pub(crate) fn in_use() -> bool {
+pub fn in_use() -> bool {
     IN_USE.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-pub(crate) fn dispatch_first_party() -> bool {
+pub fn dispatch_first_party() -> bool {
     if crate::runtime_env::var_os("ANTHROPIC_BASE_URL").is_some() || !in_use() {
         return true;
     }
@@ -1017,7 +1017,7 @@ fn profile_workspace() -> Option<String> {
     config.get("workspace_id").and_then(Value::as_str).map(str::to_string).or_else(|| env_trimmed("ANTHROPIC_WORKSPACE_ID")).filter(|id| !id.is_empty())
 }
 
-pub(crate) async fn endpoint_headers(http: &reqwest::Client, entrypoint: &str, api_key_helper: bool) -> Option<Result<Vec<(&'static str, String)>, Error>> {
+pub async fn endpoint_headers(http: &reqwest::Client, entrypoint: &str, api_key_helper: bool) -> Option<Result<Vec<(&'static str, String)>, Error>> {
     let kind = active(api_key_helper)?;
     let token = match kind {
         Kind::Federation => {
@@ -1044,7 +1044,7 @@ pub(crate) async fn endpoint_headers(http: &reqwest::Client, entrypoint: &str, a
     }))
 }
 
-pub(crate) fn profile_organization() -> Option<String> {
+pub fn profile_organization() -> Option<String> {
     if matches!(precedence()?, Precedence::EnvQuad) {
         return None;
     }
@@ -1061,11 +1061,11 @@ pub(crate) fn profile_organization() -> Option<String> {
     record.get("organization_uuid").and_then(Value::as_str).map(str::to_string)
 }
 
-pub(crate) fn profile_source(dir: &Path, name: &str) -> String {
+pub fn profile_source(dir: &Path, name: &str) -> String {
     format!("{}\0{name}", std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf()).display())
 }
 
-pub(crate) fn source_location(precedence: Option<Precedence>) -> String {
+pub fn source_location(precedence: Option<Precedence>) -> String {
     if precedence == Some(Precedence::EnvQuad) {
         return crate::runtime_env::var("ANTHROPIC_FEDERATION_RULE_ID").map(|rule| rule.trim().to_string()).unwrap_or_default();
     }
@@ -1075,7 +1075,7 @@ pub(crate) fn source_location(precedence: Option<Precedence>) -> String {
     }
 }
 
-pub(crate) fn status_label() -> String {
+pub fn status_label() -> String {
     let tail = |id: &str| {
         let units: Vec<u16> = id.encode_utf16().collect();
         if units.len() <= 6 {

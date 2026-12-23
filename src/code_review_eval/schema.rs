@@ -4,38 +4,38 @@ use std::sync::LazyLock;
 
 use super::format::{clip, dedupe, num, vc};
 
-pub(crate) const FORMAT_VERSION: i64 = 1;
-pub(crate) const TARGET: &str = "claude/code_review";
-pub(crate) const DEFAULT_EVAL_DIR: &str = ".claude/code-review/eval";
-pub(crate) const CONFIG_FILE: &str = "config.yaml";
-pub(crate) const CASES_FILE: &str = "cases.yaml";
-pub(crate) const RESULTS_DIR: &str = "results";
-pub(crate) const RESULT_FILE: &str = "aggregate-result.json";
-pub(crate) const FAILED_DIR: &str = "failed";
-pub(crate) const CUT_OFF: &str = "The run stopped before this review finished.";
-pub(crate) const LEVELS: [&str; 4] = ["medium", "high", "xhigh", "max"];
-pub(crate) const ANSWERS: [&str; 2] = ["real", "not_worth_raising"];
-pub(crate) const SEVERITIES: [&str; 3] = ["important", "pre_existing", "nit"];
+pub const FORMAT_VERSION: i64 = 1;
+pub const TARGET: &str = "claude/code_review";
+pub const DEFAULT_EVAL_DIR: &str = ".claude/code-review/eval";
+pub const CONFIG_FILE: &str = "config.yaml";
+pub const CASES_FILE: &str = "cases.yaml";
+pub const RESULTS_DIR: &str = "results";
+pub const RESULT_FILE: &str = "aggregate-result.json";
+pub const FAILED_DIR: &str = "failed";
+pub const CUT_OFF: &str = "The run stopped before this review finished.";
+pub const LEVELS: [&str; 4] = ["medium", "high", "xhigh", "max"];
+pub const ANSWERS: [&str; 2] = ["real", "not_worth_raising"];
+pub const SEVERITIES: [&str; 3] = ["important", "pre_existing", "nit"];
 const MAX_REPS: i64 = 20;
 const REPS_MSG: &str = "must be a whole number from 1 to 20";
 const NAME_MSG: &str = "must start with a letter or digit, then hold only letters, digits, dots, dashes or underscores";
 const PATH_MSG: &str = "must be a plain path from the repo root, such as src/app.py (no \"..\", backslash, drive letter, leading dash or control character)";
 const MAX_FINDINGS_MSG: &str = "must be a whole number above 0, all or default";
 
-pub(crate) static SHA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$").expect("sha"));
-pub(crate) static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._-]*$").expect("name"));
+pub static SHA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$").expect("sha"));
+pub static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._-]*$").expect("name"));
 static BAD_PATH: LazyLock<fancy_regex::Regex> = LazyLock::new(|| {
     fancy_regex::Regex::new(r"^[-/]|^[A-Za-z]:|[\\\p{Cc}]|(?:^|/)\s*\.\.\s*(?:/|$)").expect("bad path")
 });
 
-pub(crate) fn plain_repo_path(text: &str) -> bool {
+pub fn plain_repo_path(text: &str) -> bool {
     text.trim() != "" && !BAD_PATH.is_match(text).unwrap_or(true)
 }
 
 type Check = (fn(&Value) -> bool, &'static str);
 
 #[derive(Clone)]
-pub(crate) enum S {
+pub enum S {
     Str { msg: &'static str, trim: bool, checks: Vec<Check> },
     Int { msg: &'static str, checks: Vec<Check> },
     Num { nonneg: bool },
@@ -52,7 +52,7 @@ pub(crate) enum S {
 }
 
 #[derive(Clone)]
-pub(crate) enum Presence {
+pub enum Presence {
     Required,
     Optional,
     Nullish,
@@ -61,7 +61,7 @@ pub(crate) enum Presence {
 }
 
 #[derive(Clone)]
-pub(crate) struct Field {
+pub struct Field {
     pub(crate) key: &'static str,
     pub(crate) schema: S,
     pub(crate) presence: Presence,
@@ -72,13 +72,13 @@ fn field(key: &'static str, schema: S, presence: Presence) -> Field {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Seg {
+pub enum Seg {
     Key(String),
     Index(usize),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Issue {
+pub struct Issue {
     pub(crate) path: Vec<Seg>,
     pub(crate) message: String,
 }
@@ -268,7 +268,7 @@ impl S {
     }
 }
 
-pub(crate) fn trim_js(text: &str) -> &str {
+pub fn trim_js(text: &str) -> &str {
     text.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}')
 }
 
@@ -345,7 +345,7 @@ fn sha_text() -> S {
     }
 }
 
-pub(crate) fn review_schema() -> S {
+pub fn review_schema() -> S {
     S::Obj(
         vec![
             field("level", S::Enum(&LEVELS, "must be one of medium, high, xhigh, max"), Presence::Default(|| Value::from("high"))),
@@ -356,7 +356,7 @@ pub(crate) fn review_schema() -> S {
     )
 }
 
-pub(crate) fn config_schema() -> S {
+pub fn config_schema() -> S {
     S::Obj(
         vec![
             req("version", positive_int()),
@@ -376,7 +376,7 @@ pub(crate) fn config_schema() -> S {
     )
 }
 
-pub(crate) fn expected_schema() -> S {
+pub fn expected_schema() -> S {
     let mut fields = located();
     fields.push(field("severity", S::Enum(&SEVERITIES, "must be one of important, pre_existing, nit"), Presence::Default(|| Value::from("important"))));
     fields.push(req("summary", summary_text()));
@@ -384,14 +384,14 @@ pub(crate) fn expected_schema() -> S {
     S::Obj(fields, "must hold file and summary", true)
 }
 
-pub(crate) fn label_schema() -> S {
+pub fn label_schema() -> S {
     let mut fields = vec![req("answer", S::Enum(&ANSWERS, "must be real or not_worth_raising"))];
     fields.extend(located());
     fields.push(req("summary", summary_text()));
     S::Obj(fields, "must hold answer, file and summary", true)
 }
 
-pub(crate) fn case_schema() -> S {
+pub fn case_schema() -> S {
     S::Obj(
         vec![
             req(
@@ -491,7 +491,7 @@ fn score_schema() -> S {
     ])
 }
 
-pub(crate) fn result_schema() -> S {
+pub fn result_schema() -> S {
     strict(vec![
         req("version", positive_int()),
         req("target", S::Lit(TARGET, "invalid")),
@@ -514,7 +514,7 @@ pub(crate) fn result_schema() -> S {
     ])
 }
 
-pub(crate) fn content_schema() -> S {
+pub fn content_schema() -> S {
     S::Union(
         vec![
             text_any(),
@@ -532,7 +532,7 @@ pub(crate) fn content_schema() -> S {
     )
 }
 
-pub(crate) fn stream_line_schema() -> S {
+pub fn stream_line_schema() -> S {
     let text = text_any;
     strict(vec![
         req("type", text()),
@@ -560,14 +560,14 @@ pub(crate) fn stream_line_schema() -> S {
     ])
 }
 
-pub(crate) fn judge_answer_schema() -> S {
+pub fn judge_answer_schema() -> S {
     strict(vec![req(
         "results",
         list(strict(vec![req("number", int_any()), req("reason", text_any()), req("findings", list(int_any()))])),
     )])
 }
 
-pub(crate) fn judge_answer_json_schema() -> Value {
+pub fn judge_answer_json_schema() -> Value {
     let int = || serde_json::json!({"type": "integer", "minimum": -9_007_199_254_740_991_i64, "maximum": 9_007_199_254_740_991_i64});
     serde_json::json!({
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -592,7 +592,7 @@ pub(crate) fn judge_answer_json_schema() -> Value {
     })
 }
 
-pub(crate) fn reviewer_findings(value: &Value) -> Option<Vec<RawFinding>> {
+pub fn reviewer_findings(value: &Value) -> Option<Vec<RawFinding>> {
     let items = value.as_array()?;
     let mut out = Vec::new();
     for item in items {
@@ -621,13 +621,13 @@ pub(crate) fn reviewer_findings(value: &Value) -> Option<Vec<RawFinding>> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum LineValue {
+pub enum LineValue {
     Number(f64),
     Text(String),
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct RawFinding {
+pub struct RawFinding {
     pub(crate) file: String,
     pub(crate) line: Option<LineValue>,
     pub(crate) summary: String,
@@ -635,7 +635,7 @@ pub(crate) struct RawFinding {
     pub(crate) severity: Option<String>,
 }
 
-pub(crate) fn path_text(path: &[Seg]) -> String {
+pub fn path_text(path: &[Seg]) -> String {
     if let [Seg::Key(first), Seg::Index(index), rest @ ..] = path {
         if first == "expected_findings" || first == "labels" {
             let noun = if first == "labels" { "label" } else { "expected finding" };
@@ -658,7 +658,7 @@ pub(crate) fn path_text(path: &[Seg]) -> String {
     out
 }
 
-pub(crate) fn issue_text(issue: &Issue) -> String {
+pub fn issue_text(issue: &Issue) -> String {
     format!("{} {}", path_text(&issue.path), issue.message).trim_start().to_string()
 }
 
@@ -667,12 +667,12 @@ fn version_problem(value: Option<&Value>) -> Option<String> {
     (!ok).then(|| format!("version must be a whole number, such as {FORMAT_VERSION}"))
 }
 
-pub(crate) fn read_yaml(name: &str, text: &str) -> Result<Value, Vec<String>> {
+pub fn read_yaml(name: &str, text: &str) -> Result<Value, Vec<String>> {
     crate::agent_import::yaml::parse(text).map_err(|error| vec![format!("{name}: is not valid YAML ({})", error.trim_start_matches("YAML Parse error: "))])
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum MaxFindings {
+pub enum MaxFindings {
     Count(i64),
     All,
     Default,
@@ -705,7 +705,7 @@ impl MaxFindings {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Config {
+pub struct Config {
     pub(crate) reps: usize,
     pub(crate) level: String,
     pub(crate) max_findings: MaxFindings,
@@ -713,7 +713,7 @@ pub(crate) struct Config {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Expected {
+pub struct Expected {
     pub(crate) file: String,
     pub(crate) line: Option<i64>,
     pub(crate) severity: String,
@@ -723,7 +723,7 @@ pub(crate) struct Expected {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Label {
+pub struct Label {
     pub(crate) answer: String,
     pub(crate) file: String,
     pub(crate) line: Option<i64>,
@@ -732,7 +732,7 @@ pub(crate) struct Label {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Case {
+pub struct Case {
     pub(crate) name: String,
     pub(crate) base: String,
     pub(crate) head: String,
@@ -852,7 +852,7 @@ impl Case {
     }
 }
 
-pub(crate) fn read_config(text: &str) -> Result<Config, Vec<String>> {
+pub fn read_config(text: &str) -> Result<Config, Vec<String>> {
     let doc = read_yaml(CONFIG_FILE, text)?;
     let Some(map) = doc.as_object() else {
         return Err(vec![format!("{CONFIG_FILE}: must hold keys and values, such as \"version: {FORMAT_VERSION}\"")]);
@@ -875,7 +875,7 @@ pub(crate) fn read_config(text: &str) -> Result<Config, Vec<String>> {
     }
 }
 
-pub(crate) fn read_cases(text: &str, name: &str) -> Result<Vec<Case>, Vec<String>> {
+pub fn read_cases(text: &str, name: &str) -> Result<Vec<Case>, Vec<String>> {
     let doc = read_yaml(name, text)?;
     let Some(items) = doc.as_object().and_then(|map| map.get("cases")).and_then(Value::as_array) else {
         return Err(vec![format!("{name}: must hold a list of cases under the key \"cases\"")]);
@@ -921,12 +921,12 @@ fn unknown_keys(pairs: &[(Value, Vec<&'static str>)]) -> String {
     keys.iter().map(|key| vc(&clip(key, 60))).collect::<Vec<_>>().join(", ")
 }
 
-pub(crate) fn config_unknown(config: &Config) -> String {
+pub fn config_unknown(config: &Config) -> String {
     let review = config.raw.get("review").cloned().unwrap_or(Value::Null);
     unknown_keys(&[(Value::Object(config.raw.clone()), config_schema().keys()), (review, review_schema().keys())])
 }
 
-pub(crate) fn cases_unknown(text: &str, cases: &[Case]) -> String {
+pub fn cases_unknown(text: &str, cases: &[Case]) -> String {
     let doc = crate::agent_import::yaml::parse(text).unwrap_or(Value::Null);
     let mut pairs = vec![(doc, vec!["cases"])];
     for case in cases {
@@ -941,14 +941,14 @@ pub(crate) fn cases_unknown(text: &str, cases: &[Case]) -> String {
     unknown_keys(&pairs)
 }
 
-pub(crate) fn cases_yaml(cases: &[Case]) -> String {
+pub fn cases_yaml(cases: &[Case]) -> String {
     let mut map = Map::new();
     map.insert("cases".into(), Value::Array(cases.iter().map(Case::value).collect()));
     super::yaml_out::stringify(&Value::Object(map))
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Finding {
+pub struct Finding {
     pub(crate) file: String,
     pub(crate) line: Option<f64>,
     pub(crate) severity: String,
@@ -958,32 +958,32 @@ pub(crate) struct Finding {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Judgement {
+pub struct Judgement {
     pub(crate) matched_expected: Vec<usize>,
     pub(crate) label: Option<String>,
     pub(crate) reason: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Judged {
+pub struct Judged {
     pub(crate) finding: Finding,
     pub(crate) judgement: Judgement,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Rules {
+pub struct Rules {
     pub(crate) read: Vec<String>,
     pub(crate) warning: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Missed {
+pub struct Missed {
     pub(crate) expected: usize,
     pub(crate) why: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Review {
+pub enum Review {
     Done {
         rep: usize,
         attempts: usize,
@@ -1166,7 +1166,7 @@ impl Review {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct CaseRun {
+pub struct CaseRun {
     pub(crate) case: Case,
     pub(crate) reviews: Vec<Review>,
 }
@@ -1178,13 +1178,13 @@ impl CaseRun {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Margin {
+pub struct Margin {
     pub(crate) low: f64,
     pub(crate) high: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Score {
+pub struct Score {
     pub(crate) cases: usize,
     pub(crate) unscored_cases: Vec<String>,
     pub(crate) caught: usize,
@@ -1248,33 +1248,33 @@ impl Score {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Scores {
+pub struct Scores {
     pub(crate) visible: Score,
     pub(crate) test: Option<Score>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Party {
+pub struct Party {
     pub(crate) name: String,
     pub(crate) version: String,
     pub(crate) model: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct JudgeInfo {
+pub struct JudgeInfo {
     pub(crate) version: String,
     pub(crate) model: String,
     pub(crate) effort: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct RuleFile {
+pub struct RuleFile {
     pub(crate) path: String,
     pub(crate) text: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct RunResult {
+pub struct RunResult {
     pub(crate) run: String,
     pub(crate) partial: bool,
     pub(crate) stopped: Option<String>,
@@ -1360,7 +1360,7 @@ impl RunResult {
     }
 }
 
-pub(crate) fn read_result(text: &str, run: &str) -> Result<RunResult, Vec<String>> {
+pub fn read_result(text: &str, run: &str) -> Result<RunResult, Vec<String>> {
     let place = format!("{RESULTS_DIR}/{run}/{RESULT_FILE}");
     let doc: Option<Value> = serde_json::from_str(text).ok();
     let Some(doc) = doc.filter(Value::is_object) else {

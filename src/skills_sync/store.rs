@@ -79,7 +79,7 @@ fn marker(synced: &Path, bucket: &str) -> PathBuf {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub(crate) struct Row {
+pub struct Row {
     pub skill_id: String,
     pub name: String,
     pub description: String,

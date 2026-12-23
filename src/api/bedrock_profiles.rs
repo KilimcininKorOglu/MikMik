@@ -9,11 +9,11 @@ static SETTLED: Mutex<Option<Vec<String>>> = Mutex::new(None);
 
 const PAGE_LIMIT: Duration = Duration::from_secs(8);
 
-pub(crate) fn settled() -> Option<Vec<String>> {
+pub fn settled() -> Option<Vec<String>> {
     SETTLED.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
-pub(crate) async fn settle(http: &reqwest::Client, lane: &Lane) {
+pub async fn settle(http: &reqwest::Client, lane: &Lane) {
     let Lane::Bedrock(bedrock, _) = lane else { return };
     let preferred = super::failures::bedrock_region_prefix(&bedrock.region);
     let own = region_default(&bedrock.region);
@@ -137,7 +137,7 @@ fn sign(request: &mut reqwest::Request, creds: &lane::Creds, region: &str) {
     }
 }
 
-pub(crate) fn names(id: &str, needle: &str) -> bool {
+pub fn names(id: &str, needle: &str) -> bool {
     let mut from = 0;
     while let Some(at) = id.get(from..).and_then(|rest| rest.find(needle)).map(|at| from + at) {
         let rest = id[at + needle.len()..].as_bytes();
@@ -159,7 +159,7 @@ pub(crate) fn names(id: &str, needle: &str) -> bool {
 
 /// The profile that serves a model: under `prefix`, else in the same area, else
 /// any.
-pub(crate) fn listed<'a>(ids: &'a [String], needle: &str, prefix: Option<&str>) -> Option<&'a str> {
+pub fn listed<'a>(ids: &'a [String], needle: &str, prefix: Option<&str>) -> Option<&'a str> {
     let under = |prefix: &str| ids.iter().find(|id| id.starts_with(&format!("{prefix}.")) && names(id, needle));
     prefix
         .and_then(|prefix| under(prefix).or_else(|| crate::model_catalog::resident_prefixes(prefix).iter().find_map(|near| under(near))))
@@ -167,12 +167,12 @@ pub(crate) fn listed<'a>(ids: &'a [String], needle: &str, prefix: Option<&str>) 
         .map(String::as_str)
 }
 
-pub(crate) fn region_prefix(region: &str) -> String {
+pub fn region_prefix(region: &str) -> String {
     super::failures::bedrock_region_prefix(region)
 }
 
 /// The profile that a request for a built-in model names.
-pub(crate) fn wire_id(entry: &crate::model_catalog::Entry, region: &str, profiles: Option<&[String]>) -> String {
+pub fn wire_id(entry: &crate::model_catalog::Entry, region: &str, profiles: Option<&[String]>) -> String {
     super::failures::bedrock_catalog_id(entry, profiles, &region_prefix(region))
 }
 

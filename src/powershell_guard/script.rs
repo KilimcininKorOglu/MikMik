@@ -1,17 +1,17 @@
-pub(crate) const LOAD_GUARD_CLASS: &str = r#"class G:System.Runtime.Loader.AssemblyLoadContext{[Reflection.Assembly]Load([Reflection.AssemblyName]$name){if($name.Name+$name.CultureName -notmatch "[/\\:]"){return $null};[Environment]::Exit(77);throw}};[G]::new()"#;
+pub const LOAD_GUARD_CLASS: &str = r#"class G:System.Runtime.Loader.AssemblyLoadContext{[Reflection.Assembly]Load([Reflection.AssemblyName]$name){if($name.Name+$name.CultureName -notmatch "[/\\:]"){return $null};[Environment]::Exit(77);throw}};[G]::new()"#;
 
-pub(crate) const LOAD_GUARD: &str = r#"if($PSVersionTable.PSVersion.Major -ge 7){try{
+pub const LOAD_GUARD: &str = r#"if($PSVersionTable.PSVersion.Major -ge 7){try{
 $loadGuard=(&([scriptblock]::Create('class G:System.Runtime.Loader.AssemblyLoadContext{[Reflection.Assembly]Load([Reflection.AssemblyName]$name){if($name.Name+$name.CultureName -notmatch "[/\\:]"){return $null};[Environment]::Exit(77);throw}};[G]::new()'))).EnterContextualReflection()
 }catch{exit 1}}
 "#;
 
-pub(crate) const ALIAS_SHADOW: &str = r#"try{
+pub const ALIAS_SHADOW: &str = r#"try{
 $fn=$ast.FindAll({param($n)$n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Parent.GetType().Name -ne 'FunctionMemberAst'},$true)|ForEach-Object{($_.Name -split '[:\\/]')[-1].Trim()}
 if($fn){$output.aliasShadows=@(Get-Alias|Where-Object{$fn -contains $_.Name}|ForEach-Object{@{name=$_.Name;target=$_.Definition}})}
 }catch{}
 "#;
 
-pub(crate) const PARSE_SCRIPT: &str = r#"
+pub const PARSE_SCRIPT: &str = r#"
 function Write-Result($Json) {
 [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Json))
 }
@@ -282,4 +282,4 @@ if($fn){$output.aliasShadows=@(Get-Alias|Where-Object{$fn -contains $_.Name}|For
 Write-Result ($output | ConvertTo-Json -Depth 10 -Compress)
 "#;
 
-pub(crate) const PREFIX: &str = r#"trap{exit 1};$env:PSModulePath=$PSHOME+'/Modules';$env:PATH=$PSHOME;$ErrorActionPreference='SilentlyContinue';"#;
+pub const PREFIX: &str = r#"trap{exit 1};$env:PSModulePath=$PSHOME+'/Modules';$env:PATH=$PSHOME;$ErrorActionPreference='SilentlyContinue';"#;

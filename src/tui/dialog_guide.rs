@@ -3,17 +3,17 @@ use std::time::{Duration, Instant};
 
 use crossterm::event::KeyEvent;
 
-pub(crate) const WINDOW: Duration = Duration::from_millis(800);
+pub const WINDOW: Duration = Duration::from_millis(800);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Escape<'a> {
+pub enum Escape<'a> {
     Cancel,
     Close,
     Named(&'a str),
     Unnamed,
 }
 
-pub(crate) fn second_press(key: &str, exits: bool, escape: Escape) -> Option<String> {
+pub fn second_press(key: &str, exits: bool, escape: Escape) -> Option<String> {
     let verb = match escape {
         _ if exits => "exit",
         Escape::Unnamed => return None,
@@ -25,7 +25,7 @@ pub(crate) fn second_press(key: &str, exits: bool, escape: Escape) -> Option<Str
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Presses {
+pub struct Presses {
     armed: [Option<Instant>; 2],
     shown: Option<(Instant, &'static str)>,
 }
@@ -60,7 +60,7 @@ thread_local! {
     static PRESSES: Cell<(&'static str, Presses)> = const { Cell::new(("", Presses { armed: [None; 2], shown: None })) };
 }
 
-pub(crate) fn press(key: &KeyEvent, owner: &'static str) -> Option<bool> {
+pub fn press(key: &KeyEvent, owner: &'static str) -> Option<bool> {
     PRESSES.with(|cell| {
         let (held, mut presses) = cell.get();
         if held != owner {
@@ -74,11 +74,11 @@ pub(crate) fn press(key: &KeyEvent, owner: &'static str) -> Option<bool> {
     })
 }
 
-pub(crate) fn pending() -> Option<&'static str> {
+pub fn pending() -> Option<&'static str> {
     PRESSES.with(|cell| cell.get().1.pending())
 }
 
-pub(crate) fn guide(hints: String, escape: Escape) -> String {
+pub fn guide(hints: String, escape: Escape) -> String {
     pending().and_then(|key| second_press(key, false, escape)).unwrap_or(hints)
 }
 

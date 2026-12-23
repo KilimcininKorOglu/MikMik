@@ -103,7 +103,7 @@ pub async fn ask_host(request: Map<String, Value>) -> Option<Value> {
     crate::sdk_control::host::ask_request(request).await.ok()
 }
 
-pub(crate) fn response_names_another_tool(response: &Value, tool: &str) -> bool {
+pub fn response_names_another_tool(response: &Value, tool: &str) -> bool {
     response.get("subtype").and_then(Value::as_str) == Some("success")
         && response.pointer("/response/toolName").and_then(Value::as_str).is_some_and(|name| name != tool)
 }

@@ -1,12 +1,12 @@
 use crate::bash_ast::rules::wildcard_matches;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Mode {
+pub enum Mode {
     Exact,
     Prefix,
 }
 
-pub(crate) fn is_word_break(c: char) -> bool {
+pub fn is_word_break(c: char) -> bool {
     matches!(c, '\t' | '\n' | '\u{b}' | '\u{c}' | '\r' | ' ' | '\u{85}' | '\u{a0}' | '\u{1680}' | '\u{180e}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}')
 }
 
@@ -14,11 +14,11 @@ fn is_space(c: char) -> bool {
     c == '\u{85}' || c == '\u{180e}' || c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}')
 }
 
-pub(crate) fn mt(e: &str) -> &str {
+pub fn mt(e: &str) -> &str {
     e.trim_end_matches(is_space).trim_start_matches(is_space)
 }
 
-pub(crate) fn tn(e: &str) -> String {
+pub fn tn(e: &str) -> String {
     let start = e.len() - e.trim_start_matches(is_space).len();
     let mut s = if e[..start].contains(['\u{85}', '\u{180e}']) { &e[start..] } else { e };
     let end = s.trim_end_matches(is_space).len();
@@ -42,7 +42,7 @@ fn dt(e: &str) -> String {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Fold(bool);
+pub struct Fold(bool);
 
 impl Fold {
     pub(crate) const LOWER: Fold = Fold(false);
@@ -60,7 +60,7 @@ impl Fold {
     }
 }
 
-pub(crate) fn eci(e: &str) -> &str {
+pub fn eci(e: &str) -> &str {
     let Some(at) = e.rfind('\\') else { return e };
     let drive = e.len() >= 2 && e.as_bytes()[0].is_ascii_alphabetic() && e.as_bytes()[1] == b':';
     if drive || e.starts_with("\\\\") || e.starts_with(".\\") || e.starts_with("..\\") {
@@ -70,7 +70,7 @@ pub(crate) fn eci(e: &str) -> &str {
     if last.is_empty() { e } else { last }
 }
 
-pub(crate) const ALIASES: &[(&str, &str)] = &[
+pub const ALIASES: &[(&str, &str)] = &[
     ("ls", "Get-ChildItem"), ("dir", "Get-ChildItem"), ("gci", "Get-ChildItem"), ("cat", "Get-Content"), ("type", "Get-Content"),
     ("gc", "Get-Content"), ("cd", "Set-Location"), ("sl", "Set-Location"), ("chdir", "Set-Location"), ("pushd", "Push-Location"),
     ("popd", "Pop-Location"), ("pwd", "Get-Location"), ("gl", "Get-Location"), ("gi", "Get-Item"), ("gp", "Get-ItemProperty"),
@@ -91,7 +91,7 @@ pub(crate) const ALIASES: &[(&str, &str)] = &[
     ("cli", "Clear-Item"), ("epal", "Export-Alias"), ("sls", "Select-String"),
 ];
 
-pub(crate) fn canonical(e: &str, fold: Fold) -> String {
+pub fn canonical(e: &str, fold: Fold) -> String {
     let mut n = fold.apply(e);
     if !n.contains(['\\', '/']) {
         for ext in [".exe", ".cmd", ".bat", ".com"] {
@@ -136,7 +136,7 @@ fn kind(rule: &str) -> Kind {
     Kind::Exact(tn(rule))
 }
 
-pub(crate) fn rule_text(rule: &str) -> (&'static str, String) {
+pub fn rule_text(rule: &str) -> (&'static str, String) {
     let e = dt(rule);
     if let Some(prefix) = e.strip_suffix(":*") {
         if !prefix.is_empty() && !prefix.contains(['\n', '\r', '\u{2028}', '\u{2029}']) {
@@ -149,11 +149,11 @@ pub(crate) fn rule_text(rule: &str) -> (&'static str, String) {
     }
 }
 
-pub(crate) fn rule_covers(rule: &str, command: &str, mode: Mode, allow: bool) -> bool {
+pub fn rule_covers(rule: &str, command: &str, mode: Mode, allow: bool) -> bool {
     crate::bash_ast::jsre::checked(|| covers(rule, command, mode, allow, Fold::current())).unwrap_or(!allow)
 }
 
-pub(crate) fn covers(rule: &str, command: &str, mode: Mode, allow: bool, fold: Fold) -> bool {
+pub fn covers(rule: &str, command: &str, mode: Mode, allow: bool, fold: Fold) -> bool {
     let m = mt(command);
     let same = |a: &str, b: &str| fold.apply(a) == fold.apply(b);
     let starts = |a: &str, b: &str| fold.apply(a).starts_with(&fold.apply(b));

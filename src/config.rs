@@ -8,16 +8,16 @@ mod growthbook_store;
 mod settings_write;
 mod git_state;
 mod settings_guards;
-pub(crate) mod project_env;
-pub(crate) mod settings_env;
+pub mod project_env;
+pub mod settings_env;
 mod migrations;
-pub(crate) mod local_grants;
+pub mod local_grants;
 mod local_gitignore;
-pub(crate) mod add_dir_plugins;
+pub mod add_dir_plugins;
 
 static GITIGNORE_RUNS: (std::sync::Mutex<usize>, std::sync::Condvar) = (std::sync::Mutex::new(0), std::sync::Condvar::new());
 
-pub(crate) fn queue_local_settings_gitignore_rule(cwd: &Path) {
+pub fn queue_local_settings_gitignore_rule(cwd: &Path) {
     static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let (runs, ended) = &GITIGNORE_RUNS;
     *runs.lock().unwrap_or_else(std::sync::PoisonError::into_inner) += 1;
@@ -32,13 +32,13 @@ pub(crate) fn queue_local_settings_gitignore_rule(cwd: &Path) {
     });
 }
 
-pub(crate) fn await_local_settings_gitignore_rules(limit: std::time::Duration) {
+pub fn await_local_settings_gitignore_rules(limit: std::time::Duration) {
     let (runs, ended) = &GITIGNORE_RUNS;
     let held = runs.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let _ = ended.wait_timeout_while(held, limit, |runs| *runs > 0);
 }
 
-pub(crate) fn housekeeping_local_settings_gitignore_rule(cwd: &Path) {
+pub fn housekeeping_local_settings_gitignore_rule(cwd: &Path) {
     let file = local_settings_file(cwd);
     let present = std::fs::read_to_string(&file).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|value| value.is_object());
     if project_trusted(cwd) && present && !local_settings_tracked(&local_settings_root(cwd)) {
@@ -46,20 +46,20 @@ pub(crate) fn housekeeping_local_settings_gitignore_rule(cwd: &Path) {
     }
 }
 
-pub(crate) fn model_migrated_this_session() -> bool {
+pub fn model_migrated_this_session() -> bool {
     let started = crate::tui::process_started().elapsed().as_millis() as i64;
     migrations::model_migrated_since(&global_root_shared(), chrono::Utc::now().timestamp_millis() - started)
 }
-pub(crate) use settings_guards::DOWNLOADS_REFUSAL;
-pub(crate) use settings_guards::settings_folder_in_downloads;
+pub use settings_guards::DOWNLOADS_REFUSAL;
+pub use settings_guards::settings_folder_in_downloads;
 #[cfg(test)]
-pub(crate) use settings_guards::downloads_refusal;
+pub use settings_guards::downloads_refusal;
 
-pub(crate) use crate::managed_settings::settings_for_write;
-pub(crate) use settings_write::update_settings_file;
+pub use crate::managed_settings::settings_for_write;
+pub use settings_write::update_settings_file;
 
 pub const VERSION: &str = env!("CLAUDE_CODE_VERSION");
-pub(crate) const MIKMIK_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const MIKMIK_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const GIT_SHA: &str = "196f1b6ab6d552e5b8ada44585a9356eef47b312";
 pub const BUILD_TIME: &str = "2026-12-11T11:58:12Z";
 
@@ -512,7 +512,7 @@ pub fn settings_sources() -> Vec<(String, Value)> {
     SETTINGS_SOURCES.lock().map(|s| s.clone()).unwrap_or_default()
 }
 
-pub(crate) fn with_settings_sources<T>(read: impl FnOnce(&[(String, Value)]) -> T) -> T {
+pub fn with_settings_sources<T>(read: impl FnOnce(&[(String, Value)]) -> T) -> T {
     read(&SETTINGS_SOURCES.lock().unwrap_or_else(|error| error.into_inner()))
 }
 
@@ -535,14 +535,14 @@ pub fn settings_base(source: &str) -> Option<PathBuf> {
         .map(|(_, dir)| dir.clone())
 }
 
-pub(crate) fn env_setting(name: &str) -> Option<String> {
+pub fn env_setting(name: &str) -> Option<String> {
     SETTINGS_SOURCES.lock().unwrap_or_else(|error| error.into_inner())
         .iter().rev().find_map(|(_, source)| {
             source.get("env")?.get(name)?.as_str().map(str::to_string)
         })
 }
 
-pub(crate) fn setting_by_source(key: &str) -> Vec<(String, Value)> {
+pub fn setting_by_source(key: &str) -> Vec<(String, Value)> {
     SETTINGS_SOURCES.lock().unwrap_or_else(|error| error.into_inner())
         .iter()
         .filter_map(|(name, source)| Some((name.clone(), source.get(key)?.clone())))
@@ -555,7 +555,7 @@ static SETTINGS_LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 
 /// A later source cannot undo a disable. Unreadable policy, `--settings`
 /// and user settings files keep Remote Control off until fixed.
-pub(crate) fn remote_control_off_in_settings() -> bool {
+pub fn remote_control_off_in_settings() -> bool {
     ensure_settings_loaded();
     let by_source = setting_by_source(DISABLE_REMOTE_CONTROL);
     let unlisted_user = unlisted_user_setting(&by_source, DISABLE_REMOTE_CONTROL);
@@ -589,7 +589,7 @@ fn trusted_setting_unread(key: &str) -> bool {
 
 /// A text that only the person, the command line or an administrator can set.
 /// The settings of a project are ignored, and so is their `env` block.
-pub(crate) fn trusted_text(key: &str, variable: &str) -> Result<Option<String>, String> {
+pub fn trusted_text(key: &str, variable: &str) -> Result<Option<String>, String> {
     ensure_settings_loaded();
     if trusted_setting_unread(key) {
         return Err(format!("{key} is unknown, because a settings file has an error"));
@@ -681,7 +681,7 @@ mod remote_control_off_tests {
 
 static HOOKED_SETTINGS: std::sync::RwLock<Vec<(String, Option<Value>)>> = std::sync::RwLock::new(Vec::new());
 
-pub(crate) fn set_hooked_settings(keys: Vec<(String, Option<Value>)>) {
+pub fn set_hooked_settings(keys: Vec<(String, Option<Value>)>) {
     *HOOKED_SETTINGS.write().unwrap_or_else(|error| error.into_inner()) = keys;
 }
 
@@ -807,7 +807,7 @@ pub fn sweep_old_transcripts(cwd: &Path) -> usize {
     removed
 }
 
-pub(crate) fn max_prose_width() -> Option<usize> {
+pub fn max_prose_width() -> Option<usize> {
     SETTINGS_SOURCES.lock().unwrap_or_else(|error| error.into_inner())
         .iter()
         .rev()
@@ -886,17 +886,17 @@ fn deny_only_folder(root: &Path) -> bool {
     true
 }
 
-pub(crate) fn set_checkout_stand_ins(paths: &[PathBuf], rules: bool, cwd: &Path, root: Option<&Path>) -> Result<(), &'static str> {
+pub fn set_checkout_stand_ins(paths: &[PathBuf], rules: bool, cwd: &Path, root: Option<&Path>) -> Result<(), &'static str> {
     let checkouts = CheckoutStandIns::parse(paths, rules, cwd, root)?;
     assert!(CHECKOUTS.set(checkouts).is_ok(), "checkout configuration is set once");
     Ok(())
 }
 
-pub(crate) fn stand_in_rules_from_checkout() -> bool {
+pub fn stand_in_rules_from_checkout() -> bool {
     CHECKOUTS.get().is_some_and(|checkouts| checkouts.rules_from_checkout)
 }
 
-pub(crate) fn configuration_path(path: &Path) -> std::borrow::Cow<'_, Path> {
+pub fn configuration_path(path: &Path) -> std::borrow::Cow<'_, Path> {
     CHECKOUTS.get().and_then(|checkouts| checkouts.mapped(path)).map_or(std::borrow::Cow::Borrowed(path), std::borrow::Cow::Owned)
 }
 
@@ -906,13 +906,13 @@ pub fn set_project_config_root(root: PathBuf) {
     let _ = PROJECT_CONFIG_ROOT.set(root);
 }
 
-pub(crate) fn project_config_root() -> Option<&'static Path> {
+pub fn project_config_root() -> Option<&'static Path> {
     PROJECT_CONFIG_ROOT.get().map(PathBuf::as_path)
 }
 
 static LOCAL_STORE_ROOTS: std::sync::Mutex<Vec<(PathBuf, PathBuf)>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn local_settings_root(cwd: &Path) -> PathBuf {
+pub fn local_settings_root(cwd: &Path) -> PathBuf {
     if let Some(root) = project_config_root() {
         return PathBuf::from(crate::node_path::resolve(&root.to_string_lossy()));
     }
@@ -926,11 +926,11 @@ pub(crate) fn local_settings_root(cwd: &Path) -> PathBuf {
     root
 }
 
-pub(crate) fn local_settings_file(cwd: &Path) -> PathBuf {
+pub fn local_settings_file(cwd: &Path) -> PathBuf {
     local_settings_root(cwd).join(".claude").join("settings.local.json")
 }
 
-pub(crate) fn legacy_local_settings_file(cwd: &Path) -> Option<PathBuf> {
+pub fn legacy_local_settings_file(cwd: &Path) -> Option<PathBuf> {
     if project_config_root().is_some() {
         return None;
     }
@@ -999,7 +999,7 @@ fn owned_by_process_user(root: &Path) -> bool {
     false
 }
 
-pub(crate) fn merge_setting_value(key: Option<&str>, base: &mut Value, over: Value) {
+pub fn merge_setting_value(key: Option<&str>, base: &mut Value, over: Value) {
     if key == Some("modelPicker") {
         *base = over;
         return;
@@ -1234,23 +1234,23 @@ pub fn load_settings(
     LoadedSettings { merged, sources, per_source }
 }
 
-pub(crate) fn bare_session() -> bool {
+pub fn bare_session() -> bool {
     env_truthy("CLAUDE_CODE_SIMPLE") || crate::argv::args().skip(1).take_while(|arg| arg != "--").any(|arg| arg == "--bare")
 }
 
-pub(crate) fn serves_cloud_session() -> bool {
+pub fn serves_cloud_session() -> bool {
     settings_guards::serves_cloud_session_now()
 }
 
-pub(crate) fn attachments_disabled() -> bool {
+pub fn attachments_disabled() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_ATTACHMENTS")
 }
 
-pub(crate) fn safe_mode() -> bool {
+pub fn safe_mode() -> bool {
     env_truthy("CLAUDE_CODE_SAFE_MODE") || crate::argv::args().skip(1).take_while(|arg| arg != "--").any(|arg| arg == "--safe-mode")
 }
 
-pub(crate) fn leave_safe_mode() -> &'static str {
+pub fn leave_safe_mode() -> &'static str {
     if !crate::argv::args().any(|arg| arg == "--safe-mode") {
         "unset CLAUDE_CODE_SAFE_MODE"
     } else if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
@@ -1260,7 +1260,7 @@ pub(crate) fn leave_safe_mode() -> &'static str {
     }
 }
 
-pub(crate) fn restricted() -> bool {
+pub fn restricted() -> bool {
     env_truthy("CLAUDE_CODE_RESTRICTED") || crate::argv::args().skip(1).take_while(|arg| arg != "--").any(|arg| arg == "--restricted")
 }
 
@@ -1356,7 +1356,7 @@ pub fn session_hooks(cwd: &Path, loaded: &LoadedSettings) -> Hooks {
     hooks
 }
 
-pub(crate) fn managed_settings_path() -> PathBuf {
+pub fn managed_settings_path() -> PathBuf {
     crate::managed_settings::root().join("managed-settings.json")
 }
 
@@ -1382,14 +1382,14 @@ fn write_key(path: &Path) -> PathBuf {
     }
 }
 
-pub(crate) fn note_settings_write(path: &Path) {
+pub fn note_settings_write(path: &Path) {
     let key = write_key(path);
     let mut writes = OWN_SETTINGS_WRITES.lock();
     writes.retain(|(written, at)| *written != key && at.elapsed() < OWN_WRITE_ECHO);
     writes.push((key, std::time::Instant::now()));
 }
 
-pub(crate) fn own_settings_write(path: &Path) -> bool {
+pub fn own_settings_write(path: &Path) -> bool {
     let key = write_key(path);
     let mut writes = OWN_SETTINGS_WRITES.lock();
     let Some(index) = writes.iter().position(|(written, at)| *written == key && at.elapsed() < OWN_WRITE_ECHO) else {
@@ -1402,15 +1402,15 @@ pub(crate) fn own_settings_write(path: &Path) -> bool {
 static LAUNCH_ENV: std::sync::LazyLock<std::collections::HashMap<std::ffi::OsString, std::ffi::OsString>> =
     std::sync::LazyLock::new(|| crate::runtime_env::vars_os().collect());
 
-pub(crate) fn launch_env(name: &str) -> Option<String> {
+pub fn launch_env(name: &str) -> Option<String> {
     LAUNCH_ENV.get(std::ffi::OsStr::new(name)).and_then(|value| value.to_str()).map(str::to_string)
 }
 
-pub(crate) fn launch_env_os(name: &str) -> Option<std::ffi::OsString> {
+pub fn launch_env_os(name: &str) -> Option<std::ffi::OsString> {
     LAUNCH_ENV.get(std::ffi::OsStr::new(name)).cloned()
 }
 
-pub(crate) fn launch_env_ci(name: &str) -> Option<String> {
+pub fn launch_env_ci(name: &str) -> Option<String> {
     launch_env(name).or_else(|| {
         LAUNCH_ENV
             .iter()
@@ -1420,7 +1420,7 @@ pub(crate) fn launch_env_ci(name: &str) -> Option<String> {
     })
 }
 
-pub(crate) fn launch_env_vars() -> Vec<(String, String)> {
+pub fn launch_env_vars() -> Vec<(String, String)> {
     LAUNCH_ENV.iter().filter_map(|(name, value)| Some((name.to_str()?.to_string(), value.to_str()?.to_string()))).collect()
 }
 
@@ -1461,7 +1461,7 @@ pub const BUILTIN_PLUGINS: [&str; 6] = [
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PluginTier {
+pub enum PluginTier {
     Prepend,
     User,
     Append,
@@ -1469,13 +1469,13 @@ pub(crate) enum PluginTier {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum OrderSource {
+pub enum OrderSource {
     Policy,
     User,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct PluginOrder {
+pub struct PluginOrder {
     prepend: Option<HashMap<String, usize>>,
     append: Option<HashMap<String, usize>>,
     from: OrderSource,
@@ -1670,7 +1670,7 @@ fn user_settings_document() -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
-pub(crate) fn plugin_order() -> PluginOrder {
+pub fn plugin_order() -> PluginOrder {
     let (policy, user) = settings_docs();
     PluginOrder::from_docs(policy.as_ref(), user.as_ref()).seat()
 }
@@ -1733,7 +1733,7 @@ fn builtin_plugins(order: &PluginOrder, user: Option<&Value>, analytics_off: boo
         .collect()
 }
 
-pub(crate) fn telemetry_opt_out() -> Option<&'static str> {
+pub fn telemetry_opt_out() -> Option<&'static str> {
     if essential_traffic_only() {
         Some("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
     } else if crate::env_registry::js_truthy("DISABLE_TELEMETRY") {
@@ -1746,7 +1746,7 @@ pub(crate) fn telemetry_opt_out() -> Option<&'static str> {
 // MikMik does not send first-party analytics. Features that have a local
 // alternative to flag evaluation use this default, without setting a process
 // variable or changing what is inherited by tools.
-pub(crate) const DEFAULT_TELEMETRY_OPT_OUT: &str = "DISABLE_TELEMETRY";
+pub const DEFAULT_TELEMETRY_OPT_OUT: &str = "DISABLE_TELEMETRY";
 
 pub fn analytics_disabled() -> bool {
     telemetry_opt_out().is_some()
@@ -1927,17 +1927,17 @@ pub fn growthbook_payload(name: &str) -> Option<Value> {
     matches!(read.source, growthbook_store::Source::Payload).then_some(read.value).flatten()
 }
 
-pub(crate) fn growthbook_fallback(name: &str) -> bool {
+pub fn growthbook_fallback(name: &str) -> bool {
     growthbook_read(name, growthbook_store::ReadOpts::default()).source == growthbook_store::Source::Fallback
 }
 
-pub(crate) fn feature_store_expected() -> bool {
+pub fn feature_store_expected() -> bool {
     !crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_FEATURE_FLAGS")
         && !crate::env_registry::env_bool("DISABLE_GROWTHBOOK")
         && !analytics_disabled()
 }
 
-pub(crate) fn growthbook_read(name: &str, opts: growthbook_store::ReadOpts) -> growthbook_store::Read {
+pub fn growthbook_read(name: &str, opts: growthbook_store::ReadOpts) -> growthbook_store::Read {
     use growthbook_store::{Read, Source};
     if let Some(value) = crate::env_registry::gb_override(name) {
         return Read { value: Some(value), source: Source::Override };
@@ -1970,11 +1970,11 @@ fn subscription_known() -> bool {
 
 const DEFAULT_FLAG_HOST: bool = true;
 
-pub(crate) fn growthbook_safe_gate(name: &str, safe: bool) -> bool {
+pub fn growthbook_safe_gate(name: &str, safe: bool) -> bool {
     growthbook_store::kill_switch_bool(&growthbook_read(name, Default::default()), safe, DEFAULT_FLAG_HOST)
 }
 
-pub(crate) fn growthbook_safe_one_of<'a>(name: &str, safe: &'a str, others: &[&'a str]) -> &'a str {
+pub fn growthbook_safe_one_of<'a>(name: &str, safe: &'a str, others: &[&'a str]) -> &'a str {
     growthbook_store::kill_switch_one_of(&growthbook_read(name, Default::default()), safe, others, DEFAULT_FLAG_HOST)
 }
 
@@ -2184,7 +2184,7 @@ pub fn recorded_echo_wire_inputs() -> Option<bool> {
     Some(false)
 }
 
-pub(crate) fn saved_feature_flags(root: &Value) -> Option<&Value> {
+pub fn saved_feature_flags(root: &Value) -> Option<&Value> {
     growthbook_store::saved_flags(root)
 }
 
@@ -2202,7 +2202,7 @@ pub fn essential_traffic_only() -> bool {
     crate::env_registry::js_truthy("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC")
 }
 
-pub(crate) fn env_flag(name: &str) -> Option<bool> {
+pub fn env_flag(name: &str) -> Option<bool> {
     crate::api::transport::tri_bool(name)
 }
 
@@ -2424,7 +2424,7 @@ fn entrypoint_attribute(print: bool) -> Option<String> {
     KNOWN.contains(&value.as_str()).then_some(value)
 }
 
-pub(crate) fn startup_entrypoint(print: bool) -> String {
+pub fn startup_entrypoint(print: bool) -> String {
     match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT")
         .ok()
         .map(|value| value.trim().to_string())
@@ -2529,7 +2529,7 @@ enum BootstrapAuth {
     Bearer(String),
 }
 
-pub(crate) async fn refresh_bootstrap(print: bool) -> bool {
+pub async fn refresh_bootstrap(print: bool) -> bool {
     let entrypoint = entrypoint_attribute(print);
     let model = bootstrap_model();
     match fetch_bootstrap_document(print, entrypoint.as_deref(), &model).await {
@@ -2547,7 +2547,7 @@ fn bootstrap_base() -> String {
 }
 
 #[cfg(test)]
-pub(crate) static BOOTSTRAP_BASE_FOR_TEST: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+pub static BOOTSTRAP_BASE_FOR_TEST: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 async fn fetch_bootstrap_document(print: bool, entrypoint: Option<&str>, model: &str) -> Option<Value> {
     if crate::env_registry::js_truthy("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC") {
@@ -2640,7 +2640,7 @@ fn client_data_model(model: Option<&str>) -> String {
     }
 }
 
-pub(crate) fn client_data_key(model: Option<&str>) -> String {
+pub fn client_data_key(model: Option<&str>) -> String {
     let model = client_data_model(model);
     let root = global_root_shared();
     let organization = root.get("oauthAccount").and_then(|account| account.get("organizationUuid")).and_then(Value::as_str);
@@ -2656,7 +2656,7 @@ fn client_data_slot(root: &Value, key: &str) -> Option<Value> {
 
 const CLIENT_DATA_SLOT_FRESH_MS: f64 = 86_400_000.0;
 
-pub(crate) fn client_data_slot_state(key: &str) -> (bool, bool) {
+pub fn client_data_slot_state(key: &str) -> (bool, bool) {
     let Some(slot) = client_data_slot(&global_root_shared(), key) else {
         return (false, false);
     };
@@ -2687,7 +2687,7 @@ pub fn client_data_for(model: Option<&str>) -> Option<Value> {
     root.get("clientDataCache").filter(|data| data.is_object()).cloned()
 }
 
-pub(crate) async fn fetch_client_data_entry(model: &str) -> bool {
+pub async fn fetch_client_data_entry(model: &str) -> bool {
     if crate::tips::provider() != "firstParty" {
         return false;
     }
@@ -3378,7 +3378,7 @@ const CONFIG_READ_RETRY_DELAYS_MS: [u64; 3] = [50, 150, 450];
 
 static CONFIG_BOOT_PHASE_CLOSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn mark_config_boot_phase_complete() {
+pub fn mark_config_boot_phase_complete() {
     CONFIG_BOOT_PHASE_CLOSED.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
@@ -3387,7 +3387,7 @@ fn config_boot_phase_open() -> bool {
 }
 
 #[derive(Debug)]
-pub(crate) struct ConfigLockContended;
+pub struct ConfigLockContended;
 
 impl std::fmt::Display for ConfigLockContended {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -3513,7 +3513,7 @@ fn read_global_text(path: &Path) -> Result<Option<String>> {
     }
 }
 
-pub(crate) fn global_root_for_update(text: &str, host_owned: bool) -> Result<Value> {
+pub fn global_root_for_update(text: &str, host_owned: bool) -> Result<Value> {
     let root: Value = match serde_json::from_str(text) {
         Ok(root) => root,
         Err(_) if host_owned => return Ok(serde_json::json!({})),
@@ -3642,7 +3642,7 @@ impl Drop for BatchEnd {
     }
 }
 
-pub(crate) fn coalesced<R>(f: impl FnOnce() -> R) -> R {
+pub fn coalesced<R>(f: impl FnOnce() -> R) -> R {
     if GLOBAL_BATCH.with(|slot| slot.borrow().is_some()) {
         return f();
     }
@@ -3912,7 +3912,7 @@ pub fn ensure_memory_dir(cwd: &Path, bare: bool) {
     }
 }
 
-pub(crate) fn repo_root(cwd: &Path) -> Option<PathBuf> {
+pub fn repo_root(cwd: &Path) -> Option<PathBuf> {
     let dir = git_common_dir(cwd)?;
     if dir.file_name()? != ".git" {
         return None;
@@ -3929,7 +3929,7 @@ fn git_common_dir(cwd: &Path) -> Option<PathBuf> {
     Some(checkout_common_dir(&git_root(cwd)?))
 }
 
-pub(crate) fn checkout_common_dir(root: &Path) -> PathBuf {
+pub fn checkout_common_dir(root: &Path) -> PathBuf {
     match git_state::repository(root) {
         git_state::Repository::Checkout(root) => root.join(".git"),
         git_state::Repository::Bare(common) => common,
@@ -4034,7 +4034,7 @@ fn bare_key_of(common: &Path) -> Option<String> {
     Some(format!("worktrees:{text}"))
 }
 
-pub(crate) fn repository_folder(cwd: &Path) -> Option<PathBuf> {
+pub fn repository_folder(cwd: &Path) -> Option<PathBuf> {
     repository_folder_of(&git_common_dir(cwd)?)
 }
 
@@ -4322,7 +4322,7 @@ pub fn added_folder_config_dirs() -> Vec<PathBuf> {
     crate::mcp::workspace_roots().into_iter().filter_map(|dir| added_folder_config_dir(&dir)).collect()
 }
 
-pub(crate) fn added_folder_config_dir(dir: &Path) -> Option<PathBuf> {
+pub fn added_folder_config_dir(dir: &Path) -> Option<PathBuf> {
     crate::added_folder_roots::config_folder(dir, added_folder_spelled_plainly).map(|path| {
         CHECKOUTS.get().and_then(|map| map.mapped(&path)).unwrap_or(path)
     })
@@ -4567,11 +4567,11 @@ fn agents_md_reading(options: &serde_json::Map<String, Value>) -> (&'static str,
     (mode, line)
 }
 
-pub(crate) fn agents_md_mode() -> Option<&'static str> {
+pub fn agents_md_mode() -> Option<&'static str> {
     enabled_builtin_plugins().contains(&AGENTS_MD).then(|| agents_md_reading(&agents_md_options()).0)
 }
 
-pub(crate) fn agents_md_deprecation() -> Option<String> {
+pub fn agents_md_deprecation() -> Option<String> {
     enabled_builtin_plugins().contains(&AGENTS_MD).then(|| agents_md_reading(&agents_md_options()).1).flatten()
 }
 
@@ -4670,7 +4670,7 @@ thread_local! {
 /// Runs `f` with every real path it looks up through `real_path`
 /// remembered until it returns, so one pass over the instruction files does
 /// not resolve the same folder twice. Nothing is kept between passes.
-pub(crate) fn real_paths_held<T>(f: impl FnOnce() -> T) -> T {
+pub fn real_paths_held<T>(f: impl FnOnce() -> T) -> T {
     struct Release;
     impl Drop for Release {
         fn drop(&mut self) {
@@ -4687,7 +4687,7 @@ pub(crate) fn real_paths_held<T>(f: impl FnOnce() -> T) -> T {
 
 /// `crate::platform::canonicalize(path).ok()`, looked up once per
 /// `real_paths_held` pass.
-pub(crate) fn real_path(path: &Path) -> Option<PathBuf> {
+pub fn real_path(path: &Path) -> Option<PathBuf> {
     if let Some(known) = REAL_PATHS.with(|memo| memo.borrow().as_ref().and_then(|memo| memo.get(path).cloned())) {
         return known;
     }
@@ -4720,7 +4720,7 @@ struct MemoryLoader {
 
 /// Rule files read during one batch of nested-instruction lookups, with their
 /// `paths` globs. A rule that did not match one file is read again for the next.
-pub(crate) type RuleReads = HashMap<PathBuf, Option<(String, Option<Vec<String>>)>>;
+pub type RuleReads = HashMap<PathBuf, Option<(String, Option<Vec<String>>)>>;
 
 struct MemoryDetail {
     content: String,
@@ -4868,7 +4868,7 @@ impl MemoryLoader {
     }
 }
 
-pub(crate) struct NestedFile {
+pub struct NestedFile {
     pub file: MemoryFile,
     pub content: String,
     pub raw: String,
@@ -4877,7 +4877,7 @@ pub(crate) struct NestedFile {
     pub is_rule: bool,
 }
 
-pub(crate) fn nested_candidates(
+pub fn nested_candidates(
     touched: &Path,
     cwd: &Path,
     seen: &mut HashSet<PathBuf>,
@@ -5011,7 +5011,7 @@ mod rule_reads_tests {
 /// frontmatter and comments, the size cap, `@` imports after their file, an
 /// import outside `cwd` only once approved). A file read once is not read
 /// again by the same reader.
-pub(crate) struct InstructionReader(MemoryLoader);
+pub struct InstructionReader(MemoryLoader);
 
 impl InstructionReader {
     pub(crate) fn new(cwd: &Path) -> InstructionReader {
@@ -5177,7 +5177,7 @@ fn dirs_home() -> PathBuf {
     crate::platform::home_dir().unwrap_or_default()
 }
 
-pub(crate) fn normalize_lexically(path: &Path) -> PathBuf {
+pub fn normalize_lexically(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for component in path.components() {
         match component {
@@ -5214,7 +5214,7 @@ pub fn write_settings_local_rule(cwd: &Path, list: &str, rule: &str) -> Result<(
     Ok(())
 }
 
-pub(crate) fn edit_permission_setting(
+pub fn edit_permission_setting(
     cwd: &Path,
     source: crate::editor_edits::Source,
     key: &str,
@@ -5267,9 +5267,9 @@ pub fn with_global_root<R>(f: impl FnOnce(&Value) -> R) -> R {
     f(&global_root_shared())
 }
 
-pub(crate) type JsonFileStamp = (u64, u64, u64, i64, i64, i64, i64);
+pub type JsonFileStamp = (u64, u64, u64, i64, i64, i64, i64);
 
-pub(crate) fn json_file_stamp(path: &Path) -> Option<JsonFileStamp> {
+pub fn json_file_stamp(path: &Path) -> Option<JsonFileStamp> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -5303,7 +5303,7 @@ fn forget_json_cached(path: &Path) {
     }
 }
 
-pub(crate) fn read_json_cached(path: &Path) -> Option<std::sync::Arc<Value>> {
+pub fn read_json_cached(path: &Path) -> Option<std::sync::Arc<Value>> {
     if let Some(saved) = batch_view(path) {
         return Some(saved);
     }
@@ -5331,7 +5331,7 @@ pub(crate) fn read_json_cached(path: &Path) -> Option<std::sync::Arc<Value>> {
     parsed
 }
 
-pub(crate) fn stamps_settled(stamp: &JsonFileStamp, now: std::time::Duration) -> bool {
+pub fn stamps_settled(stamp: &JsonFileStamp, now: std::time::Duration) -> bool {
     let fine = cfg!(unix) && (stamp.4 != 0 || stamp.6 != 0);
     if !fine {
         return stamp.3.max(stamp.5) < now.as_secs() as i64 - 1;
@@ -5560,7 +5560,7 @@ fn windows_project_path(path: &str) -> String {
     key
 }
 
-pub(crate) fn config_key_text(path: &Path) -> String {
+pub fn config_key_text(path: &Path) -> String {
     #[cfg(windows)]
     {
         windows_project_path(&crate::node_path::normalize(&path.to_string_lossy()))
@@ -5666,7 +5666,7 @@ pub fn record_key_response(key: &str, approve: bool) {
     update_global(|object| update_key_response(object, &fingerprint, approve));
 }
 
-pub(crate) fn record_key_response_checked(key: &str, approve: bool) -> Result<()> {
+pub fn record_key_response_checked(key: &str, approve: bool) -> Result<()> {
     let fingerprint = key_fingerprint(key);
     transact_global(|root| {
         let object = root.as_object_mut().context("Global config must be an object")?;
@@ -5683,7 +5683,7 @@ pub(crate) fn record_key_response_checked(key: &str, approve: bool) -> Result<()
     })
 }
 
-pub(crate) fn merge_plugin_usage(uses: &[(String, u64, i64)]) {
+pub fn merge_plugin_usage(uses: &[(String, u64, i64)]) {
     if uses.is_empty() {
         return;
     }
@@ -5700,7 +5700,7 @@ pub(crate) fn merge_plugin_usage(uses: &[(String, u64, i64)]) {
     });
 }
 
-pub(crate) fn merge_plugin_seed(ids: &[String], last_used_at: i64) {
+pub fn merge_plugin_seed(ids: &[String], last_used_at: i64) {
     if ids.is_empty() {
         return;
     }
@@ -5798,7 +5798,7 @@ pub fn project_trusted(cwd: &std::path::Path) -> bool {
     persisted_project_trust(cwd)
 }
 
-pub(crate) fn persisted_project_trust(cwd: &Path) -> bool {
+pub fn persisted_project_trust(cwd: &Path) -> bool {
     if crate::argv_fast::ignoring_persisted_trust() {
         return false;
     }
@@ -5815,7 +5815,7 @@ fn trust_accepted(root: Option<&Value>, key: &str) -> bool {
         .unwrap_or(false)
 }
 
-pub(crate) fn trust_would_cover(key: &str, dir: &Path) -> bool {
+pub fn trust_would_cover(key: &str, dir: &Path) -> bool {
     trust_walk(dir, |accepted| accepted == key)
 }
 
@@ -5885,7 +5885,7 @@ fn grants_gated(dir: &Path, local: bool) -> bool {
     folder_gated(dir) && (!local || local_settings_tracked(&gate_key(dir)))
 }
 
-pub(crate) fn local_settings_tracked(cwd: &Path) -> bool {
+pub fn local_settings_tracked(cwd: &Path) -> bool {
     git_read_command(cwd)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
@@ -5929,7 +5929,7 @@ pub fn read_config_root() -> Value {
         .unwrap_or_else(|| serde_json::json!({}))
 }
 
-pub(crate) fn set_user_env(updates: Vec<(&'static str, Option<String>)>) -> Result<()> {
+pub fn set_user_env(updates: Vec<(&'static str, Option<String>)>) -> Result<()> {
     update_settings_file(&config_dir().join("settings.json"), |object| {
         for (key, value) in updates {
             set_path_in(object, &["env", key], value.map(Value::String));
@@ -5960,7 +5960,7 @@ fn set_settings_path(file: &Path, path: &[&str], value: Option<Value>) -> Result
     })
 }
 
-pub(crate) fn write_private_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub fn write_private_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(parent)?;
     if std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink()) {
@@ -6007,7 +6007,7 @@ fn read_object(path: &std::path::Path) -> serde_json::Map<String, Value> {
         .unwrap_or_default()
 }
 
-pub(crate) fn set_path_in(object: &mut serde_json::Map<String, Value>, path: &[&str], value: Option<Value>) {
+pub fn set_path_in(object: &mut serde_json::Map<String, Value>, path: &[&str], value: Option<Value>) {
     let Some((last, parents)) = path.split_last() else {
         return;
     };
@@ -6030,13 +6030,13 @@ pub(crate) fn set_path_in(object: &mut serde_json::Map<String, Value>, path: &[&
     };
 }
 
-pub(crate) fn transact_user_settings(
+pub fn transact_user_settings(
     f: impl FnOnce(&mut serde_json::Map<String, Value>) -> Result<()>,
 ) -> Result<()> {
     update_settings_file(&config_dir().join("settings.json"), |object| f(object).map(|()| true)).map(drop)
 }
 
-pub(crate) fn transact_local_settings(
+pub fn transact_local_settings(
     cwd: &Path,
     f: impl FnOnce(&mut serde_json::Map<String, Value>) -> Result<()>,
 ) -> Result<()> {

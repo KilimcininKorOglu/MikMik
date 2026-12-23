@@ -48,7 +48,7 @@ const DOWNLOADS_FOLDER: &str = "connector-downloads";
 const CONTAINER_CONNECTOR_DOWNLOADS: &str = "/mnt/user-data/connector-downloads";
 const BROWSER_DOWNLOAD_ROOTS: [&str; 2] = ["/mnt/user-data/browser-downloads", "/mnt/user-data/desktop-browser-downloads"];
 
-pub(crate) const DOWNLOADS_REFUSAL: &str = " is not used: it is in a connector-downloads folder, where MikMik saves files from claude.ai connectors, so no settings are taken from it. To use it, move or rename the folder named connector-downloads.";
+pub const DOWNLOADS_REFUSAL: &str = " is not used: it is in a connector-downloads folder, where MikMik saves files from claude.ai connectors, so no settings are taken from it. To use it, move or rename the folder named connector-downloads.";
 
 fn without_marks(text: &str) -> String {
     text.chars().filter(|c| !matches!(*c, '\u{200c}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{206a}'..='\u{206f}' | '\u{feff}')).collect()
@@ -152,13 +152,13 @@ fn claude_downloads_folder(dir: &str) -> bool {
     })
 }
 
-pub(crate) fn settings_folder_in_downloads(dir: &Path) -> bool {
+pub fn settings_folder_in_downloads(dir: &Path) -> bool {
     let spelled = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
     let spelled = spelled.to_string_lossy();
     named_in_downloads(&spelled) && claude_downloads_folder(&spelled)
 }
 
-pub(crate) fn downloads_refusal(file: &Path) -> crate::managed_settings::SettingsFileError {
+pub fn downloads_refusal(file: &Path) -> crate::managed_settings::SettingsFileError {
     let file = file.display().to_string();
     crate::managed_settings::SettingsFileError {
         message: format!("{}{DOWNLOADS_REFUSAL}", file.trim()),
@@ -173,7 +173,7 @@ pub(crate) fn downloads_refusal(file: &Path) -> crate::managed_settings::Setting
     }
 }
 
-pub(crate) const WITHHELD_FOLDER_KEYS: [&str; 15] = [
+pub const WITHHELD_FOLDER_KEYS: [&str; 15] = [
     "disableAllHooks",
     "enabledPlugins",
     "extraKnownMarketplaces",
@@ -327,9 +327,9 @@ fn remove_path(value: &mut Value, path: &[&str]) {
 
 static FOLDER_KEYS_WITHHELD: AtomicBool = AtomicBool::new(false);
 
-pub(crate) const FOLDER_CONFIG_NOT_USED: &str = "This folder's hooks and plugin settings are not used while this computer serves a cloud session. The session may have written them: review them first; put only your own in ~/.claude/settings.json.";
+pub const FOLDER_CONFIG_NOT_USED: &str = "This folder's hooks and plugin settings are not used while this computer serves a cloud session. The session may have written them: review them first; put only your own in ~/.claude/settings.json.";
 
-pub(crate) fn folder_config_not_used_notice() -> Option<&'static str> {
+pub fn folder_config_not_used_notice() -> Option<&'static str> {
     FOLDER_KEYS_WITHHELD.load(Ordering::SeqCst).then_some(FOLDER_CONFIG_NOT_USED)
 }
 

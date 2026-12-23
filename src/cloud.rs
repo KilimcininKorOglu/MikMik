@@ -22,7 +22,7 @@ fn client() -> reqwest::Client {
     CLIENT.clone()
 }
 
-pub(crate) fn http_client() -> reqwest::Client {
+pub fn http_client() -> reqwest::Client {
     client()
 }
 
@@ -34,7 +34,7 @@ pub fn claude_ai_token() -> Option<String> {
     env_token().or_else(|| crate::oauth::load().map(|stored| stored.access_token))
 }
 
-pub(crate) fn organization_uuid() -> Option<String> {
+pub fn organization_uuid() -> Option<String> {
     config::global_oauth_account()?
         .get("organizationUuid")?
         .as_str()
@@ -180,7 +180,7 @@ pub fn parse_session_ref(value: &str) -> Option<String> {
     is_id(id).then(|| id.to_string())
 }
 
-pub(crate) fn teleport_argument(value: &str) -> Result<String, String> {
+pub fn teleport_argument(value: &str) -> Result<String, String> {
     let value = value.trim();
     if value.is_empty() {
         return Ok(String::new());
@@ -323,7 +323,7 @@ pub fn print_wrapped(text: &str) {
 
 const DEFAULT_ENVIRONMENT: &str = "Default";
 
-pub(crate) async fn list_environments(token: &str, org: &str, print: bool) -> Result<Vec<Value>, String> {
+pub async fn list_environments(token: &str, org: &str, print: bool) -> Result<Vec<Value>, String> {
     let mut after: Option<String> = None;
     let mut environments: Vec<Value> = Vec::new();
     for _ in 0..10 {
@@ -362,7 +362,7 @@ pub(crate) async fn list_environments(token: &str, org: &str, print: bool) -> Re
     Ok(environments)
 }
 
-pub(crate) async fn list_self_hosted_pools(token: &str, org: &str, print: bool) -> Vec<Value> {
+pub async fn list_self_hosted_pools(token: &str, org: &str, print: bool) -> Vec<Value> {
     let response = cloud_request(client().get(format!("{API}/v1/code/runners/self-hosted/pools")), token, print)
         .header("anthropic-beta", "ccr-byoc-2025-07-29")
         .header("x-organization-uuid", org)
@@ -397,7 +397,7 @@ pub(crate) async fn list_self_hosted_pools(token: &str, org: &str, print: bool) 
 /// `GET /v1/code/environment-products`: which environments the organization
 /// limits to products other than Claude Code. `None` when it could not be
 /// read, and then every environment is listed.
-pub(crate) async fn environment_limits(token: &str, org: &str, print: bool) -> Option<Value> {
+pub async fn environment_limits(token: &str, org: &str, print: bool) -> Option<Value> {
     match read_environment_limits(token, org, print).await {
         Ok(limits) => Some(limits),
         Err(error) => {
@@ -427,7 +427,7 @@ async fn read_environment_limits(token: &str, org: &str, print: bool) -> Result<
 /// The environments Claude Code may use: an environment the limits name with
 /// a product list that leaves out Claude Code is dropped; one they do not name
 /// is open to every product.
-pub(crate) fn environments_for_claude_code(environments: Vec<Value>, limits: Option<&Value>) -> Vec<Value> {
+pub fn environments_for_claude_code(environments: Vec<Value>, limits: Option<&Value>) -> Vec<Value> {
     let Some(limited) = limits.and_then(|limits| limits.get("environments")).and_then(Value::as_array) else {
         return environments;
     };
@@ -443,7 +443,7 @@ pub(crate) fn environments_for_claude_code(environments: Vec<Value>, limits: Opt
     environments.into_iter().filter(|env| !elsewhere(env)).collect()
 }
 
-pub(crate) fn environment_key(env: &Value) -> Option<&str> {
+pub fn environment_key(env: &Value) -> Option<&str> {
     if env.get("kind").and_then(Value::as_str) == Some("self_hosted_pool") {
         env.get("pool_id").and_then(Value::as_str)
     } else {
@@ -451,7 +451,7 @@ pub(crate) fn environment_key(env: &Value) -> Option<&str> {
     }
 }
 
-pub(crate) struct ConfiguredEnvironment {
+pub struct ConfiguredEnvironment {
     pub id: Option<String>,
     pub source: Option<&'static str>,
     pub ignored_pool: Option<(String, &'static str)>,
@@ -461,7 +461,7 @@ fn is_pool(id: &str) -> bool {
     id.starts_with("ccpool_")
 }
 
-pub(crate) fn configured_environment(cwd: &Path) -> ConfiguredEnvironment {
+pub fn configured_environment(cwd: &Path) -> ConfiguredEnvironment {
     let flag = config::settings_sources()
         .into_iter()
         .find(|(name, _)| name == "flagSettings")
@@ -515,7 +515,7 @@ async fn environment_id(token: &str, org: &str, cwd: &Path) -> Result<String, St
         })
 }
 
-pub(crate) struct EnvironmentCreateError {
+pub struct EnvironmentCreateError {
     pub(crate) status: Option<u16>,
     pub(crate) code: Option<String>,
     pub(crate) text: String,
@@ -527,11 +527,11 @@ impl EnvironmentCreateError {
     }
 }
 
-pub(crate) async fn create_default_environment(token: &str, org: &str, print: bool) -> Result<Value, String> {
+pub async fn create_default_environment(token: &str, org: &str, print: bool) -> Result<Value, String> {
     create_default_environment_detailed(token, org, print).await.map_err(|error| error.text)
 }
 
-pub(crate) async fn create_default_environment_detailed(token: &str, org: &str, print: bool) -> Result<Value, EnvironmentCreateError> {
+pub async fn create_default_environment_detailed(token: &str, org: &str, print: bool) -> Result<Value, EnvironmentCreateError> {
     let failed = |status: Option<u16>, code: Option<String>, text: String| EnvironmentCreateError { status, code, text };
     let response = cloud_request(client().post(format!("{API}/v1/environment_providers/cloud/create")), token, print)
         .header("anthropic-beta", "ccr-byoc-2025-07-29")
@@ -593,7 +593,7 @@ fn origin_repo(cwd: &Path) -> Option<String> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct RemoteRepo {
+pub struct RemoteRepo {
     pub host: String,
     pub owner: String,
     pub name: String,
@@ -621,7 +621,7 @@ fn plain_host(host: &str) -> bool {
         && host.rsplit('.').next().is_some_and(|label| !label.is_empty() && label.chars().all(|c| c.is_ascii_alphabetic()))
 }
 
-pub(crate) fn parse_remote_repo(url: &str) -> Option<RemoteRepo> {
+pub fn parse_remote_repo(url: &str) -> Option<RemoteRepo> {
     static SCP: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"^git@([^:/@]+):([^/]+)/([^/]+?)(?:\.git)?/?$").expect("scp remote"));
     static URL: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -665,7 +665,7 @@ fn code_host(host: &str) -> &'static str {
     }
 }
 
-pub(crate) fn source_host(host: &str) -> String {
+pub fn source_host(host: &str) -> String {
     if host == without_port(host) && code_host(host) == "bitbucket" {
         "bitbucket.org".to_string()
     } else {
@@ -1744,7 +1744,7 @@ pub fn pulled_conversation(mut fetched: Fetched) -> Result<(Vec<Message>, Vec<Va
 
 const TELEPORT_BRIDGE_WARNING: &str = "This terminal now has its own copy of the session: new work here stays local and will not appear in the Claude app. To continue on your phone later, run /remote-control in this session.";
 
-pub(crate) fn first_party_base_url() -> bool {
+pub fn first_party_base_url() -> bool {
     match crate::runtime_env::var("ANTHROPIC_BASE_URL") {
         Ok(url) if !url.trim().is_empty() => {
             let url = url.trim().trim_end_matches('/');
@@ -1756,10 +1756,10 @@ pub(crate) fn first_party_base_url() -> bool {
 
 const RC_NOT_FIRST_PARTY: &str = "Remote Control is only available when using Claude via api.anthropic.com. ANTHROPIC_BASE_URL is set and does not point at api.anthropic.com, so this session is using a custom endpoint \u{2014} unset it (or run in a shell without it) to use Remote Control.";
 const RC_TOKEN_SCOPE: &str = "Remote Control requires a full-scope login token. Long-lived tokens (from `mikmik setup-token` or CLAUDE_CODE_OAUTH_TOKEN) are limited to inference-only for security reasons. Run `mikmik auth login` to use Remote Control.";
-pub(crate) const RC_FLAGS_DISABLED: &str = "Remote Control requires feature-flag evaluation, which is disabled because ";
+pub const RC_FLAGS_DISABLED: &str = "Remote Control requires feature-flag evaluation, which is disabled because ";
 const RC_NOT_SIGNED_IN: &str = "Remote Control requires a claude.ai subscription. Run `mikmik auth login` to sign in with your claude.ai account.";
 
-pub(crate) fn api_key_in_use() -> Option<&'static str> {
+pub fn api_key_in_use() -> Option<&'static str> {
     if crate::runtime_env::var("ANTHROPIC_API_KEY").is_ok_and(|key| !key.trim().is_empty()) {
         Some("ANTHROPIC_API_KEY is set, so this session is using API-key auth \u{2014} unset it (or run in a shell without it)")
     } else if crate::runtime_env::var("ANTHROPIC_AUTH_TOKEN").is_ok_and(|key| !key.trim().is_empty()) {
@@ -1769,7 +1769,7 @@ pub(crate) fn api_key_in_use() -> Option<&'static str> {
     }
 }
 
-pub(crate) fn remote_control_flags_off_by() -> &'static str {
+pub fn remote_control_flags_off_by() -> &'static str {
     crate::command_availability::feature_flags_off_by().unwrap_or(config::DEFAULT_TELEMETRY_OPT_OUT)
 }
 
@@ -1784,7 +1784,7 @@ fn paid_bridge_plan(plan: Option<&str>, flags_allowed: bool, policy_verified: im
 // A telemetry opt-out permits a plan decision. A ban on nonessential
 // traffic or on flag evaluation itself does not. Never trust a disk flag
 // from a previous login as a grant for the current account.
-pub(crate) fn remote_control_by_plan() -> bool {
+pub fn remote_control_by_plan() -> bool {
     if !first_party_base_url() || crate::tips::provider() != "firstParty"
         || env_token().is_some() || api_key_in_use().is_some() || organization_uuid().is_none()
     {
@@ -1797,7 +1797,7 @@ pub(crate) fn remote_control_by_plan() -> bool {
     })
 }
 
-pub(crate) fn bridge_flags_disabled() -> String {
+pub fn bridge_flags_disabled() -> String {
     format!(
         "{RC_FLAGS_DISABLED}{} is set. Unset it (or run in a shell without it) to use Remote Control.",
         remote_control_flags_off_by()
@@ -1805,7 +1805,7 @@ pub(crate) fn bridge_flags_disabled() -> String {
 }
 
 const RC_POLICY_DENIED: &str = "Remote Control is disabled by your organization's policy. Contact your organization admin for access.";
-pub(crate) const RC_SETTINGS_DISABLED: &str = "Remote Control is disabled by your organization's policy (managed setting `disableRemoteControl`).";
+pub const RC_SETTINGS_DISABLED: &str = "Remote Control is disabled by your organization's policy (managed setting `disableRemoteControl`).";
 
 fn remote_control_policy_denial() -> String {
     use crate::policy_limits as policy;
@@ -1825,7 +1825,7 @@ fn remote_control_policy_denial() -> String {
     policy::org_denied_text(label, verb, Some(RC_POLICY_DENIED))
 }
 
-pub(crate) fn remote_control_policy_lock() -> Option<String> {
+pub fn remote_control_policy_lock() -> Option<String> {
     static HELD: std::sync::Mutex<Option<(u64, Option<String>)>> = std::sync::Mutex::new(None);
     let revision = crate::policy_limits::revision();
     let mut held = HELD.lock().unwrap_or_else(|error| error.into_inner());
@@ -1837,7 +1837,7 @@ pub(crate) fn remote_control_policy_lock() -> Option<String> {
     reason
 }
 
-pub(crate) async fn bridge_policy_refusal() -> Option<String> {
+pub async fn bridge_policy_refusal() -> Option<String> {
     crate::policy_limits::hydrate().await;
     remote_control_policy_lock()
 }

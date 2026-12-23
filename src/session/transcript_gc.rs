@@ -6,8 +6,8 @@ use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-pub(crate) const COMPACT_MIN_FILE_BYTES: u64 = 5_242_880;
-pub(crate) const BACKSTOP_BYTES: u64 = 20_971_520;
+pub const COMPACT_MIN_FILE_BYTES: u64 = 5_242_880;
+pub const BACKSTOP_BYTES: u64 = 20_971_520;
 const BACKSTOP_CEILING: u64 = 8 * BACKSTOP_BYTES;
 const LOW_YIELD_SHARE: f64 = 0.1;
 const KEEP_LOW_YIELD_SHARE: f64 = 0.5;
@@ -33,7 +33,7 @@ static UUID: LazyLock<regex::Regex> = LazyLock::new(|| {
 });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LocalGc {
+pub enum LocalGc {
     Off,
     On,
     Keep,
@@ -57,14 +57,14 @@ impl LocalGc {
     }
 }
 
-pub(crate) fn launch_gate(non_interactive: bool, sdk_url: bool, get: Getter<'_>) -> LocalGc {
+pub fn launch_gate(non_interactive: bool, sdk_url: bool, get: Getter<'_>) -> LocalGc {
     if !non_interactive || sdk_url || crate::env_registry::env_bool_in(get, "CLAUDE_CODE_REMOTE") {
         return LocalGc::Off;
     }
     LocalGc::read(get)
 }
 
-pub(crate) fn sdk_resume_gate(get: Getter<'_>) -> LocalGc {
+pub fn sdk_resume_gate(get: Getter<'_>) -> LocalGc {
     LocalGc::read(get)
 }
 
@@ -73,7 +73,7 @@ thread_local! {
     pub(super) static TEST_GATE: std::cell::Cell<Option<LocalGc>> = const { std::cell::Cell::new(None) };
 }
 
-pub(crate) fn session_gate(resumed: bool) -> LocalGc {
+pub fn session_gate(resumed: bool) -> LocalGc {
     #[cfg(test)]
     if let Some(gate) = TEST_GATE.with(std::cell::Cell::get) {
         return gate;
@@ -86,7 +86,7 @@ pub(crate) fn session_gate(resumed: bool) -> LocalGc {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Host {
+pub struct Host {
     remote: bool,
     disk_sync: bool,
 }
@@ -109,7 +109,7 @@ impl Host {
 }
 
 #[derive(Debug)]
-pub(crate) struct Tracker {
+pub struct Tracker {
     bytes_since_compact: u64,
     backstop: u64,
     awaiting_summary: bool,
@@ -176,7 +176,7 @@ fn low_yield(size: u64, reclaimable: i64, gate: LocalGc) -> bool {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     TooSmall,
     NoBoundary,
     LowYield,
@@ -204,7 +204,7 @@ struct Attempt {
     old: Option<OldFile>,
 }
 
-pub(crate) fn compact(path: &Path, gate: LocalGc, host: Host, tracker: &mut Tracker) -> Outcome {
+pub fn compact(path: &Path, gate: LocalGc, host: Host, tracker: &mut Tracker) -> Outcome {
     let mut attempt = Attempt {
         staged: PathBuf::from(format!("{}.compact.tmp.{}", path.display(), random_hex())),
         linking: false,

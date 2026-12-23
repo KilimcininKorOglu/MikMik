@@ -2,8 +2,8 @@ use serde_json::{json, Value};
 
 use crate::config;
 
-pub(crate) mod refresh;
-pub(crate) mod google_credentials;
+pub mod refresh;
+pub mod google_credentials;
 
 const CLOUD_CREDENTIAL_RETRIES: u32 = 2;
 
@@ -676,14 +676,14 @@ fn names_line(id: &str, prefix: &str) -> bool {
     })
 }
 
-pub(crate) fn vertex_region_var(id: &str) -> &'static str {
+pub fn vertex_region_var(id: &str) -> &'static str {
     VERTEX_REGION_VARS
         .iter()
         .find(|(prefix, _)| id.starts_with(prefix) && names_line(id, prefix))
         .map_or("CLOUD_ML_REGION", |(_, var)| var)
 }
 
-pub(crate) fn region_shaped(value: &str) -> Option<String> {
+pub fn region_shaped(value: &str) -> Option<String> {
     let mut parts = value.split('-');
     let head = parts.next()?;
     let rest: Vec<&str> = parts.collect();
@@ -696,7 +696,7 @@ pub(crate) fn region_shaped(value: &str) -> Option<String> {
 
 /// The region that the settings give a model, where `shaped` reads a valid
 /// region from a variable. An inherited `global` yields to `CLOUD_ML_REGION`.
-pub(crate) fn vertex_region_set(id: &str, shaped: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+pub fn vertex_region_set(id: &str, shaped: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     let var = vertex_region_var(id);
     let shared = shaped("CLOUD_ML_REGION");
     let inherited = || {
@@ -706,7 +706,7 @@ pub(crate) fn vertex_region_set(id: &str, shaped: &dyn Fn(&str) -> Option<String
     shaped(var).or_else(inherited).or_else(|| shared.clone())
 }
 
-pub(crate) fn vertex_region_for(id: &str) -> String {
+pub fn vertex_region_for(id: &str) -> String {
     vertex_region_set(id, &|name| env(name).and_then(|value| region_shaped(value.trim()))).unwrap_or_else(|| "us-east5".to_string())
 }
 
@@ -749,7 +749,7 @@ fn cloud_credential_refusal() -> Refusal {
     Refusal { text: AWS_CREDENTIALS_REFUSED.to_string(), kind: "cloud_credential_error", retries: CLOUD_CREDENTIAL_RETRIES }
 }
 
-pub(crate) fn credential_refusal(refusal: &Refusal) -> bool {
+pub fn credential_refusal(refusal: &Refusal) -> bool {
     [AWS_CREDENTIALS_REFUSED, VERTEX_CREDENTIALS_REFUSED, GOOGLE_DEFAULT_CREDENTIALS_REFUSED].contains(&refusal.text.as_str())
 }
 
@@ -761,21 +761,21 @@ fn vertex_project_refusal() -> Refusal {
     }
 }
 
-pub(crate) fn aws_region() -> String {
+pub fn aws_region() -> String {
     env("AWS_REGION")
         .or_else(|| env("AWS_DEFAULT_REGION"))
         .or_else(crate::onboarding::provider::shared_config_region)
         .unwrap_or_else(|| "us-east-1".to_string())
 }
 
-pub(crate) fn small_fast_region_in(get: &dyn Fn(&str) -> Option<String>, model: &str, main: &str) -> Option<String> {
+pub fn small_fast_region_in(get: &dyn Fn(&str) -> Option<String>, model: &str, main: &str) -> Option<String> {
     let region = get("ANTHROPIC_SMALL_FAST_MODEL_AWS_REGION").and_then(|value| region_shaped(value.trim()))?;
     let small = get("ANTHROPIC_SMALL_FAST_MODEL").or_else(|| get("ANTHROPIC_DEFAULT_HAIKU_MODEL"))?;
     let same = |a: &str, b: &str| crate::model::canonical(a) == crate::model::canonical(b);
     (small != main && same(model, &small) && model != main).then_some(region)
 }
 
-pub(crate) fn chain_creds() -> Option<Creds> {
+pub fn chain_creds() -> Option<Creds> {
     if let Some(profile) = env("AWS_PROFILE") {
         return profile_creds(&profile);
     }

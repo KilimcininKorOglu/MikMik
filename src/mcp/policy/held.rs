@@ -14,7 +14,7 @@ fn reads_as_organization() -> bool {
             && crate::config::growthbook_feature("tengu_steady_bittern") == Some(serde_json::Value::Bool(false)))
 }
 
-pub(crate) fn holds(path: &Path) -> bool {
+pub fn holds(path: &Path) -> bool {
     static JUDGED: LazyLock<Mutex<HashMap<PathBuf, bool>>> = LazyLock::new(Default::default);
     if !reads_as_organization() {
         return false;
@@ -23,7 +23,7 @@ pub(crate) fn holds(path: &Path) -> bool {
     *JUDGED.lock().unwrap_or_else(|error| error.into_inner()).entry(path.clone()).or_insert_with(|| tamperable(&path))
 }
 
-pub(crate) fn could_write(path: &Path) -> bool {
+pub fn could_write(path: &Path) -> bool {
     tamperable(&PathBuf::from(super::posix_normalize(&path.to_string_lossy())))
 }
 

@@ -6,10 +6,10 @@ use super::discover::{self, EnclosingVerdict};
 use super::trust::{self, TrustCtx};
 use super::{is_within, quote_name, strictly_inside, Refusal};
 
-pub(crate) const DEFAULT_EVAL_DIR: &str = "evals";
+pub const DEFAULT_EVAL_DIR: &str = "evals";
 const MANIFEST_CAP: u64 = 1_048_576;
 const COMPONENT_DIRS: [&str; 9] = ["commands", "skills", "agents", "hooks", "themes", "output-styles", "monitors", "workflows", "bin"];
-pub(crate) const SKIPPED_DIRS: [&str; 4] = ["node_modules", ".claude", "results", "mocks"];
+pub const SKIPPED_DIRS: [&str; 4] = ["node_modules", ".claude", "results", "mocks"];
 const PLUGIN_ENTRIES: [&str; 12] = [
     ".claude-plugin",
     "commands",
@@ -37,23 +37,23 @@ fn same(a: &str, b: &str, folded: bool) -> bool {
     }
 }
 
-pub(crate) fn segments_prefix(e: &[String], o: &[String], folded: bool) -> bool {
+pub fn segments_prefix(e: &[String], o: &[String], folded: bool) -> bool {
     o.len() <= e.len() && o.iter().zip(e).all(|(a, b)| same(b, a, folded))
 }
 
-pub(crate) fn segments_equal(e: &[String], o: &[String]) -> bool {
+pub fn segments_equal(e: &[String], o: &[String]) -> bool {
     e.len() == o.len() && segments_prefix(e, o, false)
 }
 
-pub(crate) fn segments_suffix(e: &[String], o: &[String], folded: bool) -> bool {
+pub fn segments_suffix(e: &[String], o: &[String], folded: bool) -> bool {
     !o.is_empty() && o.len() <= e.len() && segments_prefix(&e[e.len() - o.len()..], o, folded)
 }
 
-pub(crate) fn segments_of(path: &Path) -> Vec<String> {
+pub fn segments_of(path: &Path) -> Vec<String> {
     path.to_string_lossy().split(std::path::is_separator).filter(|part| !part.is_empty()).map(str::to_string).collect()
 }
 
-pub(crate) fn relative(from: &Path, to: &Path) -> PathBuf {
+pub fn relative(from: &Path, to: &Path) -> PathBuf {
     let from: Vec<_> = from.components().collect();
     let to: Vec<_> = to.components().collect();
     let common = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
@@ -67,7 +67,7 @@ pub(crate) fn relative(from: &Path, to: &Path) -> PathBuf {
     out
 }
 
-pub(crate) fn windows_name_problem(segment: &str) -> Option<&'static str> {
+pub fn windows_name_problem(segment: &str) -> Option<&'static str> {
     let reserved = || {
         let stem = segment.split('.').next().unwrap_or(segment).trim_end_matches(' ').to_ascii_uppercase();
         matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$")
@@ -88,7 +88,7 @@ pub(crate) fn windows_name_problem(segment: &str) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn validate_eval_dir(text: &str) -> Result<(String, Vec<String>), String> {
+pub fn validate_eval_dir(text: &str) -> Result<(String, Vec<String>), String> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
         return Err("must not be empty".into());
@@ -145,14 +145,14 @@ pub(crate) fn validate_eval_dir(text: &str) -> Result<(String, Vec<String>), Str
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EvalDirSource {
+pub enum EvalDirSource {
     Flag,
     Manifest,
     Default,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct EvalDir {
+pub struct EvalDir {
     pub(crate) dir: String,
     pub(crate) segments: Vec<String>,
     pub(crate) source: EvalDirSource,
@@ -204,7 +204,7 @@ impl EvalDir {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum ManifestRead {
+pub enum ManifestRead {
     Absent,
     Ok { manifest_path: PathBuf, raw: Map<String, Value> },
     Oversize { manifest_path: PathBuf, reason: String, code: Option<String> },
@@ -232,7 +232,7 @@ fn read_vetted(root: &Path, file: &Path, label: &str) -> FileRead {
     }
 }
 
-pub(crate) fn read_manifest(root: &Path) -> ManifestRead {
+pub fn read_manifest(root: &Path) -> ManifestRead {
     for candidate in [Path::new(".claude-plugin").join("plugin.json"), PathBuf::from("plugin.json")] {
         let path = root.join(&candidate);
         let text = match read_vetted(root, &path, "plugin manifest") {
@@ -255,7 +255,7 @@ pub(crate) fn read_manifest(root: &Path) -> ManifestRead {
     ManifestRead::Absent
 }
 
-pub(crate) fn has_skill_md(root: &Path) -> bool {
+pub fn has_skill_md(root: &Path) -> bool {
     !matches!(read_vetted(root, &root.join("SKILL.md"), "SKILL.md"), FileRead::FellThrough)
 }
 
@@ -291,7 +291,7 @@ fn shown_value(value: &Value) -> String {
     }
 }
 
-pub(crate) fn manifest_eval_dirs(plugin_dir: &Path) -> Result<Vec<Vec<String>>, Refusal> {
+pub fn manifest_eval_dirs(plugin_dir: &Path) -> Result<Vec<Vec<String>>, Refusal> {
     match read_manifest(plugin_dir) {
         ManifestRead::Absent | ManifestRead::Broken { .. } => Ok(Vec::new()),
         ManifestRead::Oversize { manifest_path, code, .. } => Err(Refusal::new(
@@ -321,7 +321,7 @@ pub(crate) fn manifest_eval_dirs(plugin_dir: &Path) -> Result<Vec<Vec<String>>, 
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ResolvedEvalDir {
+pub struct ResolvedEvalDir {
     pub(crate) value: EvalDir,
     pub(crate) warning: Option<String>,
 }
@@ -587,7 +587,7 @@ fn overlap(locations: &[Declared], segments: &[String], shown: &[String], base: 
     Some(format!("{}/{under} overlaps {what}", shown.join("/")))
 }
 
-pub(crate) fn results_overlap(plugin_dir: &Path, segments: &[String]) -> Option<String> {
+pub fn results_overlap(plugin_dir: &Path, segments: &[String]) -> Option<String> {
     let manifest = read_manifest(plugin_dir);
     if let ManifestRead::Oversize { manifest_path, reason, .. } = &manifest {
         return Some(format!(
@@ -600,7 +600,7 @@ pub(crate) fn results_overlap(plugin_dir: &Path, segments: &[String]) -> Option<
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Scope {
+pub struct Scope {
     pub(crate) scope_dir: PathBuf,
     pub(crate) scope_is_named_directory: bool,
     pub(crate) trusted_root: Option<PathBuf>,
@@ -609,7 +609,7 @@ pub(crate) struct Scope {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct EvalDirRequest {
+pub struct EvalDirRequest {
     pub(crate) flag: Option<String>,
     pub(crate) plugin_root: Option<PathBuf>,
     pub(crate) overlap_root: Option<Option<PathBuf>>,
@@ -796,7 +796,7 @@ fn check_overlap(chosen: &ResolvedEvalDir, manifest: &ManifestRead, root: &Path,
     })
 }
 
-pub(crate) fn resolve_eval_dir(req: &EvalDirRequest) -> Result<ResolvedEvalDir, String> {
+pub fn resolve_eval_dir(req: &EvalDirRequest) -> Result<ResolvedEvalDir, String> {
     let manifest = match &req.plugin_root {
         None => ManifestRead::Absent,
         Some(root) => read_manifest(root),
@@ -826,7 +826,7 @@ pub(crate) fn resolve_eval_dir(req: &EvalDirRequest) -> Result<ResolvedEvalDir, 
     })
 }
 
-pub(crate) fn canonical_eval_dir(root: &Path, dir: EvalDir) -> Result<EvalDir, Refusal> {
+pub fn canonical_eval_dir(root: &Path, dir: EvalDir) -> Result<EvalDir, Refusal> {
     if dir.source == EvalDirSource::Default {
         return Ok(dir);
     }
@@ -861,7 +861,7 @@ pub(crate) fn canonical_eval_dir(root: &Path, dir: EvalDir) -> Result<EvalDir, R
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct OutputBaseError {
+pub struct OutputBaseError {
     pub(crate) message: String,
     pub(crate) escapes: bool,
 }
@@ -882,7 +882,7 @@ impl OutputBaseError {
     }
 }
 
-pub(crate) struct OutputBaseOptions<'a> {
+pub struct OutputBaseOptions<'a> {
     pub(crate) vet_ownership: Option<&'a mut TrustCtx>,
     pub(crate) create: bool,
     pub(crate) absent_ends_chain: bool,
@@ -898,7 +898,7 @@ fn mkdir_all(path: &Path) -> Result<(), OutputBaseError> {
     std::fs::create_dir_all(path).map_err(|error| OutputBaseError::io(&error, "mkdir", path))
 }
 
-pub(crate) fn make_output_base(
+pub fn make_output_base(
     base: &Path,
     segments: &[String],
     created: &mut Vec<PathBuf>,
@@ -998,7 +998,7 @@ fn check_inside(path: &Path, base: &Path, label: &str, real_base: Option<&Path>)
     Ok(())
 }
 
-pub(crate) fn rollback_created(created: &[PathBuf]) {
+pub fn rollback_created(created: &[PathBuf]) {
     for path in created.iter().rev() {
         match std::fs::remove_dir(path) {
             Ok(()) => {}
@@ -1008,12 +1008,12 @@ pub(crate) fn rollback_created(created: &[PathBuf]) {
     }
 }
 
-pub(crate) fn has_component_entry(dir: &Path) -> bool {
+pub fn has_component_entry(dir: &Path) -> bool {
     PLUGIN_ENTRIES.iter().filter(|name| **name != ".claude-plugin").any(|name| std::fs::symlink_metadata(dir.join(name)).is_ok())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Target {
+pub struct Target {
     pub(crate) target_dir: PathBuf,
     pub(crate) plugin_root: Option<PathBuf>,
     pub(crate) untrusted_manifest_dir: Option<PathBuf>,
@@ -1030,7 +1030,7 @@ fn vet_installed_root(target: &str, vouched: &[PathBuf]) -> Result<(), Refusal> 
     super::vet_repo_path(&cwd, &resolved.to_string_lossy(), "target", &anchors)
 }
 
-pub(crate) fn resolve_target(
+pub fn resolve_target(
     target: &str,
     plugin_id: Option<&str>,
     ctx: &mut TrustCtx,
@@ -1145,7 +1145,7 @@ fn command_path(dir: &Path) -> String {
     }
 }
 
-pub(crate) fn only_scanned_hint(scope: &Path, plugin: &Path, eval_dir: &EvalDir) -> String {
+pub fn only_scanned_hint(scope: &Path, plugin: &Path, eval_dir: &EvalDir) -> String {
     let arg = shell_word(&command_path(plugin));
     format!(
         "Only {} was scanned; run `mikmik plugin eval {arg}{}` to scan the whole plugin.\n",
@@ -1155,7 +1155,7 @@ pub(crate) fn only_scanned_hint(scope: &Path, plugin: &Path, eval_dir: &EvalDir)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum NameResolution {
+pub enum NameResolution {
     Path(String),
     Plugin { root: PathBuf, plugin_id: String, vouched_roots: Vec<PathBuf> },
     Ambiguous(Vec<String>),
@@ -1169,7 +1169,7 @@ fn split_id(id: &str) -> Option<(&str, &str)> {
     (parts.next().is_none() && !name.is_empty() && !market.is_empty()).then_some((name, market))
 }
 
-pub(crate) const SUSPECT_INSTALL_PATH: &str = "is on a network drive, has \".\" or \"..\" in its path, or couldn't be checked";
+pub const SUSPECT_INSTALL_PATH: &str = "is on a network drive, has \".\" or \"..\" in its path, or couldn't be checked";
 
 enum InPlace {
     Folder(PathBuf),
@@ -1198,7 +1198,7 @@ fn install_path_suspect(path: &str) -> bool {
         || path.starts_with("//")
 }
 
-pub(crate) fn resolve_name(target: &str) -> NameResolution {
+pub fn resolve_name(target: &str) -> NameResolution {
     if target.contains('/') {
         return NameResolution::Path(target.into());
     }

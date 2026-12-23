@@ -9,7 +9,7 @@ use crate::{cloud, config};
 
 const GH_TIMEOUT: Duration = Duration::from_millis(5000);
 
-pub(crate) struct GhToken(String);
+pub struct GhToken(String);
 
 impl GhToken {
     fn reveal(&self) -> &str {
@@ -24,19 +24,19 @@ impl fmt::Debug for GhToken {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum WorkflowScope {
+pub enum WorkflowScope {
     Present,
     Missing,
     Unknown,
 }
 
-pub(crate) struct Ready {
+pub struct Ready {
     pub token: GhToken,
     pub existing_oauth: bool,
     pub workflow: WorkflowScope,
 }
 
-pub(crate) enum Checked {
+pub enum Checked {
     Finish(String),
     Confirm(Ready),
 }
@@ -52,7 +52,7 @@ fn code_url() -> String {
     format!("{}/code", claude_ai_origin())
 }
 
-pub(crate) fn connectors_url() -> String {
+pub fn connectors_url() -> String {
     format!("{}/customize/connectors", claude_ai_origin())
 }
 
@@ -203,7 +203,7 @@ async fn github_auth(timeout: Duration) -> Option<(bool, Option<String>)> {
     Some((data.get("is_authenticated") == Some(&Value::Bool(true)), source.map(str::to_string)))
 }
 
-pub(crate) async fn github_token_synced() -> bool {
+pub async fn github_token_synced() -> bool {
     github_auth(Duration::from_secs(15)).await.is_some_and(|(authenticated, _)| authenticated)
 }
 
@@ -298,7 +298,7 @@ fn import_failure(error: &ImportError, code_url: &str) -> String {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Connection {
+pub enum Connection {
     Connected,
     NotConnected,
     Unknown,
@@ -372,7 +372,7 @@ async fn fetch_connection() -> Connection {
     }
 }
 
-pub(crate) fn connection_peek() -> Option<Connection> {
+pub fn connection_peek() -> Option<Connection> {
     let mut cache = connection_cache();
     if cache.status.is_none() && !cache.in_flight {
         cache.status = cache_owner().and_then(|owner| persisted(&owner));
@@ -413,7 +413,7 @@ fn mark_connected() {
     persist(Connection::Connected);
 }
 
-pub(crate) fn gh_signed_in() -> Option<bool> {
+pub fn gh_signed_in() -> Option<bool> {
     static SIGNED_IN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     static STARTED: AtomicBool = AtomicBool::new(false);
     if let Some(answer) = SIGNED_IN.get() {
@@ -482,7 +482,7 @@ async fn gh_login() -> GhLogin {
     }
 }
 
-pub(crate) async fn check(cancelled: &AtomicBool) -> Option<Checked> {
+pub async fn check(cancelled: &AtomicBool) -> Option<Checked> {
     let gone = || cancelled.load(Ordering::SeqCst);
     if credentials().is_none() {
         return (!gone()).then(|| Checked::Finish("Not signed in to MikMik. Run /login first.".into()));
@@ -517,7 +517,7 @@ pub(crate) async fn check(cancelled: &AtomicBool) -> Option<Checked> {
     (!gone()).then_some(Checked::Finish(blocked))
 }
 
-pub(crate) async fn connect(token: GhToken, cancelled: &AtomicBool) -> Option<String> {
+pub async fn connect(token: GhToken, cancelled: &AtomicBool) -> Option<String> {
     let gone = || cancelled.load(Ordering::SeqCst);
     let url = code_url();
     let Some((api_token, org)) = credentials() else {

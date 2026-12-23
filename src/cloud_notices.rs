@@ -60,7 +60,7 @@ fn slash_notice_in(typed: &str, get: Getter<'_>, chat: bool, settings: impl FnOn
     notice(name, &id, get, settings)
 }
 
-pub(crate) fn slash_notice(typed: &str) -> Option<String> {
+pub fn slash_notice(typed: &str) -> Option<String> {
     slash_notice_in(typed, &crate::env_registry::process_env, crate::chrome::cowork_chat(), || Settings {
         project: crate::config::setting_source_enabled("projectSettings"),
         managed_rules_only: crate::config::settings_sources()
@@ -73,7 +73,7 @@ fn plan_usage_elsewhere_in(get: Getter<'_>) -> Option<String> {
     session_id(get).map(|_| format!("Plan usage isn't shown in this chat. To see it, open Settings \u{2192} Usage on claude.ai: {CLAUDE_AI}/settings/usage"))
 }
 
-pub(crate) fn plan_usage_elsewhere() -> Option<String> {
+pub fn plan_usage_elsewhere() -> Option<String> {
     plan_usage_elsewhere_in(&crate::env_registry::process_env)
 }
 

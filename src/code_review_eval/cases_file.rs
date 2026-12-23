@@ -7,9 +7,9 @@ use super::place::{inside_repo, FsError, Place};
 use super::schema::{cases_yaml, read_cases, Case, CASES_FILE};
 use super::yaml_out::stringify;
 
-pub(crate) const REWRITTEN: &str = "cases.yaml was written anew, so its comments and layout are gone.";
+pub const REWRITTEN: &str = "cases.yaml was written anew, so its comments and layout are gone.";
 
-pub(crate) struct Rewritten {
+pub struct Rewritten {
     pub(crate) text: String,
     pub(crate) kept_layout: bool,
 }
@@ -63,7 +63,7 @@ fn append_items(lines: &mut Vec<String>, at: usize, indent: usize, items: &[Valu
     lines.splice(end..end, added);
 }
 
-pub(crate) fn rewrite(text: &str, cases: &[Case]) -> Rewritten {
+pub fn rewrite(text: &str, cases: &[Case]) -> Rewritten {
     static COMMENT: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r#":\s*(?:"(?:[^"\\]|\\.)*"|'[^']*(?:''[^']*)*'|.*?)(\s+#.*)?$"#).expect("comment")
     });
@@ -140,7 +140,7 @@ pub(crate) fn rewrite(text: &str, cases: &[Case]) -> Rewritten {
     Rewritten { text: stringify(&Value::Object(map)), kept_layout: false }
 }
 
-pub(crate) fn write_cases(place: &Place, text: &str) -> Result<(), FsError> {
+pub fn write_cases(place: &Place, text: &str) -> Result<(), FsError> {
     let real = inside_repo(&place.repo_dir, &place.eval_dir.join(CASES_FILE))?;
     if real.file_name().and_then(|n| n.to_str()) != Some(CASES_FILE) {
         return Err(FsError::plain(

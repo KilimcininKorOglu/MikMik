@@ -1018,7 +1018,7 @@ pub fn take_drop_warnings() -> Vec<Dropped> {
 }
 
 #[cfg(test)]
-pub(crate) fn reset_for_test() {
+pub fn reset_for_test() {
     *buffer() = Buffer::default();
     *ALWAYS_DELIVER.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }

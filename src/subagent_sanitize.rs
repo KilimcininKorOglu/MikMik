@@ -153,7 +153,7 @@ pub fn hide_harness_markup(text: &str) -> String {
     engine.rewrite_all(&engine.harness_tags, &out, Rewrite::AppendBackslash).0
 }
 
-pub(crate) fn neutralize_peer_report(text: &str) -> String {
+pub fn neutralize_peer_report(text: &str) -> String {
     static PEER_TAGS: LazyLock<Node> = LazyLock::new(|| {
         Builder::default().tag(&["cross-session-message", "teammate-message", "agent-message", "cited"], None)
     });
@@ -269,7 +269,7 @@ pub(crate) fn neutralize_peer_report(text: &str) -> String {
     result
 }
 
-pub(crate) fn neutralize_tag_openers(text: &str, tags: &[&str]) -> String {
+pub fn neutralize_tag_openers(text: &str, tags: &[&str]) -> String {
     static OPENERS: LazyLock<std::sync::Mutex<HashMap<String, Arc<Node>>>> = LazyLock::new(Default::default);
     let node = OPENERS
         .lock()
@@ -688,7 +688,7 @@ static ENGINE: LazyLock<Engine> = LazyLock::new(|| Builder::default().engine());
 
 // Build the shared character sets while the first agent is working, rather
 // than making all completed reports wait on the first call to sanitize_report.
-pub(crate) fn prepare_report_rules() {
+pub fn prepare_report_rules() {
     static STARTED: std::sync::Once = std::sync::Once::new();
     STARTED.call_once(|| {
         tokio::task::spawn_blocking(|| {

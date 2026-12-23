@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 const EFFORT_BETA: &str = "effort-2025-11-24";
 const DISPLAY_UPDATES_BETA: &str = "thinking-display-updates-2026-08-18";
 
-pub(crate) fn parse() -> Option<Map<String, Value>> {
+pub fn parse() -> Option<Map<String, Value>> {
     let text = crate::runtime_env::var("CLAUDE_CODE_EXTRA_BODY").ok()?;
     if !text.is_empty() && crate::policy_limits::tainted("hipaa") {
         crate::skills::debug_log_line("CLAUDE_CODE_EXTRA_BODY ignored: experimental betas are disabled by your organization's policy");
@@ -29,7 +29,7 @@ static USER_ID: LazyLock<Option<String>> = LazyLock::new(|| {
 /// Whether `body` carries the user's own `metadata.user_id` from
 /// CLAUDE_CODE_EXTRA_BODY rather than Claude Code's. A gateway's
 /// `cc_entrypoint` tag goes on Claude Code's own id only.
-pub(crate) fn sets_user_id(body: &Value) -> bool {
+pub fn sets_user_id(body: &Value) -> bool {
     USER_ID.as_deref().is_some_and(|id| body.pointer("/metadata/user_id").and_then(Value::as_str) == Some(id))
 }
 
@@ -80,7 +80,7 @@ fn parse_text(text: &str) -> Option<Map<String, Value>> {
     Some(extra)
 }
 
-pub(crate) fn merge(body: &mut Value, betas: &mut Vec<String>, stream: bool) {
+pub fn merge(body: &mut Value, betas: &mut Vec<String>, stream: bool) {
     if let Some(extra) = parse() {
         merge_with(extra, body, betas, stream);
     }

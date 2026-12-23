@@ -75,7 +75,7 @@ fn token_for(socket: &str) -> Option<String> {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
+pub fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
     let mut pid: libc::pid_t = 0;
     let mut length = std::mem::size_of::<libc::pid_t>() as libc::socklen_t;
     let status = unsafe {
@@ -99,7 +99,7 @@ pub(crate) fn peer_pid(_fd: std::os::fd::RawFd) -> Option<u32> {
     None
 }
 
-pub(crate) fn write_frame(target: &str, line: &str, expect_pid: Option<u32>) -> Result<(), String> {
+pub fn write_frame(target: &str, line: &str, expect_pid: Option<u32>) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::io::Write;

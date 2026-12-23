@@ -857,7 +857,7 @@ fn project_folders(path: &str, projects: &str) -> Vec<String> {
     found
 }
 
-pub(crate) fn folder_name_override() -> Option<String> {
+pub fn folder_name_override() -> Option<String> {
     folder_name_from(crate::runtime_env::var("CLAUDE_CONFIG_DIR").ok().as_deref(), crate::runtime_env::var("CLAUDE_CODE_PROJECT_DIR_NAME").ok())
 }
 
@@ -876,7 +876,7 @@ fn sanitize_name(path: &str) -> String {
         .collect()
 }
 
-pub(crate) fn project_folder_name(path: &str) -> String {
+pub fn project_folder_name(path: &str) -> String {
     let name = sanitize_name(path);
     if name.len() <= LONG_NAME {
         return name;
@@ -1708,7 +1708,7 @@ fn select_lines(title: &str, choices: &[Choice], focus: usize, theme: &crate::tu
     lines
 }
 
-pub(crate) fn sanitize(text: &str) -> String {
+pub fn sanitize(text: &str) -> String {
     static ESCAPES: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r"[\x1B\x{9B}][\[\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z0-9/#&.:=?%@~_]+)*|[a-zA-Z0-9]+(?:;[-a-zA-Z0-9/#&.:=?%@~_]*)*)?(?:\x07|\x1B\x5C|\x{9C}))|(?:(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-PR-TZcf-nq-uy=><~]))")
             .expect("escape pattern")

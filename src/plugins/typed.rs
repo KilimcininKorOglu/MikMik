@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) fn address(args: &str) -> Option<&str> {
+pub fn address(args: &str) -> Option<&str> {
     static TARGET: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^(?:install|i)\s+((?-u:[\w.-]+)@[^:/@]+:.+|https://[^/@]+/.*|[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9_.-]+(?:[#@].+)?)$").unwrap());
     let target = TARGET.captures(args.trim())?.get(1)?.as_str();
     (!target.starts_with('-') && target.bytes().all(|c| matches!(c, b'!'..=b'>' | b'@'..=b'~'))).then_some(target)
@@ -8,7 +8,7 @@ pub(crate) fn address(args: &str) -> Option<&str> {
 
 /// A typed `/plugin install <name>@<marketplace>`: the plugin id, when the
 /// rest of the line is exactly one id.
-pub(crate) fn plugin_id(args: &str) -> Option<&str> {
+pub fn plugin_id(args: &str) -> Option<&str> {
     static TARGET: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^(?:install|i)\s+((?-u:[A-Za-z0-9][\w.-]*)@(?-u:[A-Za-z0-9][\w.-]*))$").unwrap());
     if address(args).is_some() {
         return None;
@@ -16,13 +16,13 @@ pub(crate) fn plugin_id(args: &str) -> Option<&str> {
     Some(TARGET.captures(args.trim())?.get(1)?.as_str())
 }
 
-pub(crate) const BUILT_IN_MARKETPLACE: &str = "That marketplace is built in. Only added ones install here.";
-pub(crate) const BY_NAME_UNKNOWN: &str = "Can't install by name. Type the marketplace's address first.";
-pub(crate) const NOT_IN_SETTINGS: &str = "That source isn't in your settings. Opening plugin details.";
+pub const BUILT_IN_MARKETPLACE: &str = "That marketplace is built in. Only added ones install here.";
+pub const BY_NAME_UNKNOWN: &str = "Can't install by name. Type the marketplace's address first.";
+pub const NOT_IN_SETTINGS: &str = "That source isn't in your settings. Opening plugin details.";
 
 /// What a typed `<name>@<marketplace>` install did.
 #[derive(Debug, PartialEq)]
-pub(crate) enum ById {
+pub enum ById {
     /// The result lines, and whether a plugin was installed (so plugins reload).
     Done(String, bool),
     /// The marketplace's source isn't one the person's settings declare: the
@@ -60,7 +60,7 @@ fn declared_sources(market: &str) -> Vec<Value> {
 
 /// `/plugin install <name>@<marketplace>`, typed: installs at user scope right
 /// away when the person's settings declare that marketplace's source.
-pub(crate) fn install_id(id: &str) -> ById {
+pub fn install_id(id: &str) -> ById {
     let Some((_, market)) = id.rsplit_once('@') else { return ById::Details };
     let mut lines = Vec::new();
     let result = (|| -> std::result::Result<Option<bool>, String> {
@@ -124,7 +124,7 @@ pub(super) fn synthesize(root: &Path, url: &str, typed: bool, updating: Option<&
     serde_json::to_writer(&mut file,&json!({"name":name,"owner":{"name":name},"plugins":[{"name":plugin,"source":"./"}]})).map_err(|e| e.to_string())
 }
 
-pub(crate) fn install(address: &str) -> (String,bool) {
+pub fn install(address: &str) -> (String,bool) {
     let mut lines = Vec::new();
     let result = (|| -> std::result::Result<bool,String> {
         let _lock = lock_plugin_state().map_err(|e| e.to_string())?;

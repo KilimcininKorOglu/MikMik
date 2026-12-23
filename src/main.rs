@@ -3484,9 +3484,9 @@ mod print_interrupt {
     use crate::tools::Runtime;
 
     /// How long the exit waits for a stopped turn's `result`.
-    pub(crate) const RESULT_WAIT: Duration = Duration::from_millis(2000);
+    pub const RESULT_WAIT: Duration = Duration::from_millis(2000);
     /// A second Ctrl-C ends the wait this long after the first.
-    pub(crate) const SHORTENED_WAIT: Duration = Duration::from_millis(500);
+    pub const SHORTENED_WAIT: Duration = Duration::from_millis(500);
 
     struct Running {
         rt: Arc<Runtime>,
@@ -3502,7 +3502,7 @@ mod print_interrupt {
     }
 
     /// Marks a print turn as under way until the returned guard drops.
-    pub(crate) fn begin(rt: &Arc<Runtime>) -> Turn {
+    pub fn begin(rt: &Arc<Runtime>) -> Turn {
         let mut turn = lock(&TURN);
         if turn.is_some() {
             return Turn { owner: false };
@@ -3513,7 +3513,7 @@ mod print_interrupt {
         Turn { owner: true }
     }
 
-    pub(crate) struct Turn {
+    pub struct Turn {
         owner: bool,
     }
 
@@ -3530,7 +3530,7 @@ mod print_interrupt {
 
     /// Stops the print turn under way as the person's stop; false when no
     /// turn is running.
-    pub(crate) fn stop_turn() -> bool {
+    pub fn stop_turn() -> bool {
         let turn = lock(&TURN);
         let Some(running) = turn.as_ref() else {
             return false;
@@ -3543,7 +3543,7 @@ mod print_interrupt {
         )
     }
 
-    pub(crate) fn shorten() {
+    pub fn shorten() {
         SHORTENED.store(true, Ordering::SeqCst);
     }
 
@@ -3554,14 +3554,14 @@ mod print_interrupt {
 
     /// Resolves once the stopped turn has written its output and ended, or
     /// when the wait runs out.
-    pub(crate) async fn wait_for_turn_end() {
+    pub async fn wait_for_turn_end() {
         while lock(&TURN).is_some() && deadline().is_some_and(|deadline| Instant::now() < deadline) {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }
 
     #[cfg(test)]
-    pub(crate) fn reset() {
+    pub fn reset() {
         *lock(&TURN) = None;
         *lock(&HELD_AT) = None;
         SHORTENED.store(false, Ordering::SeqCst);

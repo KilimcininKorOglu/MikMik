@@ -3,13 +3,13 @@ use super::rules::{canonical, Fold};
 use super::{be, ejr, is_dash, jp, n_we, o_re, q4, res, wcd};
 use crate::bash_ast::jsre::re;
 
-pub(crate) const COMMON_SWITCHES: &[&str] = &["-verbose", "-debug"];
+pub const COMMON_SWITCHES: &[&str] = &["-verbose", "-debug"];
 const ACTION_PARAMS: &[&str] = &["-erroraction", "-warningaction", "-informationaction", "-progressaction"];
 const ACTION_ALIASES: &[&str] = &["-ea", "-wa", "-infa", "-proga"];
 const VARIABLE_PARAMS: &[&str] = &["-errorvariable", "-warningvariable", "-informationvariable", "-outvariable", "-pipelinevariable"];
 const VARIABLE_ALIASES: &[&str] = &["-ev", "-wv", "-iv", "-ov", "-pv"];
 
-pub(crate) fn common_value_params() -> Vec<&'static str> {
+pub fn common_value_params() -> Vec<&'static str> {
     ACTION_PARAMS.iter().chain(VARIABLE_PARAMS).chain(&["-outbuffer"]).chain(ACTION_ALIASES).copied().collect()
 }
 
@@ -76,7 +76,7 @@ fn exact_action_param(e: &str) -> bool {
     exact_param(e, ACTION_ALIASES, ACTION_PARAMS)
 }
 
-pub(crate) const VERBS: &[&str] = &[
+pub const VERBS: &[&str] = &[
     "add", "clear", "close", "copy", "enter", "exit", "find", "format", "get", "hide", "join", "lock", "move", "new", "open", "optimize", "pop",
     "push", "redo", "remove", "rename", "reset", "resize", "resume", "search", "select", "set", "show", "skip", "split", "step", "switch",
     "undo", "unlock", "watch", "connect", "disconnect", "read", "receive", "send", "write", "backup", "checkpoint", "compare", "compress",
@@ -95,7 +95,7 @@ fn expression_text(e: &str) -> bool {
     e.contains(['$', '(', '@', '{', '['])
 }
 
-pub(crate) fn kde(e: &Element) -> bool {
+pub fn kde(e: &Element) -> bool {
     let types = e.element_types.as_deref().unwrap_or(&[]);
     for (i, kind) in types.iter().enumerate().skip(1) {
         let i = i - 1;
@@ -236,7 +236,7 @@ fn table(name: &str) -> Option<&'static Spec> {
     TABLE.iter().find(|(key, _)| *key == name).map(|(_, spec)| spec)
 }
 
-pub(crate) fn on_table(name: &str) -> bool {
+pub fn on_table(name: &str) -> bool {
     table(name).is_some()
 }
 
@@ -244,7 +244,7 @@ const SINKS: &[&str] = &["out-null"];
 const FORMATTERS: &[&str] = &["format-table", "format-list", "format-wide", "format-custom", "measure-object", "select-object", "sort-object", "group-object", "where-object", "out-string", "out-host"];
 const SUB_CHECKED: &[&str] = &["git", "gh", "docker", "dotnet"];
 
-pub(crate) fn tt(e: &str) -> String {
+pub fn tt(e: &str) -> String {
     canonical(e, Fold::LOWER)
 }
 
@@ -252,7 +252,7 @@ fn fold(e: &str) -> String {
     Fold::current().apply(e)
 }
 
-pub(crate) fn sda(e: &Element) -> bool {
+pub fn sda(e: &Element) -> bool {
     let t = tt(&e.name);
     let mut parts = t.split('-');
     let (n, s) = (parts.next().unwrap_or(""), parts.next());
@@ -281,7 +281,7 @@ fn strip_pathext(e: &str) -> String {
     e.to_string()
 }
 
-pub(crate) fn voe(n: &str) -> String {
+pub fn voe(n: &str) -> String {
     let mut e = n.len();
     loop {
         let o = n[..e].trim_end_matches(' ').len();
@@ -327,7 +327,7 @@ fn last_segment(e: &str, t: fn(&str) -> String) -> String {
     a.last().cloned().unwrap_or_default().to_lowercase()
 }
 
-pub(crate) fn spellings(e: &str) -> Vec<(String, String)> {
+pub fn spellings(e: &str) -> Vec<(String, String)> {
     let mut seen: Vec<String> = Vec::new();
     let mut out = Vec::new();
     for t in [(|e: &str| e.to_string()) as fn(&str) -> String, q4, o_re, n_we] {
@@ -342,7 +342,7 @@ pub(crate) fn spellings(e: &str) -> Vec<(String, String)> {
     out
 }
 
-pub(crate) fn stems(e: &str) -> Vec<String> {
+pub fn stems(e: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for (_, stem) in spellings(e) {
         if !stem.is_empty() && !out.contains(&stem) {
@@ -375,7 +375,7 @@ fn shadowing_file(name: &str, cwd: &str) -> Option<String> {
     None
 }
 
-pub(crate) fn changes_directory(e: &str) -> bool {
+pub fn changes_directory(e: &str) -> bool {
     let t = e.to_lowercase();
     if ["cd..", "cd\\", "cd/", "cd~"].contains(&t.as_str()) || re(r"^[a-z]:$", "").is_match(&t) {
         return true;
@@ -384,15 +384,15 @@ pub(crate) fn changes_directory(e: &str) -> bool {
     matches!(n.as_str(), "set-location" | "push-location" | "pop-location" | "new-psdrive") || (cfg!(windows) && matches!(n.as_str(), "ndr" | "mount"))
 }
 
-pub(crate) fn is_sink(e: &str) -> bool {
+pub fn is_sink(e: &str) -> bool {
     SINKS.contains(&tt(e).as_str())
 }
 
-pub(crate) fn safe_formatter(e: &Element, cwd: &str) -> bool {
+pub fn safe_formatter(e: &Element, cwd: &str) -> bool {
     FORMATTERS.contains(&tt(&e.name).as_str()) && pct(e, cwd, false)
 }
 
-pub(crate) fn plain_pipeline(e: &Statement) -> bool {
+pub fn plain_pipeline(e: &Statement) -> bool {
     e.statement_type == "PipelineAst" && !e.commands.is_empty() && e.commands.iter().all(|t| t.element_type == "CommandAst")
 }
 
@@ -405,7 +405,7 @@ fn entry(e: &str) -> Option<&'static Spec> {
     table(&s)
 }
 
-pub(crate) fn wyl(e: &str) -> bool {
+pub fn wyl(e: &str) -> bool {
     let t = e.trim();
     if t.is_empty() {
         return false;
@@ -420,7 +420,7 @@ pub(crate) fn wyl(e: &str) -> bool {
         || t.contains("::")
 }
 
-pub(crate) fn axn(e: &str, t: &Parsed, cwd: &str, ignore_convertible: bool) -> bool {
+pub fn axn(e: &str, t: &Parsed, cwd: &str, ignore_convertible: bool) -> bool {
     if e.trim().is_empty() || !t.valid {
         return false;
     }
@@ -485,7 +485,7 @@ fn not_printable(e: &str) -> bool {
     e.chars().any(|c| !(' '..='~').contains(&c))
 }
 
-pub(crate) fn ooo(e: &[String], t: Option<&[&str]>, full: bool) -> bool {
+pub fn ooo(e: &[String], t: Option<&[&str]>, full: bool) -> bool {
     let s = |x: &str| if full { action_param(x) } else { exact_action_param(x) };
     for (a, i) in e.iter().enumerate() {
         if !first_is_dash(i) {
@@ -538,7 +538,7 @@ fn strip_line_continuations(e: &str) -> String {
     super::strip_continuations(e)
 }
 
-pub(crate) fn roo(e: &[String], t: Option<&[&str]>, full: bool) -> bool {
+pub fn roo(e: &[String], t: Option<&[&str]>, full: bool) -> bool {
     let s = |x: &str| if full { variable_param(x) } else { exact_variable_param(x) };
     let a = |i: &str| s(i) || (full && (i.ends_with("variable") || names_variable(i)));
     for (i, l) in e.iter().enumerate() {
@@ -603,14 +603,14 @@ fn splits(e: &str) -> bool {
     e.contains('"') || (re(r"[\s\u0085\u180e]", "").is_match(e) && trailing % 2 == 1)
 }
 
-pub(crate) struct ColonValue {
+pub struct ColonValue {
     pub colon: usize,
     pub post: String,
     pub resolved: String,
     pub here_string: bool,
 }
 
-pub(crate) fn colon_value(e: &str) -> Option<ColonValue> {
+pub fn colon_value(e: &str) -> Option<ColonValue> {
     let first = e.chars().next()?;
     if !(is_dash(first) || first == '/') {
         return None;
@@ -622,7 +622,7 @@ pub(crate) fn colon_value(e: &str) -> Option<ColonValue> {
     Some(ColonValue { colon: t, here_string: here(&n) || here(&s), post: n, resolved: s })
 }
 
-pub(crate) fn may_reform(e: &str, t: bool) -> bool {
+pub fn may_reform(e: &str, t: bool) -> bool {
     let n = strip_line_continuations(e);
     if splits(e) || splits(&res(&n)) {
         return true;
@@ -642,27 +642,27 @@ pub(crate) fn may_reform(e: &str, t: bool) -> bool {
     false
 }
 
-pub(crate) fn hazy_peach() -> bool {
+pub fn hazy_peach() -> bool {
     crate::config::growthbook_safe_gate("tengu_hazy_peach", true)
 }
 
-pub(crate) fn get_module_loads() -> bool {
+pub fn get_module_loads() -> bool {
     crate::config::growthbook_safe_gate("bot_protected_tengu_sienna_grebe", true)
 }
 
-pub(crate) fn wqe(e: &str, o: Option<&str>) -> bool {
+pub fn wqe(e: &str, o: Option<&str>) -> bool {
     match o {
         Some(o) => o == "Parameter",
         None => first_is_dash(e),
     }
 }
 
-pub(crate) fn soo(e: &Element) -> bool {
+pub fn soo(e: &Element) -> bool {
     const SHADOWED: &[&str] = &["ac", "cat", "ci", "clear", "cp", "gsv", "help", "icim", "iwmi", "kill", "ls", "man", "md", "mkdir", "mv", "ogv", "ps", "rm", "rmdir", "sleep", "start", "tee", "write"];
     !tt(&e.name).contains('-') || e.name_type == "application" || (!cfg!(windows) && SHADOWED.contains(&e.name.to_lowercase().as_str()))
 }
 
-pub(crate) fn k2o(e: &str) -> bool {
+pub fn k2o(e: &str) -> bool {
     e.chars().next().is_some_and(|t| t != '-' && is_dash(t))
 }
 
@@ -670,7 +670,7 @@ fn types(e: &Element) -> Option<Vec<&'static str>> {
     e.element_types.clone()
 }
 
-pub(crate) fn pct(e: &Element, cwd: &str, ignore_convertible: bool) -> bool {
+pub fn pct(e: &Element, cwd: &str, ignore_convertible: bool) -> bool {
     if e.name_type == "application" {
         let first = if hazy_peach() { e.text.split(['\t', '\n', '\u{b}', '\u{c}', '\r', ' ']).next() } else { e.text.split(char::is_whitespace).next() };
         if fold(first.unwrap_or("")) != "where.exe" {

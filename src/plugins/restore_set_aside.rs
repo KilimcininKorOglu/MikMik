@@ -9,7 +9,7 @@ const SETTINGS_FAILED: &str =
     "Your user settings file could not be changed, so nothing was restored or discarded. Try again once it can be.";
 const SECRETS_FAILED: &str = "Secure storage could not be fully read or changed, so some stored secrets may not have been restored or discarded. Try again where it can be, such as on the machine itself if your keychain is locked over SSH.";
 
-pub(crate) fn set_aside_target(key: &str) -> Option<&str> {
+pub fn set_aside_target(key: &str) -> Option<&str> {
     let rest = key.strip_prefix(SET_ASIDE)?;
     rest.find('/').map(|slash| &rest[slash + 1..])
 }

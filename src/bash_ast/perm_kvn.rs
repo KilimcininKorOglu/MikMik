@@ -223,7 +223,7 @@ fn agt(name: &str, ast: Option<&Cmd>, args: &[String], operands: &[String]) -> V
     h.into_iter().filter(|a| args.iter().enumerate().any(|(z, u)| u == a && y.get(r + z).copied().unwrap_or(false))).collect()
 }
 
-pub(crate) fn fenced_reads(name: &str, args: &[String], ast: Option<&Cmd>, home: &str) -> (Vec<String>, &'static str) {
+pub fn fenced_reads(name: &str, args: &[String], ast: Option<&Cmd>, home: &str) -> (Vec<String>, &'static str) {
     let z = paths::op_kind(name).unwrap_or("read");
     let u = paths::path_args(name, args, home);
     let zz = agt(name, ast, args, &u);
@@ -246,7 +246,7 @@ fn rule_deny(message: String, pc: &PC) -> Perm {
     p
 }
 
-pub(crate) fn definition_read<'a>(path: &std::path::Path, mut roots: impl Iterator<Item = &'a std::path::Path>) -> bool {
+pub fn definition_read<'a>(path: &std::path::Path, mut roots: impl Iterator<Item = &'a std::path::Path>) -> bool {
     let definition = |dir: &std::path::Path| ["skills", "agents", "commands"].iter().any(|kind| path.starts_with(dir.join(kind)));
     if roots.any(|root| definition(&root.join(".claude"))) {
         return true;
@@ -894,6 +894,6 @@ pub fn lyt(env: &Env, text: &str, cd_flag: bool, ast: Option<&Cmd>, bare_names: 
     p
 }
 
-pub(crate) fn unsafe_bare(names: &[String]) -> bool {
+pub fn unsafe_bare(names: &[String]) -> bool {
     names.iter().any(|n| n == "PWD" || n == "OLDPWD" || n == "ANTHROPIC_API_KEY" || (!readonly::SAFE_ENV.contains(&n.as_str()) && crate::runtime_env::var_os(n).is_some()))
 }

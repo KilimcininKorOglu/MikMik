@@ -122,7 +122,7 @@ const STORAGE: [&str; 16] = [
     "trait", "impl",
 ];
 
-pub(crate) type Pieces = Rc<Vec<(Option<String>, String)>>;
+pub type Pieces = Rc<Vec<(Option<String>, String)>>;
 
 struct LineCache {
     entries: HashMap<String, (u64, Pieces)>,
@@ -702,7 +702,7 @@ fn regroup(pieces: Vec<Vec<u16>>) -> Vec<Vec<u16>> {
     out
 }
 
-pub(crate) struct FileLines {
+pub struct FileLines {
     language: Option<String>,
     limited: Option<String>,
     squares: f64,
@@ -747,12 +747,12 @@ impl FileLines {
     }
 }
 
-pub(crate) enum Block {
+pub enum Block {
     Text(String),
     Scope(Option<String>, Vec<Block>),
 }
 
-pub(crate) fn resolve_id(name: &str) -> Option<String> {
+pub fn resolve_id(name: &str) -> Option<String> {
     let name = name.to_lowercase();
     if DATA.ids.contains(&name) {
         return Some(name);
@@ -760,11 +760,11 @@ pub(crate) fn resolve_id(name: &str) -> Option<String> {
     DATA.aliases.get(&name).cloned()
 }
 
-pub(crate) fn supports(name: &str) -> bool {
+pub fn supports(name: &str) -> bool {
     with(|highlighter| highlighter.ensure_language(name).is_some())
 }
 
-pub(crate) fn highlight_block(code: &str, language: &str, work: &mut f64) -> Option<Vec<Block>> {
+pub fn highlight_block(code: &str, language: &str, work: &mut f64) -> Option<Vec<Block>> {
     with(|highlighter| {
         let id = highlighter.ensure_language(language)?;
         let units: Vec<u16> = code.encode_utf16().collect();
@@ -796,14 +796,14 @@ pub(crate) fn highlight_block(code: &str, language: &str, work: &mut f64) -> Opt
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Tone {
+pub enum Tone {
     Default,
     Rgb(u8, u8, u8),
     Ansi(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Scheme {
+pub enum Scheme {
     Dark,
     DarkAdded256,
     Light,

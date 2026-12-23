@@ -1,4 +1,4 @@
-pub(crate) fn path_to_file_url(path: &str) -> String {
+pub fn path_to_file_url(path: &str) -> String {
     let resolved = crate::node_path::resolve(path);
     // win32 `pathToFileURL`: `\` becomes `/`, a drive path gets a leading
     // `/` (`file:///C:/x`), and a UNC path's server is the URL's host.
@@ -24,7 +24,7 @@ pub(crate) fn path_to_file_url(path: &str) -> String {
     out
 }
 
-pub(crate) fn decode_component(text: &str) -> Option<String> {
+pub fn decode_component(text: &str) -> Option<String> {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;
@@ -41,7 +41,7 @@ pub(crate) fn decode_component(text: &str) -> Option<String> {
     String::from_utf8(out).ok()
 }
 
-pub(crate) fn file_url_to_path(uri: &str) -> Result<String, String> {
+pub fn file_url_to_path(uri: &str) -> Result<String, String> {
     let rest = uri
         .strip_prefix("file://")
         .ok_or_else(|| "The URL must be of scheme file".to_string())?;
@@ -59,7 +59,7 @@ pub(crate) fn file_url_to_path(uri: &str) -> Result<String, String> {
     decode_component(path).ok_or_else(|| format!("URI malformed: {uri}"))
 }
 
-pub(crate) fn loose_path(uri: &str) -> String {
+pub fn loose_path(uri: &str) -> String {
     let mut path = uri.strip_prefix("file://").unwrap_or(uri).to_string();
     if drive_prefixed(&path) {
         path.remove(0);
@@ -67,12 +67,12 @@ pub(crate) fn loose_path(uri: &str) -> String {
     decode_component(&path).unwrap_or(path)
 }
 
-pub(crate) fn drive_prefixed(path: &str) -> bool {
+pub fn drive_prefixed(path: &str) -> bool {
     let bytes = path.as_bytes();
     bytes.len() >= 3 && bytes[0] == b'/' && bytes[1].is_ascii_alphabetic() && bytes[2] == b':'
 }
 
-pub(crate) fn extname(path: &str) -> String {
+pub fn extname(path: &str) -> String {
     let base = crate::node_path::basename(path);
     match base.rfind('.') {
         Some(0) | None => String::new(),

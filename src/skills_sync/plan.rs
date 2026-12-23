@@ -74,7 +74,7 @@ pub(super) fn reattribute(saved: &[Row], current: &[Row]) -> (Vec<Row>, bool) {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct FailedLanding {
+pub struct FailedLanding {
     pub version: String,
     pub failures: u32,
     pub failed_at_ms: i64,

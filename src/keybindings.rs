@@ -781,7 +781,7 @@ fn current_bindings() -> std::sync::MutexGuard<'static, Option<Loaded>> {
     slot
 }
 
-pub(crate) fn status_warnings() -> Vec<String> {
+pub fn status_warnings() -> Vec<String> {
     let slot = current_bindings();
     slot.as_ref().map_or_else(Vec::new, |loaded| {
         loaded.warnings.iter().map(|warning| {

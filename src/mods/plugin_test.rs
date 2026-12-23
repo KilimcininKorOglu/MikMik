@@ -432,7 +432,7 @@ fn results_of(text: &str) -> Option<Vec<Value>> {
         .then_some(results)
 }
 
-pub(crate) fn run_file(root: &Path, file: &Path, shown: &str) -> Option<Value> {
+pub fn run_file(root: &Path, file: &Path, shown: &str) -> Option<Value> {
     let (root, file, shown) = (root.to_path_buf(), file.to_path_buf(), shown.to_string());
     std::thread::Builder::new()
         .name("plugin-test".into())

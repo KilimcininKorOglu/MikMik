@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use super::{Runtime, TaskInfo, ToolOutput};
 use tokio::sync::mpsc::UnboundedSender;
 
-pub(crate) const FLUSH_WINDOW: Duration = Duration::from_millis(200);
+pub const FLUSH_WINDOW: Duration = Duration::from_millis(200);
 
 const LINE_CAP: usize = 500;
 const BATCH_CAP: usize = 3000;
@@ -16,7 +16,7 @@ const BUCKET_CAPACITY: u32 = 10;
 const BUCKET_REFILL: Duration = Duration::from_millis(2000);
 const FLOOD_KILL_AFTER: Duration = Duration::from_millis(30_000);
 
-pub(crate) struct Bucket {
+pub struct Bucket {
     tokens: u32,
     anchor: Instant,
 }
@@ -52,13 +52,13 @@ impl Bucket {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Offer {
+pub enum Offer {
     Deliver { notice: Option<String> },
     Suppressed,
     Kill(String),
 }
 
-pub(crate) struct Limiter {
+pub struct Limiter {
     bucket: Bucket,
     last_at: Instant,
     flood_since: Option<Instant>,
@@ -143,7 +143,7 @@ fn cap(text: &str, units: usize, marker: &str) -> String {
 }
 
 #[derive(Default)]
-pub(crate) struct Batch {
+pub struct Batch {
     lines: Vec<String>,
     units: usize,
     deadline: Option<Instant>,
@@ -184,11 +184,11 @@ impl Batch {
 
 /// A synchronous subagent's monitor stops at that agent's final response,
 /// so no event can follow it (`endsWithFinalResponse`, 2.1.346).
-pub(crate) fn ends_with_final_response(rt: &Runtime) -> bool {
+pub fn ends_with_final_response(rt: &Runtime) -> bool {
     rt.agent_task_id().is_some_and(|agent| !super::task::is_background(agent))
 }
 
-pub(crate) fn started_text(id: &str, timeout_ms: u64, ends_with_final_response: bool) -> String {
+pub fn started_text(id: &str, timeout_ms: u64, ends_with_final_response: bool) -> String {
     let events = if ends_with_final_response {
         "You will be notified on each event only while you are still working: it is stopped when you give your final response, so do not end your turn to wait for it. If you need its result, wait for it first with a foreground Bash command, such as `until <check>; do sleep 2; done`, and then reply."
     } else {
@@ -200,11 +200,11 @@ pub(crate) fn started_text(id: &str, timeout_ms: u64, ends_with_final_response: 
     )
 }
 
-pub(crate) fn timeout_cap(rt: &Runtime) -> u64 {
+pub fn timeout_cap(rt: &Runtime) -> u64 {
     if rt.single_shot { 600_000 } else { 1_800_000 }
 }
 
-pub(crate) fn expiry_notice(timeout_ms: u64, delivered: usize, stderr_path: Option<&str>) -> String {
+pub fn expiry_notice(timeout_ms: u64, delivered: usize, stderr_path: Option<&str>) -> String {
     let stderr = match stderr_path {
         Some(path) if delivered == 0 => format!("Its command wrote to stderr, which isn't delivered as events and may mean it failed: see `{path}`. "),
         _ => String::new(),
@@ -586,7 +586,7 @@ fn run_monitor(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn emit_task_end(
+pub fn emit_task_end(
     rt: &Runtime,
     session_id: &str,
     task_id: &str,
@@ -647,7 +647,7 @@ fn emit_event(rt: &Runtime, task_id: &str, description: &str, body: &str) {
     emit_event_with(rt, task_id, description, body, None);
 }
 
-pub(crate) fn emit_event_with(
+pub fn emit_event_with(
     rt: &Runtime,
     task_id: &str,
     description: &str,
@@ -667,7 +667,7 @@ pub(crate) fn emit_event_with(
     rt.push_notification(text, origin);
 }
 
-pub(crate) fn completion_text(
+pub fn completion_text(
     task_id: &str,
     tool_use_id: &str,
     output_path: &PathBuf,
@@ -678,7 +678,7 @@ pub(crate) fn completion_text(
     completion_text_noted(task_id, tool_use_id, output_path, state, summary, event, None)
 }
 
-pub(crate) fn completion_text_noted(
+pub fn completion_text_noted(
     task_id: &str,
     tool_use_id: &str,
     output_path: &PathBuf,
@@ -706,7 +706,7 @@ pub(crate) fn completion_text_noted(
     text
 }
 
-pub(crate) fn clipped_notice(text: &str) -> std::borrow::Cow<'_, str> {
+pub fn clipped_notice(text: &str) -> std::borrow::Cow<'_, str> {
     use super::persist::{len16, prefix16, suffix16};
     let total = len16(text);
     if total <= 1000 {
@@ -777,7 +777,7 @@ fn poll_event(origin: &Value) -> bool {
     origin.get("kind").and_then(Value::as_str) == Some(crate::code_mode::bridge::POLL_EVENT)
 }
 
-pub(crate) const QUIET_UPDATE: &str = r#"<system-reminder>
+pub const QUIET_UPDATE: &str = r#"<system-reminder>
 About the update above only: other background work is still running. If this update needs no action and holds nothing the user needs to know yet, end your turn now with an empty reply. An empty reply is a valid, complete turn: write no text, not even a line saying that nothing is new, and call no tool in its place, whether to wait, to check for more or to do nothing (such as `true`). Tell them now about a failure, a risk, a surprise, a result they asked to hear about, or a decision you need from them, even if they asked for one summary at the end. If all the work they asked for is now done, say so.
 </system-reminder>"#;
 
@@ -790,7 +790,7 @@ fn quiet_update(origin: &Value, text: &str, work_left: bool) -> Option<&'static 
     Some(QUIET_UPDATE)
 }
 
-pub(crate) fn background_wait(rt: &Runtime, notes: &[super::TaskNotification]) -> Option<&'static str> {
+pub fn background_wait(rt: &Runtime, notes: &[super::TaskNotification]) -> Option<&'static str> {
     if notes.is_empty() || crate::tools::brief::brief_mode() || crate::config::growthbook_feature("tengu_glistening_snowglobe") != Some(Value::Bool(true))
         || !notes.iter().all(|n| quiet_update(&n.origin, &n.text, true).is_some()) { return None; }
     (rt.running_task_count("local_bash") > 0 || rt.running_task_count("local_agent") > 0 || rt.running_task_count("mcp_task") > 0)
@@ -865,7 +865,7 @@ pub fn notification_usage(text: &str) -> Option<serde_json::Value> {
     }))
 }
 
-pub(crate) fn human_duration(ms: u64) -> String {
+pub fn human_duration(ms: u64) -> String {
     let secs = ms / 1000;
     if secs >= 60 && secs % 60 == 0 {
         format!("{}m", secs / 60)
@@ -876,7 +876,7 @@ pub(crate) fn human_duration(ms: u64) -> String {
     }
 }
 
-pub(crate) fn task_id() -> String {
+pub fn task_id() -> String {
     const ALPHABET: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
     let mut id = String::from("b");
     for byte in random_bytes(8) {
@@ -885,7 +885,7 @@ pub(crate) fn task_id() -> String {
     id
 }
 
-pub(crate) fn ws_task_id() -> String {
+pub fn ws_task_id() -> String {
     format!("s{}", &task_id()[1..])
 }
 
@@ -900,7 +900,7 @@ fn shell_start_time_comes_from_its_run_not_the_latest_task_update() {
     assert_eq!(run_start("unrecorded"), None);
 }
 
-pub(crate) fn run_id() -> String {
+pub fn run_id() -> String {
     let millis = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis())

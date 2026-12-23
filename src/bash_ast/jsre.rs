@@ -15,14 +15,14 @@ thread_local! {
 /// several calls deep. A failed match invalidates the *whole* decision, not
 /// just that predicate. Nested guards observe the same failure; a later
 /// decision (even on the same worker) starts with a fresh snapshot.
-pub(crate) fn checked<T>(decide: impl FnOnce() -> T) -> Result<T, ()> {
+pub fn checked<T>(decide: impl FnOnce() -> T) -> Result<T, ()> {
     let before = FAILURES.get();
     let value = decide();
     if FAILURES.get() == before { Ok(value) } else { Err(()) }
 }
 
 #[cfg(test)]
-pub(crate) fn fail_next<T>(decide: impl FnOnce() -> T) -> T {
+pub fn fail_next<T>(decide: impl FnOnce() -> T) -> T {
     FAIL_NEXT.set(true);
     let result = decide();
     assert!(!FAIL_NEXT.replace(false), "no regex operation ran");
@@ -50,7 +50,7 @@ pub fn re(src: &str, flags: &str) -> Re {
 }
 
 /// One-off patterns containing input text must not retain it in the shared cache.
-pub(crate) fn uncached(src: &str, flags: &str) -> Re {
+pub fn uncached(src: &str, flags: &str) -> Re {
     compile(src, flags, false)
 }
 

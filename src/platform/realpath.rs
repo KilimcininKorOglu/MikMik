@@ -1,14 +1,14 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn canonicalize(path: impl AsRef<Path>) -> io::Result<PathBuf> {
+pub fn canonicalize(path: impl AsRef<Path>) -> io::Result<PathBuf> {
     let real = std::fs::canonicalize(path)?;
     #[cfg(windows)]
     let real = strip_verbatim(real);
     Ok(real)
 }
 
-pub(crate) async fn canonicalize_async(path: impl AsRef<Path>) -> io::Result<PathBuf> {
+pub async fn canonicalize_async(path: impl AsRef<Path>) -> io::Result<PathBuf> {
     let path = path.as_ref().to_path_buf();
     match tokio::task::spawn_blocking(move || canonicalize(path)).await {
         Ok(result) => result,

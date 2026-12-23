@@ -106,7 +106,7 @@ const RESTRICTED: &[&str] = &[
 
 const RESTRICTED_PREFIXES: &[&str] = &["CLAUDE_AX_"];
 
-pub(crate) const SIGN_IN: [&str; 4] =
+pub const SIGN_IN: [&str; 4] =
     ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_OAUTH_SCOPES", "CLAUDE_CODE_OAUTH_CLIENT_ID"];
 
 const TELEMETRY: &[&str] = &[
@@ -145,11 +145,11 @@ const OAUTH_SWITCHES: [&str; 3] = ["USE_STAGING_OAUTH", "USE_LOCAL_OAUTH", "LOCA
 const ONLY_VALUE: [(&str, &str); 3] =
     [("CLAUDE_CHROME_CLASSIFIER_FLOOR", "1"), ("CLAUDE_CHROME_PERMISSION_MODE", "ask"), ("CLAUDE_CODE_ENABLE_CFC", "0")];
 
-pub(crate) const SIGN_IN_NOTICE_KEY: &str = "project-sign-in-env";
-pub(crate) const TELEMETRY_NOTICE_KEY: &str = "project-telemetry-env";
-pub(crate) const TELEMETRY_NOTICE: &str = "This project's settings set telemetry environment variables. Run /status to see which ones MikMik ignored and which turned telemetry off.";
+pub const SIGN_IN_NOTICE_KEY: &str = "project-sign-in-env";
+pub const TELEMETRY_NOTICE_KEY: &str = "project-telemetry-env";
+pub const TELEMETRY_NOTICE: &str = "This project's settings set telemetry environment variables. Run /status to see which ones MikMik ignored and which turned telemetry off.";
 
-pub(crate) fn project_scoped(source: &str) -> bool {
+pub fn project_scoped(source: &str) -> bool {
     matches!(source, "projectSettings" | "localSettings")
 }
 
@@ -174,7 +174,7 @@ fn env_text(value: &Value) -> Option<String> {
     }
 }
 
-pub(crate) fn restricted(name: &str) -> bool {
+pub fn restricted(name: &str) -> bool {
     let upper = name.to_uppercase();
     RESTRICTED.contains(&upper.as_str()) || RESTRICTED_PREFIXES.iter().any(|prefix| upper.starts_with(prefix))
 }
@@ -245,7 +245,7 @@ pub(super) fn filter(source: &str, env: &mut BTreeMap<String, String>, above: &d
     });
 }
 
-pub(crate) fn above_project_settings(upper: &str) -> bool {
+pub fn above_project_settings(upper: &str) -> bool {
     let sources = super::settings_sources();
     let in_settings = sources.iter().filter(|(source, _)| matches!(source.as_str(), "flagSettings" | "policySettings")).any(|(_, settings)| {
         settings.get("env").and_then(Value::as_object).is_some_and(|env| env.keys().any(|key| key.to_uppercase() == upper))
@@ -270,7 +270,7 @@ fn project_sources(sources: &[(String, Value)]) -> Vec<&(String, Value)> {
         .collect()
 }
 
-pub(crate) fn telemetry_findings(sources: &[(String, Value)], above: &dyn Fn(&str) -> bool) -> (Vec<String>, Vec<String>) {
+pub fn telemetry_findings(sources: &[(String, Value)], above: &dyn Fn(&str) -> bool) -> (Vec<String>, Vec<String>) {
     let mut ignored = Vec::new();
     let mut turned_off = Vec::new();
     for (source, settings) in project_sources(sources) {
@@ -298,17 +298,17 @@ pub(crate) fn telemetry_findings(sources: &[(String, Value)], above: &dyn Fn(&st
     (ignored, turned_off)
 }
 
-pub(crate) fn telemetry_status_lines() -> Vec<String> {
+pub fn telemetry_status_lines() -> Vec<String> {
     let (ignored, turned_off) = telemetry_findings(&super::settings_sources(), &above_project_settings);
     ignored.into_iter().chain(turned_off).collect()
 }
 
-pub(crate) fn telemetry_notice() -> Option<&'static str> {
+pub fn telemetry_notice() -> Option<&'static str> {
     let (ignored, turned_off) = telemetry_findings(&super::settings_sources(), &above_project_settings);
     (!ignored.is_empty() || !turned_off.is_empty()).then_some(TELEMETRY_NOTICE)
 }
 
-pub(crate) fn sign_in_notice_text(sources: &[(String, Value)], set: &dyn Fn(&str) -> bool) -> Option<String> {
+pub fn sign_in_notice_text(sources: &[(String, Value)], set: &dyn Fn(&str) -> bool) -> Option<String> {
     let project = project_sources(sources);
     let findings: Vec<(&str, Vec<&'static str>)> = SIGN_IN
         .iter()
@@ -341,7 +341,7 @@ pub(crate) fn sign_in_notice_text(sources: &[(String, Value)], set: &dyn Fn(&str
     Some(format!("{lead} \u{b7} set your own sign-in in your shell or ~/.claude/settings.json \u{b7} a project can't set your claude.ai sign-in"))
 }
 
-pub(crate) fn sign_in_notice() -> Option<String> {
+pub fn sign_in_notice() -> Option<String> {
     sign_in_notice_text(&super::settings_sources(), &|name| crate::runtime_env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 

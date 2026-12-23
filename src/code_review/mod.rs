@@ -886,6 +886,6 @@ pub fn expand_with<R>(session: Session, expand: impl FnOnce() -> R) -> R {
     out
 }
 
-pub(crate) fn scoped_session() -> Option<Session> {
+pub fn scoped_session() -> Option<Session> {
     SCOPED.with(|slot| slot.borrow_mut().take())
 }

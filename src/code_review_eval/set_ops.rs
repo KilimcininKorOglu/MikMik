@@ -210,9 +210,9 @@ fn bad_cases(errors: Vec<String>) -> Outcome {
     refused("bad_cases", &lines.join("\n"))
 }
 
-pub(crate) type CasesReader<'a> = &'a mut dyn FnMut(&str) -> Result<String, String>;
+pub type CasesReader<'a> = &'a mut dyn FnMut(&str) -> Result<String, String>;
 
-pub(crate) fn init(place: &Place, add_cases: Option<&str>, read: CasesReader<'_>) -> Outcome {
+pub fn init(place: &Place, add_cases: Option<&str>, read: CasesReader<'_>) -> Outcome {
     let shown = match add_cases {
         None | Some("-") => "stdin".to_string(),
         Some(path) => path.to_string(),
@@ -323,7 +323,7 @@ pub(crate) fn init(place: &Place, add_cases: Option<&str>, read: CasesReader<'_>
     Outcome::Done(format!("{body}\n{ignored}"))
 }
 
-pub(crate) fn read_offered(cwd: &Path, source: &str) -> Result<String, String> {
+pub fn read_offered(cwd: &Path, source: &str) -> Result<String, String> {
     if source == "-" {
         use std::io::Read;
         let cap = MAX_MIB * 1024 * 1024;
@@ -339,7 +339,7 @@ pub(crate) fn read_offered(cwd: &Path, source: &str) -> Result<String, String> {
     read_plain(&real, MAX_MIB).map_err(|error| error.message)
 }
 
-pub(crate) fn label(place: &Place, answer: &str, ids: &[String]) -> Outcome {
+pub fn label(place: &Place, answer: &str, ids: &[String]) -> Outcome {
     if !super::schema::ANSWERS.contains(&answer) {
         return refused("bad_usage", "The answer must be real or not_worth_raising.");
     }
@@ -445,7 +445,7 @@ pub(crate) fn label(place: &Place, answer: &str, ids: &[String]) -> Outcome {
 
 const ZIP_MODE: u32 = 0o644;
 
-pub(crate) fn export(place: &Place) -> Outcome {
+pub fn export(place: &Place) -> Outcome {
     let set = match load_set(place) {
         Ok(set) => set,
         Err(outcome) => return outcome,

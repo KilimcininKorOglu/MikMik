@@ -56,7 +56,7 @@ const DEFAULT_CONTROLS: usize = 5;
 const QUIET_DAYS: f64 = 30.0;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Commit {
+pub struct Commit {
     pub(crate) id: String,
     pub(crate) parents: Vec<String>,
     tree: String,
@@ -66,7 +66,7 @@ pub(crate) struct Commit {
     title: String,
 }
 
-pub(crate) struct History {
+pub struct History {
     repo: PathBuf,
     branch: String,
     main_line: Vec<Commit>,
@@ -101,7 +101,7 @@ fn strs(args: &[&str]) -> Vec<String> {
     args.iter().map(|a| a.to_string()).collect()
 }
 
-pub(crate) fn pr_number(subject: &str) -> Option<u64> {
+pub fn pr_number(subject: &str) -> Option<u64> {
     static TAIL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\((?:pull request )?#([0-9]+)\)$").expect("pr tail"));
     static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:Merge pull request #|Pull request #|Merged PR )([0-9]+)[: ]").expect("pr head"));
     let found = TAIL.captures(subject).or_else(|| HEAD.captures(subject))?;
@@ -121,7 +121,7 @@ fn landed_at(commit: &Commit) -> String {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Change {
+pub struct Change {
     base: String,
     head: String,
     style: &'static str,
@@ -1261,7 +1261,7 @@ fn answer(h: &History, warnings: Vec<String>, body: Vec<(&str, Value)>, all_ok: 
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct FindArgs {
+pub struct FindArgs {
     pub(crate) resolve: Option<Vec<String>>,
     pub(crate) trace: Option<Vec<String>>,
     pub(crate) controls_for: Option<String>,
@@ -1282,7 +1282,7 @@ fn origin_default(repo: &Path) -> Option<String> {
     ["main", "master"].iter().find(|name| exists(name)).map(|name| name.to_string())
 }
 
-pub(crate) fn find(place: &Place, args: &FindArgs, now_ms: f64) -> Result<Outcome, Fault> {
+pub fn find(place: &Place, args: &FindArgs, now_ms: f64) -> Result<Outcome, Fault> {
     if [args.resolve.is_some(), args.trace.is_some(), args.controls_for.is_some()].iter().filter(|b| **b).count() > 1 {
         return Ok(refused("bad_usage", "Give only one of --resolve, --trace, and --controls-for."));
     }

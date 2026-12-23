@@ -62,7 +62,7 @@ pub(super) struct Entry {
 
 type ServerTask = (super::tasks::Pinned, String);
 
-pub(crate) struct DisplayState {
+pub struct DisplayState {
     pub status: String,
     pub message: Option<String>,
     pub poll_ms: Option<u64>,
@@ -75,7 +75,7 @@ impl DisplayState {
     }
 }
 
-pub(crate) struct TaskRow {
+pub struct TaskRow {
     pub id: String,
     pub title: String,
     pub started_ms: u64,
@@ -84,7 +84,7 @@ pub(crate) struct TaskRow {
     pub questions: Option<Arc<super::tasks::Questions>>,
 }
 
-pub(crate) fn task_rows(session_id: &str) -> Vec<TaskRow> {
+pub fn task_rows(session_id: &str) -> Vec<TaskRow> {
     let mut rows: Vec<_> = REGISTRY.lock().running.iter()
         .filter(|(_, entry)| entry.session_id == session_id)
         .map(|(id, entry)| TaskRow {
@@ -99,7 +99,7 @@ pub(crate) fn task_rows(session_id: &str) -> Vec<TaskRow> {
     rows
 }
 
-pub(crate) fn task_count(session_id: &str) -> usize {
+pub fn task_count(session_id: &str) -> usize {
     REGISTRY.lock().running.values().filter(|entry| entry.session_id == session_id).count()
 }
 
@@ -132,7 +132,7 @@ pub fn start_time(task_id: &str) -> Option<u64> {
 
 static CALL_PROGRESS: LazyLock<parking_lot::Mutex<HashMap<String, String>>> = LazyLock::new(Default::default);
 
-pub(crate) fn call_progress(tool_use_id: &str) -> Option<String> {
+pub fn call_progress(tool_use_id: &str) -> Option<String> {
     CALL_PROGRESS.lock().get(tool_use_id).cloned()
 }
 
@@ -165,7 +165,7 @@ pub(super) fn set_let_go(task_id: &str, notice: Option<String>) -> Option<String
     }
 }
 
-pub(crate) fn parked(task_id: &str) -> bool {
+pub fn parked(task_id: &str) -> bool {
     LET_GO.lock().contains_key(task_id)
 }
 

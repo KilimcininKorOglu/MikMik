@@ -240,7 +240,7 @@ fn flush(buf: &mut String, out: &mut Vec<String>) {
     buf.clear();
 }
 
-pub(crate) fn simple_commands(command: &str) -> Vec<String> {
+pub fn simple_commands(command: &str) -> Vec<String> {
     let chars: Vec<char> = command.chars().collect();
     let mut out = Vec::new();
     let mut buf = String::new();

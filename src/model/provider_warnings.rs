@@ -19,7 +19,7 @@ const PINS: [&str; 5] = [
 ];
 
 /// What the warnings read.
-pub(crate) struct Inputs<'a> {
+pub struct Inputs<'a> {
     pub provider: &'a str,
     /// A trimmed, non-empty environment variable.
     pub env: &'a dyn Fn(&str) -> Option<String>,
@@ -79,7 +79,7 @@ fn managed_names() -> Vec<String> {
     names
 }
 
-pub(crate) fn warnings(inputs: &Inputs) -> Vec<Warning> {
+pub fn warnings(inputs: &Inputs) -> Vec<Warning> {
     let mut out = match inputs.provider {
         "bedrock" if (inputs.env)("ANTHROPIC_BEDROCK_BASE_URL").is_none() => bedrock(inputs),
         "vertex" if (inputs.env)("ANTHROPIC_VERTEX_BASE_URL").is_none() => vertex(inputs),

@@ -3,7 +3,7 @@ use serde_json::{Map, Value};
 use super::host::NamedBy;
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Pins {
+pub struct Pins {
     pub method: Option<String>,
     pub url: Option<String>,
     pub internal_networks: Option<Vec<String>>,
@@ -27,7 +27,7 @@ impl Pins {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Target {
+pub struct Target {
     pub url: Option<String>,
     pub named_by: NamedBy,
     pub internal_networks: Vec<String>,
@@ -46,11 +46,11 @@ fn policy() -> Option<Map<String, Value>> {
     crate::managed_settings::resolve()
 }
 
-pub(crate) fn pins() -> Pins {
+pub fn pins() -> Pins {
     Pins::from_policy(policy().as_ref())
 }
 
-pub(crate) fn policy_requires_gateway() -> bool {
+pub fn policy_requires_gateway() -> bool {
     pins().require_gateway()
 }
 
@@ -61,19 +61,19 @@ fn user_settings() -> Option<Value> {
     })
 }
 
-pub(crate) fn named_in(settings: Option<&Value>) -> Option<String> {
+pub fn named_in(settings: Option<&Value>) -> Option<String> {
     let settings = settings?;
     (settings.get("forceLoginMethod").and_then(Value::as_str) == Some("gateway")).then(|| settings.get("forceLoginGatewayUrl").and_then(Value::as_str).map(str::to_string)).flatten()
 }
 
-pub(crate) fn gateway_not_allowed(policy: Option<&Map<String, Value>>, unreadable: bool) -> bool {
+pub fn gateway_not_allowed(policy: Option<&Map<String, Value>>, unreadable: bool) -> bool {
     if unreadable {
         return true;
     }
     policy.and_then(|policy| policy.get("allowedProviders")).and_then(Value::as_array).is_some_and(|list| !list.iter().any(|entry| entry.as_str() == Some("gateway")))
 }
 
-pub(crate) fn developer_gateway_from(user: Option<&Value>, policy: Option<&Map<String, Value>>, unreadable: bool) -> Option<String> {
+pub fn developer_gateway_from(user: Option<&Value>, policy: Option<&Map<String, Value>>, unreadable: bool) -> Option<String> {
     let url = named_in(user)?;
     if policy.is_some() || gateway_not_allowed(policy, unreadable) {
         return None;
@@ -81,11 +81,11 @@ pub(crate) fn developer_gateway_from(user: Option<&Value>, policy: Option<&Map<S
     Some(url)
 }
 
-pub(crate) fn developer_gateway() -> Option<String> {
+pub fn developer_gateway() -> Option<String> {
     developer_gateway_from(user_settings().as_ref(), policy().as_ref(), crate::managed_settings::load_failed())
 }
 
-pub(crate) fn target_from(pins: &Pins, merged_method: Option<&str>, developer: Option<String>) -> Option<Target> {
+pub fn target_from(pins: &Pins, merged_method: Option<&str>, developer: Option<String>) -> Option<Target> {
     if pins.require_gateway() {
         return Some(Target { url: pins.url.clone(), named_by: NamedBy::Administrator, internal_networks: pins.internal_networks.clone().unwrap_or_default() });
     }
@@ -95,19 +95,19 @@ pub(crate) fn target_from(pins: &Pins, merged_method: Option<&str>, developer: O
     developer.map(|url| Target { url: Some(url), named_by: NamedBy::Developer, internal_networks: Vec::new() })
 }
 
-pub(crate) fn target() -> Option<Target> {
+pub fn target() -> Option<Target> {
     let merged = crate::config::merged_setting("forceLoginMethod");
     target_from(&pins(), merged.as_ref().and_then(Value::as_str), developer_gateway())
 }
 
-pub(crate) fn required_method() -> Option<String> {
+pub fn required_method() -> Option<String> {
     if policy_requires_gateway() {
         return Some("gateway".into());
     }
     crate::config::merged_setting("forceLoginMethod").and_then(|value| value.as_str().map(str::to_string)).filter(|method| method != "gateway")
 }
 
-pub(crate) fn refused_from(url: &str, policy: Option<&Map<String, Value>>, user: Option<&Value>) -> bool {
+pub fn refused_from(url: &str, policy: Option<&Map<String, Value>>, user: Option<&Value>) -> bool {
     let pins = Pins::from_policy(policy);
     let names_this = super::address::same_gateway(pins.url.as_deref(), url);
     let without_url = pins.url.is_none() && pins.method.as_deref() == Some("gateway");
@@ -115,6 +115,6 @@ pub(crate) fn refused_from(url: &str, policy: Option<&Map<String, Value>>, user:
     refused && !names_this
 }
 
-pub(crate) fn refused(url: &str) -> bool {
+pub fn refused(url: &str) -> bool {
     refused_from(url, policy().as_ref(), user_settings().as_ref())
 }

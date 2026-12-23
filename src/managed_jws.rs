@@ -27,14 +27,14 @@ fn now_ms() -> f64 {
     chrono::Utc::now().timestamp_millis() as f64
 }
 
-pub(crate) fn enforced() -> bool {
+pub fn enforced() -> bool {
     static SETTLED: LazyLock<bool> =
         LazyLock::new(|| !cfg!(test) && crate::config::growthbook_feature("tengu_fizzy_widget") == Some(Value::Bool(true)));
     *SETTLED
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Refusal {
+pub enum Refusal {
     Unsigned,
     Malformed,
     NoEmbeddedRoot,
@@ -94,7 +94,7 @@ struct Statement {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Principal {
+pub struct Principal {
     org: Option<String>,
     account: Option<String>,
     workspace: Option<String>,
@@ -131,7 +131,7 @@ fn judge(verification: Result<Statement, Refusal>, held: &Principal, pins: Optio
     Ok(())
 }
 
-pub(crate) struct Root {
+pub struct Root {
     der: Vec<u8>,
     marker: &'static str,
     issuing_common_name: Option<&'static str>,
@@ -1203,12 +1203,12 @@ fn floor_corrupt(floor: &Path) -> bool {
     }
 }
 
-pub(crate) fn signature_header(headers: &reqwest::header::HeaderMap) -> Option<String> {
+pub fn signature_header(headers: &reqwest::header::HeaderMap) -> Option<String> {
     let value = headers.get("x-claude-code-signature")?.to_str().ok()?;
     (!value.is_empty() && value.len() <= MAX_JWS).then(|| value.to_string())
 }
 
-pub(crate) fn signed_outside_orgs(cache: &Path, live: Option<&str>, orgs: &[&str]) -> bool {
+pub fn signed_outside_orgs(cache: &Path, live: Option<&str>, orgs: &[&str]) -> bool {
     let disk;
     let jws = if let Some(live) = live { live } else {
         disk = sidecar_jws(read_sync(&sidecar_path(cache)));
@@ -1222,7 +1222,7 @@ pub(crate) fn signed_outside_orgs(cache: &Path, live: Option<&str>, orgs: &[&str
     })
 }
 
-pub(crate) fn store_signature(cache: &Path, jws: Option<&str>) {
+pub fn store_signature(cache: &Path, jws: Option<&str>) {
     let sidecar = sidecar_path(cache);
     let Some(jws) = jws else {
         remove(&sidecar);
@@ -1242,7 +1242,7 @@ pub(crate) fn store_signature(cache: &Path, jws: Option<&str>) {
     }
 }
 
-pub(crate) fn not_modified(cache: &Path, jws: Option<&str>) {
+pub fn not_modified(cache: &Path, jws: Option<&str>) {
     if jws.is_some() || !enforced() {
         store_signature(cache, jws);
     }
@@ -1287,7 +1287,7 @@ fn judge_stored(cache: &Path, body: &Doc, held: &Principal, pins: Option<&[Strin
     judge(verify(jws.as_deref(), &request), held, pins)
 }
 
-pub(crate) fn stored_copy_trusted(cache: &Path, body: &Doc) -> bool {
+pub fn stored_copy_trusted(cache: &Path, body: &Doc) -> bool {
     if !enforced() {
         return true;
     }
@@ -1302,7 +1302,7 @@ pub(crate) fn stored_copy_trusted(cache: &Path, body: &Doc) -> bool {
     false
 }
 
-pub(crate) fn shadow_check(cache: &Path, body: &Doc) {
+pub fn shadow_check(cache: &Path, body: &Doc) {
     let held = Principal::stored();
     let jws = sidecar_jws(read_gated(&sidecar_path(cache)));
     let floor = floor_mark(&floor_path(cache), &held, false);

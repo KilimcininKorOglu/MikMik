@@ -2,7 +2,7 @@ use std::io;
 
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
-pub(crate) struct Signals {
+pub struct Signals {
     arrivals: UnboundedReceiver<i32>,
 }
 

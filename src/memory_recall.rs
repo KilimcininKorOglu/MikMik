@@ -54,7 +54,7 @@ pub fn reset() {
 
 static RECALLED: Mutex<Option<HashMap<String, usize>>> = Mutex::new(None);
 
-pub(crate) fn note_recalled(messages: &[crate::api::Message], count: usize) {
+pub fn note_recalled(messages: &[crate::api::Message], count: usize) {
     if count == 0 {
         return;
     }
@@ -75,7 +75,7 @@ fn last_tool_use(messages: &[crate::api::Message]) -> Option<String> {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Picked {
+pub struct Picked {
     pub path: PathBuf,
     pub content: String,
     pub mtime_ms: f64,
@@ -83,7 +83,7 @@ pub(crate) struct Picked {
     pub limit: Option<usize>,
 }
 
-pub(crate) fn attachment(picked: &[Picked]) -> Value {
+pub fn attachment(picked: &[Picked]) -> Value {
     let memories: Vec<Value> = picked
         .iter()
         .map(|note| {
@@ -102,7 +102,7 @@ pub(crate) fn attachment(picked: &[Picked]) -> Value {
     json!({ "type": "relevant_memories", "memories": memories })
 }
 
-pub(crate) fn blocks(picked: &[Picked]) -> Vec<String> {
+pub fn blocks(picked: &[Picked]) -> Vec<String> {
     memory_blocks(picked, false, cite_memories())
 }
 
@@ -129,7 +129,7 @@ fn memory_blocks(picked: &[Picked], index_batch: bool, cite: bool) -> Vec<String
         .collect()
 }
 
-pub(crate) fn blocks_of(attachment: &Value) -> Vec<String> {
+pub fn blocks_of(attachment: &Value) -> Vec<String> {
     let picked: Vec<Picked> = attachment
         .get("memories")
         .and_then(Value::as_array)
@@ -304,12 +304,12 @@ fn selector_payload(entrypoint: &str, model: &str, user_id: String, messages: Ve
     body
 }
 
-pub(crate) fn replaces_index() -> bool {
+pub fn replaces_index() -> bool {
     matches!(crate::config::growthbook_feature(FEATURE), Some(Value::Bool(true)))
         || crate::runtime_env::var(STORES_ENV).is_ok_and(|value| !value.trim().is_empty())
 }
 
-pub(crate) fn without_index_step(section: &str) -> String {
+pub fn without_index_step(section: &str) -> String {
     const POINTER: &str = "After writing the file, add a one-line pointer in `MEMORY.md`";
     const LINKING: &str = "it marks something worth writing later, not an error.";
     const LIMIT: &str = " Keep each memory file under 4KB including frontmatter (recall shows only the first 4KB) and the description to one specific line; when a file outgrows that, split or summarize it rather than continuing it in a second file.";
@@ -327,7 +327,7 @@ pub(crate) fn without_index_step(section: &str) -> String {
     text
 }
 
-pub(crate) fn enabled(rt: &Runtime, opts: &RunOptions) -> bool {
+pub fn enabled(rt: &Runtime, opts: &RunOptions) -> bool {
     rt.depth == 0
         && opts.task.is_none()
         && !rt.bare
@@ -336,7 +336,7 @@ pub(crate) fn enabled(rt: &Runtime, opts: &RunOptions) -> bool {
         && replaces_index()
 }
 
-pub(crate) struct Prefetch {
+pub struct Prefetch {
     ready: Option<tokio::sync::oneshot::Receiver<Vec<Picked>>>,
     task: tokio::task::JoinHandle<()>,
 }
@@ -395,7 +395,7 @@ fn query_for_prompt(prompt: Option<&str>, messages: &[crate::api::Message]) -> O
     query.contains(char::is_whitespace).then(|| query.to_string())
 }
 
-pub(crate) fn start(rt: &Arc<Runtime>, opts: &RunOptions, messages: &[crate::api::Message]) -> Option<Prefetch> {
+pub fn start(rt: &Arc<Runtime>, opts: &RunOptions, messages: &[crate::api::Message]) -> Option<Prefetch> {
     if !enabled(rt, opts) {
         return None;
     }

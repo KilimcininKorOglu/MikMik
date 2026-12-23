@@ -17,7 +17,7 @@ use tokio::task::JoinHandle;
 use crate::tools::Runtime;
 use crate::util::now_ms;
 
-pub(crate) const ID: &str = "cc-plugin-you-should-know@builtin";
+pub const ID: &str = "cc-plugin-you-should-know@builtin";
 const NAME: &str = "cc-plugin-you-should-know";
 const OFF: &str = "/plugin disable cc-plugin-you-should-know@builtin";
 const HELP: &str = "MikMik's built-in plugin \"You should know\" (cc-plugin-you-should-know@builtin) shows the person short notes above the prompt that open with \"Heads up\" or \"You should know\". A separate background request writes them, and this conversation sees one only if it is sent with a prompt. What follows matters only if the person asks what these notes are, or how to close or stop them. Turning them off is the person's step, since it changes their settings. While a note shows a 0 choice, typing 0 into the empty prompt, with no Enter, dismisses it. To turn them all off the person types `/plugin disable cc-plugin-you-should-know@builtin` at the prompt. That saves the choice in this machine's user settings; another settings file that turns the plugin on keeps the notes on, and a machine that rebuilds its settings when it starts brings them back.";
@@ -29,7 +29,7 @@ const OFFERED_MAX: usize = 20;
 const SESSIONS_MAX: usize = 32;
 const SHOWN_KEEP_MS: u64 = 259_200_000;
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     crate::commands::builtin_running(NAME)
 }
 
@@ -37,7 +37,7 @@ tokio::task_local! {
     static STEPS: (Cell<u64>, UnboundedSender<u64>);
 }
 
-pub(crate) async fn watch<T>(listener: Option<UnboundedSender<u64>>, run: impl Future<Output = T>) -> T {
+pub async fn watch<T>(listener: Option<UnboundedSender<u64>>, run: impl Future<Output = T>) -> T {
     match listener {
         Some(tx) => STEPS.scope((Cell::new(0), tx), run).await,
         None => run.await,
@@ -237,13 +237,13 @@ impl Fork {
     }
 }
 
-pub(crate) enum Action {
+pub enum Action {
     Fill(String),
     Notice(&'static str),
     Changed,
 }
 
-pub(crate) struct Observer {
+pub struct Observer {
     session: Session,
     turn: String,
     steps: Option<UnboundedReceiver<u64>>,

@@ -188,7 +188,7 @@ pub(super) fn sensitive(path: &str, working: &[PathBuf]) -> bool {
         || local_marketplace_plugin(&folded)
 }
 
-pub(crate) fn protected_worktree_segment(name: &str) -> Option<&str> {
+pub fn protected_worktree_segment(name: &str) -> Option<&str> {
     name.split('/').find(|segment| {
         let folded = segment.to_lowercase();
         PROTECTED_WORKTREE_SEGMENTS.contains(&folded.trim_end_matches('.'))

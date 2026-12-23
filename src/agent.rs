@@ -19,12 +19,12 @@ use crate::tools::{self, Runtime};
 #[path = "stream_tools.rs"]
 mod stream_tools;
 
-pub(crate) static INTERACTIVE_SHUTDOWN: std::sync::atomic::AtomicBool =
+pub static INTERACTIVE_SHUTDOWN: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 static APPEND_SUBAGENT_PROMPT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
-pub(crate) fn set_append_subagent_prompt(prompt: String) {
+pub fn set_append_subagent_prompt(prompt: String) {
     let _ = APPEND_SUBAGENT_PROMPT.set(prompt);
 }
 
@@ -50,7 +50,7 @@ pub enum PermissionResponse {
 }
 
 const USER_REJECT_PREFIX: &str = "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file).";
-pub(crate) const TOOL_USE_INTERRUPT: &str = "[Request interrupted by user for tool use]";
+pub const TOOL_USE_INTERRUPT: &str = "[Request interrupted by user for tool use]";
 pub const USER_REJECTED_SUMMARY: &str = "rejected by user";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -274,7 +274,7 @@ pub struct RunOptions {
     pub task_budget: Option<u64>,
 }
 
-pub(crate) struct DeferredResume {
+pub struct DeferredResume {
     pub(crate) id: String,
     session_id: String,
     name: String,
@@ -283,7 +283,7 @@ pub(crate) struct DeferredResume {
     marker: String,
 }
 
-pub(crate) fn deferred_resume_enabled() -> bool {
+pub fn deferred_resume_enabled() -> bool {
     deferred_resume_enabled_in(&crate::env_registry::process_env)
 }
 
@@ -304,7 +304,7 @@ mod deferred_resume_toggle_tests {
     }
 }
 
-pub(crate) fn deferred_resume(
+pub fn deferred_resume(
     path: &std::path::Path, session_id: &str, records: &[Value], messages: &[Message],
 ) -> Option<DeferredResume> {
     use std::io::{Read, Seek, SeekFrom};
@@ -719,10 +719,10 @@ fn empty_response_warning_requires_a_warned_subagent_result() {
     assert_eq!(empty_response_nudge(&rows, true), EMPTY_RESPONSE_NUDGE);
 }
 
-pub(crate) const OUTPUT_LIMIT_RESUME: &str = "Output token limit hit. Resume directly \u{2014} no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.";
+pub const OUTPUT_LIMIT_RESUME: &str = "Output token limit hit. Resume directly \u{2014} no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.";
 const OUTPUT_LIMIT_RESTATE: &str = "Output token limit hit. Your caller does not receive an answer in pieces. If you were giving your final answer, give the whole answer again, more briefly \u{2014} no apology, no mention of the cut-off. Otherwise continue the work in smaller pieces.";
 const OUTPUT_LIMIT_RESTATE_SHORTER: &str = "Output token limit hit again. Your caller does not receive an answer in pieces. If you were giving your final answer, give the whole answer in at most half the length of your last attempt: keep every item and cut the detail. Do not shorten text that must stay exact, such as code, data or translations. If it cannot be made that short, say so in your first line, then give what fits. If you were not giving your final answer, continue the work in smaller pieces.";
-pub(crate) const OUTPUT_LIMIT_RECOVERIES: u8 = 3;
+pub const OUTPUT_LIMIT_RECOVERIES: u8 = 3;
 const ASSUMED_CONTINUATION_TOKENS: u32 = 128_000;
 
 fn output_allowance_assumed(model: &str) -> bool {
@@ -924,7 +924,7 @@ fn retry_reminder(messages: &mut [Message], line: &str) {
     nudge(messages, format!("<system-reminder>\n{line}\n</system-reminder>"));
 }
 
-pub(crate) fn nudge(messages: &mut [Message], text: impl Into<String>) {
+pub fn nudge(messages: &mut [Message], text: impl Into<String>) {
     let Some(message) = messages.iter_mut().rev().find(|m| m.role == "user") else {
         return;
     };
@@ -1207,7 +1207,7 @@ fn user_grant_decision(updates: &[PermissionUpdate], permanent: bool, reason_cod
     json!({"decision": "accept", "source": "user_temporary", "grantScope": scope, "reasonCode": reason_code})
 }
 
-pub(crate) fn apply_permission_updates(rt: &Runtime, updates: &[PermissionUpdate]) -> bool {
+pub fn apply_permission_updates(rt: &Runtime, updates: &[PermissionUpdate]) -> bool {
     let mut permanent = false;
     let mut not_saved: Option<&'static str> = None;
     for update in updates {
@@ -1305,7 +1305,7 @@ fn claude_home_grant(rule: &str) -> bool {
     (content.starts_with("~/.claude/") || content.starts_with("/.claude/")) && content.ends_with("/**") && !content.contains("..")
 }
 
-pub(crate) fn host_permission_updates(updates: Option<&Value>) -> Vec<PermissionUpdate> {
+pub fn host_permission_updates(updates: Option<&Value>) -> Vec<PermissionUpdate> {
     updates
         .and_then(Value::as_array)
         .into_iter()
@@ -1622,7 +1622,7 @@ fn record_permission_decision(rt: &Runtime, decision: &str, tool_use_id: &str) {
     }
 }
 
-pub(crate) fn announce_directories(rt: &Runtime, added: &[std::path::PathBuf], removed: &[std::path::PathBuf], all: &[std::path::PathBuf]) {
+pub fn announce_directories(rt: &Runtime, added: &[std::path::PathBuf], removed: &[std::path::PathBuf], all: &[std::path::PathBuf]) {
     if rt.depth == 0 && (!added.is_empty() || !removed.is_empty()) {
         crate::mcp::set_workspace_roots(all.to_vec());
     }
@@ -1678,7 +1678,7 @@ pub(crate) fn announce_directories(rt: &Runtime, added: &[std::path::PathBuf], r
     rt.set_pending_env(crate::tools::worktree::PendingEnv { attachment, text });
 }
 
-pub(crate) fn push_system_text(messages: &mut Vec<Message>, text: &str) {
+pub fn push_system_text(messages: &mut Vec<Message>, text: &str) {
     note_system_section(text);
     if let Some(last) = messages.last_mut() {
         if last.role == "system" {
@@ -2488,7 +2488,7 @@ mod resumed_environment_tests {
 type SystemSections = std::collections::BTreeMap<usize, std::collections::HashSet<String>>;
 static SYSTEM_SECTIONS: std::sync::LazyLock<std::sync::Mutex<SystemSections>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn note_system_section(text: &str) {
+pub fn note_system_section(text: &str) {
     if text.is_empty() {
         return;
     }
@@ -2767,7 +2767,7 @@ mod mcp_meta_split_tests {
     }
 }
 
-pub(crate) fn attach_to_tool_result(messages: &mut Vec<Message>, text: &str) {
+pub fn attach_to_tool_result(messages: &mut Vec<Message>, text: &str) {
     let wrapped = format!("<system-reminder>\n{text}\n</system-reminder>");
     for message in messages.iter_mut().rev() {
         if message.role != "user" {
@@ -2818,10 +2818,10 @@ pub struct AutoNoticeGate {
     outside_read_warned: std::sync::Mutex<std::collections::HashSet<String>>,
 }
 
-pub(crate) const AUTO_CHECK_END_TAG: &str = "auto_mode_check_ends";
-pub(crate) const AUTO_NO_CHECK_TAG: &str = "auto_mode_no_server_check";
-pub(crate) const AUTO_OUTSIDE_READ_TAG: &str = "auto_mode_outside_read";
-pub(crate) const AUTO_OUTSIDE_READ: &str = "Auto mode allowed a read outside the working directories · set permissions.blockReadsOutsideWorkingDirectories to true in settings to block such reads";
+pub const AUTO_CHECK_END_TAG: &str = "auto_mode_check_ends";
+pub const AUTO_NO_CHECK_TAG: &str = "auto_mode_no_server_check";
+pub const AUTO_OUTSIDE_READ_TAG: &str = "auto_mode_outside_read";
+pub const AUTO_OUTSIDE_READ: &str = "Auto mode allowed a read outside the working directories · set permissions.blockReadsOutsideWorkingDirectories to true in settings to block such reads";
 
 fn announce_built_in_check_end(rt: &Runtime, tx: &UnboundedSender<AgentEvent>, session_id: &str, kind: crate::classifier::server::CheckEnd) {
     let host = api::classifier_host(rt.api.base_url());
@@ -3087,14 +3087,14 @@ fn finish_safety_guard(rt: &Runtime, guard: &mut Option<crate::session::SafetyGu
     Ok(())
 }
 
-pub(crate) struct ObserverAdmission {
+pub struct ObserverAdmission {
     policy: crate::permissions::PermissionPolicy,
     observer_type: String,
     observed_name: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ObserverAdmissionResult {
+pub enum ObserverAdmissionResult {
     Allow,
     Deny,
     Error,
@@ -3188,11 +3188,11 @@ static AGENT_CACHE_TTLS: std::sync::LazyLock<std::sync::Mutex<std::collections::
 
 static WORKFLOW_AGENTS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn is_workflow_agent(task_id: &str) -> bool {
+pub fn is_workflow_agent(task_id: &str) -> bool {
     WORKFLOW_AGENTS.lock().unwrap_or_else(|error| error.into_inner()).iter().any(|id| id == task_id)
 }
 
-pub(crate) fn hook_payload(rt: &Runtime, event: &str, prompt: Option<&str>, effort: Option<&str>, fields: Vec<(&str, Value)>) -> Value {
+pub fn hook_payload(rt: &Runtime, event: &str, prompt: Option<&str>, effort: Option<&str>, fields: Vec<(&str, Value)>) -> Value {
     let mut map = serde_json::Map::new();
     let (session_id, transcript, prompt_id) = rt
         .session
@@ -3374,7 +3374,7 @@ fn user_stop_message() -> String {
 
 const USER_REJECTED_RESULT: &str = "User rejected tool use";
 
-pub(crate) const QUESTION_SKIPPED: &str = "[Tool call skipped: the turn paused before this call ran. Nothing refused it and it had no effects; re-run it if still needed.]";
+pub const QUESTION_SKIPPED: &str = "[Tool call skipped: the turn paused before this call ran. Nothing refused it and it had no effects; re-run it if still needed.]";
 
 /// Why a call of the round never started.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -3694,7 +3694,7 @@ tokio::task_local! {
     static RUNNING_AGENT: Arc<str>;
 }
 
-pub(crate) fn running_agent() -> Option<Arc<str>> {
+pub fn running_agent() -> Option<Arc<str>> {
     RUNNING_AGENT.try_with(Arc::clone).ok()
 }
 
@@ -3845,7 +3845,7 @@ fn noted_call(id: &str) -> Option<Arc<NotedCall>> {
     NOTED_CALL.try_with(|call| call.clone()).ok().flatten().filter(|call| call.tool_use_id == id)
 }
 
-pub(crate) fn note_notification_turn(origin: &Value) {
+pub fn note_notification_turn(origin: &Value) {
     let session_task = origin.get("kind").and_then(Value::as_str) == Some("task-notification")
         && origin.get("producer").and_then(Value::as_str) == Some("session-task");
     SESSION_TASK_TURN.store(session_task, Ordering::SeqCst);
@@ -4174,7 +4174,7 @@ fn record_denial_as(
     Ok(())
 }
 
-pub(crate) fn no_approval_surface_denial(asked: &str) -> crate::permissions::Denial {
+pub fn no_approval_surface_denial(asked: &str) -> crate::permissions::Denial {
     crate::permissions::Denial {
         message: format!(
             "Permission for this tool use was denied. It requires approval, and this session has no approval surface \u{2014} nobody can answer a permission prompt here \u{2014} so it was denied automatically. The action was NOT performed; do not claim it succeeded, and do not retry it: this action, and anything else that requires approval, will be denied the same way for the rest of this session. Tell the user what was blocked and why you needed it, then continue with the parts of the task that do not require approval. What required approval: {asked}"
@@ -4189,8 +4189,8 @@ pub(crate) fn no_approval_surface_denial(asked: &str) -> crate::permissions::Den
     }
 }
 
-pub(crate) const PERMISSION_DENIED_RETRY: &str = "The PermissionDenied hook indicated you may retry this tool call.";
-pub(crate) const PERMISSION_DENIED_RETRY_NOTE: &str = "The refusal above is not final for this call: the PermissionDenied hook set up for this session allows one more try, which goes through the same permission check. If the user asked for what this call does, make it again now. If they did not, leave it, and in your next words to them say that you made this call without being asked and that it was refused before it ran; then go on with what they did ask for.";
+pub const PERMISSION_DENIED_RETRY: &str = "The PermissionDenied hook indicated you may retry this tool call.";
+pub const PERMISSION_DENIED_RETRY_NOTE: &str = "The refusal above is not final for this call: the PermissionDenied hook set up for this session allows one more try, which goes through the same permission check. If the user asked for what this call does, make it again now. If they did not, leave it, and in your next words to them say that you made this call without being asked and that it was refused before it ran; then go on with what they did ask for.";
 
 #[allow(clippy::too_many_arguments)]
 async fn permission_denied_hook(
@@ -4232,7 +4232,7 @@ async fn permission_denied_hook(
     Ok(())
 }
 
-pub(crate) async fn subagent_start_hook(
+pub async fn subagent_start_hook(
     rt: &Arc<Runtime>,
     tx: &UnboundedSender<AgentEvent>,
     agent_id: &str,
@@ -4321,7 +4321,7 @@ fn pool_change(rt: &Runtime, tools: &[ToolDef], model: &str, tool_search_off: bo
     change
 }
 
-pub(crate) fn surfaced_builtins(rt: &Runtime, tools: &[ToolDef], model: &str) -> Vec<ToolDef> {
+pub fn surfaced_builtins(rt: &Runtime, tools: &[ToolDef], model: &str) -> Vec<ToolDef> {
     pool_change(rt, tools, model, rt.api.tool_search_refused()).surfaced
 }
 
@@ -4403,7 +4403,7 @@ fn release_caller_after(
     }))
 }
 
-pub(crate) fn tool_search_refused_defs(rt: &Runtime, tools: &[ToolDef]) -> Vec<ToolDef> {
+pub fn tool_search_refused_defs(rt: &Runtime, tools: &[ToolDef]) -> Vec<ToolDef> {
     tool_search_refused_defs_for_agent(rt, tools, None)
 }
 
@@ -5025,7 +5025,7 @@ fn defined_by_value(messages: &[Message]) -> Vec<String> {
     }).collect()
 }
 
-pub(crate) fn inline_tools_fallback(request: &mut api::MessagesRequest) {
+pub fn inline_tools_fallback(request: &mut api::MessagesRequest) {
     references_again(&mut request.messages, &mut request.tools);
 }
 
@@ -5590,7 +5590,7 @@ impl FallbackEpisode {
     }
 }
 
-pub(crate) fn tokens_label(tokens: u64) -> String {
+pub fn tokens_label(tokens: u64) -> String {
     let (scaled, suffix) = if tokens >= 1_000_000 {
         (tokens as f64 / 1_000_000.0, "M")
     } else if tokens >= 1_000 {
@@ -5725,7 +5725,7 @@ fn record_hook_stops(session: Option<&mut crate::session::Session>, stops: &[(St
     attachments.into_iter().map(|(attachment, _)| attachment).collect()
 }
 
-pub(crate) fn record_mirrored_attempt(session: &mut crate::session::Session, needs_durable: bool) -> Result<()> {
+pub fn record_mirrored_attempt(session: &mut crate::session::Session, needs_durable: bool) -> Result<()> {
     if session.transcript_failed() {
         anyhow::bail!("The session transcript previously failed. This attempt was not sent.");
     }
@@ -5951,7 +5951,7 @@ pub async fn run(
     ran
 }
 
-pub(crate) fn agent_tool_allowed(agent: &crate::agents::AgentDef, name: &str) -> bool {
+pub fn agent_tool_allowed(agent: &crate::agents::AgentDef, name: &str) -> bool {
     let tool_of = |item: &str| -> (String, bool) {
         match item.split_once('(').filter(|_| item.ends_with(')')) {
             Some((tool, inner)) => (tool.trim().to_string(), inner.len() > 1),
@@ -5968,7 +5968,7 @@ pub(crate) fn agent_tool_allowed(agent: &crate::agents::AgentDef, name: &str) ->
 }
 
 /// Whether the lead's tool set carries the shared task list.
-pub(crate) fn teammate_task_list_tools(rt: &Runtime) -> bool {
+pub fn teammate_task_list_tools(rt: &Runtime) -> bool {
     rt.enabled_tools.iter().any(|name| name == "TaskUpdate")
 }
 
@@ -10683,7 +10683,7 @@ async fn run_with_agent_filter(
     })
 }
 
-pub(crate) async fn post_tool_use(
+pub async fn post_tool_use(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     tx: &UnboundedSender<AgentEvent>,
@@ -10813,11 +10813,11 @@ fn stop_hook_cap_reached(rt: &Runtime, opts: &RunOptions, tx: &UnboundedSender<A
     true
 }
 
-pub(crate) fn stop_hook_feedback(blocking: &str) -> String {
+pub fn stop_hook_feedback(blocking: &str) -> String {
     format!("Stop hook feedback:\n{}", escape_reminder_tags(blocking))
 }
 
-pub(crate) fn escape_reminder_tags(text: &str) -> String {
+pub fn escape_reminder_tags(text: &str) -> String {
     fn after_tag_open(rest: &str) -> &str {
         let rest = rest.trim_start();
         rest.strip_prefix('/').unwrap_or(rest).trim_start()
@@ -10988,7 +10988,7 @@ async fn run_stop_hooks(
     }
 }
 
-pub(crate) fn stop_hook_background_tasks(rt: &Runtime) -> Value {
+pub fn stop_hook_background_tasks(rt: &Runtime) -> Value {
     const QUOTED: usize = 1000;
     let cut = |text: &str| crate::compact::task_status::shortened(text, QUOTED);
     Value::Array(rt.running_tasks().iter().filter(|task| task.task_type != "post_turn_memory").map(|task| {
@@ -11032,7 +11032,7 @@ pub(crate) fn stop_hook_background_tasks(rt: &Runtime) -> Value {
     }).collect())
 }
 
-pub(crate) fn stop_hook_session_crons(rt: &Runtime) -> Value {
+pub fn stop_hook_session_crons(rt: &Runtime) -> Value {
     let jobs = rt.crons.lock().unwrap_or_else(|error| error.into_inner());
     Value::Array(jobs.iter().filter(|job| !job.durable).map(|job| json!({
         "id": job.id,
@@ -11290,7 +11290,7 @@ async fn run_stop_hooks_pass(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) async fn execute_script_tool(
+pub async fn execute_script_tool(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     tx: &UnboundedSender<AgentEvent>,
@@ -11421,7 +11421,7 @@ async fn script_tool_call(
     Ok(output)
 }
 
-pub(crate) async fn execute_mod_tool(
+pub async fn execute_mod_tool(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     tx: &UnboundedSender<AgentEvent>,
@@ -11666,7 +11666,7 @@ fn note_script_hook_feedback(inner_id: &str, items: Vec<crate::hooks::HookAttach
 
 /// What the hooks of a piece of code's tool calls said, delivered with that
 /// code's result. The caps start over with the next piece of code.
-pub(crate) fn take_script_hook_feedback(outer_id: &str) -> Vec<crate::hooks::HookAttachment> {
+pub fn take_script_hook_feedback(outer_id: &str) -> Vec<crate::hooks::HookAttachment> {
     SCRIPT_HOOK_FEEDBACK.lock().unwrap_or_else(|error| error.into_inner())
         .remove(outer_id)
         .map(|feedback| feedback.pending)
@@ -11984,7 +11984,7 @@ fn take_pending_usage(usage: &mut Usage) -> Option<Usage> {
     }
 }
 
-pub(crate) async fn wait_for_abort_flag(abort: &std::sync::atomic::AtomicBool) {
+pub async fn wait_for_abort_flag(abort: &std::sync::atomic::AtomicBool) {
     while !abort.load(Ordering::SeqCst) {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
@@ -12001,7 +12001,7 @@ impl std::fmt::Display for PreparedAttemptCancelled {
 
 impl std::error::Error for PreparedAttemptCancelled {}
 
-pub(crate) fn prepare_unless_aborted(
+pub fn prepare_unless_aborted(
     abort: &std::sync::atomic::AtomicBool,
     prepare: impl FnOnce() -> anyhow::Result<()>,
 ) -> anyhow::Result<()> {
@@ -13872,7 +13872,7 @@ fn turn_system(opts: &RunOptions, messages: &[Message]) -> Result<Vec<SystemBloc
     Ok(system)
 }
 
-pub(crate) fn conversation_request(
+pub fn conversation_request(
     rt: &Runtime,
     opts: &RunOptions,
     system: Vec<SystemBlock>,
@@ -14007,7 +14007,7 @@ pub(crate) fn conversation_request(
     })
 }
 
-pub(crate) fn request_effort(model: &str, session_effort: &str, thinking: Option<&Value>) -> Option<String> {
+pub fn request_effort(model: &str, session_effort: &str, thinking: Option<&Value>) -> Option<String> {
     crate::model::transcript_effort(model, session_effort)
         .map(|level| crate::thinking::held_effort(model, thinking, level))
 }
@@ -14080,7 +14080,7 @@ fn save_prompt_to_file(
     }
 }
 
-pub(crate) async fn compact_conversation(
+pub async fn compact_conversation(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     tools: &[ToolDef],
@@ -14130,14 +14130,14 @@ pub(crate) async fn compact_conversation(
     Ok(compacted)
 }
 
-pub(crate) fn conversation_template(rt: &Arc<Runtime>, opts: &RunOptions, messages: &[Message]) -> Option<MessagesRequest> {
+pub fn conversation_template(rt: &Arc<Runtime>, opts: &RunOptions, messages: &[Message]) -> Option<MessagesRequest> {
     let mut tools = conversation_tools(rt, opts, None);
     append_loaded_tools(rt, &mut tools);
     let scope = rt.api.request_scope().ok()?;
     conversation_request(rt, opts, turn_system(opts, messages).ok()?, Vec::new(), &tools, &scope, None).ok()
 }
 
-pub(crate) fn context_tokens(rt: &Runtime) -> u64 {
+pub fn context_tokens(rt: &Runtime) -> u64 {
     rt.session
         .lock()
         .ok()
@@ -14145,7 +14145,7 @@ pub(crate) fn context_tokens(rt: &Runtime) -> u64 {
         .unwrap_or(0)
 }
 
-pub(crate) async fn compact_manual(
+pub async fn compact_manual(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -14205,7 +14205,7 @@ fn record_microcompaction(rt: &Arc<Runtime>, cleared: &crate::compact::Clearable
     crate::skills::debug_log_line(&crate::compact::microcompact_log(cleared));
 }
 
-pub(crate) fn append_notice(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, main_thread: bool, text: &str) {
+pub fn append_notice(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, main_thread: bool, text: &str) {
     let row = rt.session.lock().ok().and_then(|mut guard| guard.as_mut().map(|session| session.record_system(
         vec![("subtype", json!("informational")), ("content", json!(text)), ("isMeta", json!(false))],
         vec![("level", json!("notice"))],
@@ -14229,20 +14229,20 @@ pub(crate) fn append_notice(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>,
     }
 }
 
-pub(crate) fn prompt_suggestion_skip(messages: &[Message], last: &Usage) -> Option<&'static str> {
+pub fn prompt_suggestion_skip(messages: &[Message], last: &Usage) -> Option<&'static str> {
     if messages.iter().filter(|message| message.role == "assistant").count() < 2 {
         return Some("early_conversation");
     }
     crate::prompt_suggestion::cache_cold(last.input_tokens, last.output_tokens, last.cache_creation_input_tokens)
 }
 
-pub(crate) async fn prompt_suggestion(rt: &Arc<Runtime>, opts: &RunOptions, messages: &[Message], scope: &api::RequestScope) -> Option<String> {
+pub async fn prompt_suggestion(rt: &Arc<Runtime>, opts: &RunOptions, messages: &[Message], scope: &api::RequestScope) -> Option<String> {
     let text = side_fork(rt, opts, messages, crate::prompt_suggestion::PROMPT, scope).await.ok()?;
     let suggestion = crate::prompt_suggestion::clean(&text);
     crate::prompt_suggestion::rejection(&suggestion).is_none().then_some(suggestion)
 }
 
-pub(crate) async fn side_fork(
+pub async fn side_fork(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -14252,7 +14252,7 @@ pub(crate) async fn side_fork(
     side_fork_with(rt, opts, messages, Message::user(prompt), true, scope).await
 }
 
-pub(crate) async fn side_fork_with(
+pub async fn side_fork_with(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -14367,7 +14367,7 @@ fn forget_compacted_agent(rt: &Runtime, main_thread: bool) {
     }
 }
 
-pub(crate) fn fork_snapshot(rt: &Runtime) -> Option<api::MessagesRequest> {
+pub fn fork_snapshot(rt: &Runtime) -> Option<api::MessagesRequest> {
     let scope = rt.api.request_scope().ok()?;
     let kept = FORK_REQUESTS.lock().unwrap_or_else(|error| error.into_inner());
     let (_, request, replies) = kept.iter().find(|(id, _, _)| id == scope.session_id())?;
@@ -14380,7 +14380,7 @@ pub(crate) fn fork_snapshot(rt: &Runtime) -> Option<api::MessagesRequest> {
 const FORK_TURNS: usize = 2;
 const FORK_NO_TOOLS: &str = "A model fork cannot use tools";
 
-pub(crate) fn without_trailing_tool_uses(mut messages: Vec<Message>) -> Vec<Message> {
+pub fn without_trailing_tool_uses(mut messages: Vec<Message>) -> Vec<Message> {
     let mut at = messages.len();
     while at > 0 && messages[at - 1].role == "assistant" {
         at -= 1;
@@ -14393,7 +14393,7 @@ pub(crate) fn without_trailing_tool_uses(mut messages: Vec<Message>) -> Vec<Mess
     messages
 }
 
-pub(crate) async fn model_fork(rt: &Arc<Runtime>, plugin: &str, prompt: &str, effort: Option<&str>) -> Value {
+pub async fn model_fork(rt: &Arc<Runtime>, plugin: &str, prompt: &str, effort: Option<&str>) -> Value {
     let Some(mut request) = fork_snapshot(rt) else {
         crate::skills::debug_log_line(&format!("$.model.fork ({plugin}): no main-thread request to fork yet"));
         return json!({ "isAnswered": false, "reason": "nothing-to-fork" });
@@ -14761,7 +14761,7 @@ mod model_fork_tests {
     }
 }
 
-pub(crate) async fn side_fork_blocks(
+pub async fn side_fork_blocks(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -14773,7 +14773,7 @@ pub(crate) async fn side_fork_blocks(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) async fn side_fork_blocks_with(
+pub async fn side_fork_blocks_with(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -14785,21 +14785,21 @@ pub(crate) async fn side_fork_blocks_with(
     side_fork_answer(rt, opts, messages, tail, prompt_suggestion, scope, on_retry).await.map(|answer| (answer.blocks, answer.spent))
 }
 
-pub(crate) struct ForkAnswer {
+pub struct ForkAnswer {
     pub blocks: Vec<ContentBlock>,
     pub spent: u64,
     pub refusal_fallback: Option<ForkFallback>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ForkFallback {
+pub struct ForkFallback {
     pub original_model: String,
     pub fallback_model: String,
     pub content: String,
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) async fn side_fork_answer(
+pub async fn side_fork_answer(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -15012,7 +15012,7 @@ fn conversation_value_block_tokens(block: &Value) -> usize {
     }
 }
 
-pub(crate) fn estimate_conversation_tokens(messages: &[Message]) -> usize {
+pub fn estimate_conversation_tokens(messages: &[Message]) -> usize {
     const REMINDER_WRAP: usize = "<system-reminder>\n".len() + "\n</system-reminder>".len();
     let tokens = |units: usize| (units + 2) / 4;
     let utf16 = utf16_units;
@@ -15310,7 +15310,7 @@ fn main_loop_activity(opts: &RunOptions) -> bool {
     opts.task.as_ref().is_none_or(|task| !crate::tools::task::is_background(&task.task_id))
 }
 
-pub(crate) fn lines_changed(result: &Value) -> (u64, u64) {
+pub fn lines_changed(result: &Value) -> (u64, u64) {
     let patch = result.get("structuredPatch").and_then(Value::as_array);
     if result.get("type").and_then(Value::as_str) == Some("create")
         && patch.is_none_or(|hunks| hunks.is_empty())
@@ -15333,7 +15333,7 @@ pub(crate) fn lines_changed(result: &Value) -> (u64, u64) {
     (added, removed)
 }
 
-pub(crate) fn activity_description(name: &str, input: &Value, cwd: &Path) -> String {
+pub fn activity_description(name: &str, input: &Value, cwd: &Path) -> String {
     let field = |key: &str| {
         input
             .get(key)
@@ -15461,7 +15461,7 @@ pub async fn run_subagent_with_schema(
         workflow_delivery, custom_agent, custom_prompt, None, Vec::new()).await
 }
 
-pub(crate) fn run_workflow_agent(
+pub fn run_workflow_agent(
     rt: Arc<Runtime>,
     prompt: String,
     subagent_type: String,
@@ -15479,7 +15479,7 @@ pub(crate) fn run_workflow_agent(
         tx, None, journal, task, schema, worktree, true, None, None, None, Vec::new(), Some(abort), relay))
 }
 
-pub(crate) fn run_subagent_with_provenance(
+pub fn run_subagent_with_provenance(
     rt: Arc<Runtime>,
     _description: String,
     prompt_text: String,
@@ -15674,20 +15674,20 @@ async fn run_subagent_unboxed(
     outcome
 }
 
-pub(crate) const FORK_QUERY_SOURCE: &str = "agent:builtin:fork";
+pub const FORK_QUERY_SOURCE: &str = "agent:builtin:fork";
 
-pub(crate) struct ForkStart {
+pub struct ForkStart {
     pub opts: RunOptions,
     pub messages: Vec<Message>,
     pub prompt: String,
     pub worktree: Option<std::path::PathBuf>,
 }
 
-pub(crate) fn is_fork_agent(task_id: &str) -> bool {
+pub fn is_fork_agent(task_id: &str) -> bool {
     SUBAGENT_TYPES.lock().unwrap_or_else(|error| error.into_inner()).get(task_id).is_some_and(|kind| kind == "fork")
 }
 
-pub(crate) fn run_fork(
+pub fn run_fork(
     rt: Arc<Runtime>,
     start: ForkStart,
     task: TaskContext,
@@ -16776,7 +16776,7 @@ pub async fn resume_teammate(
     resume_with(rt, continuation, messages, ResumeTurn::Teammate(text), task, tx).await
 }
 
-pub(crate) async fn resume_observer(
+pub async fn resume_observer(
     rt: Arc<Runtime>,
     continuation: Continuation,
     messages: Vec<Message>,
@@ -17024,7 +17024,7 @@ fn record_sidechain_start(
     }
 }
 
-pub(crate) fn frame_agent_message(task_id: &str, text: &str, notes: &[String]) -> String {
+pub fn frame_agent_message(task_id: &str, text: &str, notes: &[String]) -> String {
     let mut report = format!("Another Claude session sent a message while you were working:\n<agent-message from=\"{}\">\n", escape_agent_message(task_id));
     for note in notes {
         for line in note.split('\n') {
@@ -17043,7 +17043,7 @@ pub(crate) fn frame_agent_message(task_id: &str, text: &str, notes: &[String]) -
     report
 }
 
-pub(crate) fn escape_agent_message(text: &str) -> String {
+pub fn escape_agent_message(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
@@ -17255,7 +17255,7 @@ async fn apply_handoff_review(rt: &Runtime, result: &mut RunResult, parent_conte
     work_review_allows(&review)
 }
 
-pub(crate) async fn review_fork_work(rt: &Runtime, result: &mut RunResult, required: bool, tx: &UnboundedSender<AgentEvent>) -> Result<()> {
+pub async fn review_fork_work(rt: &Runtime, result: &mut RunResult, required: bool, tx: &UnboundedSender<AgentEvent>) -> Result<()> {
     let needs_review = required || rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode == Mode::Auto;
     let boundary_version = rt.journal_boundary_version();
     if boundary_version.is_none() {
@@ -17275,7 +17275,7 @@ pub(crate) async fn review_fork_work(rt: &Runtime, result: &mut RunResult, requi
     Ok(())
 }
 
-pub(crate) fn guard_result_delivery(rt: &Runtime, result: Result<RunResult>) -> Result<RunResult> {
+pub fn guard_result_delivery(rt: &Runtime, result: Result<RunResult>) -> Result<RunResult> {
     match result {
         Ok(run) if !delivery_boundary_matches(run.delivery_boundary, rt.journal_boundary_version()) =>
             Err(anyhow::anyhow!("Safety context changed before agent result delivery; result was withheld")),
@@ -17342,7 +17342,7 @@ fn paid_sign_in() -> bool {
     !env_token || crate::oauth::load().is_some()
 }
 
-pub(crate) fn one_m_via_beta(model: &str) -> bool {
+pub fn one_m_via_beta(model: &str) -> bool {
     matches!(
         crate::config::normalize_model(model).as_str(),
         "claude-sonnet-4-0" | "claude-sonnet-4-5" | "claude-sonnet-4-6" | "claude-opus-4-6"
@@ -17362,7 +17362,7 @@ fn defaults_to_opus() -> bool {
     }
 }
 
-pub(crate) fn tier_default_model() -> String {
+pub fn tier_default_model() -> String {
     let family = if defaults_to_opus() { "opus" } else { "sonnet" };
     let configured = family_default(family).or_else(|| crate::model::newest(family)).unwrap_or_else(|| family.to_string());
     let configured = configured.trim();
@@ -17409,7 +17409,7 @@ fn auto_default_on() -> bool {
     crate::config::growthbook_feature("tengu_harbor_willow") != Some(Value::Bool(false))
 }
 
-pub(crate) fn vscode_owned_session() -> bool {
+pub fn vscode_owned_session() -> bool {
     crate::config::startup_entrypoint(true) == "claude-vscode"
         && crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_none()
         && crate::runtime_env::var_os("CLAUDECODE").is_none()

@@ -781,7 +781,7 @@ fn roster_workers() -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-pub(crate) fn roster_lists(short: &str) -> bool {
+pub fn roster_lists(short: &str) -> bool {
     let text = match std::fs::read_to_string(roster_path()) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return false,
@@ -862,7 +862,7 @@ fn entry_pid(entry: &Value, key: &str) -> u32 {
     entry.get(key).and_then(Value::as_u64).and_then(|pid| u32::try_from(pid).ok()).unwrap_or(0)
 }
 
-pub(crate) fn roster_worker_gone(short: &str) -> Option<bool> {
+pub fn roster_worker_gone(short: &str) -> Option<bool> {
     let workers = roster_state().ok()?;
     Some(workers.and_then(|workers| workers.get(short).cloned()).is_some_and(|entry| {
         reference_process_gone(
@@ -873,7 +873,7 @@ pub(crate) fn roster_worker_gone(short: &str) -> Option<bool> {
     }))
 }
 
-pub(crate) fn roster_host_gone(short: &str) -> Option<bool> {
+pub fn roster_host_gone(short: &str) -> Option<bool> {
     let Some(workers) = roster_state().ok()? else { return Some(true) };
     let Some(entry) = workers.get(short) else { return Some(true) };
     Some(host_gone(entry))
@@ -892,7 +892,7 @@ fn host_gone(entry: &Value) -> bool {
     }
 }
 
-pub(crate) fn roster_live_workers() -> (bool, HashSet<String>) {
+pub fn roster_live_workers() -> (bool, HashSet<String>) {
     let Ok(Some(workers)) = roster_state() else { return (false, HashSet::new()) };
     let live = workers.iter()
         .filter(|(_, entry)| entry_pid(entry, "pid") > 0 && !host_gone(entry))
@@ -981,7 +981,7 @@ fn orphan_state(record: &Value, serve_child: Option<&str>, now: &str) -> Value {
     Value::Object(out)
 }
 
-pub(crate) fn adopt_roster_orphans(known: &HashSet<String>) -> Vec<(String, Value)> {
+pub fn adopt_roster_orphans(known: &HashSet<String>) -> Vec<(String, Value)> {
     let list = daemon_client::request(&json!({"op": "list", "proto": 1}));
     let Some(records) = list.get("jobs").and_then(Value::as_array).filter(|_| list.get("ok") == Some(&Value::Bool(true))) else {
         return Vec::new();
@@ -1036,7 +1036,7 @@ pub(crate) fn adopt_roster_orphans(known: &HashSet<String>) -> Vec<(String, Valu
     adopted
 }
 
-pub(crate) fn stop_unserved(short: &str) -> bool {
+pub fn stop_unserved(short: &str) -> bool {
     let workers = roster_workers();
     // No entry counts as nothing running only when the roster says so; one
     // that can't be read or parsed may still name a host.
@@ -1203,7 +1203,7 @@ fn spawn_acceptor(
     })
 }
 
-pub(crate) const LOCK_START_KEY: &str = if cfg!(windows) { "procStartFt" } else { "procStart" };
+pub const LOCK_START_KEY: &str = if cfg!(windows) { "procStartFt" } else { "procStart" };
 
 fn supervisor_start(mut probe: impl FnMut() -> Option<String>, wait: impl FnOnce(Duration)) -> Option<String> {
     probe().or_else(|| {
@@ -1503,7 +1503,7 @@ fn zombie(_pid: u32) -> bool {
     false
 }
 
-pub(crate) fn process_gone(pid: u32, identity: &str) -> bool {
+pub fn process_gone(pid: u32, identity: &str) -> bool {
     if pid == 0 {
         return false;
     }
@@ -1515,7 +1515,7 @@ pub(crate) fn process_gone(pid: u32, identity: &str) -> bool {
 
 // A legacy session file has no host identity. Bind its launch time to
 // the current process before signalling that one PID, never its group.
-pub(crate) fn signal_session(pid: u32, started: u64, stamp: Option<&str>) -> bool {
+pub fn signal_session(pid: u32, started: u64, stamp: Option<&str>) -> bool {
     if pid <= 1 || pid > i32::MAX as u32 || pid == std::process::id() {
         return false;
     }
@@ -1543,7 +1543,7 @@ pub(crate) fn signal_session(pid: u32, started: u64, stamp: Option<&str>) -> boo
         && crate::platform::kill(pid as i32, crate::platform::SIGTERM).is_ok()
 }
 
-pub(crate) fn end_lost_worker(pid: u32, identity: &str) -> bool {
+pub fn end_lost_worker(pid: u32, identity: &str) -> bool {
     if process_gone(pid, identity) {
         return true;
     }
@@ -2804,7 +2804,7 @@ fn build_deleted(version: &str) -> bool {
 }
 
 /// The lease label an agents view holds while it is open (2.1.337 `KJr`).
-pub(crate) const AGENTS_VIEW_LEASE: &str = "claude agents";
+pub const AGENTS_VIEW_LEASE: &str = "claude agents";
 
 fn agents_view_open(leases: &HashMap<u64, Value>) -> bool {
     leases.values().any(|client| client.get("label").and_then(Value::as_str) == Some(AGENTS_VIEW_LEASE))
@@ -4237,7 +4237,7 @@ fn detach(command: &mut std::process::Command) {
     }
 }
 
-pub(crate) const UNSETTLED: &str = "EUNSETTLED";
+pub const UNSETTLED: &str = "EUNSETTLED";
 
 fn last_output(session: &Session) -> String {
     static ESCAPES: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
@@ -4751,7 +4751,7 @@ fn before_init_detail(signal: Option<&str>, code: i64, said: Said<'_>, refused_f
     format!("{exit} before init{suffix}")
 }
 
-pub(crate) fn home_relative(path: &str) -> String {
+pub fn home_relative(path: &str) -> String {
     let Some(home) = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
     if path == home {
         "~".into()

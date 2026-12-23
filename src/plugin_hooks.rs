@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-pub(crate) const EVENTS: [&str; 35] = [
+pub const EVENTS: [&str; 35] = [
     "PreToolUse", "PostToolUse", "PostToolUseFailure", "PostToolBatch", "Notification", "UserPromptSubmit", "UserPromptExpansion",
     "SessionStart", "SessionEnd", "Stop", "StopFailure", "Interrupt", "SubagentStart", "SubagentStop", "PreCompact", "PostCompact",
     "PreModelSwitch", "PostModelSwitch", "PermissionRequest", "PermissionDenied", "Setup", "TeammateIdle", "TaskCreated",
@@ -15,7 +15,7 @@ const GUARDS: [&str; 2] = ["PreToolUse", "PermissionRequest"];
 
 const HOOK_TYPES: [&str; 5] = ["command", "prompt", "mcp_tool", "http", "agent"];
 
-pub(crate) fn plugins_dir() -> PathBuf {
+pub fn plugins_dir() -> PathBuf {
     crate::runtime_env::var_os("CLAUDE_CODE_PLUGIN_CACHE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| crate::config::config_dir().join("plugins"))
@@ -220,7 +220,7 @@ fn merge(into: &mut Option<Map<String, Value>>, other: Map<String, Value>) {
     }
 }
 
-pub(crate) fn contained(root: &Path, relative: &str) -> Option<(PathBuf, Option<PathBuf>)> {
+pub fn contained(root: &Path, relative: &str) -> Option<(PathBuf, Option<PathBuf>)> {
     let mut full = PathBuf::new();
     for component in root.join(relative).components() {
         match component {
@@ -269,7 +269,7 @@ fn load_file(path: &Path) -> Result<Option<Map<String, Value>>, Unloadable> {
     Ok(Some(hooks.unwrap_or_default()))
 }
 
-pub(crate) fn inline_hooks(value: Value) -> Result<Option<Map<String, Value>>, Unloadable> {
+pub fn inline_hooks(value: Value) -> Result<Option<Map<String, Value>>, Unloadable> {
     let Value::Object(events) = value else {
         return Ok(None);
     };
@@ -382,7 +382,7 @@ fn hook_ok(hook: &Value) -> bool {
     kind != "command" || hook.get("command").is_some_and(Value::is_string)
 }
 
-pub(crate) fn guard_keys(value: &Value) -> bool {
+pub fn guard_keys(value: &Value) -> bool {
     value.as_object().is_some_and(|map| {
         map.iter().any(|(key, inner)| {
             GUARDS.contains(&key.as_str()) && !inner.is_null() && !inner.as_array().is_some_and(Vec::is_empty)
@@ -390,7 +390,7 @@ pub(crate) fn guard_keys(value: &Value) -> bool {
     })
 }
 
-pub(crate) fn is_single_matcher(value: &Value) -> bool {
+pub fn is_single_matcher(value: &Value) -> bool {
     let Some(map) = value.as_object() else {
         return false;
     };

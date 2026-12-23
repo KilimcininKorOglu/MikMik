@@ -2,19 +2,19 @@ use std::sync::OnceLock;
 
 include!(concat!(env!("OUT_DIR"), "/packed_assets.rs"));
 
-pub(crate) static AUTO_MODE_DEFAULTS: &str = include_str!("../assets/auto_mode_defaults.json");
-pub(crate) static HELP: &str = include_str!("../assets/help.txt");
-pub(crate) static DEFERRED_TOOLS: &str = include_str!("../assets/deferred_tools.json");
-pub(crate) static REAL_TOOLS: &str = include_str!("../assets/real_tools.json");
-pub(crate) static INTERACTIVE_TOOLS: &str = include_str!("../assets/interactive_tools.json");
-pub(crate) static PLAN_TOOLS: &str = include_str!("../assets/plan_tools.json");
-pub(crate) static SDK_HOST_TOOLS: &str = include_str!("../assets/sdk_host_tools.json");
-pub(crate) static TUI_TOOLS: &str = include_str!("../assets/tui_tools.json");
-pub(crate) static PROMPT_FULL: &str = include_str!("../assets/prompt/full.txt");
-pub(crate) static DESIGN_SYNC_SKILL_MD: &str = include_str!("../assets/bundled-skills/design-sync/SKILL.md");
-pub(crate) static ARTIFACT_DESIGN_SKILL_MD: &str = include_str!("../assets/bundled-skills/artifact-design-cards/legacy.md");
+pub static AUTO_MODE_DEFAULTS: &str = include_str!("../assets/auto_mode_defaults.json");
+pub static HELP: &str = include_str!("../assets/help.txt");
+pub static DEFERRED_TOOLS: &str = include_str!("../assets/deferred_tools.json");
+pub static REAL_TOOLS: &str = include_str!("../assets/real_tools.json");
+pub static INTERACTIVE_TOOLS: &str = include_str!("../assets/interactive_tools.json");
+pub static PLAN_TOOLS: &str = include_str!("../assets/plan_tools.json");
+pub static SDK_HOST_TOOLS: &str = include_str!("../assets/sdk_host_tools.json");
+pub static TUI_TOOLS: &str = include_str!("../assets/tui_tools.json");
+pub static PROMPT_FULL: &str = include_str!("../assets/prompt/full.txt");
+pub static DESIGN_SYNC_SKILL_MD: &str = include_str!("../assets/bundled-skills/design-sync/SKILL.md");
+pub static ARTIFACT_DESIGN_SKILL_MD: &str = include_str!("../assets/bundled-skills/artifact-design-cards/legacy.md");
 
-pub(crate) struct Packed {
+pub struct Packed {
     frame: &'static [u8],
     len: usize,
     text: OnceLock<Box<str>>,
@@ -58,7 +58,7 @@ struct Skill {
     split: OnceLock<Box<[(&'static str, &'static str)]>>,
 }
 
-pub(crate) fn skill_files(name: &str) -> Option<&'static [(&'static str, &'static str)]> {
+pub fn skill_files(name: &str) -> Option<&'static [(&'static str, &'static str)]> {
     let skill: &'static Skill = SKILLS.iter().find(|skill| skill.name == name)?;
     let files = skill.split.get_or_init(|| {
         let mut rest = skill.packed.text();

@@ -88,7 +88,7 @@ pub fn since_interaction() -> std::time::Duration {
     LAST_INTERACTION.lock().map_or(std::time::Duration::ZERO, |at| at.elapsed())
 }
 
-pub(crate) fn generation() -> Option<u64> {
+pub fn generation() -> Option<u64> {
     WATCH.lock().unwrap_or_else(|error| error.into_inner()).as_ref().map(|watch| watch.generation)
 }
 

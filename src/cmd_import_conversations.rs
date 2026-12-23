@@ -377,7 +377,7 @@ fn u64_at(data: &[u8], at: usize) -> Result<u64, String> {
     Ok(u32_at(data, at)? + u32_at(data, at + 4)? * 4_294_967_296)
 }
 
-pub(crate) fn unzip(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
+pub fn unzip(data: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
     let mut entries = Vec::new();
     if data.len() < 22 {
         return Err(zip_error(None));

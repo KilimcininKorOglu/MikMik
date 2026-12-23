@@ -35,7 +35,7 @@ pub fn bind(rt: Arc<Runtime>, streaming_input: bool) {
     STREAMING_INPUT.store(streaming_input, Ordering::Relaxed);
 }
 
-pub(crate) fn bound_runtime() -> Option<Arc<Runtime>> {
+pub fn bound_runtime() -> Option<Arc<Runtime>> {
     RUNTIME.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
@@ -80,7 +80,7 @@ fn feedback(event: &str, code: i32, stderr: &str) -> Option<String> {
     })
 }
 
-pub(crate) struct StartOutput {
+pub struct StartOutput {
     command: Option<String>,
     plugin: Option<String>,
     success: bool,

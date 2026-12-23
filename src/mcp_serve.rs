@@ -15,7 +15,7 @@ use crate::tools::{self, Runtime};
 const LATEST_PROTOCOL: &str = "2025-11-25";
 const SUPPORTED_PROTOCOLS: [&str; 5] = [LATEST_PROTOCOL, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 
-pub(crate) fn negotiated_protocol(params: &Value) -> &str {
+pub fn negotiated_protocol(params: &Value) -> &str {
     let asked = params.get("protocolVersion").and_then(Value::as_str).unwrap_or("");
     if SUPPORTED_PROTOCOLS.contains(&asked) { asked } else { LATEST_PROTOCOL }
 }

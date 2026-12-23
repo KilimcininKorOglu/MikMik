@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, OnceLock};
 
 /// Loopback port inside the sandbox that forwards to the HTTP proxy.
-pub(crate) const HTTP_PORT: u16 = 3128;
+pub const HTTP_PORT: u16 = 3128;
 /// Loopback port inside the sandbox that forwards to the SOCKS proxy.
-pub(crate) const SOCKS_PORT: u16 = 1080;
+pub const SOCKS_PORT: u16 = 1080;
 
 const ATTEMPTS: u64 = 5;
 const LISTEN_OPTIONS: &str = "fork,reuseaddr,nodelay,backlog=4096";
@@ -121,7 +121,7 @@ impl Inner {
 }
 
 /// POSIX-shell quoting, one word per argument, joined by spaces.
-pub(crate) fn quote<S: AsRef<str>>(words: &[S]) -> String {
+pub fn quote<S: AsRef<str>>(words: &[S]) -> String {
     words
         .iter()
         .map(|word| {
@@ -145,14 +145,14 @@ fn plain(word: &str) -> bool {
 }
 
 /// The prefix that starts a command through the unix-socket filter helper.
-pub(crate) fn seccomp_prefix(helper: &Path, allow_nested_userns: bool) -> String {
+pub fn seccomp_prefix(helper: &Path, allow_nested_userns: bool) -> String {
     let nested = if allow_nested_userns { "1" } else { "0" };
     format!("SRT_ALLOW_NESTED_USERNS={nested} ARGV0={} {} ", quote(&[super::seccomp::ARGV0]), quote(&[helper.to_string_lossy()]))
 }
 
 /// The `-c` script for the sandbox's shell: start both inner listeners,
 /// stop them when the command ends, wait until they listen, then run it.
-pub(crate) fn script(http: &str, socks: &str, command: &str, seccomp: Option<&str>, shell: &str, socat: &str) -> String {
+pub fn script(http: &str, socks: &str, command: &str, seccomp: Option<&str>, shell: &str, socat: &str) -> String {
     let socat = quote(&[socat]);
     let listen = |port: u16, socket: &str| {
         format!(
@@ -189,7 +189,7 @@ pub(super) fn socat_failure() -> Option<&'static str> {
 static BRIDGE: OnceLock<Result<Sockets, String>> = OnceLock::new();
 
 /// Starts the host side once per session, forwarding to the proxy ports.
-pub(crate) fn ensure(http_port: u16, socks_port: u16) -> Result<&'static Sockets, &'static str> {
+pub fn ensure(http_port: u16, socks_port: u16) -> Result<&'static Sockets, &'static str> {
     BRIDGE
         .get_or_init(|| {
             let started = start(http_port, socks_port);
@@ -203,7 +203,7 @@ pub(crate) fn ensure(http_port: u16, socks_port: u16) -> Result<&'static Sockets
 }
 
 /// The refusal for a command that needs a bridge that would not start.
-pub(crate) fn refusal(reason: &'static str, required: bool) -> &'static str {
+pub fn refusal(reason: &'static str, required: bool) -> &'static str {
     static REQUIRED: OnceLock<String> = OnceLock::new();
     static ENABLED: OnceLock<String> = OnceLock::new();
     if required {

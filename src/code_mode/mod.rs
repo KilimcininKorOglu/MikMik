@@ -37,7 +37,7 @@ pub fn active() -> bool {
     state::with(|core| core.pinned_off.is_none()) && active_unpinned()
 }
 
-pub(crate) fn active_unpinned() -> bool {
+pub fn active_unpinned() -> bool {
     state::accepted() && engine_ready()
 }
 
@@ -290,7 +290,7 @@ pub fn declare(defs: &mut Vec<crate::api::ToolDef>, mode: &str, enabled: &[Strin
 /// yields once the call has run, so in the transcript the snapshot leads the
 /// assistant row. Other replies leave it to the next request, after their
 /// results.
-pub(crate) fn snapshot_leads_reply(tool_uses: &[(String, String, serde_json::Value)]) -> bool {
+pub fn snapshot_leads_reply(tool_uses: &[(String, String, serde_json::Value)]) -> bool {
     enabled() && calls_script(tool_uses)
 }
 
@@ -325,7 +325,7 @@ mod snapshot_order_tests {
 
 static INNER_CALLS: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<serde_json::Value>>>> = std::sync::Mutex::new(None);
 
-pub(crate) fn keep_inner_calls(outer_id: &str, calls: Vec<serde_json::Value>) {
+pub fn keep_inner_calls(outer_id: &str, calls: Vec<serde_json::Value>) {
     if calls.is_empty() { return; }
     INNER_CALLS.lock().unwrap_or_else(|error| error.into_inner()).get_or_insert_with(Default::default).insert(outer_id.to_string(), calls);
 }
@@ -336,7 +336,7 @@ pub fn take_inner_calls(outer_id: &str) -> Vec<serde_json::Value> {
 
 static RUNNING_INNER: std::sync::Mutex<Option<std::collections::HashSet<String>>> = std::sync::Mutex::new(None);
 
-pub(crate) fn inner_call_running(id: &str, running: bool) {
+pub fn inner_call_running(id: &str, running: bool) {
     let mut guard = RUNNING_INNER.lock().unwrap_or_else(|error| error.into_inner());
     let set = guard.get_or_insert_with(Default::default);
     if running { set.insert(id.to_string()); } else { set.remove(id); }
@@ -385,7 +385,7 @@ impl LiveEntry {
 
 static LIVE_CALLS: std::sync::Mutex<Option<std::collections::HashMap<String, Vec<LiveEntry>>>> = std::sync::Mutex::new(None);
 
-pub(crate) fn live_call_started(outer_id: &str, id: &str, name: &str, input: &serde_json::Value, executing: std::sync::Arc<CallStart>) {
+pub fn live_call_started(outer_id: &str, id: &str, name: &str, input: &serde_json::Value, executing: std::sync::Arc<CallStart>) {
     let mut guard = LIVE_CALLS.lock().unwrap_or_else(|error| error.into_inner());
     guard.get_or_insert_with(Default::default).entry(outer_id.to_string()).or_default().push(LiveEntry {
         id: id.to_string(),
@@ -406,7 +406,7 @@ fn live_call_answered(id: &str) {
     }
 }
 
-pub(crate) fn live_call_ended(outer_id: &str, id: &str) {
+pub fn live_call_ended(outer_id: &str, id: &str) {
     let mut guard = LIVE_CALLS.lock().unwrap_or_else(|error| error.into_inner());
     let Some(calls) = guard.as_mut().and_then(|map| map.get_mut(outer_id)) else { return };
     if let Some(entry) = calls.iter_mut().find(|entry| entry.id == id) {
@@ -441,15 +441,15 @@ tokio::task_local! {
     pub(crate) static INNER_HOOK_STOP: std::sync::Arc<std::sync::Mutex<Option<(String, String, String)>>>;
 }
 
-pub(crate) const HOOK_STOPPED: &str = "This tool call did not run. A hook returned continue: false for another tool call from the same piece of code, so every further tool call from it is refused. The hook's reason is sent with that code's result.";
+pub const HOOK_STOPPED: &str = "This tool call did not run. A hook returned continue: false for another tool call from the same piece of code, so every further tool call from it is refused. The hook's reason is sent with that code's result.";
 
-pub(crate) fn inner_call_hook_stopped(name: &str, id: &str, reason: &str) {
+pub fn inner_call_hook_stopped(name: &str, id: &str, reason: &str) {
     let _ = INNER_HOOK_STOP.try_with(|slot| {
         slot.lock().unwrap_or_else(|error| error.into_inner()).get_or_insert_with(|| (name.to_string(), id.to_string(), reason.to_string()));
     });
 }
 
-pub(crate) fn hook_stopped_another_call(id: &str) -> bool {
+pub fn hook_stopped_another_call(id: &str) -> bool {
     INNER_HOOK_STOP.try_with(|slot| slot.lock().unwrap_or_else(|error| error.into_inner()).as_ref().is_some_and(|(_, by, _)| by != id)).unwrap_or(false)
 }
 
@@ -457,7 +457,7 @@ pub(crate) fn hook_stopped_another_call(id: &str) -> bool {
 /// comes first: the call passing its checks and starting, or the script that
 /// made it returning, which closes it so the call can no longer start.
 #[derive(Debug, Default)]
-pub(crate) struct CallStart {
+pub struct CallStart {
     state: AtomicU8,
     /// Set once the script's end has looked at the call.
     #[cfg(test)]
@@ -504,7 +504,7 @@ tokio::task_local! {
 
 /// The point where a script's tool call, its checks passed, would start.
 /// A call whose script has already returned is refused here.
-pub(crate) async fn inner_call_starts() -> Result<(), &'static str> {
+pub async fn inner_call_starts() -> Result<(), &'static str> {
     #[cfg(test)]
     let delay = CHECKS_DELAY.try_with(|delay| *delay).ok();
     #[cfg(test)]
@@ -526,6 +526,6 @@ pub(crate) async fn inner_call_starts() -> Result<(), &'static str> {
     Ok(())
 }
 
-pub(crate) fn defer_image_check(path: &str) -> bool {
+pub fn defer_image_check(path: &str) -> bool {
     INNER_READ.try_with(|slot| *slot.lock().unwrap_or_else(|error| error.into_inner()) = Some(path.to_string())).is_ok()
 }

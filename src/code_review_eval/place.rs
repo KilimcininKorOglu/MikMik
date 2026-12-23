@@ -4,7 +4,7 @@ use super::format::because;
 use super::schema::DEFAULT_EVAL_DIR;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct FsError {
+pub struct FsError {
     pub(crate) message: String,
     pub(crate) missing: bool,
     pub(crate) code: Option<String>,
@@ -29,12 +29,12 @@ impl FsError {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Place {
+pub struct Place {
     pub(crate) repo_dir: PathBuf,
     pub(crate) eval_dir: PathBuf,
 }
 
-pub(crate) fn relative(from: &Path, to: &Path) -> PathBuf {
+pub fn relative(from: &Path, to: &Path) -> PathBuf {
     let from: Vec<Component> = from.components().collect();
     let to: Vec<Component> = to.components().collect();
     let shared = from.iter().zip(&to).take_while(|(a, b)| a == b).count();
@@ -48,7 +48,7 @@ pub(crate) fn relative(from: &Path, to: &Path) -> PathBuf {
     out
 }
 
-pub(crate) fn within(root: &Path, path: &Path, same: bool) -> bool {
+pub fn within(root: &Path, path: &Path, same: bool) -> bool {
     let rel = relative(root, path);
     if rel.as_os_str().is_empty() {
         return same;
@@ -63,12 +63,12 @@ fn folded(part: &str) -> String {
     if trimmed.is_empty() { lower } else { trimmed.to_string() }
 }
 
-pub(crate) fn through_git(root: &Path, path: &Path) -> bool {
+pub fn through_git(root: &Path, path: &Path) -> bool {
     static GIT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"^(\.git|git~\d+)$").expect("git part"));
     relative(root, path).components().any(|part| GIT.is_match(&folded(&part.as_os_str().to_string_lossy())))
 }
 
-pub(crate) fn real_or_planned(path: &Path) -> PathBuf {
+pub fn real_or_planned(path: &Path) -> PathBuf {
     match crate::platform::canonicalize(path) {
         Ok(real) => real,
         Err(_) => match (path.parent(), path.file_name()) {
@@ -78,11 +78,11 @@ pub(crate) fn real_or_planned(path: &Path) -> PathBuf {
     }
 }
 
-pub(crate) fn resolve(base: &Path, rel: &str) -> PathBuf {
+pub fn resolve(base: &Path, rel: &str) -> PathBuf {
     crate::plugin_eval::resolve_lexically(base, rel)
 }
 
-pub(crate) fn git_root(cwd: &Path) -> Option<PathBuf> {
+pub fn git_root(cwd: &Path) -> Option<PathBuf> {
     let mut dir = Some(cwd);
     while let Some(here) = dir {
         if std::fs::symlink_metadata(here.join(".git")).is_ok() {
@@ -93,7 +93,7 @@ pub(crate) fn git_root(cwd: &Path) -> Option<PathBuf> {
     None
 }
 
-pub(crate) fn locate(cwd: &Path, eval_dir: Option<&str>) -> Result<Place, String> {
+pub fn locate(cwd: &Path, eval_dir: Option<&str>) -> Result<Place, String> {
     let Some(repo) = git_root(cwd) else {
         return Err(format!("{} is not in a git repo. Run this inside the repo that you want to test", cwd.display()));
     };
@@ -120,7 +120,7 @@ pub(crate) fn locate(cwd: &Path, eval_dir: Option<&str>) -> Result<Place, String
     Ok(Place { repo_dir: repo, eval_dir: eval })
 }
 
-pub(crate) fn inside_repo(repo: &Path, path: &Path) -> Result<PathBuf, FsError> {
+pub fn inside_repo(repo: &Path, path: &Path) -> Result<PathBuf, FsError> {
     let real_repo = crate::platform::canonicalize(repo).map_err(|error| FsError::io(&error, "realpath", repo))?;
     let real = crate::platform::canonicalize(path).map_err(|error| FsError::io(&error, "realpath", path))?;
     if !real.is_absolute() || !within(&real_repo, &real, true) {
@@ -132,9 +132,9 @@ pub(crate) fn inside_repo(repo: &Path, path: &Path) -> Result<PathBuf, FsError> 
     Ok(real)
 }
 
-pub(crate) const MAX_MIB: u64 = 16;
+pub const MAX_MIB: u64 = 16;
 
-pub(crate) fn read_plain(path: &Path, mib: u64) -> Result<String, FsError> {
+pub fn read_plain(path: &Path, mib: u64) -> Result<String, FsError> {
     let cap = mib * 1024 * 1024;
     let bytes = read_capped(path, cap)?;
     match bytes {
@@ -173,12 +173,12 @@ fn read_capped(path: &Path, cap: u64) -> Result<Option<Capped>, FsError> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum SetFile {
+pub enum SetFile {
     Text(String),
     Unread { missing: bool, error: String },
 }
 
-pub(crate) fn read_set_file(place: &Place, name: &str) -> SetFile {
+pub fn read_set_file(place: &Place, name: &str) -> SetFile {
     let shown = place.eval_dir.display();
     match inside_repo(&place.repo_dir, &place.eval_dir.join(name)).and_then(|real| read_plain(&real, MAX_MIB)) {
         Ok(text) => SetFile::Text(text),
@@ -193,7 +193,7 @@ pub(crate) fn read_set_file(place: &Place, name: &str) -> SetFile {
     }
 }
 
-pub(crate) fn repo_relative(root: &Path, path: &Path) -> Option<String> {
+pub fn repo_relative(root: &Path, path: &Path) -> Option<String> {
     within(root, path, true).then(|| relative(root, path).to_string_lossy().into_owned())
 }
 

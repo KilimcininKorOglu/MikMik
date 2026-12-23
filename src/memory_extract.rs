@@ -283,7 +283,7 @@ fn refusal(policy: &crate::permissions::PermissionPolicy, cwd: &Path, name: &str
 /// A deny or ask rule that would refuse every background write to the memory
 /// folder.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Refusing {
+pub struct Refusing {
     deny: bool,
     value: String,
     source: &'static str,
@@ -323,7 +323,7 @@ fn spelled(rule: &crate::permissions::Rule) -> String {
 /// The first rule that would refuse a background memory write: a whole-tool
 /// deny or ask rule on `Write` or `Edit`, then a deny or ask `Edit` path rule
 /// covering the folder's index file.
-pub(crate) fn refusing_rule(policy: &crate::permissions::PermissionPolicy, cwd: &Path, dir: &str) -> Option<Refusing> {
+pub fn refusing_rule(policy: &crate::permissions::PermissionPolicy, cwd: &Path, dir: &str) -> Option<Refusing> {
     for tool in ["Write", "Edit"] {
         if let Some(rule) = policy.deny.iter().find(|rule| rule.denies_entire_tool(tool)) {
             return Some(Refusing::of(true, rule));
@@ -358,7 +358,7 @@ fn first_warning(warned: &std::sync::atomic::AtomicBool, refusing: &Refusing, di
 
 /// Checks the session's rules before a background memory fork. A refused
 /// pass is skipped, and the session is told why once.
-pub(crate) fn refused_in_background(rt: &Runtime, dir: &str, log_prefix: &str) -> bool {
+pub fn refused_in_background(rt: &Runtime, dir: &str, log_prefix: &str) -> bool {
     let Some(refusing) = refusing_now(rt, dir) else { return false };
     crate::skills::debug_log_line(&format!("{log_prefix} {} would refuse memory writes", refusing.named()));
     if let Some(text) = first_warning(&WARNED, &refusing, dir) {
@@ -413,7 +413,7 @@ fn check(name: &str, input: &Value, dir: &str) -> Result<(), String> {
     Err(format!("only Read, Grep, Glob, read-only Bash, and Edit/Write within {dir} are allowed"))
 }
 
-pub(crate) struct Listed {
+pub struct Listed {
     pub(crate) name: String,
     pub(crate) path: PathBuf,
     pub(crate) mtime: std::time::SystemTime,
@@ -455,7 +455,7 @@ fn head_fields(text: &str) -> (Option<String>, Option<String>) {
     (description, kind)
 }
 
-pub(crate) fn scan(dir: &str) -> Vec<Listed> {
+pub fn scan(dir: &str) -> Vec<Listed> {
     let root = Path::new(dir);
     let mut paths = Vec::new();
     walk(root, Path::new(""), &mut paths);
@@ -476,7 +476,7 @@ pub(crate) fn scan(dir: &str) -> Vec<Listed> {
     listed
 }
 
-pub(crate) fn listing(listed: &[Listed]) -> String {
+pub fn listing(listed: &[Listed]) -> String {
     listed
         .iter()
         .map(|file| {
@@ -496,7 +496,7 @@ fn manifest(dir: &str) -> String {
     listing(&scan(dir))
 }
 
-pub(crate) fn rebuilt_index(dir: &Path) -> Option<String> {
+pub fn rebuilt_index(dir: &Path) -> Option<String> {
     let mut paths = Vec::new();
     walk(dir, Path::new(""), &mut paths);
     let mut notes: Vec<(std::time::SystemTime, String, Option<String>)> = paths
@@ -586,7 +586,7 @@ pub fn record_saved(rt: &Runtime, saved: &Saved) -> usize {
     paths.len()
 }
 
-pub(crate) fn removed_notes(commands: &[String], dir: &str) -> Vec<PathBuf> {
+pub fn removed_notes(commands: &[String], dir: &str) -> Vec<PathBuf> {
     commands
         .iter()
         .filter(|command| command.trim_start().starts_with("rm") && memory_rm(command, dir))
@@ -605,7 +605,7 @@ fn counted_off(text: &str, spent: u64) -> String {
     }
 }
 
-pub(crate) struct Fork {
+pub struct Fork {
     pub written: Vec<PathBuf>,
     pub attempted: Vec<PathBuf>,
     pub commands: Vec<String>,
@@ -615,7 +615,7 @@ pub(crate) struct Fork {
     pub read_before: std::collections::HashMap<PathBuf, tools::FileStamp>,
 }
 
-pub(crate) async fn run_fork(
+pub async fn run_fork(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],
@@ -627,7 +627,7 @@ pub(crate) async fn run_fork(
     run_fork_gated(rt, opts, messages, scope, instruction, dir, rounds, &|name, input| gate(rt, name, input, dir)).await
 }
 
-pub(crate) async fn run_fork_gated(
+pub async fn run_fork_gated(
     rt: &Arc<Runtime>,
     opts: &RunOptions,
     messages: &[Message],

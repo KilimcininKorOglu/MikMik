@@ -1136,13 +1136,13 @@ fn git_session_context(git: &GitEvidence) -> (Vec<Value>, Vec<Value>) {
     (vec![source], vec![outcome])
 }
 
-pub(crate) struct WorkSecret {
+pub struct WorkSecret {
     pub(crate) session_ingress_token: String,
     api_base_url: String,
     claude_code_args: Vec<String>,
 }
 
-pub(crate) fn decode_secret(secret: &str) -> Result<WorkSecret, &'static str> {
+pub fn decode_secret(secret: &str) -> Result<WorkSecret, &'static str> {
     use base64::Engine;
     let trimmed = secret.trim_end_matches('=');
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD

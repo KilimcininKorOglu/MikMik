@@ -9,28 +9,28 @@ pub(super) const REPOSITORY_LABEL: &str = "Yes, I trust this folder and its repo
 pub(super) const FOLDER_LABEL: &str = "Yes, I trust this folder";
 pub(super) const CANCEL_LABEL: &str = "No, exit";
 
-pub(crate) const DECLINED_MESSAGE: &str = "MikMik didn't start because this folder isn't trusted.\nRun mikmik again and choose Yes, or run it in another folder.";
+pub const DECLINED_MESSAGE: &str = "MikMik didn't start because this folder isn't trusted.\nRun mikmik again and choose Yes, or run it in another folder.";
 
 const PROJECT_FILE: &str = ".claude/settings.json";
 const LOCAL_FILE: &str = ".claude/settings.local.json";
 const MCP_FILE: &str = ".mcp.json";
 
 #[derive(Default, Debug, PartialEq)]
-pub(crate) struct Allow {
+pub struct Allow {
     pub raw_count: usize,
     pub rules: Vec<String>,
     pub sources: Vec<String>,
 }
 
 #[derive(Default, Debug, PartialEq)]
-pub(crate) struct Dirs {
+pub struct Dirs {
     pub raw_count: usize,
     pub dirs: Vec<String>,
     pub sources: Vec<String>,
 }
 
 #[derive(Default, Debug)]
-pub(crate) struct Facts {
+pub struct Facts {
     pub hooks: Vec<String>,
     pub hook_declarations: Vec<String>,
     pub allow: Allow,
@@ -719,7 +719,7 @@ fn shorten_path(path: &str, room: usize) -> String {
 
 const INTRO: &str = "Quick safety check: Is this a project you created or one you trust? (Like your own code, a well-known open source project, or work from your team). If not, take a moment to review what's in this folder first.";
 
-pub(crate) fn join_list(items: &[String], limit: Option<usize>) -> String {
+pub fn join_list(items: &[String], limit: Option<usize>) -> String {
     match items {
         [] => String::new(),
         [only] => only.clone(),
@@ -742,7 +742,7 @@ pub(crate) fn join_list(items: &[String], limit: Option<usize>) -> String {
     }
 }
 
-pub(crate) fn plural(count: usize, one: &str, many: &str) -> String {
+pub fn plural(count: usize, one: &str, many: &str) -> String {
     if count == 1 { one.to_string() } else { many.to_string() }
 }
 

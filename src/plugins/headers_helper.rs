@@ -8,7 +8,7 @@ use crate::mcp::policy::expand::{helper_withholds, withheld_env_names, BlankList
 const TIMEOUT: Duration = Duration::from_millis(10_000);
 const MAX_BUFFER: usize = 1_000_000;
 
-pub(crate) fn run(command: &str, scrub: bool, env: &[(&str, &str)]) -> Result<BTreeMap<String, String>, &'static str> {
+pub fn run(command: &str, scrub: bool, env: &[(&str, &str)]) -> Result<BTreeMap<String, String>, &'static str> {
     let cwd = super::cwd();
     let mut child = crate::platform::shell::node_shell(command);
     child.current_dir(&cwd);

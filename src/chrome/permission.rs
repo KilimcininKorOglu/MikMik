@@ -838,7 +838,7 @@ pub fn bind(bridge: Arc<Bridge>) {
     *BINDING.lock().unwrap_or_else(|error| error.into_inner()) = Some(bridge);
 }
 
-pub(crate) fn binding() -> Option<Arc<Bridge>> {
+pub fn binding() -> Option<Arc<Bridge>> {
     BINDING.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 

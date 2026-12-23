@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 
 use crate::config::MIKMIK_VERSION;
 
-pub(crate) const GIT_SHA: &str = "880a43ce831a9c306f0191847d8afc895dd017e8";
+pub const GIT_SHA: &str = "880a43ce831a9c306f0191847d8afc895dd017e8";
 const BUN_TRAILER: &str = "Bun v1.4.6 (macOS arm64)";
 const IGNORE_TRUST: &str = "--ignore-persisted-trust";
 
@@ -51,16 +51,16 @@ static ARGS: LazyLock<Vec<String>> = LazyLock::new(|| {
     args
 });
 
-pub(crate) fn effective_args() -> &'static [String] {
+pub fn effective_args() -> &'static [String] {
     &ARGS
 }
 
-pub(crate) fn full_argv() -> Vec<String> {
+pub fn full_argv() -> Vec<String> {
     let program = crate::argv::args().next().unwrap_or_else(|| "claude".to_string());
     std::iter::once(program).chain(effective_args().iter().cloned()).collect()
 }
 
-pub(crate) fn runner_declared_built_in_gh() -> crate::agent_proxy::Offer {
+pub fn runner_declared_built_in_gh() -> crate::agent_proxy::Offer {
     let first = crate::argv::args_os().nth(1).map(|arg| arg.to_string_lossy().into_owned()).unwrap_or_default();
     let Some(words) = first.strip_prefix("--runner-declares=") else { return crate::agent_proxy::Offer::Off };
     let words: Vec<&str> = words.split(',').collect();
@@ -73,7 +73,7 @@ pub(crate) fn runner_declared_built_in_gh() -> crate::agent_proxy::Offer {
     }
 }
 
-pub(crate) fn ignoring_persisted_trust() -> bool {
+pub fn ignoring_persisted_trust() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_IGNORE_PERSISTED_TRUST") || crate::argv::args().any(|arg| arg == IGNORE_TRUST)
 }
 
@@ -89,7 +89,7 @@ fn read_stdin() -> Vec<u8> {
     bytes
 }
 
-pub(crate) fn entry_early(args: &[String]) -> Option<i32> {
+pub fn entry_early(args: &[String]) -> Option<i32> {
     if args.first().map(String::as_str) == Some("--gh-standin") {
         return Some(crate::gh_standin::run(&args[1..]));
     }
@@ -106,7 +106,7 @@ pub(crate) fn entry_early(args: &[String]) -> Option<i32> {
     None
 }
 
-pub(crate) fn entry(args: &[String]) -> Option<i32> {
+pub fn entry(args: &[String]) -> Option<i32> {
     if let Some(code) = background_exec_refusal(args) {
         return Some(code);
     }
@@ -169,7 +169,7 @@ fn background_exec_refusal(args: &[String]) -> Option<i32> {
     None
 }
 
-pub(crate) fn bg_pty_host_refusal() -> Option<&'static str> {
+pub fn bg_pty_host_refusal() -> Option<&'static str> {
     let inside = crate::runtime_env::var_os("CLAUDE_CODE_CHILD_SESSION").is_some() || crate::runtime_env::var_os("CLAUDECODE").is_some();
     (inside && crate::config::growthbook_feature("tengu_swift_sunset") != Some(Value::Bool(false)))
         .then_some("mikmik --bg-pty-host is internal to the background service and can't be started from a MikMik session or a process it launched. To start a background session, run mikmik --bg.")
@@ -216,7 +216,7 @@ fn uncaught(kind: &str, message: &str) -> i32 {
     1
 }
 
-pub(crate) fn js_parse_error(text: &str) -> String {
+pub fn js_parse_error(text: &str) -> String {
     let trimmed = text.trim_start();
     if trimmed.is_empty() {
         return "JSON Parse error: Unexpected EOF".to_string();

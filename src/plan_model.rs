@@ -11,25 +11,25 @@ static SETTING: RwLock<Option<String>> = parking_lot::const_rwlock(None);
 /// next choice of a model.
 static DECLINED: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn set_setting(model: Option<&str>) {
+pub fn set_setting(model: Option<&str>) {
     *SETTING.write() = model.map(str::to_string);
     DECLINED.store(false, Ordering::SeqCst);
 }
 
-pub(crate) fn setting() -> Option<String> {
+pub fn setting() -> Option<String> {
     SETTING.read().clone()
 }
 
-pub(crate) fn setting_upgrades() -> bool {
+pub fn setting_upgrades() -> bool {
     SETTING.read().as_deref().and_then(planner).is_some()
 }
 
-pub(crate) fn decline() {
+pub fn decline() {
     DECLINED.store(true, Ordering::SeqCst);
 }
 
 /// A model setting that plans with one family and executes with another.
-pub(crate) struct Pair {
+pub struct Pair {
     pub setting: &'static str,
     pub label: &'static str,
     pub plan: &'static str,
@@ -43,7 +43,7 @@ const PAIRS: [Pair; 3] = [
 ];
 
 /// The pair that `setting` names, in lower case and without `[1m]`.
-pub(crate) fn pair(setting: &str) -> Option<&'static Pair> {
+pub fn pair(setting: &str) -> Option<&'static Pair> {
     PAIRS.iter().find(|pair| pair.setting == setting)
 }
 
@@ -69,7 +69,7 @@ fn planner(setting: &str) -> Option<Planner> {
 }
 
 /// The family that plans under `setting`, when that is not the execution model.
-pub(crate) fn plan_family(setting: &str) -> Option<&'static str> {
+pub fn plan_family(setting: &str) -> Option<&'static str> {
     planner(setting).filter(|_| !DECLINED.load(Ordering::SeqCst)).map(|planner| planner.family)
 }
 
@@ -77,13 +77,13 @@ fn family(alias: &str) -> String {
     crate::agent::family_default(alias).unwrap_or_else(|| crate::agent::resolve_model_alias(alias))
 }
 
-pub(crate) fn long_context_opt_in(model: &str) -> bool {
+pub fn long_context_opt_in(model: &str) -> bool {
     crate::tips::provider() == "firstParty"
         && crate::config::env_flag("CLAUDE_CODE_DISABLE_1M_CONTEXT") != Some(true)
         && crate::agent::one_m_via_beta(model)
 }
 
-pub(crate) fn resolve(mode: Mode, base: &str) -> String {
+pub fn resolve(mode: Mode, base: &str) -> String {
     // A refusal moved the whole session to `base`, plan mode included.
     if DECLINED.load(Ordering::SeqCst) || crate::refusal_fallback::switched_from(base).is_some() {
         return base.to_string();
@@ -94,7 +94,7 @@ pub(crate) fn resolve(mode: Mode, base: &str) -> String {
 /// The model of a turn in `mode`. The length of the conversation has no part in
 /// it: a setting of `PAIRS` plans with one family and executes with the other,
 /// always.
-pub(crate) fn resolve_with(setting: Option<&str>, mode: Mode, base: &str) -> String {
+pub fn resolve_with(setting: Option<&str>, mode: Mode, base: &str) -> String {
     if mode != Mode::Plan {
         return base.to_string();
     }
@@ -141,7 +141,7 @@ fn warn_once(message: String) {
     }
 }
 
-pub(crate) fn for_main(rt: &Runtime, base: &str) -> String {
+pub fn for_main(rt: &Runtime, base: &str) -> String {
     let mode = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode;
     resolve(mode, base)
 }

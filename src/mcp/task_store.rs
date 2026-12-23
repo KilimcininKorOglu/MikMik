@@ -11,7 +11,7 @@ const MAX_BYTES: u64 = 4 * 1024 * 1024;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Metadata {
+pub struct Metadata {
     pub task_id: String,
     pub session_id: String,
     pub run_id: String,
@@ -39,7 +39,7 @@ impl Metadata {
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Outcome {
+pub struct Outcome {
     pub registry_id: String,
     pub session_id: String,
     pub run_id: String,
@@ -114,7 +114,7 @@ impl Store {
 }
 
 #[derive(Debug)]
-pub(crate) struct Lease {
+pub struct Lease {
     stem: PathBuf,
     _lock: File,
     finished: parking_lot::Mutex<bool>,

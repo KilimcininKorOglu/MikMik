@@ -271,7 +271,7 @@ pub fn prompt_error(typed: &str, args: &str, message: &str) -> LocalTurn {
 
 const CONFIG_USAGE: &str = "Usage: /config key=value [key=value ...]\n  autoCompact=true|false\n  autoConnectIde=true|false\n  autoScroll=true|false\n  checkpoints=true|false\n  copyFullResponse=true|false\n  copyOnSelect=true|false\n  defaultToAgentsView=true|false\n  editor=normal|vim\n  externalEditorContext=true|false\n  gitignore=true|false\n  idleCompaction=true|false\n  language=<value>\n  leftArrowOpensAgents=true|false\n  model=default|sonnet|opus|haiku|fable|best|sonnet[1m]|opus[1m]|fable[1m]|opusplan|fableplan|fablesonnet\n  notifChannel=auto|iterm2|terminal_bell|iterm2_with_bell|kitty|ghostty|notifications_disabled\n  outputStyle=default|Proactive|Concise|Explanatory|Learning\n  permissionMode=default|plan|acceptEdits|auto|dontAsk\n  prStatus=true|false\n  progressBar=true|false\n  promptSuggestionEnabled=true|false\n  recap=true|false\n  reduceMotion=true|false\n  switchModelsOnFlag=Switch automatically|Ask each time\n  theme=auto|dark|light|light-daltonized|dark-daltonized|light-ansi|dark-ansi\n  thinking=true|false\n  timeFormat=auto|12-hour|24-hour|24-hour-utc\n  tips=true|false\n  turnDuration=true|false\n  useAutoModeDuringPlan=true|false\n  verbose=true|false\n  workflowKeywordTriggerEnabled=true|false\n  workflowSizeGuideline=unrestricted|small|medium|large\n  workflows=true|false\n  worktreeBaseRef=fresh|head";
 
-pub(crate) fn agents_text() -> String {
+pub fn agents_text() -> String {
     let root = crate::runtime_env::var("CLAUDE_CONFIG_DIR").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "~/.claude".into());
     format!("The /agents wizard has been removed.\n\nAsk MikMik to create or update subagents for you (e.g. \"create a code-reviewer subagent that ...\"),\nor edit the files directly:\n  \u{2022} .claude/agents/       (this project)\n  \u{2022} {}/agents/     (all projects)\n\nDocs: https://code.claude.com/docs/en/sub-agents", root.trim_end_matches('/'))
 }
@@ -419,7 +419,7 @@ fn subscriber_usage_read() -> Option<Value> {
     crate::usage_limits::last_known::utilization(&read).cloned()
 }
 
-pub(crate) fn usage_text(rt: &Runtime) -> String {
+pub fn usage_text(rt: &Runtime) -> String {
     if crate::usage_limits::subscriber()
         && (crate::usage_limits::plan().is_some() || crate::usage_limits::profile_scope())
         && !crate::usage_limits::usage_based()
@@ -539,7 +539,7 @@ fn token_count(n: u64) -> String {
     }
 }
 
-pub(crate) fn output_style_command(cwd: &std::path::Path, args: &str, bare: bool) -> (String, Option<String>) {
+pub fn output_style_command(cwd: &std::path::Path, args: &str, bare: bool) -> (String, Option<String>) {
     let current = crate::config::load_settings(cwd, None, None, false)
         .merged
         .output_style
@@ -615,7 +615,7 @@ fn ctx_plural(n: usize, singular: &str, plural: &str) -> String {
     }
 }
 
-pub(crate) fn refresh_plugins(cwd: &std::path::Path) {
+pub fn refresh_plugins(cwd: &std::path::Path) {
     crate::plugin_market::install_join::reloaded();
     crate::listing_watch::invalidate();
     crate::tools::bash::plugin_bins_changed();
@@ -625,7 +625,7 @@ pub(crate) fn refresh_plugins(cwd: &std::path::Path) {
     crate::lsp::reinitialize();
 }
 
-pub(crate) fn reload_plugins_text(cwd: &std::path::Path, args: &str, non_interactive: bool) -> String {
+pub fn reload_plugins_text(cwd: &std::path::Path, args: &str, non_interactive: bool) -> String {
     let force = args.split_whitespace().any(|word| word == "--force" || word == "force");
     let interactive = !non_interactive;
     let impact = crate::plugin_market::reload_cache_impact(cwd);
@@ -850,7 +850,7 @@ fn list_agents_note(display_only: bool, available: bool) -> Option<&'static str>
     })
 }
 
-pub(crate) fn display_only_note(name: &str, tools: &[crate::api::ToolDef]) -> Option<&'static str> {
+pub fn display_only_note(name: &str, tools: &[crate::api::ToolDef]) -> Option<&'static str> {
     if name != "list-agents" { return None; }
     list_agents_note(crate::flags::on("bot_protected_tengu_virtual_quilt"), tools.iter().any(|tool| tool.name == "ListAgents"))
 }
@@ -872,7 +872,7 @@ fn list_agents_text(rt: &Runtime) -> String {
     )
 }
 
-pub(crate) fn window_size(n: u64) -> String {
+pub fn window_size(n: u64) -> String {
     let tenths = (n + 50) / 100;
     if tenths >= 10_000 {
         let whole = tenths / 10_000;
@@ -901,7 +901,7 @@ fn grouped(n: u64) -> String {
     out
 }
 
-pub(crate) fn compact_window(value: &str) -> Option<u64> {
+pub fn compact_window(value: &str) -> Option<u64> {
     if value.is_empty() || !value.is_ascii() {
         return None;
     }

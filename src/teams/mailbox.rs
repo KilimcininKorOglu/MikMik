@@ -63,7 +63,7 @@ fn entry_fields(raw: &Map<String, Value>) -> Option<EntryFields<'_>> {
     })
 }
 
-pub(crate) fn parse_entry(value: &Value) -> Option<Entry> {
+pub fn parse_entry(value: &Value) -> Option<Entry> {
     let raw = value.as_object()?;
     let fields = entry_fields(raw)?;
     let text_of = |key: &str| raw.get(key).and_then(Value::as_str).map(str::to_string);

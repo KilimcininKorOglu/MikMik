@@ -6,13 +6,13 @@ use serde_json::{json, Value};
 use super::url_marketplace::{normalized_url, same_origin, shown};
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Helper {
+pub struct Helper {
     pub command: String,
     pub archive_url: String,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Mode {
+pub enum Mode {
     Install,
     Update,
 }
@@ -27,7 +27,7 @@ thread_local! {
     static GRANT: RefCell<Option<Grant>> = const { RefCell::new(None) };
 }
 
-pub(crate) struct Held;
+pub struct Held;
 
 impl Drop for Held {
     fn drop(&mut self) {
@@ -35,7 +35,7 @@ impl Drop for Held {
     }
 }
 
-pub(crate) fn hold(id: &str, mode: Mode, consented: Option<Helper>) -> Held {
+pub fn hold(id: &str, mode: Mode, consented: Option<Helper>) -> Held {
     GRANT.with(|cell| *cell.borrow_mut() = Some(Grant { id: id.to_string(), mode, consented }));
     Held
 }
@@ -90,7 +90,7 @@ fn reviewable(entry: &Value) -> Option<Helper> {
     (entry.get("strict") == Some(&Value::Bool(false))).then(|| Helper { command: command.to_string(), archive_url: url.to_string() })
 }
 
-pub(crate) fn pending(id: &str, entry: &Value) -> Option<Helper> {
+pub fn pending(id: &str, entry: &Value) -> Option<Helper> {
     let market = id.rsplit_once('@').map(|(_, market)| market)?;
     archive_url(entry)?;
     if super::hosted::is_hosted_market(market) || market == super::DIRECTORY {
@@ -124,7 +124,7 @@ fn destination(url: &str) -> String {
     reqwest::Url::parse(url).map_or_else(|_| "[redacted URL]".to_string(), |url| super::archive_display_url(&url))
 }
 
-pub(crate) fn disclosure(helper: &Helper) -> String {
+pub fn disclosure(helper: &Helper) -> String {
     let (command, hidden) = escaped(&helper.command);
     let warning = if hidden { format!("WARNING: {HIDDEN_CHARACTERS} ") } else { String::new() };
     format!(
@@ -133,7 +133,7 @@ pub(crate) fn disclosure(helper: &Helper) -> String {
     )
 }
 
-pub(crate) fn shown_record(helper: &Helper, id: &str, accept: Option<&str>) -> (Value, Option<bool>) {
+pub fn shown_record(helper: &Helper, id: &str, accept: Option<&str>) -> (Value, Option<bool>) {
     let market = id.rsplit_once('@').map_or("", |(_, market)| market);
     let mut record = json!({
         "kind": "entry_helper",
@@ -173,7 +173,7 @@ fn consent_mismatch(kind: &str, name: &str, mode: Mode) -> String {
     }
 }
 
-pub(crate) fn archive_headers(entry: &Value, id: &str, archive_url: &str) -> Result<BTreeMap<String, String>, (String, &'static str)> {
+pub fn archive_headers(entry: &Value, id: &str, archive_url: &str) -> Result<BTreeMap<String, String>, (String, &'static str)> {
     let (name, market) = id.rsplit_once('@').unwrap_or((id, ""));
     let market_source = market_source(market);
     let helper = declared(entry).filter(|_| self::archive_url(entry).is_some());

@@ -9,7 +9,7 @@ use super::repl::Owner;
 
 pub const OWNER_CHANGED: &str = "signed-in claude.ai account or organization changed on this machine \u{2014} run /remote-control to start a session for the current account, or /login to switch back, then /remote-control";
 
-pub(crate) const LOOK_EVERY: Duration = Duration::from_secs(1);
+pub const LOOK_EVERY: Duration = Duration::from_secs(1);
 const AFTER_UNSETTLED: Duration = Duration::from_secs(15);
 const AFTER_OWNED: Duration = Duration::from_secs(300);
 const RECHECKS: u8 = 4;

@@ -1,12 +1,12 @@
 use super::{login_to_console, same, same_lower, World};
 use super::Owner;
 
-pub(crate) const SESSION_OWNER_HELD: &str = "This session belongs to another account, so nothing was sent. Send a message to choose which account to use.";
+pub const SESSION_OWNER_HELD: &str = "This session belongs to another account, so nothing was sent. Send a message to choose which account to use.";
 
-pub(crate) const LOGIN_ENDED: &str = "OAuth refresh token is no longer valid; run /login to re-authenticate";
+pub const LOGIN_ENDED: &str = "OAuth refresh token is no longer valid; run /login to re-authenticate";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Hold {
+pub enum Hold {
     Other,
     LoginEnded,
 }
@@ -57,7 +57,7 @@ impl World {
     }
 }
 
-pub(crate) fn send_hold(session_id: &str) -> Option<&'static str> {
+pub fn send_hold(session_id: &str) -> Option<&'static str> {
     let owner = super::held_owner(session_id)?;
     let world = World::now();
     let hold = if crate::builtin_agents::print_mode() {

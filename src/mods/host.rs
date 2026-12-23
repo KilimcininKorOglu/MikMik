@@ -936,11 +936,11 @@ fn sandboxed(spec: &ChildSpec, cwd: &Path, has_input: bool) -> Result<tokio::pro
     Ok(child)
 }
 
-pub(crate) type TerminalLender = Box<dyn Fn(Box<dyn Fn() + Send + Sync>) -> Result<Box<dyn FnOnce() + Send>, String> + Send + Sync>;
+pub type TerminalLender = Box<dyn Fn(Box<dyn Fn() + Send + Sync>) -> Result<Box<dyn FnOnce() + Send>, String> + Send + Sync>;
 
 static TERMINAL_LENDER: std::sync::Mutex<Option<std::sync::Arc<TerminalLender>>> = std::sync::Mutex::new(None);
 
-pub(crate) fn set_terminal_lender(lender: Option<TerminalLender>) {
+pub fn set_terminal_lender(lender: Option<TerminalLender>) {
     *TERMINAL_LENDER.lock().unwrap_or_else(|error| error.into_inner()) = lender.map(std::sync::Arc::new);
 }
 

@@ -1,13 +1,13 @@
 mod cache;
 mod extract;
 mod manifest;
-pub(crate) mod user_config;
+pub mod user_config;
 
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub(crate) fn is_bundle(spec: &str) -> bool {
+pub fn is_bundle(spec: &str) -> bool {
     spec.ends_with(".mcpb") || spec.ends_with(".dxt")
 }
 
@@ -15,12 +15,12 @@ fn is_url(spec: &str) -> bool {
     spec.starts_with("http://") || spec.starts_with("https://")
 }
 
-pub(super) fn decode_text(bytes: &[u8]) -> String {
+pub fn decode_text(bytes: &[u8]) -> String {
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-pub(crate) fn shown(spec: &str) -> String {
+pub fn shown(spec: &str) -> String {
     let Ok(mut url) = reqwest::Url::parse(spec) else { return spec.to_string() };
     if !url.has_host() {
         return spec.to_string();
@@ -39,7 +39,7 @@ pub(crate) fn shown(spec: &str) -> String {
     url.to_string()
 }
 
-pub(crate) fn listed_entry(spec: &str) -> Value {
+pub fn listed_entry(spec: &str) -> Value {
     let target = if is_url(spec) {
         shown(spec)
     } else {
@@ -66,7 +66,7 @@ fn env_dir() -> Option<PathBuf> {
     (!cwd.starts_with(&dir) && !dir.starts_with(&cwd)).then_some(dir)
 }
 
-pub(crate) fn cache_dir() -> PathBuf {
+pub fn cache_dir() -> PathBuf {
     env_dir().unwrap_or_else(|| plugins_dir().join("mcpb"))
 }
 
@@ -152,12 +152,12 @@ fn download(url: &str, client: reqwest::ClientBuilder, progress: Option<&dyn Fn(
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Loaded { manifest: Value, config: Value, extracted: PathBuf },
     NeedsConfig { manifest: Value, extracted: PathBuf, schema: Map<String, Value>, existing: Map<String, Value>, errors: Vec<String> },
 }
 
-pub(crate) struct Request<'a> {
+pub struct Request<'a> {
     pub(crate) source: &'a str,
     pub(crate) plugin_path: &'a Path,
     pub(crate) plugin_id: &'a str,
@@ -166,7 +166,7 @@ pub(crate) struct Request<'a> {
     pub(crate) want_config: bool,
 }
 
-pub(crate) struct Store<'a> {
+pub struct Store<'a> {
     pub(crate) dir: PathBuf,
     pub(crate) saved: &'a dyn Fn(&str, &str) -> Option<Map<String, Value>>,
     pub(crate) save: &'a dyn Fn(&str, &str, &Map<String, Value>, &Map<String, Value>) -> Result<(), String>,
@@ -253,7 +253,7 @@ fn configure(store: &Store<'_>, request: &Request<'_>, manifest: Value, extracte
     Ok(Outcome::Loaded { manifest, config, extracted })
 }
 
-pub(crate) fn load(store: &Store<'_>, request: &Request<'_>) -> Result<Outcome, String> {
+pub fn load(store: &Store<'_>, request: &Request<'_>) -> Result<Outcome, String> {
     let shown_source = shown(request.source);
     std::fs::create_dir_all(&store.dir).map_err(|error| error.to_string())?;
     crate::skills::debug_log_line(&format!("Loading MCPB from source: {shown_source}"));
@@ -361,9 +361,9 @@ fn skipped_by_env(plugin_id: &str) -> bool {
     !excepted
 }
 
-pub(crate) type Report = Value;
+pub type Report = Value;
 
-pub(crate) fn report_message(report: &Report) -> String {
+pub fn report_message(report: &Report) -> String {
     let text = |key: &str| crate::plugin_market::display_text(report.get(key).and_then(Value::as_str).unwrap_or_default(), 300);
     match report.get("type").and_then(Value::as_str).unwrap_or_default() {
         "mcpb-download-failed" => format!("Failed to download MCPB from {}: {}", text("url"), text("reason")),
@@ -375,7 +375,7 @@ pub(crate) fn report_message(report: &Report) -> String {
     }
 }
 
-pub(crate) fn plugin_bundle(plugin_name: &str, plugin_path: &Path, plugin_id: &str, spec: &str, errors: &mut Vec<Report>, warnings: &mut Vec<Report>) -> Option<Map<String, Value>> {
+pub fn plugin_bundle(plugin_name: &str, plugin_path: &Path, plugin_id: &str, spec: &str, errors: &mut Vec<Report>, warnings: &mut Vec<Report>) -> Option<Map<String, Value>> {
     if !crate::mods::register_judging::admits(plugin_id, "mcpServers", Some(&listed_entry(spec))) {
         return None;
     }
@@ -431,7 +431,7 @@ pub(crate) fn plugin_bundle(plugin_name: &str, plugin_path: &Path, plugin_id: &s
     }
 }
 
-pub(crate) fn declared_options(plugin_path: &Path, plugin_id: &str, local: &[String]) -> (Vec<(String, Map<String, Value>, Map<String, Value>)>, Vec<String>) {
+pub fn declared_options(plugin_path: &Path, plugin_id: &str, local: &[String]) -> (Vec<(String, Map<String, Value>, Map<String, Value>)>, Vec<String>) {
     let mut bundles: Vec<(String, Map<String, Value>, Map<String, Value>)> = Vec::new();
     let mut unreadable = Vec::new();
     for spec in local {
@@ -458,7 +458,7 @@ pub(crate) fn declared_options(plugin_path: &Path, plugin_id: &str, local: &[Str
     (bundles, unreadable)
 }
 
-pub(crate) fn first_bundle(manifest: &Value) -> Option<String> {
+pub fn first_bundle(manifest: &Value) -> Option<String> {
     let specs = match manifest.get("mcpServers") {
         Some(Value::Array(items)) => items.iter().collect::<Vec<_>>(),
         Some(value) => vec![value],
@@ -467,7 +467,7 @@ pub(crate) fn first_bundle(manifest: &Value) -> Option<String> {
     specs.into_iter().filter_map(Value::as_str).find(|spec| is_bundle(spec)).map(str::to_string)
 }
 
-pub(crate) fn marketplace_names_bundle(plugin_path: &Path, plugin_id: &str, plugin_name: &str) -> bool {
+pub fn marketplace_names_bundle(plugin_path: &Path, plugin_id: &str, plugin_name: &str) -> bool {
     let path = plugin_path.join("..").join(".claude-plugin").join("marketplace.json");
     let read = std::fs::read(&path)
         .map_err(|error| error.to_string())
@@ -488,7 +488,7 @@ pub(crate) fn marketplace_names_bundle(plugin_path: &Path, plugin_id: &str, plug
         .is_some()
 }
 
-pub(crate) fn configure_form(plugin_path: &Path, plugin_id: &str, spec: &str) -> Result<(Value, Map<String, Value>, Map<String, Value>), String> {
+pub fn configure_form(plugin_path: &Path, plugin_id: &str, spec: &str) -> Result<(Value, Map<String, Value>, Map<String, Value>), String> {
     if !is_url(spec) && escapes(plugin_path, spec) {
         let report = json!({"type": "path-traversal", "path": shown(spec), "component": "mcp-servers"});
         return Err(format!(
@@ -504,7 +504,7 @@ pub(crate) fn configure_form(plugin_path: &Path, plugin_id: &str, spec: &str) ->
     }
 }
 
-pub(crate) fn save_options(plugin_path: &Path, plugin_id: &str, spec: &str, values: &Map<String, Value>) -> Result<(), String> {
+pub fn save_options(plugin_path: &Path, plugin_id: &str, spec: &str, values: &Map<String, Value>) -> Result<(), String> {
     let store = Store::session()?;
     match load(&store, &Request { source: spec, plugin_path, plugin_id, progress: None, values: Some(values), want_config: false })? {
         Outcome::Loaded { .. } => Ok(()),
@@ -512,7 +512,7 @@ pub(crate) fn save_options(plugin_path: &Path, plugin_id: &str, spec: &str, valu
     }
 }
 
-pub(crate) fn needs_config_line(server: &str, schema: &Map<String, Value>, existing: &Map<String, Value>, plugin_name: &str) -> Option<String> {
+pub fn needs_config_line(server: &str, schema: &Map<String, Value>, existing: &Map<String, Value>, plugin_name: &str) -> Option<String> {
     let errors = user_config::problems(existing, schema);
     if errors.is_empty() {
         return None;
@@ -538,7 +538,7 @@ pub(crate) fn needs_config_line(server: &str, schema: &Map<String, Value>, exist
     ))
 }
 
-pub(crate) fn forget_plugin(plugin_id: &str) {
+pub fn forget_plugin(plugin_id: &str) {
     if zip_cache() || env_dir().is_some() {
         return;
     }
@@ -622,7 +622,7 @@ fn newest(path: &Path) -> Option<std::time::SystemTime> {
     Some(latest)
 }
 
-pub(crate) fn sweep(cutoff: std::time::SystemTime) {
+pub fn sweep(cutoff: std::time::SystemTime) {
     sweep_in(&cache_dir(), cutoff);
 }
 

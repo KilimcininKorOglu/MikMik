@@ -271,7 +271,7 @@ fn failed(error: impl Into<String>) -> Verified {
     Verified::Failed { error: error.into(), command: None }
 }
 
-pub(crate) fn extra_roots(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
+pub fn extra_roots(builder: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
     crate::api::ca_certs::store::trusting(builder)
 }
 
@@ -508,7 +508,7 @@ pub fn aws_profiles() -> Vec<String> {
     names
 }
 
-pub(crate) fn aws_profile(profile: &str) -> Vec<(String, String)> {
+pub fn aws_profile(profile: &str) -> Vec<(String, String)> {
     let (config, credentials) = aws_files();
     let mut values: Vec<(String, String)> = Vec::new();
     let sections = read_ini(&config);

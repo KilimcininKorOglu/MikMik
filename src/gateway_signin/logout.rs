@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use super::{save, storage, GatewayAuth, STORAGE_KEY};
 
-pub(crate) async fn revoke_stored() {
+pub async fn revoke_stored() {
     if !super::provider_is_gateway() {
         return;
     }
@@ -19,6 +19,6 @@ pub(crate) async fn revoke_stored() {
     }
 }
 
-pub(crate) fn forget() {
+pub fn forget() {
     super::hold(None);
 }

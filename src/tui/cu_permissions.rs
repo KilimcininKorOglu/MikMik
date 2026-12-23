@@ -15,7 +15,7 @@ use super::mcp_elicitation::{Dialog, Outcome};
 use super::misc_panels::wrap;
 
 /// `params.mode` of the terminal request that opens this panel.
-pub(crate) const MODE: &str = "computer-use-permissions";
+pub const MODE: &str = "computer-use-permissions";
 const TITLE: &str = "Computer use needs macOS permissions";
 const GUIDE: &str = "enter to confirm \u{b7} esc to cancel";
 /// 337 `OHt`: how often the grants are read again while one is missing.

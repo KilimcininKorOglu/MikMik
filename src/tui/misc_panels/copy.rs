@@ -45,7 +45,7 @@ fn lines_word(count: usize) -> String {
     format!("{count} {}", if count == 1 { "line" } else { "lines" })
 }
 
-pub(crate) struct Picker {
+pub struct Picker {
     args: String,
     choices: Vec<Choice>,
     focus: usize,

@@ -5,8 +5,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use crate::usage_limits as account;
 
-pub(crate) const BETA: &str = "request-tags-2026-08-21";
-pub(crate) const FAILED: &str = "Couldn't load your organization's tags, so nothing changed. Try /tags again.";
+pub const BETA: &str = "request-tags-2026-08-21";
+pub const FAILED: &str = "Couldn't load your organization's tags, so nothing changed. Try /tags again.";
 const OFF: &str = "Session tags aren't on for your account. If you expected them, ask your admin.";
 const EMPTY: &str = "Your organization hasn't allowed any tags on sessions yet. If you expected some, ask your admin.";
 const BLOCKED: &str = "This session can't send tags because experimental API features are off or the API refused tags, so nothing changed.";
@@ -19,7 +19,7 @@ static ACTIVE: Mutex<Option<(String, Selection)>> = Mutex::new(None);
 type Answer<T> = Result<T, &'static str>;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Key {
+pub struct Key {
     pub key_id: uuid::Uuid,
     pub name: String,
     #[serde(default)]
@@ -27,7 +27,7 @@ pub(crate) struct Key {
 }
 #[derive(Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Pick {
+pub struct Pick {
     pub key_id: uuid::Uuid,
     pub value_id: uuid::Uuid,
     #[serde(default)]
@@ -37,7 +37,7 @@ pub(crate) struct Pick {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Choice {
+pub struct Choice {
     pub value_id: uuid::Uuid,
     pub value: String,
 }
@@ -53,12 +53,12 @@ fn organization() -> Option<String> {
     account::organization_uuid()
 }
 
-pub(crate) fn listed() -> bool {
+pub fn listed() -> bool {
     let started = STARTED_WITH_TAGS.lock().unwrap_or_else(|e| e.into_inner());
     started.is_some() && started.as_ref() == account::organization_uuid().as_ref()
 }
 
-pub(crate) fn unavailable_reason() -> Option<String> {
+pub fn unavailable_reason() -> Option<String> {
     let org = organization()?;
     if let Some(reason) = crate::policy_limits::denied(POLICY) {
         return Some(reason);
@@ -113,7 +113,7 @@ fn stored_ids(text: &str) -> Option<Vec<Value>> {
     Some(tags)
 }
 
-pub(crate) fn start(session: &str, resumed: bool) {
+pub fn start(session: &str, resumed: bool) {
     *ACTIVE.lock().unwrap_or_else(|e| e.into_inner()) = None;
     *STARTED_WITH_TAGS.lock().unwrap_or_else(|e| e.into_inner()) = None;
     let Some(org) = organization() else { return };
@@ -152,7 +152,7 @@ pub(crate) fn start(session: &str, resumed: bool) {
 }
 
 #[cfg_attr(test, derive(Default))]
-pub(crate) struct Menu {
+pub struct Menu {
     org: String,
     pub keys: Vec<Key>,
     pub picks: Vec<Pick>,
@@ -268,7 +268,7 @@ fn encoded(picks: &[Pick]) -> Value {
     Value::Object(picks.iter().map(|p| (format!("claude_spend_tag:{}", URL_SAFE_NO_PAD.encode(p.key_id.as_bytes())), Value::String(URL_SAFE_NO_PAD.encode(p.value_id.as_bytes())))).collect())
 }
 
-pub(crate) fn apply(session: Option<&str>, body: &mut Value, betas: &mut Vec<String>) {
+pub fn apply(session: Option<&str>, body: &mut Value, betas: &mut Vec<String>) {
     let active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
     let Some((id, selection)) = active.as_ref() else { return };
     if session != Some(id) || selection.picks.is_empty() || REFUSED.load(Ordering::Relaxed) || crate::api::experimental_betas_off()
@@ -277,7 +277,7 @@ pub(crate) fn apply(session: Option<&str>, body: &mut Value, betas: &mut Vec<Str
     betas.push(BETA.to_string());
 }
 
-pub(crate) fn refuse(code:u16, message:&str, betas:&[String]) -> bool {
+pub fn refuse(code:u16, message:&str, betas:&[String]) -> bool {
     code == 400 && betas.iter().any(|b| b == BETA) && message.contains("tags") && !REFUSED.swap(true, Ordering::Relaxed)
 }
 

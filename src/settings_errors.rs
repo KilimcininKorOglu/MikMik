@@ -9,15 +9,15 @@ const MAX_UNITS: usize = 500;
 
 const FIX_THEN_RESTART: &str = "Fix each problem listed, then start MikMik again. For settings sent with applyFlagSettings, shown as SDK inline settings, send them again instead.";
 
-pub(crate) fn set(errors: Vec<SettingsFileError>) {
+pub fn set(errors: Vec<SettingsFileError>) {
     *ERRORS.lock().unwrap_or_else(|error| error.into_inner()) = errors;
 }
 
-pub(crate) fn all() -> Vec<SettingsFileError> {
+pub fn all() -> Vec<SettingsFileError> {
     ERRORS.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
-pub(crate) fn any(test: impl FnMut(&SettingsFileError) -> bool) -> bool {
+pub fn any(test: impl FnMut(&SettingsFileError) -> bool) -> bool {
     ERRORS.lock().unwrap_or_else(|error| error.into_inner()).iter().any(test)
 }
 
@@ -25,7 +25,7 @@ fn in_downloads_folder(error: &SettingsFileError) -> bool {
     error.path.is_empty() && error.message.ends_with(crate::config::DOWNLOADS_REFUSAL)
 }
 
-pub(crate) fn any_in_downloads_folder(errors: &[SettingsFileError]) -> bool {
+pub fn any_in_downloads_folder(errors: &[SettingsFileError]) -> bool {
     errors.iter().any(in_downloads_folder)
 }
 
@@ -71,7 +71,7 @@ fn rows(errors: &[&SettingsFileError]) -> String {
     lines.join("\n")
 }
 
-pub(crate) fn not_in_effect_text() -> Option<String> {
+pub fn not_in_effect_text() -> Option<String> {
     note(&all())
 }
 
@@ -100,19 +100,19 @@ fn note(errors: &[SettingsFileError]) -> Option<String> {
     (!blocks.is_empty()).then(|| blocks.join("\n"))
 }
 
-pub(crate) fn report_for_print() {
+pub fn report_for_print() {
     if let Some(text) = not_in_effect_text() {
         eprintln!("{text}");
     }
 }
 
-pub(crate) fn dialog_errors() -> Vec<SettingsFileError> {
+pub fn dialog_errors() -> Vec<SettingsFileError> {
     all().into_iter().filter(|error| !in_downloads_folder(error)).collect()
 }
 
 const FLAG_ONLY_PERMISSIONS: [&str; 4] = ["blockFileToolReadsOutsideWorkingDirectories", "blockReadsExemptPaths", "workingDirectoriesAsGiven", "workingDirectoriesExclude"];
 
-pub(crate) fn doctor_clean(text: &str) -> String {
+pub fn doctor_clean(text: &str) -> String {
     let stripped = crate::policy_helpers::strip_ansi(text);
     let mut out = String::with_capacity(stripped.len());
     let mut in_run = false;
@@ -131,7 +131,7 @@ pub(crate) fn doctor_clean(text: &str) -> String {
     out.replace('`', "")
 }
 
-pub(crate) fn doctor_invalid_lines(errors: &[SettingsFileError]) -> Vec<String> {
+pub fn doctor_invalid_lines(errors: &[SettingsFileError]) -> Vec<String> {
     errors
         .iter()
         .map(|error| {
@@ -143,7 +143,7 @@ pub(crate) fn doctor_invalid_lines(errors: &[SettingsFileError]) -> Vec<String> 
         .collect()
 }
 
-pub(crate) fn ignored_permission_notices(sources: &[(String, serde_json::Value)], files: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
+pub fn ignored_permission_notices(sources: &[(String, serde_json::Value)], files: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
     let user_file = files("userSettings");
     let mut notices = Vec::new();
     for name in ["userSettings", "projectSettings", "localSettings", "flagSettings", "policySettings"] {
@@ -175,7 +175,7 @@ pub(crate) fn ignored_permission_notices(sources: &[(String, serde_json::Value)]
     notices
 }
 
-pub(crate) fn doctor_status_lines() -> Vec<String> {
+pub fn doctor_status_lines() -> Vec<String> {
     let files = |name: &str| -> Option<String> {
         let base = crate::config::settings_base(name)?;
         Some(match name {
@@ -202,7 +202,7 @@ fn invalid_entry_lines(files: &[String], retention_pause: Option<&str>) -> Vec<S
     lines
 }
 
-pub(crate) fn status_setting_lines() -> Vec<String> {
+pub fn status_setting_lines() -> Vec<String> {
     let errors = all();
     let mut lines = Vec::new();
     let mut files: Vec<String> = Vec::new();
@@ -234,7 +234,7 @@ pub(crate) fn status_setting_lines() -> Vec<String> {
     lines
 }
 
-pub(crate) fn fix_prompt(errors: &[SettingsFileError], flag_file: Option<&str>) -> Option<String> {
+pub fn fix_prompt(errors: &[SettingsFileError], flag_file: Option<&str>) -> Option<String> {
     if errors.is_empty() {
         return None;
     }

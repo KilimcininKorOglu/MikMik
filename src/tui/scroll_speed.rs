@@ -12,7 +12,7 @@ use super::cmd_panels::{frame, hint_rows};
 use super::markdown::Theme;
 use crate::terminal_setup::WheelSensitivity;
 
-pub(crate) const ENV: &str = "CLAUDE_CODE_SCROLL_SPEED";
+pub const ENV: &str = "CLAUDE_CODE_SCROLL_SPEED";
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Profile {
@@ -486,7 +486,7 @@ fn editor_row(editor: &WheelSensitivity) -> String {
     }
 }
 
-pub(crate) fn command_enabled() -> bool {
+pub fn command_enabled() -> bool {
     super::fullscreen_renderer() && !super::jediterm::is_jediterm()
 }
 

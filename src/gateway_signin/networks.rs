@@ -1,12 +1,12 @@
-pub(crate) const PRIVATE: [&str; 6] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16", "100.64.0.0/10"];
+pub const PRIVATE: [&str; 6] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16", "100.64.0.0/10"];
 const DOCUMENTATION: [&str; 3] = ["192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24"];
 const LOCAL_USE: [&str; 2] = ["198.18.0.0/15", "192.0.0.0/24"];
 const RESERVED: [&str; 3] = ["0.0.0.0/8", "192.88.99.0/24", "224.0.0.0/4"];
 const SHORTEST_PREFIX: u32 = 8;
 const MOST_BLOCKS: usize = 4;
-pub(crate) const UNREADABLE: &str = "(unreadable)";
+pub const UNREADABLE: &str = "(unreadable)";
 
-pub(crate) fn bytes(text: &str) -> Option<Vec<u8>> {
+pub fn bytes(text: &str) -> Option<Vec<u8>> {
     fn octet(part: &str) -> Option<u8> {
         let ok = !part.is_empty() && part.len() <= 3 && part.bytes().all(|b| b.is_ascii_digit()) && (part == "0" || !part.starts_with('0'));
         ok.then(|| part.parse::<u16>().ok()).flatten().filter(|value| *value <= 255).map(|value| value as u8)
@@ -58,7 +58,7 @@ fn mapped(address: &[u8]) -> bool {
     address.len() == 16 && address[..12].iter().enumerate().all(|(at, byte)| *byte == if at < 10 { 0 } else { 255 })
 }
 
-pub(crate) fn contains(address: &str, cidr: &str) -> bool {
+pub fn contains(address: &str, cidr: &str) -> bool {
     let unzoned = match address.find('%') {
         Some(at) if address[..at].contains(':') || at + 1 == address.len() => &address[..at],
         _ => address,
@@ -84,15 +84,15 @@ pub(crate) fn contains(address: &str, cidr: &str) -> bool {
     })
 }
 
-pub(crate) fn is_ipv4(text: &str) -> bool {
+pub fn is_ipv4(text: &str) -> bool {
     !text.contains(':') && bytes(text).is_some()
 }
 
-pub(crate) fn is_ipv6(text: &str) -> bool {
+pub fn is_ipv6(text: &str) -> bool {
     text.contains(':') && bytes(text).is_some_and(|b| b.len() == 16)
 }
 
-pub(crate) fn private(address: &str) -> bool {
+pub fn private(address: &str) -> bool {
     let lower = address.split('%').next().unwrap_or(address).to_ascii_lowercase();
     if is_ipv4(&lower) {
         return PRIVATE.iter().any(|block| contains(&lower, block));
@@ -114,7 +114,7 @@ fn base(cidr: &str) -> &str {
     cidr.split('/').next().unwrap_or(cidr)
 }
 
-pub(crate) fn declared(list: &[String]) -> Result<Vec<String>, String> {
+pub fn declared(list: &[String]) -> Result<Vec<String>, String> {
     let refuse = |what: String| format!("gatewayInternalNetworks in managed settings {what}.");
     if list.iter().any(|entry| entry == UNREADABLE) {
         return Err(refuse("is not a list of CIDR strings; sign-in is refused until it is fixed".into()));
@@ -163,7 +163,7 @@ pub(crate) fn declared(list: &[String]) -> Result<Vec<String>, String> {
     Ok(blocks)
 }
 
-pub(crate) fn cidr_facts(address: &str) -> Vec<String> {
+pub fn cidr_facts(address: &str) -> Vec<String> {
     let address = address.strip_prefix("::ffff:").unwrap_or(address);
     let Some(ip) = bytes(address).filter(|b| b.len() == 4 && is_ipv4(address)) else { return Vec::new() };
     let value = ip.iter().fold(0u64, |acc, byte| acc * 256 + u64::from(*byte));

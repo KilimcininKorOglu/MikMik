@@ -72,7 +72,7 @@ fn current_uid() -> Option<u32> {
     None
 }
 
-pub(crate) fn sign_in_refusal() -> Option<String> {
+pub fn sign_in_refusal() -> Option<String> {
     let organization_sign_in = !crate::org_state::live_hybrid_organizations().is_empty();
     let enforced = crate::managed_settings::resolve()
         .is_some_and(|policy| policy.get("enforceAnthropicSignIn") == Some(&Value::Bool(true)));
@@ -86,7 +86,7 @@ pub(crate) fn sign_in_refusal() -> Option<String> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Preflight {
+pub struct Preflight {
     pub(crate) ok: bool,
     pub(crate) message: Option<String>,
     pub(crate) warning: Option<String>,
@@ -116,7 +116,7 @@ fn federation_from_env() -> bool {
         && !env_nonempty("ANTHROPIC_UNIX_SOCKET")
 }
 
-pub(crate) async fn auth_preflight(http: &reqwest::Client) -> Preflight {
+pub async fn auth_preflight(http: &reqwest::Client) -> Preflight {
     if let Some(message) = sign_in_refusal() {
         return Preflight::refused(message);
     }
@@ -162,7 +162,7 @@ fn exchange_verdict(outcome: Result<(), (Option<u16>, String, bool)>, label: &st
 const EXPIRY_MARGIN_MS: i64 = 300_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Credential {
+pub enum Credential {
     OAuth {
         access_token: String,
         scopes: Vec<String>,
@@ -211,9 +211,9 @@ fn authorization_in_custom_headers() -> bool {
     custom_header_names().iter().any(|name| name.eq_ignore_ascii_case("authorization"))
 }
 
-pub(crate) type Refresh = std::pin::Pin<Box<dyn Future<Output = Option<i64>> + Send>>;
+pub type Refresh = std::pin::Pin<Box<dyn Future<Output = Option<i64>> + Send>>;
 
-pub(crate) async fn resolve_credential<R, F>(timeout_seconds: u64, rotate: R) -> Option<Credential>
+pub async fn resolve_credential<R, F>(timeout_seconds: u64, rotate: R) -> Option<Credential>
 where
     R: FnOnce(i64, i64, Refresh) -> F,
     F: Future<Output = ()>,
@@ -270,7 +270,7 @@ fn sealed_dir(sandbox: &Sandbox) -> PathBuf {
 }
 
 #[cfg(unix)]
-pub(crate) fn seal(sandbox: &Sandbox) -> Result<PathBuf, Refusal> {
+pub fn seal(sandbox: &Sandbox) -> Result<PathBuf, Refusal> {
     use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
     if platform() == "windows" {
         return Err(Refusal::new("directory modes do not restrict access on Windows", "eval kept-sandbox seal unavailable on windows"));
@@ -351,7 +351,7 @@ pub(crate) fn seal(_sandbox: &Sandbox) -> Result<PathBuf, Refusal> {
     Err(Refusal::new("directory modes do not restrict access on Windows", "eval kept-sandbox seal unavailable on windows"))
 }
 
-pub(crate) fn sealed_note(sandbox: &Sandbox, sealed: &Path) -> String {
+pub fn sealed_note(sandbox: &Sandbox, sealed: &Path) -> String {
     format!(
         "home/ and tmp/ in it were written by the plugin under test and are sealed in {} (mode 000; the kept directory is read-only) \u{2014} open them with `chmod 700 {} {}` to inspect, and do not run git (or anything that loads configuration from its working directory) anywhere inside the kept directory",
         shell_word(&text(sealed)),
@@ -360,10 +360,10 @@ pub(crate) fn sealed_note(sandbox: &Sandbox, sealed: &Path) -> String {
     )
 }
 
-pub(crate) const AUTH_SNAPSHOT_PREFIX: &str = "claude-eval-auth-";
+pub const AUTH_SNAPSHOT_PREFIX: &str = "claude-eval-auth-";
 const AUTH_SNAPSHOT_STALE: Duration = Duration::from_millis(7_200_000);
 
-pub(crate) fn sweep_auth_snapshots() {
+pub fn sweep_auth_snapshots() {
     let tmp = crate::runtime_env::temp_dir();
     let Ok(listing) = std::fs::read_dir(&tmp) else { return };
     let now = SystemTime::now();
@@ -425,7 +425,7 @@ fn run_with_timeout(program: &str, args: &[&str], env: &std::collections::BTreeM
     (code, reader.join().unwrap_or_default(), timed_out)
 }
 
-pub(crate) fn require_git_env_config(env: &std::collections::BTreeMap<String, String>) -> Result<(), Refusal> {
+pub fn require_git_env_config(env: &std::collections::BTreeMap<String, String>) -> Result<(), Refusal> {
     re!(static VERSION = r"git version (\d+)\.(\d+)");
     let (min_major, min_minor) = GIT_MIN;
     let path = env.get("PATH").cloned().unwrap_or_default();
@@ -464,17 +464,17 @@ pub(crate) fn require_git_env_config(env: &std::collections::BTreeMap<String, St
     ))
 }
 
-pub(crate) const PROBE_TIMEOUT: Duration = Duration::from_millis(5_000);
+pub const PROBE_TIMEOUT: Duration = Duration::from_millis(5_000);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ProbeKind {
+pub enum ProbeKind {
     PathEntry,
     CaBundle,
     CredentialStore,
     Directory,
 }
 
-pub(crate) fn probe_timeout_refusal(kind: ProbeKind) -> Refusal {
+pub fn probe_timeout_refusal(kind: ProbeKind) -> Refusal {
     let seconds = PROBE_TIMEOUT.as_secs();
     match kind {
         ProbeKind::PathEntry => Refusal::new(
@@ -496,7 +496,7 @@ pub(crate) fn probe_timeout_refusal(kind: ProbeKind) -> Refusal {
     }
 }
 
-pub(crate) fn with_probe_timeout<T: Send + 'static>(kind: ProbeKind, probe: impl FnOnce() -> Result<T, Refusal> + Send + 'static) -> Result<T, Refusal> {
+pub fn with_probe_timeout<T: Send + 'static>(kind: ProbeKind, probe: impl FnOnce() -> Result<T, Refusal> + Send + 'static) -> Result<T, Refusal> {
     with_timeout(kind, PROBE_TIMEOUT, probe)
 }
 
@@ -513,14 +513,14 @@ fn with_timeout<T: Send + 'static>(kind: ProbeKind, timeout: Duration, probe: im
 
 const STORE_MAX_BYTES: u64 = 1_048_576;
 
-pub(crate) fn pointer_refusal(why: &str) -> Refusal {
+pub fn pointer_refusal(why: &str) -> Refusal {
     Refusal::new(
         format!("a credentials file in this environment (the AWS config / shared credentials file, the GCP application-default credentials, a kubeconfig, or an Anthropic profile config) could not be followed ({why}), so the Bash sandbox cannot exclude the files it points at \u{2014} a Bash-granting evaluation cannot run here"),
         "eval shell grant refused: credentials pointer file unreadable",
     )
 }
 
-pub(crate) const NULL_DEVICE: &str = if cfg!(windows) { "\\\\.\\nul" } else { "/dev/null" };
+pub const NULL_DEVICE: &str = if cfg!(windows) { "\\\\.\\nul" } else { "/dev/null" };
 
 #[cfg(unix)]
 fn is_null_device(meta: &std::fs::Metadata) -> bool {
@@ -534,7 +534,7 @@ fn is_null_device(_meta: &std::fs::Metadata) -> bool {
     false
 }
 
-pub(crate) fn read_store(path: &Path) -> Result<Option<String>, Refusal> {
+pub fn read_store(path: &Path) -> Result<Option<String>, Refusal> {
     let path = path.to_path_buf();
     with_probe_timeout(ProbeKind::CredentialStore, move || read_store_now(&path))
 }
@@ -605,7 +605,7 @@ fn foreign_owned(_path: &Path) -> bool {
     false
 }
 
-pub(crate) fn token_path(path: &str) -> Result<String, Refusal> {
+pub fn token_path(path: &str) -> Result<String, Refusal> {
     if !crate::platform::is_absolute(path) {
         return Err(pointer_refusal("it names a token file by a relative path"));
     }
@@ -617,13 +617,13 @@ fn parse_json(text: &str, why: &str) -> Result<Value, Refusal> {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Unresolved {
+pub enum Unresolved {
     Absent,
     Unresolvable,
     At(PathBuf),
 }
 
-pub(crate) fn real_parent_join(path: &Path) -> PathBuf {
+pub fn real_parent_join(path: &Path) -> PathBuf {
     let parent = path.parent().unwrap_or(path);
     let real = crate::platform::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
     match path.file_name() {
@@ -644,7 +644,7 @@ fn join_relative(base: PathBuf, relative: &Path) -> PathBuf {
     }
 }
 
-pub(crate) fn resolve_through_missing(path: &Path) -> Unresolved {
+pub fn resolve_through_missing(path: &Path) -> Unresolved {
     let mut at = path.to_path_buf();
     while let Some(parent) = at.parent().map(Path::to_path_buf) {
         if parent == at {
@@ -678,18 +678,18 @@ pub(crate) fn resolve_through_missing(path: &Path) -> Unresolved {
     Unresolved::Absent
 }
 
-pub(crate) fn resolvable(path: &Path) -> bool {
+pub fn resolvable(path: &Path) -> bool {
     resolve_through_missing(path) != Unresolved::Unresolvable
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum LinkTarget {
+pub enum LinkTarget {
     At(PathBuf),
     Absent,
     Unknown,
 }
 
-pub(crate) fn link_target(path: &Path) -> LinkTarget {
+pub fn link_target(path: &Path) -> LinkTarget {
     match crate::platform::canonicalize(path) {
         Ok(real) => return LinkTarget::At(real),
         Err(error) if is_missing(&error) => match resolve_through_missing(path) {
@@ -710,20 +710,20 @@ pub(crate) fn link_target(path: &Path) -> LinkTarget {
 
 const STORE_MAX_ENTRIES: usize = 5000;
 
-pub(crate) const STORE_SKIP_NONE: &[&str] = &[];
-pub(crate) const STORE_SKIP_CLOUD: &[&str] = &["logs", "cache", ".install", "virtenv", "surface_data", "commands", "cliextensions", "telemetry", "bin"];
-pub(crate) const STORE_SKIP_SSH: &[&str] = &["config", "known_hosts", "known_hosts.old", "authorized_keys", "allowed_signers", "environment", "rc"];
-pub(crate) const STORE_SKIP_GNUPG: &[&str] = &["gpg.conf", "gpg-agent.conf", "dirmngr.conf", "scdaemon.conf", "common.conf", "gpa.conf", "sshcontrol"];
-pub(crate) const STORE_SKIP_DOCKER: &[&str] = &["cli-plugins", "buildx", "desktop", "mutagen", "scan", "run", "features.json", "daemon.json", "desktop-build"];
-pub(crate) const STORE_SKIP_DOCKER_ROOT: &[&str] = &["bin", "completions"];
-pub(crate) const STORE_SKIP_KUBE: &[&str] = &["discovery", "http", "http-cache"];
+pub const STORE_SKIP_NONE: &[&str] = &[];
+pub const STORE_SKIP_CLOUD: &[&str] = &["logs", "cache", ".install", "virtenv", "surface_data", "commands", "cliextensions", "telemetry", "bin"];
+pub const STORE_SKIP_SSH: &[&str] = &["config", "known_hosts", "known_hosts.old", "authorized_keys", "allowed_signers", "environment", "rc"];
+pub const STORE_SKIP_GNUPG: &[&str] = &["gpg.conf", "gpg-agent.conf", "dirmngr.conf", "scdaemon.conf", "common.conf", "gpa.conf", "sshcontrol"];
+pub const STORE_SKIP_DOCKER: &[&str] = &["cli-plugins", "buildx", "desktop", "mutagen", "scan", "run", "features.json", "daemon.json", "desktop-build"];
+pub const STORE_SKIP_DOCKER_ROOT: &[&str] = &["bin", "completions"];
+pub const STORE_SKIP_KUBE: &[&str] = &["discovery", "http", "http-cache"];
 const STORE_ENTRY_NAMES: &[&str] = &[
     "config.json", "ca.pem", "cert.pem", "key.pem", "contexts", "trust", "machine", "models", "model-runner", "mcp", "modules", "scout", "cloud",
     "certs.d", "sso", "cli", "credentials", "config", "login", "configurations", "legacy_credentials", "credentials.db", "access_tokens.db",
     "application_default_credentials.json", "cache",
 ];
 
-pub(crate) fn credential_store_link(path: &Path, label: &str, skipped: &[String], skipped_at_root: &[String]) -> Result<Option<PathBuf>, Refusal> {
+pub fn credential_store_link(path: &Path, label: &str, skipped: &[String], skipped_at_root: &[String]) -> Result<Option<PathBuf>, Refusal> {
     let refused = |why: &str| {
         Refusal::new(
             format!("the {label} credential store on this machine {why}, so the Bash sandbox cannot reliably exclude it \u{2014} a Bash-granting evaluation cannot run here; keep the store's contents in one plain directory (its root may be a link)"),
@@ -799,7 +799,7 @@ pub(crate) fn credential_store_link(path: &Path, label: &str, skipped: &[String]
 
 const PROFILE_MAX_DEPTH: usize = 4;
 
-pub(crate) fn anthropic_profile_files(dir: &Path, profile: Option<&str>) -> Result<Vec<PathBuf>, Refusal> {
+pub fn anthropic_profile_files(dir: &Path, profile: Option<&str>) -> Result<Vec<PathBuf>, Refusal> {
     let configs = dir.join("configs");
     let selected = match profile.map(str::trim).filter(|name| !name.is_empty()) {
         Some(name) => Some(name.to_string()),
@@ -906,12 +906,12 @@ fn profile_authentication(config: &Value) -> Option<Option<serde_json::Map<Strin
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct KubeFiles {
+pub struct KubeFiles {
     pub(crate) files: Vec<String>,
     pub(crate) exec_files: Vec<String>,
 }
 
-pub(crate) fn kubeconfig_files(path: &Path) -> Result<KubeFiles, Refusal> {
+pub fn kubeconfig_files(path: &Path) -> Result<KubeFiles, Refusal> {
     re!(static CREDENTIAL_ARG = r"(?i)token|key|secret|cred|passw|pfx|p12");
     re!(static CERT_ARG = r"(?i)cert");
     re!(static AUTHORITY_ARG = r"(?i)authorit|(?:^|[-_.])ca(?:$|[-_.])");
@@ -1108,7 +1108,7 @@ fn expand_home(path: &str, home: &str) -> String {
     }
 }
 
-pub(crate) fn ssh_config_files(path: &Path, home: &str, depth: usize, ssh_dir: Option<&Path>) -> Result<Vec<String>, Refusal> {
+pub fn ssh_config_files(path: &Path, home: &str, depth: usize, ssh_dir: Option<&Path>) -> Result<Vec<String>, Refusal> {
     re!(static DIRECTIVE = r"(?i)^\s*(identityfile|certificatefile|include|proxycommand)(?:\s*=\s*|\s+)(.+?)\s*$");
     re!(static WORD = r#""([^"]*)"|(\S+)"#);
     let ssh_dir = ssh_dir.map(Path::to_path_buf).unwrap_or_else(|| Path::new(home).join(".ssh"));
@@ -1212,7 +1212,7 @@ fn ssh_position(words: &[String]) -> Option<usize> {
     words.iter().rposition(|word| is_ssh_program(word))
 }
 
-pub(crate) fn ssh_command_files(command: &str, home: &str, depth: usize) -> Result<Vec<String>, Refusal> {
+pub fn ssh_command_files(command: &str, home: &str, depth: usize) -> Result<Vec<String>, Refusal> {
     re!(static OPTION = r"(?is)^(IdentityFile|CertificateFile|ProxyCommand)(?:\s*=\s*|\s+)(.+)$");
     let words = ssh_words(command, home)?;
     let mut out = Vec::new();
@@ -1362,7 +1362,7 @@ fn ssh_words(command: &str, home: &str) -> Result<Vec<String>, Refusal> {
     Ok(words)
 }
 
-pub(crate) fn gitconfig_files(path: Option<&Path>, home: &str, depth: usize, given: Option<&str>) -> Result<Vec<String>, Refusal> {
+pub fn gitconfig_files(path: Option<&Path>, home: &str, depth: usize, given: Option<&str>) -> Result<Vec<String>, Refusal> {
     re!(static SECTION = r"(?i)^\s*\[\s*([a-z0-9.-]+)[^\]]*\]\s*(.*)$");
     re!(static ENTRY = r"(?i)^\s*([a-z][a-z0-9-]*)\s*=\s*(.+?)\s*$");
     re!(static CONTINUATION = r"\\\r?\n");
@@ -1548,7 +1548,7 @@ fn relocating_property(name: &str) -> bool {
     PROPERTY.is_match(name)
 }
 
-pub(crate) fn jvm_build_stores(get_env: &dyn Fn(&str) -> Option<String>) -> Result<Vec<String>, Refusal> {
+pub fn jvm_build_stores(get_env: &dyn Fn(&str) -> Option<String>) -> Result<Vec<String>, Refusal> {
     re!(static NESTED = r"(?s)^-D[^=]+=\s*(-.*)$");
     re!(static RELOCATING_WORD = r"(?i)^-D[^=]*=|^-{1,2}[a-z-]*(?:settings|ivy|sbt-dir)");
     re!(static DEFINE = r"(?s)^-D([^=]+)=(.+)$");
@@ -1639,7 +1639,7 @@ pub(crate) fn jvm_build_stores(get_env: &dyn Fn(&str) -> Option<String>) -> Resu
     Ok(out)
 }
 
-pub(crate) fn krb5_files(krb5_config: Option<&str>) -> Result<Vec<String>, Refusal> {
+pub fn krb5_files(krb5_config: Option<&str>) -> Result<Vec<String>, Refusal> {
     re!(static INCLUDE = r"(?i)^(include|includedir)\s+(.+)$");
     re!(static SECTION = r"^\[([^\]]+)\]");
     re!(static LOCATOR = r"(?i)^(default_ccache_name|default_keytab_name|default_client_keytab_name)\s*=\s*(.+)$");
@@ -1713,7 +1713,7 @@ pub(crate) fn krb5_files(krb5_config: Option<&str>) -> Result<Vec<String>, Refus
     Ok(out)
 }
 
-pub(crate) fn kerberos_locator(value: Option<&str>) -> Result<Vec<String>, Refusal> {
+pub fn kerberos_locator(value: Option<&str>) -> Result<Vec<String>, Refusal> {
     re!(static TYPED = r"^([A-Za-z]+):(.*)$");
     let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else { return Ok(Vec::new()) };
     let (kind, mut rest) = match TYPED.captures(value) {
@@ -1739,7 +1739,7 @@ pub(crate) fn kerberos_locator(value: Option<&str>) -> Result<Vec<String>, Refus
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct GoAuth {
+pub struct GoAuth {
     pub(crate) stores: Vec<String>,
     pub(crate) programs: Vec<String>,
 }
@@ -1769,7 +1769,7 @@ fn goauth_words(text: &str) -> Option<Vec<String>> {
     Some(words)
 }
 
-pub(crate) fn goauth_files(goauth: Option<&str>, home: &str, path_dirs: &[String]) -> Result<GoAuth, Refusal> {
+pub fn goauth_files(goauth: Option<&str>, home: &str, path_dirs: &[String]) -> Result<GoAuth, Refusal> {
     re!(static GITDIR = r"(?m)^gitdir:\s*(.+?)\s*$");
     let mut out = GoAuth::default();
     let Some(goauth) = goauth.filter(|value| !value.trim().is_empty()) else { return Ok(out) };
@@ -1812,7 +1812,7 @@ pub(crate) fn goauth_files(goauth: Option<&str>, home: &str, path_dirs: &[String
     Ok(out)
 }
 
-pub(crate) fn ansible_vault_files(get_env: &dyn Fn(&str) -> Option<String>, home: &str, cwd: &Path) -> Result<Vec<String>, Refusal> {
+pub fn ansible_vault_files(get_env: &dyn Fn(&str) -> Option<String>, home: &str, cwd: &Path) -> Result<Vec<String>, Refusal> {
     re!(static INDENTED = r"^[ \t]+\S");
     re!(static COMMENT = r"^[ \t]*[#;]");
     re!(static SECTION = r"^\[([^\]]+)\]");
@@ -1916,7 +1916,7 @@ const GIT_HELPER_DIRS: [&str; 9] = [
     "/Applications/Xcode.app/Contents/Developer/usr/libexec/git-core",
 ];
 
-pub(crate) fn keychain_helpers(path_dirs: &[String]) -> Result<Vec<String>, Refusal> {
+pub fn keychain_helpers(path_dirs: &[String]) -> Result<Vec<String>, Refusal> {
     let mut out = vec!["/usr/bin/security".to_string()];
     let dirs = dedupe(path_dirs.iter().cloned().chain(GIT_HELPER_DIRS.iter().map(|dir| dir.to_string())));
     for dir in dirs {
@@ -1943,7 +1943,7 @@ pub(crate) fn keychain_helpers(path_dirs: &[String]) -> Result<Vec<String>, Refu
     Ok(out)
 }
 
-pub(crate) fn pg_service_files(files: &[PathBuf]) -> Result<Vec<String>, Refusal> {
+pub fn pg_service_files(files: &[PathBuf]) -> Result<Vec<String>, Refusal> {
     re!(static ENTRY = r"(?i)^\s*(sslkey|passfile)\s*=\s*(.+?)\s*$");
     let mut out = Vec::new();
     for file in files {
@@ -1959,7 +1959,7 @@ pub(crate) fn pg_service_files(files: &[PathBuf]) -> Result<Vec<String>, Refusal
     Ok(out)
 }
 
-pub(crate) fn aws_config_files(path: &Path) -> Result<Vec<String>, Refusal> {
+pub fn aws_config_files(path: &Path) -> Result<Vec<String>, Refusal> {
     re!(static PROCESS = r"(?im)^[ \t]*credential_process[ \t]*[=:]");
     re!(static SOURCE = r"(?i)^[ \t]*credential_source[ \t]*[=:]");
     re!(static ENVIRONMENT = r"^[ \t]*environment[ \t]*\r?$");
@@ -1978,7 +1978,7 @@ pub(crate) fn aws_config_files(path: &Path) -> Result<Vec<String>, Refusal> {
 
 const GCP_CHAIN_MAX: usize = 8;
 
-pub(crate) fn gcp_credential_files(path: &Path) -> Result<Vec<String>, Refusal> {
+pub fn gcp_credential_files(path: &Path) -> Result<Vec<String>, Refusal> {
     let Some(raw) = read_store(path)? else { return Ok(Vec::new()) };
     let mut current = parse_json(&raw, "not valid JSON")?;
     let mut out = Vec::new();
@@ -2018,7 +2018,7 @@ pub(crate) fn gcp_credential_files(path: &Path) -> Result<Vec<String>, Refusal> 
     Ok(out)
 }
 
-pub(crate) fn azure_principal_files(dir: &Path) -> Result<Vec<String>, Refusal> {
+pub fn azure_principal_files(dir: &Path) -> Result<Vec<String>, Refusal> {
     const FIELDS: [&str; 10] = [
         "client_id", "tenant", "client_secret", "certificate", "use_cert_sn_issuer", "servicePrincipalId", "servicePrincipalTenant", "accessToken",
         "certificateFile", "thumbprint",
@@ -2048,12 +2048,12 @@ pub(crate) fn azure_principal_files(dir: &Path) -> Result<Vec<String>, Refusal> 
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct GcloudFiles {
+pub struct GcloudFiles {
     pub(crate) overrides: Vec<String>,
     pub(crate) token_files: Vec<String>,
 }
 
-pub(crate) fn gcloud_property_files(dir: &Path, root_dir: Option<&str>) -> Result<GcloudFiles, Refusal> {
+pub fn gcloud_property_files(dir: &Path, root_dir: Option<&str>) -> Result<GcloudFiles, Refusal> {
     re!(static PROPERTY = r"(?i)^[ \t]*(credential_file_override|access_token_file|authorization_token_file)[ \t]*[=:][ \t]*([^\r\n]+?)[ \t\r]*$");
     let configurations = match std::fs::read_dir(dir.join("configurations")) {
         Ok(listing) => listing.flatten().map(|entry| entry.file_name().to_string_lossy().into_owned()).filter(|name| name.starts_with("config_")).collect(),
@@ -2102,7 +2102,7 @@ fn jvm_var_key(name: &str) -> String {
     upper.strip_prefix("INPUT_").unwrap_or(&upper).replace('-', "_")
 }
 
-pub(crate) fn credential_env_vars(env: &[(String, String)]) -> Vec<String> {
+pub fn credential_env_vars(env: &[(String, String)]) -> Vec<String> {
     re!(static NESTED = r"(?s)^-D[^=]+=\s*(-.*)$");
     re!(static DEFINE = r"(?s)^-D([^=]+)=(.*)$");
     re!(static PROXY = r"(?i)proxy");
@@ -2186,7 +2186,7 @@ const CREDENTIAL_NAMES: &[&str] = &[
     "OVERRIDE_GITHUB_TOKEN", "DEFAULT_WORKFLOW_TOKEN", "SSH_SIGNING_KEY",
 ];
 
-pub(crate) fn credential_env_names(env: &[(String, String)]) -> Vec<String> {
+pub fn credential_env_names(env: &[(String, String)]) -> Vec<String> {
     let mut names: Vec<String> = CREDENTIAL_NAMES.iter().flat_map(|name| [name.to_string(), format!("INPUT_{name}")]).collect();
     if scrub::scrub_requested() {
         for name in scrub::CONFIG_VARS {
@@ -2207,7 +2207,7 @@ pub(crate) fn credential_env_names(env: &[(String, String)]) -> Vec<String> {
     dedupe(names)
 }
 
-pub(crate) fn fold_path(path: &str) -> String {
+pub fn fold_path(path: &str) -> String {
     if matches!(platform(), "macos" | "windows" | "wsl") {
         crate::unicode_norm::nfc(path).to_lowercase().replace('\u{131}', "i").replace('\u{17f}', "s")
     } else {

@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::compact::tasks::{self, RestorePlan};
 
-pub(crate) fn restore_runner_list(rt: &super::Runtime, session: &str, rows: Vec<Value>, state: &Value) -> io::Result<()> {
+pub fn restore_runner_list(rt: &super::Runtime, session: &str, rows: Vec<Value>, state: &Value) -> io::Result<()> {
     if !rt.session_persistence || rt.abort.load(std::sync::atomic::Ordering::Relaxed)
         || super::list_id(rt) != session || uuid::Uuid::parse_str(session).is_err()
     {

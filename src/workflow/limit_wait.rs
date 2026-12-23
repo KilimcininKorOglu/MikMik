@@ -7,15 +7,15 @@ use crate::quota_state::Limits;
 
 const FUTURE_RESETS: u32 = 2;
 const PAST_RESETS: u32 = 2;
-pub(crate) const POLL_MS: f64 = 30_000.0;
-pub(crate) const JITTER_FLOOR_MS: f64 = 30_000.0;
-pub(crate) const JITTER_MS: f64 = 90_000.0;
+pub const POLL_MS: f64 = 30_000.0;
+pub const JITTER_FLOOR_MS: f64 = 30_000.0;
+pub const JITTER_MS: f64 = 90_000.0;
 const HORIZON_MS: f64 = 86_400_000.0;
-pub(crate) const RERUN_SUFFIX: &str = " (after usage limit)";
-pub(crate) const WAIT_TURNED_OFF: &str = "usage-limit wait turned off";
+pub const RERUN_SUFFIX: &str = " (after usage limit)";
+pub const WAIT_TURNED_OFF: &str = "usage-limit wait turned off";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Status {
+pub struct Status {
     pub resets_at: f64,
     pub resume_at_ms: f64,
     pub waiting_agents: usize,
@@ -23,25 +23,25 @@ pub(crate) struct Status {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Ended {
+pub enum Ended {
     Resumed,
     Aborted,
     Revoked,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Off {
+pub enum Off {
     Killswitch,
     SettingOff,
 }
 
-pub(crate) enum Join {
+pub enum Join {
     Declined(Option<String>),
     Aborted,
     Waiting(tokio::sync::watch::Receiver<Option<Ended>>),
 }
 
-pub(crate) trait Host: Send + Sync + 'static {
+pub trait Host: Send + Sync + 'static {
     fn now_ms(&self) -> f64;
     fn aborted(&self) -> bool;
     fn log(&self, line: &str);
@@ -70,7 +70,7 @@ struct State {
     pause: Option<Pause>,
 }
 
-pub(crate) struct LimitWait<H: Host> {
+pub struct LimitWait<H: Host> {
     host: Arc<H>,
     state: Arc<Mutex<State>>,
 }
@@ -166,7 +166,7 @@ impl<H: Host> LimitWait<H> {
     }
 }
 
-pub(crate) async fn wait_ended(mut ended: tokio::sync::watch::Receiver<Option<Ended>>) -> Ended {
+pub async fn wait_ended(mut ended: tokio::sync::watch::Receiver<Option<Ended>>) -> Ended {
     loop {
         if let Some(outcome) = *ended.borrow_and_update() {
             return outcome;

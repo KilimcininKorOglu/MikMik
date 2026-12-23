@@ -247,7 +247,7 @@ fn read_list(path: &str) -> ListRead {
     ListRead::Lines(text.split('\n').map(str::to_string).collect())
 }
 
-pub(crate) struct Draft {
+pub struct Draft {
     pub path: String,
     pub raw: Vec<u8>,
     pub sha256: String,
@@ -255,7 +255,7 @@ pub(crate) struct Draft {
     pub text: String,
 }
 
-pub(crate) enum DraftRead {
+pub enum DraftRead {
     Ready(Draft),
     NotText,
     Blank,
@@ -277,7 +277,7 @@ fn same_path(given: &Path, real: &Path) -> bool {
     false
 }
 
-pub(crate) fn read_draft(cwd: &Path, given: &str) -> DraftRead {
+pub fn read_draft(cwd: &Path, given: &str) -> DraftRead {
     let path = cwd.join(given);
     let meta = match std::fs::metadata(&path) {
         Ok(meta) => meta,
@@ -1142,7 +1142,7 @@ async fn run_all(input: RunInput<'_>) -> RunEnd {
     RunEnd::Ran { report: Value::Object(report), left_out: left_out.len(), held_back: held_back.load(Ordering::SeqCst), written: state.written }
 }
 
-pub(crate) struct EvalArgs<'a> {
+pub struct EvalArgs<'a> {
     pub target: &'a str,
     pub extra: &'a [String],
     pub list: Option<&'a str>,
@@ -1156,7 +1156,7 @@ fn eval_enabled() -> bool {
     super::available() && super::review_config().get("eval_enabled") == Some(&Value::Bool(true))
 }
 
-pub(crate) async fn handle(cwd: &Path, args: &EvalArgs<'_>) -> Option<i32> {
+pub async fn handle(cwd: &Path, args: &EvalArgs<'_>) -> Option<i32> {
     if args.target != "eval" || !eval_enabled() {
         for (flag, given) in [("--list", args.list), ("--output", args.output), ("--max-cost", args.max_cost), ("--review-md", args.review_md)] {
             if given.is_some() {

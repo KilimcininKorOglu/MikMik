@@ -79,7 +79,7 @@ pub fn first_party_extras() -> bool {
     first_party_betas() && first_party()
 }
 
-pub(crate) fn first_party_base_url() -> bool {
+pub fn first_party_base_url() -> bool {
     if crate::runtime_env::var("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_ok_and(|value| !value.is_empty()) {
         return true;
     }
@@ -278,7 +278,7 @@ pub fn sign(mut body: Vec<u8>) -> Vec<u8> {
 /// the places of the needle's least common byte (by a rough rank for JSON
 /// text), found eight bytes at a time, so the body is not validated as UTF-8
 /// or searched byte by byte.
-pub(crate) fn find(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+pub fn find(haystack: &[u8], needle: &[u8], from: usize) -> Option<usize> {
     let rest = haystack.get(from..)?;
     if needle.is_empty() {
         return Some(from);

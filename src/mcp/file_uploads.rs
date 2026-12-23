@@ -1,6 +1,6 @@
-pub(crate) mod connector;
-pub(crate) mod schema;
-pub(crate) mod task_files;
+pub mod connector;
+pub mod schema;
+pub mod task_files;
 
 use crate::util::ValueExt;
 use std::collections::{HashMap, HashSet};

@@ -13,7 +13,7 @@ const HEADER_LIMIT: usize = 65_536;
 const BODY_LIMIT: usize = 33_554_432;
 
 #[derive(Clone, Debug)]
-pub(crate) struct RpcError {
+pub struct RpcError {
     pub code: Option<i64>,
     pub message: String,
 }
@@ -24,8 +24,8 @@ impl RpcError {
     }
 }
 
-pub(crate) type NotificationHandler = Arc<dyn Fn(Value) + Send + Sync>;
-pub(crate) type RequestHandler = Arc<dyn Fn(Value) -> Value + Send + Sync>;
+pub type NotificationHandler = Arc<dyn Fn(Value) + Send + Sync>;
+pub type RequestHandler = Arc<dyn Fn(Value) -> Value + Send + Sync>;
 type Pending = oneshot::Sender<Result<Option<Value>, RpcError>>;
 
 struct Connection {
@@ -75,7 +75,7 @@ struct State {
     error: Option<String>,
 }
 
-pub(crate) struct Client {
+pub struct Client {
     name: String,
     on_crash: Box<dyn Fn(String) + Send + Sync>,
     state: Mutex<State>,
@@ -84,7 +84,7 @@ pub(crate) struct Client {
     request_handlers: Mutex<HashMap<String, RequestHandler>>,
 }
 
-pub(crate) struct StartOptions<'a> {
+pub struct StartOptions<'a> {
     pub env: &'a indexmap::IndexMap<String, String>,
     pub cwd: Option<&'a str>,
 }

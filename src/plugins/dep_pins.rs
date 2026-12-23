@@ -7,12 +7,12 @@ use super::display_text;
 use super::npm_lock_plan::{satisfies, valid_range};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Constraint {
+pub struct Constraint {
     pub version: Option<String>,
     pub sha: Option<String>,
 }
 
-pub(crate) fn constraints(manifest: &Value) -> indexmap::IndexMap<String, Constraint> {
+pub fn constraints(manifest: &Value) -> indexmap::IndexMap<String, Constraint> {
     let mut out = indexmap::IndexMap::new();
     for item in manifest.get("dependencies").and_then(Value::as_array).into_iter().flatten() {
         let Some(name) = item.get("name").and_then(Value::as_str).filter(|name| !name.is_empty()) else { continue };
@@ -30,7 +30,7 @@ pub(crate) fn constraints(manifest: &Value) -> indexmap::IndexMap<String, Constr
     out
 }
 
-pub(crate) fn dependency_id(dependency: &str, declaring: &str) -> String {
+pub fn dependency_id(dependency: &str, declaring: &str) -> String {
     if dependency.rsplit_once('@').is_some_and(|(_, market)| !market.is_empty()) {
         return dependency.to_string();
     }
@@ -50,19 +50,19 @@ fn coerce(text: &str) -> Option<String> {
     Some(format!("{}.{}.{}", number(1), number(2), number(3)))
 }
 
-pub(crate) fn read_version(version: &str) -> Option<String> {
+pub fn read_version(version: &str) -> Option<String> {
     match crate::updater::Version::parse(version) {
         Some(parsed) => Some(parsed.to_string()),
         None => coerce(version),
     }
 }
 
-pub(crate) fn version_fits(version: Option<&str>, range: &str) -> bool {
+pub fn version_fits(version: Option<&str>, range: &str) -> bool {
     version.and_then(read_version).is_some_and(|version| satisfies(&version, range))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Conflict {
+pub enum Conflict {
     Disjoint,
     TooComplex,
     Invalid,
@@ -87,7 +87,7 @@ fn satisfiable(conjunct: &str) -> bool {
     tried.iter().any(|version| satisfies(version, conjunct))
 }
 
-pub(crate) fn intersect(ranges: &[String]) -> Result<String, Conflict> {
+pub fn intersect(ranges: &[String]) -> Result<String, Conflict> {
     if ranges.is_empty() {
         return Ok("*".into());
     }
@@ -163,7 +163,7 @@ fn cut_list(list: &str) -> String {
     format!("{kept}\u{2026} (+{} chars)", units.len() - kept.encode_utf16().count())
 }
 
-pub(crate) fn conflict_text(subject: &str, id: &str, ranges: &[String], conflict: Conflict) -> String {
+pub fn conflict_text(subject: &str, id: &str, ranges: &[String], conflict: Conflict) -> String {
     let list = cut_list(&ranges.iter().map(|range| shown_range(range)).collect::<Vec<_>>().join(", "));
     let id = shown_id(id);
     match conflict {
@@ -178,7 +178,7 @@ fn shown_version(version: &str) -> String {
     if plain.is_match(version) { version.to_string() } else { quoted(version) }
 }
 
-pub(crate) fn unsatisfied_text(subject: &str, id: &str, ranges: &[String], installed: Option<&str>, update: Option<Option<String>>) -> String {
+pub fn unsatisfied_text(subject: &str, id: &str, ranges: &[String], installed: Option<&str>, update: Option<Option<String>>) -> String {
     let list = cut_list(&ranges.iter().map(|range| shown_range(range)).collect::<Vec<_>>().join(", "));
     let at = installed.map_or_else(|| "an unknown version".to_string(), shown_version);
     let advice = match update {
@@ -189,11 +189,11 @@ pub(crate) fn unsatisfied_text(subject: &str, id: &str, ranges: &[String], insta
     format!("{subject} {} is installed at {at}, which does not satisfy: {list}{advice}", shown_id(id))
 }
 
-pub(crate) fn no_tag_text(subject: &str, id: &str, range: &str) -> String {
+pub fn no_tag_text(subject: &str, id: &str, range: &str) -> String {
     format!("{subject} {} has no git tag satisfying {}", shown_id(id), cut_list(&shown_range(range)))
 }
 
-pub(crate) fn installed_version(id: &str, installed: &Map<String, Value>) -> Option<String> {
+pub fn installed_version(id: &str, installed: &Map<String, Value>) -> Option<String> {
     let record = installed.get(id)?.as_array()?.first()?;
     if let Some(version) = record.get("resolvedVersion").and_then(Value::as_str) {
         return Some(version.to_string());
@@ -202,7 +202,7 @@ pub(crate) fn installed_version(id: &str, installed: &Map<String, Value>) -> Opt
     manifest.get("version").and_then(Value::as_str).map(str::to_string)
 }
 
-pub(crate) fn installed_ranges(id: &str, installed: &Map<String, Value>, closure: &HashSet<String>) -> (Vec<String>, Vec<String>) {
+pub fn installed_ranges(id: &str, installed: &Map<String, Value>, closure: &HashSet<String>) -> (Vec<String>, Vec<String>) {
     pinners(id, installed)
         .into_iter()
         .filter(|pinner| !closure.contains(&pinner.source))
@@ -210,7 +210,7 @@ pub(crate) fn installed_ranges(id: &str, installed: &Map<String, Value>, closure
         .unzip()
 }
 
-pub(crate) fn force_included(installed: &Map<String, Value>) -> HashSet<String> {
+pub fn force_included(installed: &Map<String, Value>) -> HashSet<String> {
     let mut out = HashSet::new();
     for (source, records) in installed {
         let Some(root) = records.as_array().and_then(|records| records.first()).and_then(|record| record.get("installPath")).and_then(Value::as_str) else { continue };
@@ -226,19 +226,19 @@ pub(crate) fn force_included(installed: &Map<String, Value>) -> HashSet<String> 
     out
 }
 
-pub(crate) fn stated_range(root: &Path, declaring: &str, id: &str) -> Option<String> {
+pub fn stated_range(root: &Path, declaring: &str, id: &str) -> Option<String> {
     let manifest = super::read_manifest(root).ok().flatten()?;
     constraints(&manifest).into_iter().find(|(key, _)| dependency_id(key, declaring) == id)?.1.version
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Pinner {
+pub struct Pinner {
     pub source: String,
     pub name: String,
     pub constraint: Constraint,
 }
 
-pub(crate) fn pinners(id: &str, installed: &Map<String, Value>) -> Vec<Pinner> {
+pub fn pinners(id: &str, installed: &Map<String, Value>) -> Vec<Pinner> {
     let mut out = Vec::new();
     for (source, records) in installed {
         let Some(root) = records.as_array().and_then(|records| records.first()).and_then(|record| record.get("installPath")).and_then(Value::as_str) else { continue };
@@ -253,7 +253,7 @@ pub(crate) fn pinners(id: &str, installed: &Map<String, Value>) -> Vec<Pinner> {
 }
 
 #[derive(Default)]
-pub(crate) struct VersionChecks<'a> {
+pub struct VersionChecks<'a> {
     pins: std::collections::HashMap<&'a Path, indexmap::IndexMap<String, Constraint>>,
     registry: Option<Map<String, Value>>,
     versions: std::collections::HashMap<String, Option<String>>,
@@ -282,7 +282,7 @@ impl<'a> VersionChecks<'a> {
     }
 }
 
-pub(crate) fn version_miss_message(dependency: &str, required: &str, installed: Option<&str>) -> String {
+pub fn version_miss_message(dependency: &str, required: &str, installed: Option<&str>) -> String {
     format!(
         "Requires \"{}\" {}, installed {}",
         display_text(dependency, 200),

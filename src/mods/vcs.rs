@@ -441,7 +441,7 @@ fn shown_label(label: &str) -> bool {
     (1..=100).contains(&label.len()) && label.chars().all(|ch| ch.is_ascii_alphanumeric() || "._/@#:+-".contains(ch))
 }
 
-pub(crate) fn status_block(copy: &Value, answer: &Value) -> String {
+pub fn status_block(copy: &Value, answer: &Value) -> String {
     let branch = copy.get("branch").and_then(Value::as_str).filter(|branch| shown_label(branch));
     let main = copy.get("defaultBranch").and_then(Value::as_str).filter(|branch| shown_label(branch));
     let vcs = copy.get("vcs").and_then(Value::as_str).unwrap_or_default();

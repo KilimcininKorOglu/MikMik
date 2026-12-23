@@ -15,13 +15,13 @@ use crate::agent::AgentEvent;
 use crate::tools::{Runtime, TaskInfo, ToolOutput};
 use crate::workflow_js::WorkflowJsHost;
 
-pub(crate) mod carry;
+pub mod carry;
 mod catalog;
-pub(crate) use catalog::read_script;
-pub(crate) mod history;
-pub(crate) mod limit_wait;
-pub(crate) mod progress;
-pub(crate) mod save;
+pub use catalog::read_script;
+pub mod history;
+pub mod limit_wait;
+pub mod progress;
+pub mod save;
 
 #[derive(Clone)]
 struct Entry {
@@ -128,25 +128,25 @@ fn registry() -> &'static Mutex<Registry> {
     &REGISTRY
 }
 
-pub(crate) fn progress_for(rt: &Runtime, session: &str, run_id: &str, task_id: &str) -> Option<Arc<progress::Tracker>> {
+pub fn progress_for(rt: &Runtime, session: &str, run_id: &str, task_id: &str) -> Option<Arc<progress::Tracker>> {
     let registry = registry().lock().unwrap_or_else(|error| error.into_inner());
     let run = registry.get(&(rt.owner_session_id.clone(), run_id.to_string()))?;
     (run.task_id == task_id && run.progress.session == session).then(|| run.progress.clone())
 }
 
-pub(crate) fn workflow_name(rt: &Runtime, task_id: &str) -> Option<String> {
+pub fn workflow_name(rt: &Runtime, task_id: &str) -> Option<String> {
     let registry = registry().lock().unwrap_or_else(|error| error.into_inner());
     registry.get(&(rt.owner_session_id.clone(), task_id.to_string())).map(|run| run.name.clone())
 }
 
-pub(crate) fn panel_run(rt: &Runtime, task_id: &str) -> Option<(String, Arc<progress::Tracker>, Option<&'static str>)> {
+pub fn panel_run(rt: &Runtime, task_id: &str) -> Option<(String, Arc<progress::Tracker>, Option<&'static str>)> {
     let registry = registry().lock().unwrap_or_else(|error| error.into_inner());
     registry.get(&(rt.owner_session_id.clone(), task_id.to_string()))
         .or_else(|| registry.iter().find_map(|((owner, _), run)| (*owner == rt.owner_session_id && run.task_id == task_id).then_some(run)))
         .map(|run| (run.name.clone(), run.progress.clone(), *run.ended.done.borrow()))
 }
 
-pub(crate) fn is_workflow_task(rt: &Runtime, task_id: &str) -> bool {
+pub fn is_workflow_task(rt: &Runtime, task_id: &str) -> bool {
     let registry = registry().lock().unwrap_or_else(|error| error.into_inner());
     registry.iter().any(|((owner, _), run)| *owner == rt.owner_session_id && run.task_id == task_id)
 }
@@ -169,14 +169,14 @@ fn drop_paused_notices(owner: &str, run_id: &str) {
         .retain(|notice| notice.owner != owner || notice.run_id != run_id);
 }
 
-pub(crate) fn take_paused_notices(rt: &Runtime) -> Vec<String> {
+pub fn take_paused_notices(rt: &Runtime) -> Vec<String> {
     let mut held = PAUSED_NOTICES.lock().unwrap_or_else(|error| error.into_inner());
     let (mine, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut *held).into_iter().partition(|notice| notice.owner == rt.owner_session_id);
     *held = rest;
     mine.into_iter().map(|notice| notice.text).collect()
 }
 
-pub(crate) fn control_agent(rt: &Runtime, session: &str, run_id: &str, task_id: &str, index: usize, agent_id: &str, action: progress::AgentAction) -> bool {
+pub fn control_agent(rt: &Runtime, session: &str, run_id: &str, task_id: &str, index: usize, agent_id: &str, action: progress::AgentAction) -> bool {
     if rt.current_conversation_id().ok().as_deref() != Some(session) || rt.abort.load(Ordering::SeqCst) {
         return false;
     }
@@ -187,7 +187,7 @@ pub(crate) fn control_agent(rt: &Runtime, session: &str, run_id: &str, task_id: 
     })
 }
 
-pub(crate) fn has_panel_script(rt: &Runtime, session: &str, run_id: &str, task_id: &str, archived: bool) -> bool {
+pub fn has_panel_script(rt: &Runtime, session: &str, run_id: &str, task_id: &str, archived: bool) -> bool {
     let registry = registry().lock().unwrap_or_else(|error| error.into_inner());
     match registry.get(&(rt.owner_session_id.clone(), run_id.into())) {
         Some(run) => run.task_id == task_id && run.progress.session == session && run.resume_target.is_some(),
@@ -195,7 +195,7 @@ pub(crate) fn has_panel_script(rt: &Runtime, session: &str, run_id: &str, task_i
     }
 }
 
-pub(crate) fn script_for_panel(rt: &Runtime, session: &str, run_id: &str, task_id: &str, archived: Option<&save::Source>) -> Result<String> {
+pub fn script_for_panel(rt: &Runtime, session: &str, run_id: &str, task_id: &str, archived: Option<&save::Source>) -> Result<String> {
     if uuid::Uuid::parse_str(session).is_err() || rt.current_conversation_id()? != session {
         bail!("Workflow session changed");
     }
@@ -241,11 +241,11 @@ fn resume_target(owner: &str, session: &str, run_id: &str, task_id: &str) -> Opt
     Some((run.resume_target.clone()?, kind))
 }
 
-pub(crate) fn can_resume(rt: &Runtime, session: &str, run_id: &str, task_id: &str) -> bool {
+pub fn can_resume(rt: &Runtime, session: &str, run_id: &str, task_id: &str) -> bool {
     resume_target(&rt.owner_session_id, session, run_id, task_id).is_some()
 }
 
-pub(crate) fn resume_from_panel(rt: &Runtime, run_id: &str, task_id: &str) -> Option<String> {
+pub fn resume_from_panel(rt: &Runtime, run_id: &str, task_id: &str) -> Option<String> {
     let session = rt.current_conversation_id().ok()?;
     let (target, kind) = resume_target(&rt.owner_session_id, &session, run_id, task_id)?;
     Some(resume_prompt(kind, &target.script.to_string_lossy(), run_id, target.args.as_ref()))
@@ -314,7 +314,7 @@ pub fn stop(rt: &Runtime, task_id: &str) -> Option<Stopping> {
     stop_run(&rt.owner_session_id, task_id)
 }
 
-pub(crate) fn stop_agent(rt: &Runtime, id: &str) -> Option<Result<(String, String)>> {
+pub fn stop_agent(rt: &Runtime, id: &str) -> Option<Result<(String, String)>> {
     stop_agent_in(&rt.owner_session_id, &rt.current_conversation_id().ok()?, rt.agent_task_id(), rt.abort.load(Ordering::SeqCst), id)
 }
 
@@ -329,7 +329,7 @@ fn stop_agent_in(owner: &str, session: &str, caller: Option<&str>, abort: bool, 
     })
 }
 
-pub(crate) fn append_agent_stop_hint(rt: &Runtime, out: &mut String) {
+pub fn append_agent_stop_hint(rt: &Runtime, out: &mut String) {
     if rt.agent_task_id().is_some() {
         return;
     }
@@ -463,7 +463,7 @@ struct Launch {
     run_id: Option<String>,
 }
 
-pub(crate) fn unfinished_at_resume(records: &[Value]) -> Vec<String> {
+pub fn unfinished_at_resume(records: &[Value]) -> Vec<String> {
     static TASK_ID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"<task-id>([^<]+)</task-id>").expect("task id pattern"));
     let mut launches: Vec<Launch> = Vec::new();
     let mut stop_calls = std::collections::HashSet::new();
@@ -760,7 +760,7 @@ fn name_only() -> bool {
     crate::config::env_flag("CLAUDE_WORKFLOW_NAME_ONLY") == Some(true)
 }
 
-pub(crate) fn saved_slash_commands(cwd: &Path) -> Vec<crate::commands::CustomCommand> {
+pub fn saved_slash_commands(cwd: &Path) -> Vec<crate::commands::CustomCommand> {
     if name_only() || !crate::tools::workflows_enabled() {
         return Vec::new();
     }
@@ -978,7 +978,7 @@ async fn resolve(rt: &Arc<Runtime>, input: &Value, tool_use_id: &str, cancel: &A
     }
 }
 
-pub(crate) fn permission_input(cwd: &Path, input: &Value) -> Value {
+pub fn permission_input(cwd: &Path, input: &Value) -> Value {
     let mut resolved = input.clone();
     let script = if let Some(path) = input.get("scriptPath").and_then(Value::as_str).filter(|path| !path.is_empty()) {
         std::fs::read_to_string(cwd.join(path)).ok()
@@ -1584,7 +1584,7 @@ pub async fn launch(rt: &Arc<Runtime>, input: &Value, tool_use_id: &str, tx: &Un
     match start(rt, input, tool_use_id, tx).await { Ok(output) => output, Err(error) => ToolOutput::err(error.to_string()) }
 }
 
-pub(crate) fn valid_run_id(id: &str) -> bool {
+pub fn valid_run_id(id: &str) -> bool {
     id.strip_prefix("wf_").is_some_and(|tail| tail.len() >= 6
         && tail.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-'))
 }
@@ -1906,7 +1906,7 @@ async fn start(rt: &Arc<Runtime>, input: &Value, tool_use_id: &str, tx: &Unbound
 }
 
 #[cfg(test)]
-pub(crate) fn with_ended_panel_run(rt: &Runtime, run_id: &str, task_id: &str, status: &'static str, check: impl FnOnce()) {
+pub fn with_ended_panel_run(rt: &Runtime, run_id: &str, task_id: &str, status: &'static str, check: impl FnOnce()) {
     let owner = &rt.owner_session_id;
     let (cancel, ended) = stop_wait_tests::open_run(owner, run_id, task_id);
     close_run(owner, run_id, task_id, &cancel, &AtomicBool::new(false), Vec::new());

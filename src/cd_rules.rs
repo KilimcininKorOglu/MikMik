@@ -3,13 +3,13 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum Check {
+pub enum Check {
     Allowed,
     Blocked { rule: String, source: String },
     Outside { patterns: Vec<String> },
 }
 
-pub(crate) fn source_label(name: &str) -> &'static str {
+pub fn source_label(name: &str) -> &'static str {
     match name {
         "userSettings" => "user settings",
         "projectSettings" => "shared project settings",
@@ -103,7 +103,7 @@ fn matches(rule: &Rule, pattern: &str, candidate: &Path) -> bool {
     regex.is_match(&under)
 }
 
-pub(crate) fn check(requested: &Path, canonical: &Path, cwd: &Path) -> Check {
+pub fn check(requested: &Path, canonical: &Path, cwd: &Path) -> Check {
     for rule in rules("deny", cwd) {
         let blocked = match &rule.content {
             None => true,
@@ -128,7 +128,7 @@ pub(crate) fn check(requested: &Path, canonical: &Path, cwd: &Path) -> Check {
     Check::Outside { patterns: allows.iter().filter_map(|rule| rule.content.clone()).collect() }
 }
 
-pub(crate) fn refusal(directory: &str, check: &Check, bold: impl Fn(&str) -> String) -> String {
+pub fn refusal(directory: &str, check: &Check, bold: impl Fn(&str) -> String) -> String {
     match check {
         Check::Blocked { rule, source } if rule == "Cd" => format!(
             "Can't move to {} \u{2014} /cd is turned off by the {} rule in {source}. Update the rule in /permissions to move between directories again.",

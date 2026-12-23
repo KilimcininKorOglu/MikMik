@@ -1345,10 +1345,10 @@ fn token_count(n: u64) -> String {
     }
 }
 
-pub(crate) const UNKNOWN_MODEL_COST_NOTE: &str = "costs may be inaccurate due to usage of unknown models";
-pub(crate) const ORG_MODEL_PRICING_NOTE: &str = "at your organization's configured rates";
+pub const UNKNOWN_MODEL_COST_NOTE: &str = "costs may be inaccurate due to usage of unknown models";
+pub const ORG_MODEL_PRICING_NOTE: &str = "at your organization's configured rates";
 
-pub(crate) fn dollars(usd: f64) -> String {
+pub fn dollars(usd: f64) -> String {
     if usd > 0.5 {
         format!("${:.2}", (usd * 100.0).round() / 100.0)
     } else {
@@ -1360,7 +1360,7 @@ fn unknown_price(org: Option<&crate::model_switch::OrgPricing>, model: &str) -> 
     org.is_none_or(|org| org.row(model).is_none()) && crate::model::info(model).is_none()
 }
 
-pub(crate) fn estimated_cost<'a>(usd: f64, billed: impl IntoIterator<Item = &'a str>) -> String {
+pub fn estimated_cost<'a>(usd: f64, billed: impl IntoIterator<Item = &'a str>) -> String {
     let org = crate::model_switch::OrgPricing::load();
     let unknown = billed.into_iter().any(|model| unknown_price(org.as_ref(), model));
     cost_with_notes(usd, unknown, org.is_some())

@@ -179,7 +179,7 @@ fn remove_marker(dir: &File, name: &std::ffi::CStr, marker: (u64, u64)) -> Resul
 
 /// Waits until the transcript's decisions committing in the background have
 /// their markers off (or have failed).
-pub(crate) fn await_commits(transcript: &Path) {
+pub fn await_commits(transcript: &Path) {
     let mut commits = COMMITS.lock().unwrap_or_else(|error| error.into_inner());
     while commits.running.iter().any(|(_, running)| running == transcript) {
         commits = COMMITTED.wait(commits).unwrap_or_else(|error| error.into_inner());

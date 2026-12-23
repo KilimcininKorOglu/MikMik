@@ -1,10 +1,10 @@
 use reqwest::Url;
 
-pub(crate) fn loopback_name(host: &str) -> bool {
+pub fn loopback_name(host: &str) -> bool {
     matches!(host, "localhost" | "127.0.0.1" | "::1" | "[::1]")
 }
 
-pub(crate) fn normalize(input: &str) -> Result<String, String> {
+pub fn normalize(input: &str) -> Result<String, String> {
     let trimmed = input.trim();
     let lower = trimmed.to_ascii_lowercase();
     let full = if lower.starts_with("http://") || lower.starts_with("https://") { trimmed.to_string() } else { format!("https://{trimmed}") };
@@ -15,22 +15,22 @@ pub(crate) fn normalize(input: &str) -> Result<String, String> {
     Ok(url.as_str().trim_end_matches('/').to_string())
 }
 
-pub(crate) fn same_gateway(named: Option<&str>, url: &str) -> bool {
+pub fn same_gateway(named: Option<&str>, url: &str) -> bool {
     let Some(named) = named.filter(|named| !named.is_empty()) else { return false };
     matches!((normalize(named), normalize(url)), (Ok(a), Ok(b)) if a == b)
 }
 
-pub(crate) fn hostname(url: &str) -> String {
+pub fn hostname(url: &str) -> String {
     Url::parse(url).ok().and_then(|url| url.host_str().map(|host| host.trim_start_matches('[').trim_end_matches(']').to_string())).unwrap_or_default()
 }
 
-pub(crate) fn same_origin(base: &str, endpoint: Option<&str>) -> Option<String> {
+pub fn same_origin(base: &str, endpoint: Option<&str>) -> Option<String> {
     let endpoint = endpoint.filter(|endpoint| !endpoint.is_empty())?;
     let (Ok(left), Ok(right)) = (Url::parse(endpoint), Url::parse(base)) else { return None };
     (left.origin() == right.origin()).then(|| endpoint.to_string())
 }
 
-pub(crate) fn endpoint_or_default(base: &str, advertised: Option<&str>, default_path: &str) -> String {
+pub fn endpoint_or_default(base: &str, advertised: Option<&str>, default_path: &str) -> String {
     if let Some(endpoint) = same_origin(base, advertised) {
         return endpoint;
     }
@@ -40,7 +40,7 @@ pub(crate) fn endpoint_or_default(base: &str, advertised: Option<&str>, default_
     format!("{base}{default_path}")
 }
 
-pub(crate) fn shown(url: &str) -> String {
+pub fn shown(url: &str) -> String {
     match Url::parse(url) {
         Ok(parsed) => format!("{}{}", parsed.origin().ascii_serialization(), parsed.path()).trim_end_matches('/').to_string(),
         Err(_) => url.to_string(),

@@ -52,13 +52,13 @@ fn register(server: &str, files: Vec<Value>) {
     REGISTRY.lock().pending.insert(id, PendingSet { server: server.to_string(), files });
 }
 
-pub(crate) fn clear_delivered_for_file(path: &str) {
+pub fn clear_delivered_for_file(path: &str) {
     if REGISTRY.lock().delivered.shift_remove(path).is_some() {
         debug_log_line(&format!("LSP Diagnostics: Clearing delivered diagnostics for {path}"));
     }
 }
 
-pub(crate) fn clear_pending_for_file(path: &str) {
+pub fn clear_pending_for_file(path: &str) {
     let mut registry = REGISTRY.lock();
     let mut purged = 0;
     registry.pending.retain(|_, set| {
@@ -199,7 +199,7 @@ fn files_of(uri: &str, diagnostics: &[Value]) -> Vec<Value> {
     vec![json!({"uri": path, "diagnostics": converted})]
 }
 
-pub(crate) fn listen(manager: &Arc<Manager>) {
+pub fn listen(manager: &Arc<Manager>) {
     let weak: Weak<Manager> = Arc::downgrade(manager);
     for (name, server) in manager.servers() {
         if server.config.diagnostics == Some(false) {
@@ -250,7 +250,7 @@ fn icon(severity: Option<&str>) -> &'static str {
     }
 }
 
-pub(crate) fn render(files: &[Value]) -> String {
+pub fn render(files: &[Value]) -> String {
     let sections: Vec<String> = files
         .iter()
         .map(|file| {
@@ -286,7 +286,7 @@ pub(crate) fn render(files: &[Value]) -> String {
     format!("<new-diagnostics>The following new diagnostic issues were detected:\n\n{body}</new-diagnostics>")
 }
 
-pub(crate) fn take_attachments(can_edit: bool) -> Vec<(Value, String)> {
+pub fn take_attachments(can_edit: bool) -> Vec<(Value, String)> {
     if !can_edit {
         return Vec::new();
     }

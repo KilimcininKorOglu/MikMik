@@ -3,13 +3,13 @@ use serde_json::{json, Value};
 const DESCRIPTION_LIMIT: usize = 200;
 const COMMAND_LIMIT: usize = 500;
 const PROGRESS_LIMIT: usize = 256;
-pub(crate) const MARKERS: [&str; 2] = ["<artifact-content-authored-by-others/>", "<remote-control-device-report/>"];
+pub const MARKERS: [&str; 2] = ["<artifact-content-authored-by-others/>", "<remote-control-device-report/>"];
 
-pub(crate) fn names_output(tools: &[crate::api::ToolDef]) -> bool {
+pub fn names_output(tools: &[crate::api::ToolDef]) -> bool {
     tools.iter().any(|tool| matches!(tool.name.as_str(), "Read" | "Bash" | "REPL"))
 }
 
-pub(crate) fn attachments(session_id: Option<&str>, agent_id: Option<&str>, tools: &[crate::api::ToolDef]) -> Vec<(Value, String)> {
+pub fn attachments(session_id: Option<&str>, agent_id: Option<&str>, tools: &[crate::api::ToolDef]) -> Vec<(Value, String)> {
     let names_output = names_output(tools);
     let can_continue = tools.iter().any(|tool| tool.name == "SendMessage");
     let shells = crate::tools::bash::running_shells(agent_id);
@@ -144,7 +144,7 @@ fn sanitized(text: &str) -> String {
     SPACE.replace_all(&visible, " ").trim().to_string()
 }
 
-pub(crate) fn shortened(text: &str, limit: usize) -> String {
+pub fn shortened(text: &str, limit: usize) -> String {
     let total = text.encode_utf16().count();
     if total <= limit {
         return text.to_string();

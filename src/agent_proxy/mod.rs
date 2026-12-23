@@ -1,5 +1,5 @@
 mod github_tools;
-pub(crate) mod relay;
+pub mod relay;
 #[cfg(test)]
 mod tests;
 
@@ -37,12 +37,12 @@ const REAL_GH_SHIM_HEAD: &str = "#!/bin/sh\n# claude agent-proxy governed-git gh
 const SETUP_FAILED_NOTE: &str = "Anthropic-managed GitHub access through this session's proxy could not be set up: git and gh may fail TLS verification against github.com. Never disable TLS verification or edit the git config file named by $GIT_CONFIG_GLOBAL to get past it; tell the user that GitHub access is not available in this session.";
 const GH_ONLY_NOTE: &str = "`gh` in this session reaches github.com through a session proxy, which adds the GitHub sign-in that Anthropic holds for this session, if it holds one, for this session's repositories. Only `gh` goes through it: git and every other tool use this machine's own network and sign-in, and nothing about them was changed. A 403 from that proxy is a refusal, not a network fault: report it, and do not retry it or route around it.";
 
-pub(crate) fn debug(line: &str) {
+pub fn debug(line: &str) {
     crate::skills::debug_log_line(line);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Offer {
+pub enum Offer {
     Off,
     On,
     Default,
@@ -265,7 +265,7 @@ async fn probe(what: &str, name: &'static str, skip: PathBuf) -> Result<Option<P
     }
 }
 
-pub(crate) fn standin_shim(command: &[String], port: &str, ca_bundle_path: &str, ghes: &Ghes) -> String {
+pub fn standin_shim(command: &[String], port: &str, ca_bundle_path: &str, ghes: &Ghes) -> String {
     let (flag, words) = match ghes {
         Ghes::Any => (Some("--any-host".to_string()), " or the GitHub Enterprise host a command names"),
         Ghes::Listed(hosts) if !hosts.is_empty() => (Some(format!("--hosts={}", hosts.join(","))), " and the hosts named below"),
@@ -284,7 +284,7 @@ pub(crate) fn standin_shim(command: &[String], port: &str, ca_bundle_path: &str,
     )
 }
 
-pub(crate) enum Ghes {
+pub enum Ghes {
     Any,
     Listed(Vec<String>),
 }
@@ -505,7 +505,7 @@ fn parses(block: &str) -> bool {
     base64::engine::general_purpose::STANDARD.decode(body).is_ok_and(|der| der.len() > 4 && der[0] == 0x30)
 }
 
-pub(crate) fn served_ca(text: &str) -> Result<String, &'static str> {
+pub fn served_ca(text: &str) -> Result<String, &'static str> {
     if text.len() > CA_ANSWER_MAX {
         return Err("ca-cert response is larger than any certificate bundle");
     }
@@ -689,7 +689,7 @@ fn write_secret(ca: &Path, port: u16, secret: &str) -> bool {
     }
 }
 
-pub(crate) fn secret_proves(head: &str, secret: &str) -> bool {
+pub fn secret_proves(head: &str, secret: &str) -> bool {
     use base64::Engine;
     use sha2::Digest;
     let re = regex::Regex::new(r"(?imR)^proxy-authorization:[ \t]*basic[ \t]+(\S+)[ \t]*$").expect("pattern");
@@ -763,7 +763,7 @@ fn gh_variant(state: &State) -> Option<String> {
     })
 }
 
-pub(crate) fn gh_line(variant: &str) -> Option<String> {
+pub fn gh_line(variant: &str) -> Option<String> {
     let mut parts = variant.split('+');
     if parts.next() != Some("builtin-api") {
         return None;
@@ -800,12 +800,12 @@ pub(crate) fn gh_line(variant: &str) -> Option<String> {
     Some(text)
 }
 
-pub(crate) fn prompt_lines() -> Vec<String> {
+pub fn prompt_lines() -> Vec<String> {
     let held = runtime();
     held.note.iter().cloned().chain(held.gh_variant.as_deref().and_then(gh_line)).collect()
 }
 
-pub(crate) fn child_env() -> Vec<(String, String)> {
+pub fn child_env() -> Vec<(String, String)> {
     let held = runtime();
     let state = &held.state;
     if !state.enabled || !state.governed_git_tools {
@@ -824,7 +824,7 @@ pub(crate) fn child_env() -> Vec<(String, String)> {
     vec![("PATH".into(), value)]
 }
 
-pub(crate) fn gh_standin_dir() -> Option<PathBuf> {
+pub fn gh_standin_dir() -> Option<PathBuf> {
     let held = runtime();
     (held.state.enabled && held.state.gh_standin).then(|| held.state.gh_shim_dir.clone()).flatten()
 }
@@ -847,7 +847,7 @@ struct Plan {
     token_file: Option<PathBuf>,
 }
 
-pub(crate) async fn init() {
+pub async fn init() {
     runtime().told_of_built_in_gh = false;
     bring_up().await;
     if offered() && !runtime().told_of_built_in_gh {

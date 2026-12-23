@@ -1,22 +1,22 @@
 use std::sync::Mutex;
 
-pub(crate) const INSTALL_GUIDE: &str = "https://code.claude.com/docs/en/vs-code#install-the-extension";
+pub const INSTALL_GUIDE: &str = "https://code.claude.com/docs/en/vs-code#install-the-extension";
 const EXTENSION_ID: &str = "anthropic.claude-code";
 const STDERR_CAP: usize = 500;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Output {
+pub struct Output {
     pub code: Option<i32>,
     pub stdout: String,
     pub stderr: String,
     pub spawn_error: Option<String>,
 }
 
-pub(crate) trait Runner: Send + Sync {
+pub trait Runner: Send + Sync {
     fn run(&self, program: &str, args: &[&str]) -> Output;
 }
 
-pub(crate) struct System;
+pub struct System;
 
 impl Runner for System {
     fn run(&self, program: &str, args: &[&str]) -> Output {
@@ -38,7 +38,7 @@ impl Runner for System {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct InstallStatus {
+pub struct InstallStatus {
     pub installed: bool,
     pub error: Option<String>,
     pub installed_version: Option<String>,
@@ -48,7 +48,7 @@ pub(crate) struct InstallStatus {
 
 static STATUS: Mutex<Option<InstallStatus>> = Mutex::new(None);
 
-pub(crate) fn status() -> Option<InstallStatus> {
+pub fn status() -> Option<InstallStatus> {
     STATUS.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
@@ -56,7 +56,7 @@ fn record(status: &InstallStatus) {
     *STATUS.lock().unwrap_or_else(|error| error.into_inner()) = Some(status.clone());
 }
 
-pub(crate) fn skip_reason() -> Option<&'static str> {
+pub fn skip_reason() -> Option<&'static str> {
     if crate::env_registry::env_bool("CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL") {
         return Some("CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL is set");
     }
@@ -79,7 +79,7 @@ fn tools(ide: &str) -> Option<&'static [&'static str]> {
     }
 }
 
-pub(crate) fn basename(path: &str) -> &str {
+pub fn basename(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
@@ -124,7 +124,7 @@ fn cli(runner: &dyn Runner, ide: &str) -> Option<String> {
     tools_cli(runner, tools(ide)?)
 }
 
-pub(crate) fn kind_of(name: &str) -> Option<&'static str> {
+pub fn kind_of(name: &str) -> Option<&'static str> {
     let name = name.to_lowercase();
     if name.contains("windsurf") || name.contains("devin") {
         return Some("windsurf");
@@ -136,7 +136,7 @@ pub(crate) fn kind_of(name: &str) -> Option<&'static str> {
     (!name.contains("insiders") && vscode.iter().any(|known| name.contains(known))).then_some("vscode")
 }
 
-pub(crate) fn named_cli(runner: &dyn Runner, ide: &str, name: &str) -> Option<String> {
+pub fn named_cli(runner: &dyn Runner, ide: &str, name: &str) -> Option<String> {
     let names: &[&str] = match ide {
         "vscode" if name.to_lowercase().contains("vscodium") => &["codium"],
         "vscode" => &["code"],
@@ -184,7 +184,7 @@ fn failure(cli: &str, output: &Output) -> String {
     }
 }
 
-pub(crate) fn install(runner: &dyn Runner, ide: &str) -> InstallStatus {
+pub fn install(runner: &dyn Runner, ide: &str) -> InstallStatus {
     let outcome = (|| -> Result<(Option<String>, bool), String> {
         let Some(cli) = cli(runner, ide).filter(|_| crate::tui::ask_queue::ide::is_vscode(Some(ide))) else {
             return Ok((None, false));
@@ -214,7 +214,7 @@ pub(crate) fn install(runner: &dyn Runner, ide: &str) -> InstallStatus {
     status
 }
 
-pub(crate) fn install_for_ide(runner: &dyn Runner, ide: &str) -> Option<InstallStatus> {
+pub fn install_for_ide(runner: &dyn Runner, ide: &str) -> Option<InstallStatus> {
     if remote_workspace() || skip_reason().is_some() || !crate::tui::ask_queue::ide::is_vscode(Some(ide)) {
         return None;
     }
@@ -228,11 +228,11 @@ pub(crate) fn install_for_ide(runner: &dyn Runner, ide: &str) -> Option<InstallS
     Some(status)
 }
 
-pub(crate) fn bold(text: &str) -> String {
+pub fn bold(text: &str) -> String {
     format!("\x1b[1m{text}\x1b[22m")
 }
 
-pub(crate) fn outcome_note(ide: &str, status: Option<&InstallStatus>) -> String {
+pub fn outcome_note(ide: &str, status: Option<&InstallStatus>) -> String {
     let name = crate::tui::ask_queue::ide::display_name(Some(ide));
     let strong = bold(&name);
     let guide = format!("To install it yourself, see {INSTALL_GUIDE}");
@@ -253,7 +253,7 @@ pub(crate) fn outcome_note(ide: &str, status: Option<&InstallStatus>) -> String 
     }
 }
 
-pub(crate) fn jetbrains_note(ide: &str) -> String {
+pub fn jetbrains_note(ide: &str) -> String {
     let name = crate::tui::ask_queue::ide::display_name(Some(ide));
     format!(
         "Couldn't find the Claude Code plugin running in {}.\nIf it isn't installed, install it from the JetBrains Marketplace.\nThen {} completely and run /ide again.\nInstallation guide: https://code.claude.com/docs/en/jetbrains#installation",
@@ -262,18 +262,18 @@ pub(crate) fn jetbrains_note(ide: &str) -> String {
     )
 }
 
-pub(crate) fn installing_text(ide: &str) -> String {
+pub fn installing_text(ide: &str) -> String {
     format!("Installing the Claude Code extension in {}\u{2026}", crate::tui::ask_queue::ide::display_name(Some(ide)))
 }
 
-pub(crate) fn still_installing_note(ide: &str) -> String {
+pub fn still_installing_note(ide: &str) -> String {
     format!(
         "Still installing the Claude Code extension in {}. /status shows the result when it finishes.",
         crate::tui::ask_queue::ide::display_name(Some(ide))
     )
 }
 
-pub(crate) fn status_row(status: Option<&InstallStatus>, connected: Option<Option<&str>>) -> Option<(String, bool)> {
+pub fn status_row(status: Option<&InstallStatus>, connected: Option<Option<&str>>) -> Option<(String, bool)> {
     let status = status.filter(|status| !(status.error.is_some() && connected.is_some()))?;
     let name = crate::tui::ask_queue::ide::display_name(Some(&status.ide_type));
     let kind = if crate::tui::ask_queue::ide::is_jetbrains(Some(&status.ide_type)) { "plugin" } else { "extension" };
@@ -294,7 +294,7 @@ pub(crate) fn status_row(status: Option<&InstallStatus>, connected: Option<Optio
     })
 }
 
-pub(crate) fn status_line() -> Option<(String, bool)> {
+pub fn status_line() -> Option<(String, bool)> {
     if remote_workspace() {
         return None;
     }

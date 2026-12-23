@@ -16,12 +16,12 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Refresh {
+pub enum Refresh {
     Changed,
     NotLoaded,
 }
 
-pub(crate) fn mark_needs_refresh(kind: Refresh) {
+pub fn mark_needs_refresh(kind: Refresh) {
     with(|state| {
         state.needs_refresh = true;
         if kind == Refresh::NotLoaded {
@@ -30,21 +30,21 @@ pub(crate) fn mark_needs_refresh(kind: Refresh) {
     });
 }
 
-pub(crate) fn needs_refresh() -> bool {
+pub fn needs_refresh() -> bool {
     with(|state| state.needs_refresh)
 }
 
-pub(crate) fn needs_refresh_to_load() -> bool {
+pub fn needs_refresh_to_load() -> bool {
     with(|state| state.needs_refresh_to_load)
 }
 
 static MENU_REVISION: AtomicU64 = AtomicU64::new(0);
 
-pub(crate) fn menu_revision() -> u64 {
+pub fn menu_revision() -> u64 {
     MENU_REVISION.load(Ordering::Acquire)
 }
 
-pub(crate) fn apply_refresh(cwd: &Path) {
+pub fn apply_refresh(cwd: &Path) {
     let errors = load_errors(cwd);
     with(|state| {
         state.errors = Some(errors);
@@ -54,7 +54,7 @@ pub(crate) fn apply_refresh(cwd: &Path) {
     MENU_REVISION.fetch_add(1, Ordering::Release);
 }
 
-pub(crate) fn errors(cwd: &Path) -> Vec<Value> {
+pub fn errors(cwd: &Path) -> Vec<Value> {
     if let Some(errors) = with(|state| state.errors.clone()) {
         return errors;
     }
@@ -62,7 +62,7 @@ pub(crate) fn errors(cwd: &Path) -> Vec<Value> {
     with(|state| state.errors.get_or_insert(errors).clone())
 }
 
-pub(crate) fn remove_errors_of(ids: &[String]) {
+pub fn remove_errors_of(ids: &[String]) {
     with(|state| {
         if let Some(errors) = state.errors.as_mut() {
             errors.retain(|error| !ids.iter().any(|id| text(error, "source") == Some(id.as_str())));
@@ -70,7 +70,7 @@ pub(crate) fn remove_errors_of(ids: &[String]) {
     });
 }
 
-pub(crate) fn remove_marketplace_errors(name: &str) {
+pub fn remove_marketplace_errors(name: &str) {
     with(|state| {
         if let Some(errors) = state.errors.as_mut() {
             errors.retain(|error| text(error, "marketplace") != Some(name));
@@ -86,7 +86,7 @@ fn marketplace(source: &str) -> Option<&str> {
     source.rsplit_once('@').map(|(_, market)| market).filter(|market| !market.is_empty())
 }
 
-pub(crate) fn belongs(error: &Value, source: &str, name: &str) -> bool {
+pub fn belongs(error: &Value, source: &str, name: &str) -> bool {
     if error.get("orphan") == Some(&Value::Bool(true)) {
         return false;
     }
@@ -105,11 +105,11 @@ fn version_gated(error: &Value) -> bool {
     }
 }
 
-pub(crate) fn counted(error: &Value) -> bool {
+pub fn counted(error: &Value) -> bool {
     !matches!(text(error, "type"), Some("autoupdate-deferred-entry-helper" | "autoupdate-disabled-by-policy" | "autoupdate-blocked-by-engine-range")) && !version_gated(error)
 }
 
-pub(crate) fn apply_healable(error: &Value) -> bool {
+pub fn apply_healable(error: &Value) -> bool {
     let set = |key: &str| error.get(key) == Some(&Value::Bool(true));
     match text(error, "type") {
         Some("path-not-found") => error.get("plugin").is_none() && error.get("errno").is_some(),
@@ -135,7 +135,7 @@ pub(crate) fn apply_healable(error: &Value) -> bool {
     }
 }
 
-pub(crate) fn apply_heals(error: &Value) -> bool {
+pub fn apply_heals(error: &Value) -> bool {
     let set = |key: &str| error.get(key) == Some(&Value::Bool(true));
     apply_healable(error)
         && !(text(error, "type") == Some("plugin-not-installed") && !set("registryReadFailed") && !set("loadsOnFullLoad"))
@@ -144,7 +144,7 @@ pub(crate) fn apply_heals(error: &Value) -> bool {
         && !(text(error, "type") == Some("dependency-unsatisfied") && text(error, "reason") != Some("not-found"))
 }
 
-pub(crate) fn load_errors(cwd: &Path) -> Vec<Value> {
+pub fn load_errors(cwd: &Path) -> Vec<Value> {
     let mut errors = Vec::new();
     if let Ok(listing) = crate::plugin_list::listing(None, None, crate::config::bare_session()) {
         for row in &listing.rows {
@@ -181,7 +181,7 @@ pub(crate) fn load_errors(cwd: &Path) -> Vec<Value> {
     errors
 }
 
-pub(crate) fn messages_of(cwd: &Path, source: &str, name: &str) -> Vec<String> {
+pub fn messages_of(cwd: &Path, source: &str, name: &str) -> Vec<String> {
     errors(cwd)
         .iter()
         .filter(|error| belongs(error, source, name) && counted(error))
@@ -189,7 +189,7 @@ pub(crate) fn messages_of(cwd: &Path, source: &str, name: &str) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn counted_errors(cwd: &Path) -> usize {
+pub fn counted_errors(cwd: &Path) -> usize {
     errors(cwd).iter().filter(|error| counted(error)).count()
 }
 

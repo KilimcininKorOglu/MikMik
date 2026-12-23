@@ -23,11 +23,11 @@ pub const SHELL_FILE_BYTES: u64 = 67_108_864;
 const ERROR_CHARS: usize = 10_000;
 const ERROR_SLACK: usize = 1_024;
 
-pub(crate) fn len16(text: &str) -> usize {
+pub fn len16(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-pub(crate) fn prefix16(text: &str, units: usize) -> &str {
+pub fn prefix16(text: &str, units: usize) -> &str {
     let mut used = 0;
     for (at, ch) in text.char_indices() {
         used += ch.len_utf16();
@@ -38,7 +38,7 @@ pub(crate) fn prefix16(text: &str, units: usize) -> &str {
     text
 }
 
-pub(crate) fn suffix16(text: &str, units: usize) -> &str {
+pub fn suffix16(text: &str, units: usize) -> &str {
     let mut used = 0;
     for (at, ch) in text.char_indices().rev() {
         used += ch.len_utf16();
@@ -217,7 +217,7 @@ fn budget_exempt(name: &str) -> bool {
     matches!(max, Max::Infinite) || skip
 }
 
-pub(crate) fn is_empty(content: &Value) -> bool {
+pub fn is_empty(content: &Value) -> bool {
     match content {
         Value::Null => true,
         Value::String(text) => text.trim().is_empty(),

@@ -46,7 +46,7 @@ fn key_for_index(theme: &str, index: u8) -> Option<Color> {
         .map(|(r, g, b)| Color::Rgb(r, g, b))
 }
 
-pub(crate) fn remap(theme: &str, spans: &mut [Span<'static>]) {
+pub fn remap(theme: &str, spans: &mut [Span<'static>]) {
     if theme_keys(theme).is_none() {
         return;
     }
@@ -113,7 +113,7 @@ fn diff_palette(theme: &str) -> Option<DiffPalette> {
     })
 }
 
-pub(crate) fn code_rows(theme: &str) -> Option<Vec<(Vec<Span<'static>>, Option<Color>)>> {
+pub fn code_rows(theme: &str) -> Option<Vec<(Vec<Span<'static>>, Option<Color>)>> {
     let p = diff_palette(theme)?;
     let fg = |color: Color| Style::default().fg(color);
     let on = |color: Color, bg: Color| Style::default().fg(color).bg(bg);

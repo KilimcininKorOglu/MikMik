@@ -18,7 +18,7 @@ use super::catalog::MAX_SCRIPT_BYTES;
 
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Source {
+pub struct Source {
     task_id: String,
     basename: String,
     sha256: String,
@@ -80,13 +80,13 @@ fn digest(bytes: &[u8]) -> String {
 // and publishes with a hard link (new) or a rename (confirmed replacement).
 
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) enum Scope {
+pub enum Scope {
     #[default]
     Project,
     User,
 }
 
-pub(crate) fn normalize(name: &str) -> String {
+pub fn normalize(name: &str) -> String {
     let mut result = String::new();
     let mut separator = false;
     for ch in name.chars().flat_map(char::to_lowercase) {
@@ -125,18 +125,18 @@ pub(super) fn beneath_connector_downloads(path: &Path) -> bool {
     path.components().any(|part| part.as_os_str().to_str().is_some_and(|part| part.eq_ignore_ascii_case("connector-downloads")))
 }
 
-pub(crate) enum Saved {
+pub enum Saved {
     Written(PathBuf, String),
     Exists(Confirmation),
 }
 
-pub(crate) struct Confirmation {
+pub struct Confirmation {
     pub path: PathBuf,
     directory: (u64, u64),
     file: Stamp,
 }
 
-pub(crate) fn save(scope: Scope, cwd: &Path, name: &str, script: &str, confirmed: Option<Confirmation>) -> Result<Saved> {
+pub fn save(scope: Scope, cwd: &Path, name: &str, script: &str, confirmed: Option<Confirmation>) -> Result<Saved> {
     let name = name.trim();
     ensure!(!name.is_empty(), "Workflow name is required");
     let filename = normalize(name);

@@ -9,7 +9,7 @@ use crate::hooks::{HookEvent, HookRunner};
 const HELP: &str = include_str!("../assets/subhelp/worktree_hook.txt");
 const NONCE: &str = "CLAUDE_CODE_RESULT_NONCE";
 
-pub(crate) fn take_nonce(args: &[String]) -> Option<String> {
+pub fn take_nonce(args: &[String]) -> Option<String> {
     let nonce = crate::runtime_env::var(NONCE).ok().filter(|value| !value.is_empty())?;
     let index = crate::root_subcommand_index(args).0?;
     if args[index] != "worktree-hook" {
@@ -139,7 +139,7 @@ fn removal_target(cwd: &Path, target: &Path, repo: Option<&Path>) -> Result<Path
     Ok(real)
 }
 
-pub(crate) async fn run(
+pub async fn run(
     args: &[String], positional: bool, settings: Option<&str>, sources: Option<&str>,
     alternate_config_root: bool, bare: bool, nonce: Option<&str>,
 ) -> i32 {

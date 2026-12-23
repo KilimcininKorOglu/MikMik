@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use super::ServerConfig;
 use crate::api::ToolDef;
 
-pub(crate) const SERVER: &str = "claude-artifacts";
+pub const SERVER: &str = "claude-artifacts";
 const PATH: &str = "/api/artifacts/mcp";
 const DISPLAY_NAME: &str = "Claude Artifacts";
 const BETA: &str = "oauth-2025-04-20";
@@ -900,11 +900,11 @@ pub(super) fn assemble(defs: &mut Vec<ToolDef>) {
     }
 }
 
-pub(crate) fn hidden() -> bool {
+pub fn hidden() -> bool {
     STATE.lock().hidden
 }
 
-pub(crate) fn take_notice() -> Option<String> {
+pub fn take_notice() -> Option<String> {
     STATE.lock().pending.take()
 }
 
@@ -1076,7 +1076,7 @@ fn start_watch() {
     }
 }
 
-pub(crate) async fn after_login() {
+pub async fn after_login() {
     let account = account_key();
     {
         let mut state = STATE.lock();

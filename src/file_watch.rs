@@ -47,7 +47,7 @@ pub fn take_notices() -> Vec<(String, bool)> {
     std::mem::take(&mut *NOTICES.lock())
 }
 
-pub(crate) fn notify(text: String, error: bool) {
+pub fn notify(text: String, error: bool) {
     if NOTIFIER.load(Ordering::SeqCst) {
         NOTICES.lock().push((text, error));
         crate::tui::wake();

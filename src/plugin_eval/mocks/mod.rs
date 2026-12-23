@@ -1,41 +1,41 @@
-pub(crate) mod expect;
-pub(crate) mod js;
-pub(crate) mod load;
-pub(crate) mod monitor;
-pub(crate) mod record;
-pub(crate) mod relay;
-pub(crate) mod responder;
-pub(crate) mod standin;
-pub(crate) mod template;
-pub(crate) mod wiring;
+pub mod expect;
+pub mod js;
+pub mod load;
+pub mod monitor;
+pub mod record;
+pub mod relay;
+pub mod responder;
+pub mod standin;
+pub mod template;
+pub mod wiring;
 
 use crate::util::string_enum;
 use super::Refusal;
 
-pub(crate) const ABORT_MARKER: &str = "eval aborted by mock";
-pub(crate) const RELAY_FAILED: &str = "mock agent responder failed";
-pub(crate) const REAL_SERVER_REFUSAL: &str = "Plugin eval refused this call because the tool is mocked and its name leads to the real MCP server ";
-pub(crate) const MOCK_CONFIG_FILE: &str = "mocks.json";
-pub(crate) const RECORDINGS_DIR: &str = "mock-recordings";
-pub(crate) const REPLAY_DIR: &str = ".replay";
-pub(crate) const STAND_IN_FLAG: &str = "--eval-mock-server";
+pub const ABORT_MARKER: &str = "eval aborted by mock";
+pub const RELAY_FAILED: &str = "mock agent responder failed";
+pub const REAL_SERVER_REFUSAL: &str = "Plugin eval refused this call because the tool is mocked and its name leads to the real MCP server ";
+pub const MOCK_CONFIG_FILE: &str = "mocks.json";
+pub const RECORDINGS_DIR: &str = "mock-recordings";
+pub const REPLAY_DIR: &str = ".replay";
+pub const STAND_IN_FLAG: &str = "--eval-mock-server";
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-    pub(crate) enum ResponderKind {
+    pub enum ResponderKind {
         Fixed = "fixed",
         Agent = "agent",
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Unenumerable {
+pub struct Unenumerable {
     pub(crate) dir_name: String,
     pub(crate) reason: UnenumerableReason,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum UnenumerableReason {
+pub enum UnenumerableReason {
     Archive,
     Folder,
     Manifest,
@@ -54,7 +54,7 @@ impl UnenumerableReason {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum MockErrorKind {
+pub enum MockErrorKind {
     Plain,
     Unenumerable(Unenumerable),
     ManagedEnv,
@@ -64,7 +64,7 @@ pub(crate) enum MockErrorKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct MockError {
+pub struct MockError {
     pub(crate) kind: MockErrorKind,
     pub(crate) message: String,
     pub(crate) telemetry: Option<String>,
@@ -124,20 +124,20 @@ impl From<MockError> for Refusal {
     }
 }
 
-pub(crate) fn random_hex(bytes: usize) -> String {
+pub fn random_hex(bytes: usize) -> String {
     use ring::rand::SecureRandom;
     let mut buffer = vec![0u8; bytes];
     ring::rand::SystemRandom::new().fill(&mut buffer).expect("system random source");
     buffer.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) fn unforgeable(text: &str) -> String {
+pub fn unforgeable(text: &str) -> String {
     let trimmed = text.trim_start_matches(js::is_js_space);
     let forged = [ABORT_MARKER, "MCP server \"", "MCP error -32000: Connection closed", REAL_SERVER_REFUSAL].iter().any(|prefix| trimmed.starts_with(prefix));
     if forged { format!("| {trimmed}") } else { text.to_string() }
 }
 
-pub(crate) fn name_segment(name: &str) -> String {
+pub fn name_segment(name: &str) -> String {
     let mut out = String::with_capacity(name.len());
     for ch in name.chars() {
         if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
@@ -162,15 +162,15 @@ pub(crate) fn name_segment(name: &str) -> String {
     out
 }
 
-pub(crate) fn server_prefix(server: &str) -> String {
+pub fn server_prefix(server: &str) -> String {
     format!("mcp__{}__", name_segment(server))
 }
 
-pub(crate) fn tool_full_name(server: &str, tool: &str) -> String {
+pub fn tool_full_name(server: &str, tool: &str) -> String {
     format!("{}{}", server_prefix(server), name_segment(tool))
 }
 
-pub(crate) fn cut_with_count(text: &str, limit: usize) -> String {
+pub fn cut_with_count(text: &str, limit: usize) -> String {
     let length = js::units(text);
     if length > limit {
         format!("{}\u{2026} [{} more characters omitted]", js::cut(text, limit), length - limit)

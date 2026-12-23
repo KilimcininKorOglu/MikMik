@@ -343,7 +343,7 @@ SKIP only when another provider is being worked on (overrides all triggers): Ope
     skill("/team-onboarding", "Help teammates ramp on Claude Code with a guide from your usage", &[]).in_table(),
 ];
 
-pub(crate) const HIDDEN_COMMANDS: &[SlashCommand] = &[builtin(
+pub const HIDDEN_COMMANDS: &[SlashCommand] = &[builtin(
     "/agents",
     "(removed) Ask MikMik to create/manage subagents, or edit .claude/agents/",
     &[],
@@ -557,15 +557,15 @@ fn registered_tables() -> [&'static [SlashCommand]; 8] {
     ]
 }
 
-pub(crate) fn registry_row(name: &str) -> Option<&'static SlashCommand> {
+pub fn registry_row(name: &str) -> Option<&'static SlashCommand> {
     registered_tables().into_iter().flatten().find(|cmd| cmd.name.strip_prefix('/') == Some(name))
 }
 
-pub(crate) fn is_hidden_command(name: &str) -> bool {
+pub fn is_hidden_command(name: &str) -> bool {
     hidden_commands().iter().any(|cmd| cmd.name.strip_prefix('/') == Some(name))
 }
 
-pub(crate) fn command_description(cmd: &SlashCommand) -> String {
+pub fn command_description(cmd: &SlashCommand) -> String {
     slash_description(cmd, "")
 }
 
@@ -1395,7 +1395,7 @@ pub fn expand(command: &CustomCommand, text: &str, args: &str, env: &crate::skil
     crate::skill_vars::render_file(&command.source, text, &command.prompt, args, None, command.scope == CommandScope::Plugin, &site)
 }
 
-pub(crate) fn workflow_prompt(command: &CustomCommand, args: &str) -> String {
+pub fn workflow_prompt(command: &CustomCommand, args: &str) -> String {
     let name = serde_json::Value::String(command.name.trim_start_matches('/').into());
     let args = args.trim_matches(crate::session_title::js_space);
     let mut body = format!("{}\n\nInvoke: Workflow({{ name: {name}", command.prompt);

@@ -800,7 +800,7 @@ fn git_bash_link_operand(argv: &[String], home: &str) -> Option<&'static str> {
     operands.iter().any(|operand| git_bash_link_name(operand)).then_some(GIT_BASH_LINK_MESSAGE)
 }
 
-pub(crate) fn git_bash_link_check(command: &str) -> Option<&'static str> {
+pub fn git_bash_link_check(command: &str) -> Option<&'static str> {
     use super::analyze::{analyze, Outcome};
     let Outcome::Simple(simple) = analyze(command) else {
         return git_bash_link_name(command).then_some("This command is too complex to check for files that Git Bash follows as links");

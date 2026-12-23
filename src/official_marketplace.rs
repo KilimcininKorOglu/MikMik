@@ -203,7 +203,7 @@ fn sibling(dest: &Path, suffix: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
-pub(crate) fn refresh_from_bucket(dest: &Path) -> bool {
+pub fn refresh_from_bucket(dest: &Path) -> bool {
     let dest = dest.to_path_buf();
     std::thread::spawn(move || {
         tokio::runtime::Builder::new_current_thread()
@@ -277,7 +277,7 @@ fn valid_sha(sha: &str) -> bool {
     (7..=64).contains(&sha.len()) && sha.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-pub(crate) fn escaping_symlink(dest: &Path) -> Option<PathBuf> {
+pub fn escaping_symlink(dest: &Path) -> Option<PathBuf> {
     let Ok(root) = crate::platform::canonicalize(dest) else { return Some(PathBuf::new()) };
     find_escaping_symlink(&root, &root).map(|link| link.strip_prefix(&root).unwrap_or(&link).to_path_buf())
 }
@@ -299,7 +299,7 @@ fn find_escaping_symlink(root: &Path, dir: &Path) -> Option<PathBuf> {
     None
 }
 
-pub(crate) fn link_stays_inside(root: &Path, link: &Path) -> bool {
+pub fn link_stays_inside(root: &Path, link: &Path) -> bool {
     let Ok(target) = std::fs::read_link(link) else { return false };
     if target.is_absolute() {
         return false;

@@ -9,7 +9,7 @@ use super::{is_within, one_line, quote_name, strictly_inside, Refusal};
 
 const MAX_DEPTH: usize = 16;
 const WALK_BUDGET: usize = 100_000;
-pub(crate) const CASE_FILES: [&str; 2] = ["case.yaml", "prompt.md"];
+pub const CASE_FILES: [&str; 2] = ["case.yaml", "prompt.md"];
 const UNINSPECTABLE: &str = "a component that could not be inspected";
 const LEAVES_TREE: &str = "a link that leaves the tree";
 
@@ -22,13 +22,13 @@ fn base_name(path: &Path) -> String {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Filters {
+pub struct Filters {
     pub(crate) case_glob: Option<String>,
     pub(crate) tags: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct DiscoverOptions {
+pub struct DiscoverOptions {
     pub(crate) eval_dir_segments: Vec<String>,
     pub(crate) frame_root: Option<PathBuf>,
     pub(crate) adoption_decided: bool,
@@ -49,7 +49,7 @@ impl Default for DiscoverOptions {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Discovered {
+pub struct Discovered {
     pub(crate) cases: Vec<Case>,
     pub(crate) errors: Vec<LoadError>,
     pub(crate) root: PathBuf,
@@ -57,17 +57,17 @@ pub(crate) struct Discovered {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct EnclosingVerdict {
+pub struct EnclosingVerdict {
     pub(crate) adopted: Option<PathBuf>,
     pub(crate) refused: Option<PathBuf>,
     pub(crate) named_only: Option<PathBuf>,
 }
 
-pub(crate) fn is_case_file(path: &Path) -> bool {
+pub fn is_case_file(path: &Path) -> bool {
     CASE_FILES.contains(&base_name(path).as_str())
 }
 
-pub(crate) fn resolve_case_path(path: &Path) -> std::io::Result<PathBuf> {
+pub fn resolve_case_path(path: &Path) -> std::io::Result<PathBuf> {
     if !is_case_file(path) {
         return crate::platform::canonicalize(path);
     }
@@ -76,7 +76,7 @@ pub(crate) fn resolve_case_path(path: &Path) -> std::io::Result<PathBuf> {
     Ok(crate::platform::canonicalize(parent)?.join(base_name(path)))
 }
 
-pub(crate) fn real_cwd(ctx: &mut TrustCtx) -> PathBuf {
+pub fn real_cwd(ctx: &mut TrustCtx) -> PathBuf {
     if let Some(real) = &ctx.real_cwd {
         return real.clone();
     }
@@ -86,7 +86,7 @@ pub(crate) fn real_cwd(ctx: &mut TrustCtx) -> PathBuf {
     real
 }
 
-pub(crate) fn within_real_cwd(dir: &Path, ctx: &mut TrustCtx) -> PathBuf {
+pub fn within_real_cwd(dir: &Path, ctx: &mut TrustCtx) -> PathBuf {
     let real = real_cwd(ctx);
     if is_within(dir, &real) {
         real
@@ -160,11 +160,11 @@ fn nearest_marked(start: &Path, stop: Option<&Path>, ctx: &mut TrustCtx, max_dep
     finish(skill, None)
 }
 
-pub(crate) fn nearest_plugin(start: &Path, stop: Option<&Path>, ctx: &mut TrustCtx, max_depth: usize) -> Option<PathBuf> {
+pub fn nearest_plugin(start: &Path, stop: Option<&Path>, ctx: &mut TrustCtx, max_depth: usize) -> Option<PathBuf> {
     nearest_marked(start, stop, ctx, max_depth).nearest
 }
 
-pub(crate) fn enclosing_verdict(dir: &Path, ctx: &mut TrustCtx, mode: Mode) -> EnclosingVerdict {
+pub fn enclosing_verdict(dir: &Path, ctx: &mut TrustCtx, mode: Mode) -> EnclosingVerdict {
     let stop = within_real_cwd(dir, ctx);
     if let Some(found) = nearest_plugin(dir, Some(&stop), ctx, usize::MAX) {
         return if trust::owned_by_user(&found, ctx, mode) {
@@ -176,7 +176,7 @@ pub(crate) fn enclosing_verdict(dir: &Path, ctx: &mut TrustCtx, mode: Mode) -> E
     enclosing_beyond(dir, ctx, mode, Some(&stop))
 }
 
-pub(crate) fn enclosing_beyond(dir: &Path, ctx: &mut TrustCtx, mode: Mode, stop: Option<&Path>) -> EnclosingVerdict {
+pub fn enclosing_beyond(dir: &Path, ctx: &mut TrustCtx, mode: Mode, stop: Option<&Path>) -> EnclosingVerdict {
     let scope = match stop {
         Some(stop) => stop.to_path_buf(),
         None => within_real_cwd(dir, ctx),
@@ -608,7 +608,7 @@ fn scan(dir: &Path, real: &Path, depth: usize, in_suite: bool, walk: &mut Walk) 
     walk.on_route.remove(&key);
 }
 
-pub(crate) fn glob_matches(glob: &str, name: &str) -> bool {
+pub fn glob_matches(glob: &str, name: &str) -> bool {
     let mut pattern = String::from("^");
     for ch in glob.chars() {
         match ch {
@@ -639,7 +639,7 @@ fn passes(name: &str, tags: &[String], filters: &Filters) -> bool {
     true
 }
 
-pub(crate) fn discover(
+pub fn discover(
     root_path: &str,
     filters: &Filters,
     opts: &DiscoverOptions,
@@ -937,7 +937,7 @@ fn bind_case(
     })
 }
 
-pub(crate) fn warn_duplicate_names(cases: &[Case], on_line: &dyn Fn(&str)) {
+pub fn warn_duplicate_names(cases: &[Case], on_line: &dyn Fn(&str)) {
     let mut by_name: Vec<(&str, Vec<String>)> = Vec::new();
     for found in cases {
         let dir = found.case_dir.display().to_string();
@@ -958,7 +958,7 @@ pub(crate) fn warn_duplicate_names(cases: &[Case], on_line: &dyn Fn(&str)) {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PluginIdentity {
+pub struct PluginIdentity {
     pub(crate) name: String,
     pub(crate) version: Option<String>,
     pub(crate) path: PathBuf,
@@ -1029,7 +1029,7 @@ fn link_escape(dir: &Path, rel: &str, tree: &Path, hops: &mut i32, linked: &mut 
     None
 }
 
-pub(crate) fn plugin_identities(dirs: &[PathBuf], root: &Path, frame_root: Option<&Path>) -> Vec<PluginIdentity> {
+pub fn plugin_identities(dirs: &[PathBuf], root: &Path, frame_root: Option<&Path>) -> Vec<PluginIdentity> {
     let manifest_rel = ".claude-plugin/plugin.json";
     let mut out = Vec::new();
     let mut seen = HashSet::new();

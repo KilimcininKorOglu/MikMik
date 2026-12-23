@@ -8,16 +8,16 @@ fn trimmed(name: &str) -> Option<String> {
     crate::runtime_env::var(name).ok().map(|value| value.trim().to_string()).filter(|value| !value.is_empty())
 }
 
-pub(crate) fn home_dir() -> Option<PathBuf> {
+pub fn home_dir() -> Option<PathBuf> {
     let variable = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
     set(variable).map(PathBuf::from).or_else(dirs::home_dir)
 }
 
-pub(crate) fn home_string() -> String {
+pub fn home_string() -> String {
     home_dir().map(|home| home.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-pub(crate) fn anthropic_config_dir() -> Option<PathBuf> {
+pub fn anthropic_config_dir() -> Option<PathBuf> {
     if let Some(dir) = trimmed("ANTHROPIC_CONFIG_DIR") {
         return Some(dir.into());
     }

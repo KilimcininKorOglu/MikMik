@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Category {
+pub enum Category {
     Interface,
     Commands,
     ModelInput,
@@ -51,7 +51,7 @@ enum Gate {
 }
 
 #[derive(Debug)]
-pub(crate) struct BuiltIn {
+pub struct BuiltIn {
     pub(crate) name: &'static str,
     pub(crate) display_name: &'static str,
     pub(crate) summary: &'static str,
@@ -104,7 +104,7 @@ impl BuiltIn {
     }
 }
 
-pub(crate) static CATALOG: [BuiltIn; 14] = [
+pub static CATALOG: [BuiltIn; 14] = [
     BuiltIn {
         name: "cc-plugin-diff",
         display_name: "Diff",
@@ -247,18 +247,18 @@ pub(crate) static CATALOG: [BuiltIn; 14] = [
     },
 ];
 
-pub(crate) fn available(interactive: bool) -> Vec<&'static BuiltIn> {
+pub fn available(interactive: bool) -> Vec<&'static BuiltIn> {
     CATALOG.iter().filter(|built| built.is_available(interactive)).collect()
 }
 
-pub(crate) fn find(name: &str) -> Option<&'static BuiltIn> {
+pub fn find(name: &str) -> Option<&'static BuiltIn> {
     let name = name.strip_suffix("@builtin").unwrap_or(name);
     CATALOG.iter().find(|built| built.name == name)
 }
 
 const COMMANDS: [(&str, &str); 2] = [("stickers", "cc-plugin-promos"), ("radio", "cc-plugin-promos")];
 
-pub(crate) fn off_command_reason(name: &str) -> Option<String> {
+pub fn off_command_reason(name: &str) -> Option<String> {
     let plugin = COMMANDS.iter().find(|(command, _)| *command == name).map(|(_, plugin)| *plugin)?;
     let built = find(plugin)?;
     if !built.is_available(true) || crate::commands::builtin_running(plugin) {

@@ -101,7 +101,7 @@ struct KeyWindowSpoofParams {
     pressed: Option<bool>,
 }
 
-pub(crate) fn serve() -> i32 {
+pub fn serve() -> i32 {
     if !cfg!(target_os = "macos") {
         eprintln!("computer use input is not supported here");
         return 1;

@@ -12,10 +12,10 @@ use super::App;
 use crate::keybindings as kb;
 use crate::terminal_io::clipboard::{self, CopyPath};
 
-pub(crate) type Cell = (u16, u16);
-pub(crate) type Range = (Cell, Cell);
+pub type Cell = (u16, u16);
+pub type Range = (Cell, Cell);
 
-pub(crate) const MULTI_CLICK: Duration = Duration::from_millis(500);
+pub const MULTI_CLICK: Duration = Duration::from_millis(500);
 const CLICK_SLOP: u16 = 1;
 
 const LOGO: &str = "▐▛▜▌█▝▘▀▄▖▗▙▟▞▚";
@@ -220,7 +220,7 @@ fn ordered((start, end): Range) -> Range {
     if (start.1, start.0) <= (end.1, end.0) { (start, end) } else { (end, start) }
 }
 
-pub(crate) fn text(buffer: &Buffer, range: Range) -> String {
+pub fn text(buffer: &Buffer, range: Range) -> String {
     use bun_width::StringWidth;
     let (start, end) = ordered(range);
     let area = buffer.area;
@@ -251,7 +251,7 @@ pub(crate) fn text(buffer: &Buffer, range: Range) -> String {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Paint {
+pub enum Paint {
     Background(Color),
     Inverse,
 }
@@ -263,7 +263,7 @@ fn paint_for(value: &str, color_level: u8) -> Paint {
     crate::theme_custom::color_of(value, color_level >= 3).map_or(Paint::Inverse, Paint::Background)
 }
 
-pub(crate) fn paint(setting: &str) -> Paint {
+pub fn paint(setting: &str) -> Paint {
     let custom = crate::theme_custom::for_setting(setting);
     let base = custom.as_ref().map_or_else(|| crate::system_theme::resolve(setting), |theme| theme.base);
     let preset = crate::theme_custom::preset(base, "selectionBg").unwrap_or_default();
@@ -284,7 +284,7 @@ fn color_level() -> u8 {
     }
 }
 
-pub(crate) fn highlight(buffer: &mut Buffer, range: Range, paint: Paint) {
+pub fn highlight(buffer: &mut Buffer, range: Range, paint: Paint) {
     let (start, end) = ordered(range);
     let area = buffer.area;
     if area.width == 0 || area.height == 0 {
@@ -328,7 +328,7 @@ fn spacer(buffer: &Buffer, x: u16, y: u16) -> bool {
     x > buffer.area.x && buffer[(x - 1, y)].symbol().width() > 1
 }
 
-pub(crate) fn word_at(buffer: &Buffer, column: u16, row: u16) -> Option<Range> {
+pub fn word_at(buffer: &Buffer, column: u16, row: u16) -> Option<Range> {
     let area = buffer.area;
     if row < area.y || row >= area.bottom() || column < area.x || column >= area.right() {
         return None;
@@ -431,13 +431,13 @@ fn url_at(buffer: &Buffer, x: u16, row: u16, selectable: u16) -> Option<(u16, u1
     Some((lo + start as u16, lo + (hi - lo).min((start + url.len() - 1) as u16)))
 }
 
-pub(crate) fn line_at(buffer: &Buffer, row: u16) -> Range {
+pub fn line_at(buffer: &Buffer, row: u16) -> Range {
     let area = buffer.area;
     let row = row.clamp(area.y, area.bottom().saturating_sub(1));
     ((area.x, row), (area.right().saturating_sub(1), row))
 }
 
-pub(crate) fn click_count(last: Option<(Instant, u16, u16, u8)>, now: Instant, column: u16, row: u16) -> u8 {
+pub fn click_count(last: Option<(Instant, u16, u16, u8)>, now: Instant, column: u16, row: u16) -> u8 {
     match last {
         Some((at, last_column, last_row, count))
             if now.duration_since(at) < MULTI_CLICK

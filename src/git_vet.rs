@@ -35,12 +35,12 @@ pub fn refusal_text(refusal: &Refusal) -> String {
     }
 }
 
-pub(crate) fn comparable(key: &str) -> String {
+pub fn comparable(key: &str) -> String {
     static MARKS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{M}+").unwrap());
     MARKS.replace_all(&crate::unicode_norm::nfkd(key), "").to_lowercase()
 }
 
-pub(crate) fn displayed(key: &str) -> String {
+pub fn displayed(key: &str) -> String {
     let flat: String = key.split_whitespace().collect::<Vec<_>>().join(" ");
     let flat: String = flat.chars().filter(|c| !c.is_control()).collect();
     let chars: Vec<char> = flat.chars().collect();

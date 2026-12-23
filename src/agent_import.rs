@@ -7,8 +7,8 @@ use sha2::{Digest, Sha256};
 
 use crate::util::re;
 
-pub(crate) const MAX_FILE_BYTES: u64 = 10_485_760;
-pub(crate) const MAX_SKILL_BYTES: u64 = 1_000_000;
+pub const MAX_FILE_BYTES: u64 = 10_485_760;
+pub const MAX_SKILL_BYTES: u64 = 1_000_000;
 
 const SOURCES: [(&str, &str); 3] = [
     ("codex", "OpenAI Codex"),
@@ -3096,7 +3096,7 @@ fn utf16_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-pub(crate) fn is_js_space(c: char) -> bool {
+pub fn is_js_space(c: char) -> bool {
     matches!(
         c,
         '\t' | '\n'
@@ -3827,7 +3827,7 @@ fn yaml_number_like(units: &[u16]) -> bool {
     true
 }
 
-pub(crate) mod frontmatter {
+pub mod frontmatter {
     use crate::util::re;
     use serde_json::{Map, Value};
 
@@ -3858,7 +3858,7 @@ pub(crate) mod frontmatter {
     }
 
     /// UTF-16 units between the fences, not the file's byte length.
-    pub(crate) const LIMIT: usize = 65_536;
+    pub const LIMIT: usize = 65_536;
 
     /// Files a loader refused for `over_limits`, which `/status` names.
     static OVER_LIMITS: std::sync::Mutex<std::collections::BTreeSet<std::path::PathBuf>> =
@@ -3866,7 +3866,7 @@ pub(crate) mod frontmatter {
 
     /// Whether the frontmatter block is over `LIMIT`, or its YAML aliases
     /// expand it past the reader's budget.
-    pub(crate) fn over_limits(text: &str) -> bool {
+    pub fn over_limits(text: &str) -> bool {
         let stripped = text.strip_prefix('\u{FEFF}').unwrap_or(text);
         let Some((block, _)) = split(stripped) else { return false };
         (block.len() > LIMIT && block.encode_utf16().nth(LIMIT).is_some())
@@ -3874,7 +3874,7 @@ pub(crate) mod frontmatter {
     }
 
     /// Keep refused paths for `/status` until they load successfully.
-    pub(crate) fn refuse_over_limits(path: &std::path::Path, text: &str) -> bool {
+    pub fn refuse_over_limits(path: &std::path::Path, text: &str) -> bool {
         let over = over_limits(text);
         let mut kept = OVER_LIMITS.lock().unwrap_or_else(|error| error.into_inner());
         if over {
@@ -3886,7 +3886,7 @@ pub(crate) mod frontmatter {
     }
 
     /// The refused files that are still there and still over the limits.
-    pub(crate) fn files_over_limits() -> Vec<std::path::PathBuf> {
+    pub fn files_over_limits() -> Vec<std::path::PathBuf> {
         let kept: Vec<std::path::PathBuf> = OVER_LIMITS.lock().unwrap_or_else(|error| error.into_inner()).iter().cloned().collect();
         kept.into_iter()
             .filter(|path| std::fs::read_to_string(path).is_ok_and(|text| over_limits(&text)))
@@ -3894,16 +3894,16 @@ pub(crate) mod frontmatter {
     }
 
     #[cfg(test)]
-    pub(crate) mod fixtures {
+    pub mod fixtures {
         /// A file whose frontmatter block is exactly `units` ASCII bytes.
-        pub(crate) fn sized(units: usize) -> String {
+        pub fn sized(units: usize) -> String {
             let head = "description: Review fixture\npad: ";
             format!("---\n{head}{}\n---\nBody\n", "x".repeat(units - head.len() - 1))
         }
 
         /// Nine levels of nine aliases each: 9^9 copies of one scalar, past
         /// any expansion budget.
-        pub(crate) fn alias_bomb() -> String {
+        pub fn alias_bomb() -> String {
             let mut block = format!("description: Review fixture\na: &a [{}]\n", ["lol"; 9].join(", "));
             for name in b'b'..=b'i' {
                 let (name, previous) = (char::from(name), char::from(name - 1));
@@ -3913,7 +3913,7 @@ pub(crate) mod frontmatter {
         }
 
         /// A block whose aliases double eighteen times.
-        pub(crate) fn alias_fanout() -> String {
+        pub fn alias_fanout() -> String {
             let mut block = String::from("description: Review fixture\na: &a leaf\n");
             for name in b'b'..=b'r' {
                 let previous = char::from(name - 1);
@@ -3951,7 +3951,7 @@ pub(crate) mod frontmatter {
         }
     }
 
-    pub(crate) fn requote(block: &str) -> Result<String, String> {
+    pub fn requote(block: &str) -> Result<String, String> {
         let special = re!(r"[{}\[\]*&#!|>%@`]|: ");
         let line_re = re!(r"^([a-zA-Z_-]+):\s+(\S.*)$");
         let lines: Result<Vec<String>, String> = block
@@ -3987,7 +3987,7 @@ pub(crate) mod frontmatter {
 // collections, plain/quoted/block scalars, anchors and aliases, resolved with
 // the YAML 1.2 core schema.
 
-pub(crate) mod yaml {
+pub mod yaml {
     use crate::util::re;
     use serde_json::{Map, Value};
     use std::collections::HashMap;
@@ -4002,13 +4002,13 @@ pub(crate) mod yaml {
     const MAX_DEPTH: usize = 64;
     const MAX_NODES: usize = 100_000;
 
-    pub(crate) fn resource_error(error: &str) -> bool {
+    pub fn resource_error(error: &str) -> bool {
         matches!(error, RESOURCE_ERROR | DEPTH_ERROR | ALIAS_ERROR)
     }
 
     /// A budget failure that is not nesting: the copies of the document's
     /// aliases, or a node or byte total too large to read.
-    pub(crate) fn expansion_error(error: &str) -> bool {
+    pub fn expansion_error(error: &str) -> bool {
         resource_error(error) && error != DEPTH_ERROR
     }
 
@@ -4555,7 +4555,7 @@ pub(crate) mod yaml {
         }
     }
 
-    pub(crate) fn map_key(content: &str) -> Option<(String, String)> {
+    pub fn map_key(content: &str) -> Option<(String, String)> {
         if content.starts_with('"') || content.starts_with('\'') {
             let quote = content.chars().next()?;
             let (key, rest) = scan_quoted(&content[1..], quote).ok()??;

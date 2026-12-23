@@ -58,14 +58,14 @@ pub fn install(rt: &Arc<Runtime>) {
     *SESSION.lock() = Some(rt.clone());
 }
 
-pub(crate) fn terminal_session() -> Option<String> {
+pub fn terminal_session() -> Option<String> {
     let rt = SESSION.lock().clone()?;
     rt.interactive.then(|| rt.current_conversation_id().ok()).flatten()
 }
 
 // A local app grant must come from the person in this conversation, never
 // from elicitation hooks, result hooks or an SDK host.
-pub(crate) async fn confirm_computer_use(session_id: &str, message: String, requested: [bool; 3]) -> Option<[bool; 3]> {
+pub async fn confirm_computer_use(session_id: &str, message: String, requested: [bool; 3]) -> Option<[bool; 3]> {
     if crate::prompt_tool::prompts_off() || terminal_session().as_deref() != Some(session_id) {
         return None;
     }
@@ -97,7 +97,7 @@ pub(crate) async fn confirm_computer_use(session_id: &str, message: String, requ
 /// 337 `uje`: the macOS permission panel, shown to the person in this
 /// conversation until they choose "Try again" or press Esc. Returns once it
 /// is closed (at once when it cannot be shown).
-pub(crate) async fn computer_use_permissions(session_id: &str, accessibility: bool, screen_recording: bool, terminal: String) {
+pub async fn computer_use_permissions(session_id: &str, accessibility: bool, screen_recording: bool, terminal: String) {
     if crate::prompt_tool::prompts_off() || terminal_session().as_deref() != Some(session_id) {
         return;
     }
@@ -115,7 +115,7 @@ pub(crate) async fn computer_use_permissions(session_id: &str, accessibility: bo
     }
 }
 
-pub(crate) enum Answer {
+pub enum Answer {
     Response(Value),
     Later,
     Unavailable,
@@ -130,17 +130,17 @@ impl Answer {
     }
 }
 
-pub(crate) struct TaskContext {
+pub struct TaskContext {
     pub(crate) session_id: String,
     pub(crate) reopened: bool,
 }
 
-pub(crate) struct Terminal {
+pub struct Terminal {
     requests: mpsc::Receiver<TerminalRequest>,
     held: Option<TerminalRequest>,
 }
 
-pub(crate) fn mount_terminal() -> Terminal {
+pub fn mount_terminal() -> Terminal {
     let (sender, requests) = mpsc::channel(32);
     *TERMINAL.lock() = Some(sender);
     Terminal { requests, held: None }
@@ -181,7 +181,7 @@ impl Drop for Terminal {
     }
 }
 
-pub(crate) struct TerminalRequest {
+pub struct TerminalRequest {
     pub(crate) session_id: String,
     pub(crate) server: String,
     pub(crate) params: Value,
@@ -218,7 +218,7 @@ impl TerminalRequest {
 type UrlFlows = Mutex<HashMap<String, Vec<Weak<AtomicBool>>>>;
 
 #[derive(Default)]
-pub(crate) struct LegacyChannel(Arc<UrlFlows>);
+pub struct LegacyChannel(Arc<UrlFlows>);
 
 impl LegacyChannel {
     fn begin(&self, id: &str) -> LegacyWait {
@@ -275,11 +275,11 @@ pub async fn answer_with_source(server: &str, params: &Value, parks: bool) -> (O
     (answer.response(), by_hook)
 }
 
-pub(crate) async fn answer_legacy(server: &str, params: &Value, completions: &LegacyChannel) -> Option<Value> {
+pub async fn answer_legacy(server: &str, params: &Value, completions: &LegacyChannel) -> Option<Value> {
     dispatch(server, params, None, Some(completions), false).await.0.response()
 }
 
-pub(crate) async fn answer_for_task(server: &str, params: &Value, task: Option<&TaskContext>) -> Answer {
+pub async fn answer_for_task(server: &str, params: &Value, task: Option<&TaskContext>) -> Answer {
     dispatch(server, params, task, None, false).await.0
 }
 
@@ -362,7 +362,7 @@ fn log(server: &str, text: &str) {
 /// tells its host with a `system/elicitation_complete` frame and runs the
 /// `Notification` hooks matched on `elicitation_complete`; the terminal UI
 /// closes its own waiting flow instead.
-pub(crate) fn forward_completion(server: &str, elicitation_id: &str) {
+pub fn forward_completion(server: &str, elicitation_id: &str) {
     let Some(rt) = SESSION.lock().clone() else { return };
     if rt.interactive {
         return;

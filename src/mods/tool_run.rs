@@ -6,7 +6,7 @@ const TEXT_BESIDE_IMAGE: usize = 50_000;
 const IMAGE_TYPES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct RegisteredRun {
+pub struct RegisteredRun {
     pub text: String,
     pub is_error: bool,
     pub content: Option<Value>,

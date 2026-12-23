@@ -1,4 +1,4 @@
-pub(crate) mod activity;
+pub mod activity;
 mod api;
 mod gates;
 mod land;
@@ -18,12 +18,12 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-pub(crate) use api::Credentials;
-pub(crate) use gates::{account_sync, interactive_gate, print_gate, sync_vetoed};
+pub use api::Credentials;
+pub use gates::{account_sync, interactive_gate, print_gate, sync_vetoed};
 
 string_enum! {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub(crate) enum Trigger {
+    pub enum Trigger {
         Startup = "startup",
         Resync = "resync",
         WakeSettle = "wake_settle",
@@ -32,7 +32,7 @@ string_enum! {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct RoundRequest {
+pub struct RoundRequest {
     pub trigger: Trigger,
     pub tick_late_ms: Option<i64>,
     pub woken: bool,
@@ -45,12 +45,12 @@ impl RoundRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Bucket {
+pub struct Bucket {
     pub name: String,
     pub shared: bool,
 }
 
-pub(crate) trait Probe: Send + Sync {
+pub trait Probe: Send + Sync {
     fn gate_open(&self) -> bool;
     fn policy_pending(&self) -> bool;
     fn bucket(&self) -> Option<Bucket>;
@@ -62,7 +62,7 @@ pub(crate) trait Probe: Send + Sync {
     fn activity(&self) -> (Instant, u64);
 }
 
-pub(crate) struct Ctx {
+pub struct Ctx {
     pub config_home: PathBuf,
     pub client: api::Client,
     pub env_sync: bool,
@@ -73,7 +73,7 @@ pub(crate) struct Ctx {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Placeholder {
+pub struct Placeholder {
     pub name: String,
     pub description: String,
     pub user_invocable: bool,
@@ -83,7 +83,7 @@ pub(crate) struct Placeholder {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 #[cfg_attr(not(test), allow(dead_code))]
-pub(crate) struct Report {
+pub struct Report {
     pub outcome: &'static str,
     pub reused: bool,
     pub no_changes: bool,
@@ -96,7 +96,7 @@ pub(crate) struct Report {
 }
 
 #[derive(Default)]
-pub(crate) struct State {
+pub struct State {
     syncing: bool,
     first_sync_started: bool,
     first_round_settled: bool,
@@ -116,7 +116,7 @@ pub(crate) struct State {
     last_report: Option<Report>,
 }
 
-pub(crate) struct Engine {
+pub struct Engine {
     ctx: Ctx,
     state: Mutex<State>,
     changed: Condvar,
@@ -322,7 +322,7 @@ fn engine(interactive: bool) -> &'static Arc<Engine> {
     ENGINE.get_or_init(|| Engine::new(session_ctx(interactive)))
 }
 
-pub(crate) fn start_interactive() {
+pub fn start_interactive() {
     let account = account_sync();
     if account || interactive_gate() {
         engine(true).start();
@@ -339,7 +339,7 @@ pub(crate) fn start_interactive() {
     }
 }
 
-pub(crate) fn start_print() -> Option<Instant> {
+pub fn start_print() -> Option<Instant> {
     if !print_gate() {
         return None;
     }
@@ -352,11 +352,11 @@ fn wait_timeout() -> Duration {
     Duration::from_millis(crate::env_registry::env_int("CLAUDE_CODE_SYNC_SKILLS_WAIT_TIMEOUT_MS").filter(|ms| *ms > 0).unwrap_or(5000) as u64)
 }
 
-pub(crate) fn install_timeout() -> Duration {
+pub fn install_timeout() -> Duration {
     Duration::from_millis(crate::env_registry::env_int("CLAUDE_CODE_SYNC_SKILLS_INSTALL_TIMEOUT_MS").filter(|ms| *ms > 0).unwrap_or(30_000) as u64)
 }
 
-pub(crate) async fn print_join(started: Instant) -> bool {
+pub async fn print_join(started: Instant) -> bool {
     let Some(engine) = ENGINE.get().cloned() else { return false };
     let timeout = wait_timeout();
     let listed = tokio::task::spawn_blocking(move || engine.wait_first_list(started, timeout)).await.unwrap_or(false);
@@ -364,7 +364,7 @@ pub(crate) async fn print_join(started: Instant) -> bool {
     listed
 }
 
-pub(crate) async fn reload() -> Option<bool> {
+pub async fn reload() -> Option<bool> {
     let engine = ENGINE.get().cloned()?;
     let waiting = Arc::clone(&engine);
     let ran = tokio::time::timeout(install_timeout(), tokio::task::spawn_blocking(move || waiting.reload(false))).await;
@@ -372,21 +372,21 @@ pub(crate) async fn reload() -> Option<bool> {
     ran.ok().and_then(|_| engine.lock().last_round_no_changes)
 }
 
-pub(crate) fn placeholders() -> Vec<Placeholder> {
+pub fn placeholders() -> Vec<Placeholder> {
     ENGINE.get().map(|engine| engine.placeholders()).unwrap_or_default()
 }
 
-pub(crate) fn await_download(folder: &str) -> Result<(), String> {
+pub fn await_download(folder: &str) -> Result<(), String> {
     match ENGINE.get() {
         Some(engine) => engine.await_download(folder, Duration::from_millis(api::DOWNLOAD_TIMEOUT_MS + 60_000)),
         None => Ok(()),
     }
 }
 
-pub(crate) fn synced_root() -> PathBuf {
+pub fn synced_root() -> PathBuf {
     store::synced_root(&crate::config::config_dir())
 }
 
-pub(crate) fn current_bucket_root() -> Option<PathBuf> {
+pub fn current_bucket_root() -> Option<PathBuf> {
     gates::current_bucket().map(|bucket| synced_root().join(bucket.name))
 }

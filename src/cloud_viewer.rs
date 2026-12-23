@@ -23,7 +23,7 @@ const RECONNECT_CAP_MS: u64 = 30_000;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
 const CONTROL_LIMIT_MS: u64 = 75_000;
 const SIDE_QUESTION_LIMIT_MS: u64 = 600_000;
-pub(crate) const NOT_DELIVERED: &str = "Request was not delivered to the cloud session";
+pub const NOT_DELIVERED: &str = "Request was not delivered to the cloud session";
 
 pub async fn gate_on() -> bool {
     config::ensure_growthbook_payload().await;

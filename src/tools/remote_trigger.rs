@@ -353,7 +353,7 @@ fn schedule_summary(fields: &Schedule, now: i64) -> Option<String> {
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
-pub(crate) fn parse_js_date(text: &str) -> Option<i64> {
+pub fn parse_js_date(text: &str) -> Option<i64> {
     let ms = if let Ok(time) = chrono::DateTime::parse_from_rfc3339(text) {
         time.timestamp_millis()
     } else if let Ok(date) = chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d") {
@@ -1143,7 +1143,7 @@ fn js_string(value: &Value) -> String {
     }
 }
 
-pub(crate) fn js_json(value: &Value) -> String {
+pub fn js_json(value: &Value) -> String {
     let mut out = String::new();
     write_json(&mut out, value);
     out
@@ -1184,7 +1184,7 @@ fn write_json(out: &mut String, value: &Value) {
     }
 }
 
-pub(crate) fn js_order(value: Value) -> Value {
+pub fn js_order(value: Value) -> Value {
     match value {
         Value::Object(map) => {
             let index = |key: &str| -> Option<u32> {

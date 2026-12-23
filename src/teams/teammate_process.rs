@@ -78,7 +78,7 @@ fn frame_type(text: &str) -> Option<String> {
     }
 }
 
-pub(crate) fn classify(entries: &[Entry], key: Option<&str>, origin_ms: u64, spent: &mut HashSet<String>) -> Vec<Provenance> {
+pub fn classify(entries: &[Entry], key: Option<&str>, origin_ms: u64, spent: &mut HashSet<String>) -> Vec<Provenance> {
     let mut seen: HashSet<String> = HashSet::new();
     entries
         .iter()
@@ -108,20 +108,20 @@ pub(crate) fn classify(entries: &[Entry], key: Option<&str>, origin_ms: u64, spe
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ApprovedRequest {
+pub struct ApprovedRequest {
     pub tool_use_id: String,
     pub tool_name: String,
     pub input_digest: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Binding {
+pub struct Binding {
     pub tool_use_id: Option<String>,
     pub approved_request: Option<ApprovedRequest>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Settle {
+pub enum Settle {
     Approved { updated_input: Option<Value>, updates: Vec<Value>, binding: Binding },
     Rejected { feedback: Option<String>, binding: Binding },
     Unverified,
@@ -129,14 +129,14 @@ pub(crate) enum Settle {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PendingPlan {
+pub struct PendingPlan {
     pub request_id: String,
     pub answered: bool,
     pub digest: String,
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct Routed {
+pub struct Routed {
     pub deliver: Vec<String>,
     pub settle: Vec<(String, Settle)>,
     pub mode: Option<String>,
@@ -218,7 +218,7 @@ fn bind_plan(pending: Option<&PendingPlan>, response: &protocol::PlanResponse, k
     }
 }
 
-pub(crate) fn route(identity: &Identity, entries: &[Entry], provenance: &[Provenance], plan_mode: bool, pending_plan: &mut Option<PendingPlan>) -> Routed {
+pub fn route(identity: &Identity, entries: &[Entry], provenance: &[Provenance], plan_mode: bool, pending_plan: &mut Option<PendingPlan>) -> Routed {
     let keyed = identity.lead_verify_key.is_some();
     let mut routed = Routed::default();
     for (entry, provenance) in entries.iter().zip(provenance) {
@@ -426,7 +426,7 @@ pub fn exit_requested() -> bool {
     EXIT.load(Ordering::SeqCst)
 }
 
-pub(crate) fn approve_shutdown(identity: &Identity, request_id: &str) -> Value {
+pub fn approve_shutdown(identity: &Identity, request_id: &str) -> Value {
     if identity.lead_verify_key.is_some() && lead_key::enabled() && !lead_requested_shutdown(request_id) {
         return json!({
             "success": false,
@@ -502,7 +502,7 @@ pub fn turn_started() {
     }
 }
 
-pub(crate) fn idle_message(identity: &Identity, reason: &str, failure: Option<&str>, final_text: &str, messages: &[crate::api::Message]) -> Message {
+pub fn idle_message(identity: &Identity, reason: &str, failure: Option<&str>, final_text: &str, messages: &[crate::api::Message]) -> Message {
     let summary = super::runtime::turn_summary(messages);
     let result = text::cut_result(final_text, reason != "failed");
     let frame = protocol::idle_notification(&identity.name, &Idle {
@@ -544,7 +544,7 @@ fn request_id() -> String {
     format!("perm-{}-{tail}", super::now_ms())
 }
 
-pub(crate) fn permission_request(request_id: &str, worker: &str, tool: &str, tool_use_id: Option<&str>, description: &str, input: &Value) -> Value {
+pub fn permission_request(request_id: &str, worker: &str, tool: &str, tool_use_id: Option<&str>, description: &str, input: &Value) -> Value {
     let mut frame = Map::new();
     frame.insert("type".into(), json!("permission_request"));
     frame.insert("request_id".into(), json!(request_id));
@@ -576,7 +576,7 @@ fn sorted(value: &Value, depth: usize) -> Value {
     }
 }
 
-pub(crate) fn input_digest(tool: &str, input: &Value) -> String {
+pub fn input_digest(tool: &str, input: &Value) -> String {
     use sha2::Digest;
     let mut hash = sha2::Sha256::new();
     hash.update(tool.as_bytes());

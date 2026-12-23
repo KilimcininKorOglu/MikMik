@@ -1,16 +1,16 @@
 mod home;
-pub(crate) mod opener;
+pub mod opener;
 mod os;
-pub(crate) mod path_cmp;
+pub mod path_cmp;
 mod proc_start;
 mod proc_tree;
-pub(crate) mod pty;
+pub mod pty;
 mod realpath;
 #[cfg(windows)]
 mod registry;
 #[cfg(windows)]
 mod reparse;
-pub(crate) mod shell;
+pub mod shell;
 mod signals;
 mod temp;
 mod which;
@@ -19,18 +19,18 @@ pub(crate) mod local_socket;
 #[cfg(target_os = "linux")]
 pub(crate) mod wsl;
 
-pub(crate) use home::{anthropic_config_dir, home_dir, home_string};
-pub(crate) use os::{node_arch, node_platform, os_version, platform, Platform};
-pub(crate) use proc_start::process_start;
+pub use home::{anthropic_config_dir, home_dir, home_string};
+pub use os::{node_arch, node_platform, os_version, platform, Platform};
+pub use proc_start::process_start;
 #[cfg(target_os = "linux")]
 pub(crate) use proc_start::process_start_ms;
-pub(crate) use proc_tree::kill_tree;
+pub use proc_tree::kill_tree;
 #[cfg(windows)]
 pub(crate) use proc_tree::ShellJob;
-pub(crate) use realpath::{canonicalize, canonicalize_async};
-pub(crate) use signals::Signals;
-pub(crate) use temp::temp_base;
-pub(crate) use which::{is_executable, which, which_in, which_on};
+pub use realpath::{canonicalize, canonicalize_async};
+pub use signals::Signals;
+pub use temp::temp_base;
+pub use which::{is_executable, which, which_in, which_on};
 
 use std::io;
 use std::path::Path;
@@ -41,7 +41,7 @@ use std::future::Future;
 /// `value` must be a live Core Foundation object. The caller owns the
 /// returned array and must release it if creation succeeded.
 #[cfg(target_os = "macos")]
-pub(crate) unsafe fn cf_singleton(value: *const std::ffi::c_void) -> *const std::ffi::c_void {
+pub unsafe fn cf_singleton(value: *const std::ffi::c_void) -> *const std::ffi::c_void {
     type Ref = *const std::ffi::c_void;
     #[repr(C)]
     struct CFArrayCallBacks {
@@ -67,7 +67,7 @@ pub(crate) unsafe fn cf_singleton(value: *const std::ffi::c_void) -> *const std:
 /// Only call in a freshly exec'd helper, before starting threads or opening
 /// any descriptors it intends to retain.
 #[cfg(target_os = "macos")]
-pub(crate) unsafe fn close_inherited_descriptors() -> io::Result<bool> {
+pub unsafe fn close_inherited_descriptors() -> io::Result<bool> {
     let mut entries = [libc::proc_fdinfo { proc_fd: 0, proc_fdtype: 0 }; 4096];
     let size = std::mem::size_of_val(&entries) as libc::c_int;
     // SAFETY: the output buffer is writable for `size` bytes.
@@ -111,7 +111,7 @@ pub(crate) fn awake_now() -> std::time::Instant {
 }
 
 #[cfg(not(windows))]
-pub(crate) fn awake_now() -> std::time::Instant {
+pub fn awake_now() -> std::time::Instant {
     std::time::Instant::now()
 }
 
@@ -154,7 +154,7 @@ pub(crate) async fn awake_timeout<F: Future>(limit: std::time::Duration, future:
 }
 
 #[cfg(not(windows))]
-pub(crate) use tokio::time::timeout as awake_timeout;
+pub use tokio::time::timeout as awake_timeout;
 
 #[cfg(any(windows, test))]
 fn stdin_pipe_error(code: u32, stream_json: bool) -> Option<Result<(), &'static str>> {
@@ -200,10 +200,10 @@ fn disconnected_windows_stdin_is_fatal_only_for_stream_json() {
 }
 
 #[cfg(unix)]
-pub(crate) use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+pub use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 
 #[cfg(unix)]
-pub(crate) use std::os::unix::process::ExitStatusExt;
+pub use std::os::unix::process::ExitStatusExt;
 
 #[cfg(windows)]
 pub(crate) trait ExitStatusExt {
@@ -217,7 +217,7 @@ impl ExitStatusExt for std::process::ExitStatus {
     }
 }
 
-pub(crate) fn exit_status(code: i32) -> std::process::ExitStatus {
+pub fn exit_status(code: i32) -> std::process::ExitStatus {
     #[cfg(unix)]
     {
         std::os::unix::process::ExitStatusExt::from_raw((code & 0xff) << 8)
@@ -229,16 +229,16 @@ pub(crate) fn exit_status(code: i32) -> std::process::ExitStatus {
 }
 
 #[cfg(unix)]
-pub(crate) use std::os::unix::net::{UnixListener, UnixStream};
+pub use std::os::unix::net::{UnixListener, UnixStream};
 #[cfg(windows)]
 pub(crate) use local_socket::{UnixListener, UnixStream};
 
 #[cfg(unix)]
-pub(crate) type AsyncLocalStream = tokio::net::UnixStream;
+pub type AsyncLocalStream = tokio::net::UnixStream;
 #[cfg(windows)]
 pub(crate) use local_socket::AsyncStream as AsyncLocalStream;
 
-pub(crate) fn async_peer_pid(stream: &AsyncLocalStream) -> Option<u32> {
+pub fn async_peer_pid(stream: &AsyncLocalStream) -> Option<u32> {
     #[cfg(unix)]
     {
         stream.peer_cred().ok().and_then(|credentials| credentials.pid()).filter(|pid| *pid > 0).map(|pid| pid as u32)
@@ -250,17 +250,17 @@ pub(crate) fn async_peer_pid(stream: &AsyncLocalStream) -> Option<u32> {
 }
 
 #[cfg(unix)]
-pub(crate) const O_NOFOLLOW: i32 = libc::O_NOFOLLOW;
+pub const O_NOFOLLOW: i32 = libc::O_NOFOLLOW;
 #[cfg(unix)]
-pub(crate) const O_CLOEXEC: i32 = libc::O_CLOEXEC;
+pub const O_CLOEXEC: i32 = libc::O_CLOEXEC;
 #[cfg(unix)]
-pub(crate) const O_NONBLOCK: i32 = libc::O_NONBLOCK;
+pub const O_NONBLOCK: i32 = libc::O_NONBLOCK;
 #[cfg(unix)]
-pub(crate) const O_DIRECTORY: i32 = libc::O_DIRECTORY;
+pub const O_DIRECTORY: i32 = libc::O_DIRECTORY;
 #[cfg(unix)]
-pub(crate) const O_NOCTTY: i32 = libc::O_NOCTTY;
+pub const O_NOCTTY: i32 = libc::O_NOCTTY;
 #[cfg(unix)]
-pub(crate) const O_SYNC: i32 = libc::O_SYNC;
+pub const O_SYNC: i32 = libc::O_SYNC;
 #[cfg(windows)]
 pub(crate) const O_NOFOLLOW: i32 = 1;
 #[cfg(windows)]
@@ -275,14 +275,14 @@ pub(crate) const O_NONBLOCK: i32 = 0;
 pub(crate) const O_NOCTTY: i32 = 0;
 
 #[cfg(unix)]
-pub(crate) fn hung_up(fd: std::os::fd::RawFd) -> bool {
+pub fn hung_up(fd: std::os::fd::RawFd) -> bool {
     let mut fd = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
     // SAFETY: fd points to one initialized pollfd, and the timeout is zero.
     unsafe { libc::poll(&mut fd, 1, 0) > 0 && fd.revents & libc::POLLHUP != 0 }
 }
 
 #[cfg(unix)]
-pub(crate) use libc::{SIGHUP, SIGINT, SIGKILL, SIGTERM};
+pub use libc::{SIGHUP, SIGINT, SIGKILL, SIGTERM};
 #[cfg(windows)]
 pub(crate) const SIGHUP: i32 = 1;
 #[cfg(windows)]
@@ -326,7 +326,7 @@ impl OpenOptionsExt for std::fs::OpenOptions {
     }
 }
 
-pub(crate) fn read_at(file: &std::fs::File, buf: &mut [u8], offset: u64) -> io::Result<usize> {
+pub fn read_at(file: &std::fs::File, buf: &mut [u8], offset: u64) -> io::Result<usize> {
     #[cfg(unix)]
     {
         std::os::unix::fs::FileExt::read_at(file, buf, offset)
@@ -341,7 +341,7 @@ pub(crate) fn read_at(file: &std::fs::File, buf: &mut [u8], offset: u64) -> io::
     }
 }
 
-pub(crate) fn write_all_at(file: &std::fs::File, buf: &[u8], offset: u64) -> io::Result<()> {
+pub fn write_all_at(file: &std::fs::File, buf: &[u8], offset: u64) -> io::Result<()> {
     #[cfg(unix)]
     {
         std::os::unix::fs::FileExt::write_all_at(file, buf, offset)
@@ -382,7 +382,7 @@ impl DirBuilderExt for std::fs::DirBuilder {
     }
 }
 
-pub(crate) fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
+pub fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -396,7 +396,7 @@ pub(crate) fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
     }
 }
 
-pub(crate) fn set_file_mode(file: &std::fs::File, mode: u32) -> io::Result<()> {
+pub fn set_file_mode(file: &std::fs::File, mode: u32) -> io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -410,7 +410,7 @@ pub(crate) fn set_file_mode(file: &std::fs::File, mode: u32) -> io::Result<()> {
     }
 }
 
-pub(crate) fn mode(meta: &std::fs::Metadata) -> u32 {
+pub fn mode(meta: &std::fs::Metadata) -> u32 {
     #[cfg(unix)]
     {
         std::os::unix::fs::MetadataExt::mode(meta)
@@ -428,7 +428,7 @@ pub(crate) fn mode(meta: &std::fs::Metadata) -> u32 {
     }
 }
 
-pub(crate) fn is_absolute(path: impl AsRef<Path>) -> bool {
+pub fn is_absolute(path: impl AsRef<Path>) -> bool {
     #[cfg(unix)]
     {
         path.as_ref().is_absolute()
@@ -439,7 +439,7 @@ pub(crate) fn is_absolute(path: impl AsRef<Path>) -> bool {
     }
 }
 
-pub(crate) fn symlink(original: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<()> {
+pub fn symlink(original: impl AsRef<Path>, link: impl AsRef<Path>) -> io::Result<()> {
     #[cfg(unix)]
     {
         std::os::unix::fs::symlink(original, link)
@@ -456,7 +456,7 @@ pub(crate) fn symlink(original: impl AsRef<Path>, link: impl AsRef<Path>) -> io:
     }
 }
 
-pub(crate) fn access_x(path: &Path) -> bool {
+pub fn access_x(path: &Path) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
@@ -470,7 +470,7 @@ pub(crate) fn access_x(path: &Path) -> bool {
     }
 }
 
-pub(crate) fn access_w(path: &Path) -> io::Result<()> {
+pub fn access_w(path: &Path) -> io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
@@ -492,7 +492,7 @@ pub(crate) fn access_w(path: &Path) -> io::Result<()> {
     }
 }
 
-pub(crate) fn is_special(kind: &std::fs::FileType) -> bool {
+pub fn is_special(kind: &std::fs::FileType) -> bool {
     #[cfg(unix)]
     {
         use std::os::unix::fs::FileTypeExt;
@@ -505,15 +505,15 @@ pub(crate) fn is_special(kind: &std::fs::FileType) -> bool {
     }
 }
 
-pub(crate) fn path_identity(path: &Path) -> io::Result<(u64, u64)> {
+pub fn path_identity(path: &Path) -> io::Result<(u64, u64)> {
     stat(path).map(|stat| (stat.dev(), stat.ino()))
 }
 
-pub(crate) fn file_identity(file: &std::fs::File) -> io::Result<(u64, u64)> {
+pub fn file_identity(file: &std::fs::File) -> io::Result<(u64, u64)> {
     fstat(file).map(|stat| (stat.dev(), stat.ino()))
 }
 
-pub(crate) fn open_for_times(path: &Path) -> io::Result<std::fs::File> {
+pub fn open_for_times(path: &Path) -> io::Result<std::fs::File> {
     #[cfg(unix)]
     {
         std::fs::File::open(path)
@@ -528,11 +528,11 @@ pub(crate) fn open_for_times(path: &Path) -> io::Result<std::fs::File> {
     }
 }
 
-pub(crate) fn link_identity(path: &Path) -> io::Result<(u64, u64)> {
+pub fn link_identity(path: &Path) -> io::Result<(u64, u64)> {
     lstat(path).map(|stat| (stat.dev(), stat.ino()))
 }
 
-pub(crate) fn owned_by_uid(meta: &std::fs::Metadata) -> bool {
+pub fn owned_by_uid(meta: &std::fs::Metadata) -> bool {
     #[cfg(unix)]
     {
         std::os::unix::fs::MetadataExt::uid(meta) == unsafe { libc::getuid() }
@@ -544,7 +544,7 @@ pub(crate) fn owned_by_uid(meta: &std::fs::Metadata) -> bool {
     }
 }
 
-pub(crate) fn owned_by_euid(meta: &std::fs::Metadata) -> bool {
+pub fn owned_by_euid(meta: &std::fs::Metadata) -> bool {
     #[cfg(unix)]
     {
         std::os::unix::fs::MetadataExt::uid(meta) == unsafe { libc::geteuid() }
@@ -556,7 +556,7 @@ pub(crate) fn owned_by_euid(meta: &std::fs::Metadata) -> bool {
     }
 }
 
-pub(crate) fn mode_clear(meta: &std::fs::Metadata, mask: u32) -> bool {
+pub fn mode_clear(meta: &std::fs::Metadata, mask: u32) -> bool {
     #[cfg(unix)]
     {
         std::os::unix::fs::MetadataExt::mode(meta) & mask == 0
@@ -568,7 +568,7 @@ pub(crate) fn mode_clear(meta: &std::fs::Metadata, mask: u32) -> bool {
     }
 }
 
-pub(crate) fn single_link(meta: &std::fs::Metadata) -> bool {
+pub fn single_link(meta: &std::fs::Metadata) -> bool {
     #[cfg(unix)]
     {
         std::os::unix::fs::MetadataExt::nlink(meta) == 1
@@ -581,11 +581,11 @@ pub(crate) fn single_link(meta: &std::fs::Metadata) -> bool {
 }
 
 #[cfg(unix)]
-pub(crate) type Stat = std::fs::Metadata;
+pub type Stat = std::fs::Metadata;
 #[cfg(unix)]
-pub(crate) use std::os::unix::fs::MetadataExt;
+pub use std::os::unix::fs::MetadataExt;
 
-pub(crate) fn stat(path: impl AsRef<Path>) -> io::Result<Stat> {
+pub fn stat(path: impl AsRef<Path>) -> io::Result<Stat> {
     #[cfg(unix)]
     {
         std::fs::metadata(path)
@@ -596,7 +596,7 @@ pub(crate) fn stat(path: impl AsRef<Path>) -> io::Result<Stat> {
     }
 }
 
-pub(crate) fn lstat(path: impl AsRef<Path>) -> io::Result<Stat> {
+pub fn lstat(path: impl AsRef<Path>) -> io::Result<Stat> {
     #[cfg(unix)]
     {
         std::fs::symlink_metadata(path)
@@ -607,7 +607,7 @@ pub(crate) fn lstat(path: impl AsRef<Path>) -> io::Result<Stat> {
     }
 }
 
-pub(crate) fn fstat(file: &std::fs::File) -> io::Result<Stat> {
+pub fn fstat(file: &std::fs::File) -> io::Result<Stat> {
     #[cfg(unix)]
     {
         file.metadata()
@@ -747,7 +747,7 @@ mod windows_stat {
     }
 }
 
-pub(crate) fn os_release() -> String {
+pub fn os_release() -> String {
     #[cfg(unix)]
     {
         let mut name = std::mem::MaybeUninit::<libc::utsname>::uninit();
@@ -769,7 +769,7 @@ pub(crate) fn os_release() -> String {
     }
 }
 
-pub(crate) fn hostname() -> Option<String> {
+pub fn hostname() -> Option<String> {
     #[cfg(unix)]
     {
         let mut buffer = [0u8; 256];
@@ -793,7 +793,7 @@ pub(crate) fn hostname() -> Option<String> {
     }
 }
 
-pub(crate) fn getuid() -> Option<u32> {
+pub fn getuid() -> Option<u32> {
     #[cfg(unix)]
     {
         Some(unsafe { libc::getuid() })
@@ -804,7 +804,7 @@ pub(crate) fn getuid() -> Option<u32> {
     }
 }
 
-pub(crate) fn geteuid() -> Option<u32> {
+pub fn geteuid() -> Option<u32> {
     #[cfg(unix)]
     {
         Some(unsafe { libc::geteuid() })
@@ -815,7 +815,7 @@ pub(crate) fn geteuid() -> Option<u32> {
     }
 }
 
-pub(crate) fn parent_pid() -> u32 {
+pub fn parent_pid() -> u32 {
     #[cfg(unix)]
     {
         // SAFETY: getppid has no preconditions and cannot fail.
@@ -827,7 +827,7 @@ pub(crate) fn parent_pid() -> u32 {
     }
 }
 
-pub(crate) fn getgid() -> Option<u32> {
+pub fn getgid() -> Option<u32> {
     #[cfg(unix)]
     {
         Some(unsafe { libc::getgid() })
@@ -838,7 +838,7 @@ pub(crate) fn getgid() -> Option<u32> {
     }
 }
 
-pub(crate) fn getegid() -> Option<u32> {
+pub fn getegid() -> Option<u32> {
     #[cfg(unix)]
     {
         Some(unsafe { libc::getegid() })
@@ -849,7 +849,7 @@ pub(crate) fn getegid() -> Option<u32> {
     }
 }
 
-pub(crate) fn getgroups() -> Vec<u32> {
+pub fn getgroups() -> Vec<u32> {
     #[cfg(unix)]
     {
         let mut groups = vec![0 as libc::gid_t; unsafe { libc::getgroups(0, std::ptr::null_mut()) }.max(0) as usize];
@@ -864,7 +864,7 @@ pub(crate) fn getgroups() -> Vec<u32> {
     }
 }
 
-pub(crate) fn user_name() -> Option<String> {
+pub fn user_name() -> Option<String> {
     #[cfg(unix)]
     {
         // SAFETY: getpwuid returns a pointer into static storage or null; the
@@ -891,7 +891,7 @@ pub(crate) fn user_name() -> Option<String> {
     }
 }
 
-pub(crate) fn kill(pid: i32, signal: i32) -> io::Result<()> {
+pub fn kill(pid: i32, signal: i32) -> io::Result<()> {
     #[cfg(unix)]
     {
         if unsafe { libc::kill(pid, signal) } == 0 {
@@ -908,7 +908,7 @@ pub(crate) fn kill(pid: i32, signal: i32) -> io::Result<()> {
 
 /// Exec preserves ignored signals, including INT and QUIT when launched as a
 /// background shell job. Start children with the reference's default handlers.
-pub(crate) fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+pub fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
     let command = crate::runtime_env::command(program);
     #[cfg(unix)]
     {
@@ -924,7 +924,7 @@ pub(crate) fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Com
     }
 }
 
-pub(crate) fn command_async(program: impl AsRef<std::ffi::OsStr>) -> tokio::process::Command {
+pub fn command_async(program: impl AsRef<std::ffi::OsStr>) -> tokio::process::Command {
     tokio::process::Command::from(command(program))
 }
 
@@ -1024,7 +1024,7 @@ fn child_signal_state() {
     }
 }
 
-pub(crate) fn process_group(command: &mut std::process::Command) -> &mut std::process::Command {
+pub fn process_group(command: &mut std::process::Command) -> &mut std::process::Command {
     #[cfg(unix)]
     {
         std::os::unix::process::CommandExt::process_group(command, 0)
@@ -1035,7 +1035,7 @@ pub(crate) fn process_group(command: &mut std::process::Command) -> &mut std::pr
     }
 }
 
-pub(crate) fn process_group_async(command: &mut tokio::process::Command) -> &mut tokio::process::Command {
+pub fn process_group_async(command: &mut tokio::process::Command) -> &mut tokio::process::Command {
     #[cfg(unix)]
     {
         command.process_group(0)
@@ -1046,7 +1046,7 @@ pub(crate) fn process_group_async(command: &mut tokio::process::Command) -> &mut
     }
 }
 
-pub(crate) fn kill_group(pid: u32, signal: i32) -> io::Result<()> {
+pub fn kill_group(pid: u32, signal: i32) -> io::Result<()> {
     #[cfg(unix)]
     {
         kill(-(pid as i32), signal)
@@ -1057,14 +1057,14 @@ pub(crate) fn kill_group(pid: u32, signal: i32) -> io::Result<()> {
     }
 }
 
-pub(crate) fn process_exists(pid: i32) -> bool {
+pub fn process_exists(pid: i32) -> bool {
     match kill(pid, 0) {
         Ok(()) => true,
         Err(error) => errno(&error) == Some(libc::EPERM),
     }
 }
 
-pub(crate) fn errno(error: &io::Error) -> Option<i32> {
+pub fn errno(error: &io::Error) -> Option<i32> {
     #[cfg(unix)]
     {
         error.raw_os_error()
@@ -1075,7 +1075,7 @@ pub(crate) fn errno(error: &io::Error) -> Option<i32> {
     }
 }
 
-pub(crate) fn errno_error(code: i32) -> io::Error {
+pub fn errno_error(code: i32) -> io::Error {
     #[cfg(unix)]
     {
         io::Error::from_raw_os_error(code)

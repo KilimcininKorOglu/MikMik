@@ -2,13 +2,13 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::{json, Value};
 
-pub(crate) const SOURCE: &str = "mcp_step_up_reauth";
-pub(crate) const HEADER: &str = "MCP";
-pub(crate) const GATE: &str = "tengu_mcp_step_up_auth_dialog";
-pub(crate) const CHOICE_REAUTHENTICATE: &str = "Re-authenticate in browser";
-pub(crate) const CHOICE_NOT_NOW: &str = "Not now";
-pub(crate) const REAUTHENTICATE_DESCRIPTION: &str = "Signs this server out until you finish authorizing in the browser (for the scope above plus what it already has); if you do not finish, run /mcp to sign back in. The tool call is retried once afterwards";
-pub(crate) const NOT_NOW_DESCRIPTION: &str = "The tool call fails with the permission error; other tools keep working";
+pub const SOURCE: &str = "mcp_step_up_reauth";
+pub const HEADER: &str = "MCP";
+pub const GATE: &str = "tengu_mcp_step_up_auth_dialog";
+pub const CHOICE_REAUTHENTICATE: &str = "Re-authenticate in browser";
+pub const CHOICE_NOT_NOW: &str = "Not now";
+pub const REAUTHENTICATE_DESCRIPTION: &str = "Signs this server out until you finish authorizing in the browser (for the scope above plus what it already has); if you do not finish, run /mcp to sign back in. The tool call is retried once afterwards";
+pub const NOT_NOW_DESCRIPTION: &str = "The tool call fails with the permission error; other tools keep working";
 
 const SCOPE_DISPLAY_LIMIT: usize = 200;
 
@@ -17,7 +17,7 @@ const UNPRINTABLE: [char; 18] = [
     '\u{00AB}', '\u{00BB}', '\u{2039}', '\u{203A}', '\u{2329}', '\u{232A}', '\u{27E8}', '\u{27E9}',
 ];
 
-pub(crate) fn display_scope(raw: &str) -> Option<String> {
+pub fn display_scope(raw: &str) -> Option<String> {
     if raw.chars().any(|c| c.is_control()) || raw.chars().count() > SCOPE_DISPLAY_LIMIT {
         return None;
     }
@@ -30,7 +30,7 @@ pub(crate) fn display_scope(raw: &str) -> Option<String> {
     Some(raw.to_string())
 }
 
-pub(crate) fn shown_scope(raw: &str) -> String {
+pub fn shown_scope(raw: &str) -> String {
     let clean: String = raw
         .chars()
         .map(|c| if c.is_control() || UNPRINTABLE.contains(&c) { ' ' } else { c })
@@ -47,18 +47,18 @@ fn collapse(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub(crate) fn normalized_scope(raw: &str) -> String {
+pub fn normalized_scope(raw: &str) -> String {
     let mut tokens: Vec<&str> = raw.split(' ').filter(|token| !token.is_empty()).collect();
     tokens.sort_unstable();
     tokens.join(" ")
 }
 
-pub(crate) fn covers(configured: &str, requested: &str) -> bool {
+pub fn covers(configured: &str, requested: &str) -> bool {
     let have: HashSet<&str> = configured.split(' ').filter(|token| !token.is_empty()).collect();
     requested.split(' ').filter(|token| !token.is_empty()).all(|token| have.contains(token))
 }
 
-pub(crate) fn permitted(configured_scopes: Option<&str>, metadata_url: Option<&str>, requested: &str) -> bool {
+pub fn permitted(configured_scopes: Option<&str>, metadata_url: Option<&str>, requested: &str) -> bool {
     if configured_scopes.is_none() && metadata_url.is_none() {
         return true;
     }
@@ -69,7 +69,7 @@ pub(crate) fn permitted(configured_scopes: Option<&str>, metadata_url: Option<&s
     covers(configured, requested)
 }
 
-pub(crate) fn failure_text(server: &str, scope: &str) -> String {
+pub fn failure_text(server: &str, scope: &str) -> String {
     if super::is_reply_server(server) {
         return super::REPLY_SERVER_ACCESS_LOST.to_string();
     }
@@ -79,24 +79,24 @@ pub(crate) fn failure_text(server: &str, scope: &str) -> String {
     )
 }
 
-pub(crate) fn question(server: &str, scope: &str) -> String {
+pub fn question(server: &str, scope: &str) -> String {
     format!(
         "MCP server \"{server}\" needs additional permissions for this tool (it asked for the scope \"{scope}\"). Re-authenticate now?"
     )
 }
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     crate::config::growthbook_gate(GATE)
 }
 
-pub(crate) fn choices() -> [(&'static str, &'static str); 2] {
+pub fn choices() -> [(&'static str, &'static str); 2] {
     [
         (CHOICE_REAUTHENTICATE, REAUTHENTICATE_DESCRIPTION),
         (CHOICE_NOT_NOW, NOT_NOW_DESCRIPTION),
     ]
 }
 
-pub(crate) fn payload(server: &str, scope: &str) -> Value {
+pub fn payload(server: &str, scope: &str) -> Value {
     json!({
         "questions": [{
             "question": question(server, scope),
@@ -112,12 +112,12 @@ pub(crate) fn payload(server: &str, scope: &str) -> Value {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Decision {
+pub enum Decision {
     Reauthenticate,
     Declined,
 }
 
-pub(crate) fn decision(answer: &str) -> Decision {
+pub fn decision(answer: &str) -> Decision {
     if answer.trim() == CHOICE_REAUTHENTICATE {
         Decision::Reauthenticate
     } else {
@@ -126,7 +126,7 @@ pub(crate) fn decision(answer: &str) -> Decision {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Reason {
+pub enum Reason {
     ScopeNotDisplayable,
     RechallengedAfterReauth,
 }
@@ -143,14 +143,14 @@ impl Reason {
 static EXHAUSTED: std::sync::LazyLock<parking_lot::Mutex<HashMap<String, HashSet<String>>>> =
     std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn exhausted(server_key: &str, scope: &str) -> bool {
+pub fn exhausted(server_key: &str, scope: &str) -> bool {
     EXHAUSTED
         .lock()
         .get(server_key)
         .is_some_and(|sets| sets.contains(&normalized_scope(scope)))
 }
 
-pub(crate) fn note_rechallenge(server_key: &str, previous: &str, current: &str) -> Option<Reason> {
+pub fn note_rechallenge(server_key: &str, previous: &str, current: &str) -> Option<Reason> {
     let previous = normalized_scope(previous);
     let current = normalized_scope(current);
     if current != previous {
@@ -164,19 +164,19 @@ pub(crate) fn note_rechallenge(server_key: &str, previous: &str, current: &str) 
     Some(Reason::RechallengedAfterReauth)
 }
 
-pub(crate) fn clear_exhausted(server_key: &str) {
+pub fn clear_exhausted(server_key: &str) {
     EXHAUSTED.lock().remove(server_key);
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Challenge {
+pub struct Challenge {
     pub error: Option<String>,
     pub scope: Option<String>,
     pub resource_metadata: Option<String>,
     pub error_description: Option<String>,
 }
 
-pub(crate) fn challenge(header: Option<&str>) -> Challenge {
+pub fn challenge(header: Option<&str>) -> Challenge {
     let Some(header) = header else { return Challenge::default() };
     let Some((scheme, rest)) = header.split_once(' ') else { return Challenge::default() };
     if !scheme.eq_ignore_ascii_case("bearer") || rest.trim().is_empty() {
@@ -225,29 +225,29 @@ fn parameter_after<'a>(header: &'a str, name: &str) -> Option<&'a str> {
 static CHALLENGED: std::sync::LazyLock<parking_lot::Mutex<HashMap<String, (String, String)>>> =
     std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn note_challenged(tool_use_id: &str, server: &str, scope: &str) {
+pub fn note_challenged(tool_use_id: &str, server: &str, scope: &str) {
     CHALLENGED.lock().insert(tool_use_id.to_string(), (server.to_string(), scope.to_string()));
 }
 
-pub(crate) fn take_challenged(tool_use_id: &str) -> Option<(String, String)> {
+pub fn take_challenged(tool_use_id: &str) -> Option<(String, String)> {
     CHALLENGED.lock().remove(tool_use_id)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Flow {
+pub enum Flow {
     Reauthenticated,
     Declined,
     Failed,
 }
 
-pub(crate) fn offered(server: &str, config: &crate::mcp::ServerConfig, scope: &str) -> bool {
+pub fn offered(server: &str, config: &crate::mcp::ServerConfig, scope: &str) -> bool {
     let configured = crate::mcp_oauth::configured_scopes(config);
     let metadata = crate::mcp_oauth::configured_metadata_url(config);
     permitted(configured.as_deref(), metadata.as_deref(), scope)
         && !exhausted(&crate::mcp_oauth::server_key(server, config), scope)
 }
 
-pub(crate) fn reauthenticated_content(content: Value, server: &str, scope: &str) -> Value {
+pub fn reauthenticated_content(content: Value, server: &str, scope: &str) -> Value {
     let lead = format!("Re-authenticated MCP server \"{server}\" (scope: \"{}\")", shown_scope(scope));
     match content {
         Value::String(text) => Value::String(format!("{lead}\n\n{text}")),
@@ -264,7 +264,7 @@ type Flight = futures_util::future::Shared<futures_util::future::BoxFuture<'stat
 
 static FLIGHTS: std::sync::LazyLock<parking_lot::Mutex<HashMap<String, Flight>>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) async fn reauthenticate(
+pub async fn reauthenticate(
     tx: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>,
     server: &str,
     config: &crate::mcp::ServerConfig,

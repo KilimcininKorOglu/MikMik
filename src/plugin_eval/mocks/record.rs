@@ -8,11 +8,11 @@ use serde_json::{json, Value};
 use super::{js, RECORDINGS_DIR};
 use crate::plugin_eval::{is_missing, vet_repo_path, Refusal};
 
-pub(crate) const RECORDING_LIMIT: u64 = 262_144;
-pub(crate) const ANSWER_LIMIT: usize = 49_152;
-pub(crate) const PIN_LIMIT: usize = 2000;
+pub const RECORDING_LIMIT: u64 = 262_144;
+pub const ANSWER_LIMIT: usize = 49_152;
+pub const PIN_LIMIT: usize = 2000;
 const ADOPT_FILE: &str = "ADOPT.txt";
-pub(crate) const ADOPT_EXPLAINER: &str = "To replay one on later runs (no model call), copy the file into the .replay/ directory shown after it - the one beside the mock that produced it. Each line carries the sha256 of the file as written; check the copy you take against the hash printed to the terminal (this file sits where the workload could still write):";
+pub const ADOPT_EXPLAINER: &str = "To replay one on later runs (no model call), copy the file into the .replay/ directory shown after it - the one beside the mock that produced it. Each line carries the sha256 of the file as written; check the copy you take against the hash printed to the terminal (this file sits where the workload could still write):";
 
 fn recording_name(name: &str) -> bool {
     let Some(stem) = name.strip_suffix(".json") else { return false };
@@ -25,7 +25,7 @@ fn recording_name(name: &str) -> bool {
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum Verdict {
+    pub enum Verdict {
         Ok = "ok",
         ToolError = "tool_error",
         Abort = "abort",
@@ -33,7 +33,7 @@ string_enum! {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct HistoryEntry {
+pub struct HistoryEntry {
     pub(crate) server: String,
     pub(crate) tool: String,
     pub(crate) input: Value,
@@ -42,7 +42,7 @@ pub(crate) struct HistoryEntry {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Recording {
+pub struct Recording {
     pub(crate) server: String,
     pub(crate) file: String,
     pub(crate) json: String,
@@ -60,7 +60,7 @@ fn canonical(value: &Value) -> Result<String, String> {
     js::canonical(value)
 }
 
-pub(crate) fn recording_key(server: &str, tool: &str, input: &Value, mock_hash: &str, prompt: &str, history: &[HistoryEntry]) -> Result<String, String> {
+pub fn recording_key(server: &str, tool: &str, input: &Value, mock_hash: &str, prompt: &str, history: &[HistoryEntry]) -> Result<String, String> {
     let mut lines = Vec::with_capacity(history.len());
     for entry in history {
         let item = json!([entry.tool, canonical(&entry.input)?, entry.verdict.as_str(), entry.output]);
@@ -71,7 +71,7 @@ pub(crate) fn recording_key(server: &str, tool: &str, input: &Value, mock_hash: 
     Ok(js::sha256_hex([server, tool, &canonical(input)?, mock_hash, &prompt_hash, &history_hash].join(" ")))
 }
 
-pub(crate) fn recording_file(tool: &str, hash: &str) -> Result<String, String> {
+pub fn recording_file(tool: &str, hash: &str) -> Result<String, String> {
     let plain_tool = !tool.is_empty() && tool.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
     let plain_hash = !hash.is_empty() && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
     if !plain_tool || !plain_hash {
@@ -80,7 +80,7 @@ pub(crate) fn recording_file(tool: &str, hash: &str) -> Result<String, String> {
     Ok(format!("{tool}-{hash}.json"))
 }
 
-pub(crate) fn read_recording(dir: &Path, name: &str) -> Option<Vec<u8>> {
+pub fn read_recording(dir: &Path, name: &str) -> Option<Vec<u8>> {
     let mocks_dir = dir.parent().and_then(Path::parent)?;
     let path = dir.join(name);
     let relative = path.strip_prefix(mocks_dir).ok()?.to_string_lossy().into_owned();
@@ -96,7 +96,7 @@ pub(crate) fn read_recording(dir: &Path, name: &str) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-pub(crate) fn pin_recordings(dir: &Path, notes: &mut Vec<String>) -> IndexMap<String, String> {
+pub fn pin_recordings(dir: &Path, notes: &mut Vec<String>) -> IndexMap<String, String> {
     let mut pinned = IndexMap::new();
     let Some(mocks_dir) = dir.parent().and_then(Path::parent) else { return pinned };
     let Ok(relative) = dir.strip_prefix(mocks_dir) else { return pinned };
@@ -119,7 +119,7 @@ pub(crate) fn pin_recordings(dir: &Path, notes: &mut Vec<String>) -> IndexMap<St
     pinned
 }
 
-pub(crate) fn replay(dir: &Path, tool: &str, hash: &str, pinned: &IndexMap<String, String>) -> Option<(Verdict, String)> {
+pub fn replay(dir: &Path, tool: &str, hash: &str, pinned: &IndexMap<String, String>) -> Option<(Verdict, String)> {
     let name = recording_file(tool, hash).ok()?;
     let expected = pinned.get(&name)?;
     let bytes = read_recording(dir, &name)?;
@@ -137,7 +137,7 @@ pub(crate) fn replay(dir: &Path, tool: &str, hash: &str, pinned: &IndexMap<Strin
     (js::units(output) <= ANSWER_LIMIT).then(|| (verdict, output.to_string()))
 }
 
-pub(crate) fn recording_json(input: &Value, output: &str, verdict: Verdict, recorded_at: &str, model: Option<&str>) -> String {
+pub fn recording_json(input: &Value, output: &str, verdict: Verdict, recorded_at: &str, model: Option<&str>) -> String {
     let mut object = serde_json::Map::new();
     object.insert("input".into(), input.clone());
     object.insert("output".into(), json!(output));
@@ -193,7 +193,7 @@ fn escapes(message: String) -> Refusal {
     Refusal::plain(message)
 }
 
-pub(crate) fn adopt_recordings(results_dir: &Path, runs: &[&[Recording]], served_mocks: bool, fresh_dir: bool) -> Result<Vec<String>, Refusal> {
+pub fn adopt_recordings(results_dir: &Path, runs: &[&[Recording]], served_mocks: bool, fresh_dir: bool) -> Result<Vec<String>, Refusal> {
     use crate::plugin_eval::trust::display_path;
     let target = results_dir.join(RECORDINGS_DIR);
     vet_repo_path(results_dir, RECORDINGS_DIR, "mock recordings", &[])?;
@@ -314,7 +314,7 @@ impl Recording {
     }
 }
 
-pub(crate) fn adopt_report_recordings(results_dir: &Path, report: &crate::plugin_eval::results::SuiteReport, fresh_dir: bool) -> Result<Vec<String>, Refusal> {
+pub fn adopt_report_recordings(results_dir: &Path, report: &crate::plugin_eval::results::SuiteReport, fresh_dir: bool) -> Result<Vec<String>, Refusal> {
     let runs: Vec<&crate::plugin_eval::results::RunResult> =
         report.cases.iter().flat_map(|case| case.runs.iter().chain(case.runs_without.iter().flatten())).collect();
     let served_mocks = runs.iter().any(|run| {

@@ -34,20 +34,20 @@ pub mod artifact_def;
 pub mod lsp;
 mod artifact_diff;
 mod artifact_frame;
-pub(crate) use artifact_frame::{publish_fresh_page, FreshPage, SavedReadFraming};
+pub use artifact_frame::{publish_fresh_page, FreshPage, SavedReadFraming};
 mod artifact_handover;
 mod artifact_page;
 mod artifact_types;
 mod artifact_autoreact;
-pub(crate) mod artifact_watch;
+pub mod artifact_watch;
 mod html5;
 pub mod ask_schema;
 pub mod ask_user;
 pub mod bash;
 pub mod bashdiff;
-pub(crate) mod heartbeat;
-pub(crate) mod tool_cgroup;
-pub(crate) mod git_operation;
+pub mod heartbeat;
+pub mod tool_cgroup;
+pub mod git_operation;
 pub mod cron;
 pub mod design_sync;
 pub mod monitor;
@@ -236,7 +236,7 @@ impl TaskNotification {
     }
 }
 
-pub(crate) struct PendingNotificationReview<'a> {
+pub struct PendingNotificationReview<'a> {
     runtime: &'a Runtime,
     notes: Vec<TaskNotification>,
 }
@@ -676,7 +676,7 @@ fn book_session_usage(
 }
 
 #[derive(Clone)]
-pub(crate) struct ClassifierUsage {
+pub struct ClassifierUsage {
     session: Arc<Mutex<Option<crate::session::Session>>>,
     sink: Arc<Mutex<HashMap<String, crate::transcript::ModelUsage>>>,
     total: Arc<Mutex<f64>>,
@@ -2222,7 +2222,7 @@ fn reads_pdfs(model: &str) -> bool {
     !["claude-3-opus", "claude-3-sonnet", "claude-3-haiku"].iter().any(|old| lower.contains(old))
 }
 
-pub(crate) fn bash_search_note(text: &mut String) {
+pub fn bash_search_note(text: &mut String) {
     const SEARCH_TOOLS: &str = "`find`, `grep` and the built-in `rg`";
     let Some(start) = text.find(SEARCH_TOOLS) else { return };
     if !crate::embedded_search::skips_other_apps_data() {
@@ -2310,11 +2310,11 @@ fn set_wakeup_cache_guidance(description: &mut String) {
     }
 }
 
-pub(crate) fn background_tasks_disabled() -> bool {
+pub fn background_tasks_disabled() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_BACKGROUND_TASKS") || crate::config::bare_session()
 }
 
-pub(crate) fn bare_builtin(name: &str) -> bool {
+pub fn bare_builtin(name: &str) -> bool {
     matches!(name, "Bash" | "Edit" | "Read")
         || (cfg!(windows) && name == "PowerShell" && crate::platform::shell::powershell_tool_enabled())
 }
@@ -2408,7 +2408,7 @@ fn add_bash_warning(defs: &mut [ToolDef], model: &str, permission_mode: &str) {
     }
 }
 
-pub(crate) fn finalize_descriptions(
+pub fn finalize_descriptions(
     defs: &mut [ToolDef],
     enabled: &[String],
     deferred: &[String],
@@ -2562,11 +2562,11 @@ fn bash_timeout_bounds() -> (u64, u64) {
     (default_ms, max_ms)
 }
 
-pub(crate) fn background_deadline() -> bool {
+pub fn background_deadline() -> bool {
     !crate::transcript::interactive()
 }
 
-pub(crate) fn background_limit_ms(requested_ms: Option<u64>, single_shot: bool) -> Option<u64> {
+pub fn background_limit_ms(requested_ms: Option<u64>, single_shot: bool) -> Option<u64> {
     if !background_deadline() || !crate::flags::on("tengu_cosmic_shore") {
         return None;
     }
@@ -2577,14 +2577,14 @@ pub(crate) fn background_limit_ms(requested_ms: Option<u64>, single_shot: bool) 
 /// How long a command that moved to the background may run there before it
 /// is stopped, where background commands have a time limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct MovedLimit {
+pub struct MovedLimit {
     pub ms: u64,
     /// The session's background default, which the moved notice names unless
     /// the limit was raised.
     pub default_ms: u64,
 }
 
-pub(crate) fn moved_background_limit(single_shot: bool, extended_ms: Option<u64>, remaining_ms: u64) -> Option<MovedLimit> {
+pub fn moved_background_limit(single_shot: bool, extended_ms: Option<u64>, remaining_ms: u64) -> Option<MovedLimit> {
     if !background_deadline() || !crate::flags::on("tengu_cosmic_shore") {
         return None;
     }
@@ -2596,11 +2596,11 @@ fn moved_limit_from((default_ms, max_ms): (u64, u64), extended_ms: Option<u64>, 
     MovedLimit { ms: usual.max(remaining_ms).min(max_ms), default_ms }
 }
 
-pub(crate) fn background_bounds(single_shot: bool) -> (u64, u64) {
+pub fn background_bounds(single_shot: bool) -> (u64, u64) {
     background_timeout_bounds(single_shot, bash_timeout_bounds())
 }
 
-pub(crate) fn background_timeout_bounds(single_shot: bool, foreground: (u64, u64)) -> (u64, u64) {
+pub fn background_timeout_bounds(single_shot: bool, foreground: (u64, u64)) -> (u64, u64) {
     let remote = background_deadline() && remote_entrypoint();
     let lower = |code_ms: u64, flag: &str| {
         if remote {
@@ -3094,7 +3094,7 @@ pub fn tool_enabled(name: &str) -> bool {
     }
 }
 
-pub(crate) fn workflows_launch() -> (bool, bool) {
+pub fn workflows_launch() -> (bool, bool) {
     static LAUNCH: std::sync::LazyLock<(bool, bool)> = std::sync::LazyLock::new(|| {
         let rollout = crate::config::growthbook_feature("tengu_workflows_enabled") != Some(Value::Bool(false));
         match crate::config::env_flag("CLAUDE_CODE_WORKFLOWS") {
@@ -3242,7 +3242,7 @@ pub fn sort_defs(defs: &mut Vec<ToolDef>) {
     }
 }
 
-pub(crate) fn code_mode_visible_defs(defs: &mut Vec<ToolDef>) {
+pub fn code_mode_visible_defs(defs: &mut Vec<ToolDef>) {
     if defs.iter().any(|def| def.name == "REPL") {
         defs.retain(|def| matches!(def.name.as_str(), "REPL" | "Poll" | "StructuredOutput"));
     }
@@ -3613,7 +3613,7 @@ pub fn filter_defs(all: Vec<ToolDef>, tools_arg: Option<&str>) -> Vec<ToolDef> {
     out
 }
 
-pub(crate) fn search_fallback_def(name: &str, model: &str) -> Option<ToolDef> {
+pub fn search_fallback_def(name: &str, model: &str) -> Option<ToolDef> {
     let mut def = match name {
         "Glob" => glob_def(),
         "Grep" => grep_def(),
@@ -3747,7 +3747,7 @@ fn schema_for(name: &str) -> Option<Value> {
 
 const DEFERRED_SCHEMA_NOTE: &str = "This tool's schema was not sent to the API — it was not in the discovered-tool set derived from message history. Without the schema in your prompt, typed parameters (arrays, numbers, booleans) get emitted as strings and the client-side parser rejects them. Load the tool first: call ToolSearch with query \"select:{name}\", then retry this call. For reference, this tool's input schema is: {schema}";
 
-pub(crate) const READ_BINARY_EXTENSIONS: &[&str] = &[
+pub const READ_BINARY_EXTENSIONS: &[&str] = &[
     "png", "jpg", "jpeg", "gif", "bmp", "ico", "webp", "tiff", "tif", "heic", "heif", "avif",
     "mp4", "mov", "avi", "mkv", "webm", "wmv", "flv", "m4v", "mpeg", "mpg", "mp3", "wav", "ogg",
     "flac", "aac", "m4a", "wma", "aiff", "opus", "zip", "tar", "gz", "bz2", "7z", "rar", "xz",
@@ -3792,7 +3792,7 @@ fn validate_utf8_stream(reader: &mut impl Read) -> std::io::Result<()> {
     }
 }
 
-pub(crate) fn edit_continuation_input(input: &Value, cwd: &Path) -> Option<Value> {
+pub fn edit_continuation_input(input: &Value, cwd: &Path) -> Option<Value> {
     let object = input.as_object()?;
     if object.keys().any(|key| {
         !["file_path", "old_string", "new_string", "old_str", "new_str", "replace_all"]

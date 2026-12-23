@@ -1383,7 +1383,7 @@ async fn adopt(name: &str, config: &ServerConfig, context: &str, own_strike: Opt
     }
 }
 
-pub(crate) async fn ensure_connected(name: &str, context: &str) -> Result<(), String> {
+pub async fn ensure_connected(name: &str, context: &str) -> Result<(), String> {
     if super::status_of(name).as_deref() != Some("cached") {
         return Ok(());
     }

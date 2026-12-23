@@ -18,11 +18,11 @@ use serde_json::{json, Map, Value};
 use crate::config;
 use crate::plugin_market::builtin::{self, BuiltIn, Category};
 
-pub(crate) mod marks {
+pub mod marks {
     use std::io::IsTerminal;
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) struct Marks {
+    pub struct Marks {
         pub(crate) terminal: bool,
         pub(crate) linux: bool,
     }
@@ -490,7 +490,7 @@ fn normalize(path: &Path) -> PathBuf {
     out
 }
 
-pub(crate) fn plugin_folder(marketplace: &Value, manifest: &Value, source: &str) -> std::result::Result<PathBuf, String> {
+pub fn plugin_folder(marketplace: &Value, manifest: &Value, source: &str) -> std::result::Result<PathBuf, String> {
     let root = Path::new(marketplace.get("installLocation").and_then(Value::as_str).unwrap_or(""));
     let relative = if source == "." || source.starts_with("./") {
         PathBuf::from(source)
@@ -630,12 +630,12 @@ impl InstalledCatalog {
     }
 }
 
-pub(crate) fn plugin_mcp_servers(root: &Path) -> Option<Value> {
+pub fn plugin_mcp_servers(root: &Path) -> Option<Value> {
     let manifest = optional_json(read_json_beneath(root, &root.join(".claude-plugin/plugin.json"))).ok().flatten();
     plugin_servers(root, root, manifest.as_ref(), None, &mut Vec::new()).ok().flatten()
 }
 
-pub(crate) fn plugin_mcp_servers_for(root: &Path, plugin_id: &str) -> (Option<Value>, Vec<Value>) {
+pub fn plugin_mcp_servers_for(root: &Path, plugin_id: &str) -> (Option<Value>, Vec<Value>) {
     let manifest = optional_json(read_json_beneath(root, &root.join(".claude-plugin/plugin.json"))).ok().flatten();
     let mut reports = Vec::new();
     let servers = plugin_servers(root, root, manifest.as_ref(), Some(plugin_id), &mut reports).ok().flatten();
@@ -657,7 +657,7 @@ fn malformed_display_fields(manifest: &Value) -> Vec<&'static str> {
     DISPLAY_FIELDS.into_iter().filter(|field| manifest.get(*field).is_some_and(|value| !valid(field, value))).collect()
 }
 
-pub(crate) fn manifest_field_note(manifest: &Value) -> Option<String> {
+pub fn manifest_field_note(manifest: &Value) -> Option<String> {
     let ignored = malformed_display_fields(manifest);
     if ignored.is_empty() {
         return None;
@@ -667,7 +667,7 @@ pub(crate) fn manifest_field_note(manifest: &Value) -> Option<String> {
     Some(format!("{fields} in plugin.json {verb} malformed and ignored. Earlier versions of MikMik refused this plugin"))
 }
 
-pub(crate) const MANIFEST_FIELD_GUIDANCE: &str = "If you did not expect this plugin to run, disable it from /plugin, unless your organization requires it. If you maintain it, run `mikmik plugin validate <path>` to see the fault";
+pub const MANIFEST_FIELD_GUIDANCE: &str = "If you did not expect this plugin to run, disable it from /plugin, unless your organization requires it. If you maintain it, run `mikmik plugin validate <path>` to see the fault";
 
 fn row_error(row: &mut Map<String, Value>, message: String, detail: Value) {
     row.insert("errors".into(), json!([message]));
@@ -887,7 +887,7 @@ fn load_plugin_manifest(root: &Path, folder: &Path, name: &str) -> std::result::
     }
 }
 
-pub(crate) struct Listing {
+pub struct Listing {
     pub(crate) rows: Vec<Value>,
     cwd: PathBuf,
     markets: Map<String, Value>,
@@ -896,7 +896,7 @@ pub(crate) struct Listing {
     loads: Vec<(String, PathBuf)>,
 }
 
-pub(crate) fn listing(explicit: Option<&str>, sources: Option<&str>, bare: bool) -> Result<Listing> {
+pub fn listing(explicit: Option<&str>, sources: Option<&str>, bare: bool) -> Result<Listing> {
     let cwd = std::env::current_dir()?;
     let config_root = config::config_dir();
     let registry_path = crate::plugin_market::installed_path();

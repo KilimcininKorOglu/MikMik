@@ -13,7 +13,7 @@ use ratatui::text::{Line, Span};
 
 use super::App;
 
-pub(crate) use recommend::take_hints;
+pub use recommend::take_hints;
 
 const REVEAL_GRACE: Duration = Duration::from_millis(150);
 

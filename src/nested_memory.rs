@@ -16,7 +16,7 @@ struct State {
     shown: std::collections::HashMap<PathBuf, String>,
 }
 
-pub(crate) struct Worktree {
+pub struct Worktree {
     root: PathBuf,
     checkout: PathBuf,
 }
@@ -31,7 +31,7 @@ fn checkout_of(dir: &Path) -> Option<PathBuf> {
     (worktrees.file_name()? == "worktrees" && claude.file_name()? == ".claude").then(|| claude.parent().map(Path::to_path_buf)).flatten()
 }
 
-pub(crate) fn worktree_of(path: &Path, limit: &Path) -> Option<Worktree> {
+pub fn worktree_of(path: &Path, limit: &Path) -> Option<Worktree> {
     let mut found = None;
     for dir in path.ancestors() {
         if dir == limit || dir.parent().is_none() {
@@ -464,7 +464,7 @@ pub fn withheld_notice_active(cwd: &Path) -> Option<Vec<(PathBuf, &'static str)>
     Some(startup_withheld(cwd)).filter(|entries| !entries.is_empty())
 }
 
-pub(crate) fn startup_announcement(cwd: &Path) -> Option<Value> {
+pub fn startup_announcement(cwd: &Path) -> Option<Value> {
     let entries = withheld_notice_active(cwd)?;
     let mut files = WITHHELD.lock();
     files.withhold(entries, true, false);

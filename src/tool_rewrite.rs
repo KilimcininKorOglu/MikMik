@@ -484,7 +484,7 @@ fn mapped_text(tool: &str, value: &Value) -> Option<Result<String, Vec<Value>>> 
     Some(if issues.is_empty() { Ok(text(value)) } else { Err(issues) })
 }
 
-pub(crate) fn mod_result(tool: &str, value: Value) -> ToolOutput {
+pub fn mod_result(tool: &str, value: Value) -> ToolOutput {
     let invalid = |issues: Vec<Value>| {
         let detail = serde_json::to_string_pretty(&issues).unwrap();
         ToolOutput::err(format!("tool.call step resolved {tool} with a result that does not match its output shape: {detail}"))

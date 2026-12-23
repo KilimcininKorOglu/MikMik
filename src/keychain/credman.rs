@@ -8,21 +8,21 @@ use serde_json::{Value, json};
 
 use super::{CREDENTIALS_ITEM, Cache, STATE, StrictRead, now_ms, service_for};
 
-pub(crate) const CHUNK: usize = 2400;
-pub(crate) const MAX_CHUNKS: usize = 256;
+pub const CHUNK: usize = 2400;
+pub const MAX_CHUNKS: usize = 256;
 const CALL_TIMEOUT_MS: u64 = 2000;
 const PROBE_TIMEOUT_MS: u64 = 10_000;
 const CACHE_TTL_MS: i64 = 30_000;
-pub(crate) const ACCOUNT: &str = "claude-code-user";
+pub const ACCOUNT: &str = "claude-code-user";
 
-pub(crate) trait Secrets: Send + Sync {
+pub trait Secrets: Send + Sync {
     fn get(&self, service: &str, name: &str) -> Result<Option<String>, String>;
     fn set(&self, service: &str, name: &str, value: &str) -> Result<(), String>;
     fn delete(&self, service: &str, name: &str) -> Result<bool, String>;
 }
 
 #[derive(Default)]
-pub(crate) struct MemorySecrets {
+pub struct MemorySecrets {
     entries: Mutex<std::collections::BTreeMap<String, String>>,
 }
 
@@ -147,7 +147,7 @@ static BACKEND: LazyLock<Mutex<Arc<dyn Secrets>>> = LazyLock::new(|| Mutex::new(
 static QUEUE: Mutex<()> = Mutex::new(());
 
 #[cfg(test)]
-pub(crate) fn use_backend(store: Arc<dyn Secrets>) {
+pub fn use_backend(store: Arc<dyn Secrets>) {
     *BACKEND.lock() = store;
     STATE.lock().credman_probe = None;
 }

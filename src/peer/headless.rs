@@ -488,7 +488,7 @@ fn origin_of(message: &super::PeerMessage) -> Value {
     crate::session::QueuedPeer { id: message.id.clone(), text: String::new(), from: message.from.clone(), msg_id: message.msg_id.clone() }.origin()
 }
 
-pub(crate) fn turn_starts(rt: &crate::tools::Runtime, queued: Option<&[crate::transcript::Queued]>) {
+pub fn turn_starts(rt: &crate::tools::Runtime, queued: Option<&[crate::transcript::Queued]>) {
     let items = match queued {
         Some(items @ [first, ..]) if matches!(first.origin, crate::transcript::QueuedOrigin::Peer { .. }) => items,
         _ => {
@@ -513,7 +513,7 @@ pub(crate) fn turn_starts(rt: &crate::tools::Runtime, queued: Option<&[crate::tr
     }
 }
 
-pub(crate) fn folded(rt: &crate::tools::Runtime, item: &crate::transcript::Queued) {
+pub fn folded(rt: &crate::tools::Runtime, item: &crate::transcript::Queued) {
     if !matches!(item.origin, crate::transcript::QueuedOrigin::Peer { .. }) {
         return;
     }
@@ -522,7 +522,7 @@ pub(crate) fn folded(rt: &crate::tools::Runtime, item: &crate::transcript::Queue
     }
 }
 
-pub(crate) fn take_origin(id: &str) -> Option<Value> {
+pub fn take_origin(id: &str) -> Option<Value> {
     let mut folded = lock(&FOLDED);
     let at = folded.iter().position(|(known, _)| known == id)?;
     Some(folded.swap_remove(at).1)

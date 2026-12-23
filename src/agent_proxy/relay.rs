@@ -25,7 +25,7 @@ const NOT_CARRIED: &str = "this proxy carries only a fixed list of hosts and por
 const FEWER: &str = "Run fewer downloads or requests at once, or close idle connections, then retry.";
 
 #[derive(Clone, Debug)]
-pub(crate) struct Limits {
+pub struct Limits {
     pub open_timeout: Duration,
     pub open_max_attempts: u32,
     pub open_backoff_base_ms: u64,
@@ -68,14 +68,14 @@ impl Default for Limits {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct CarriesOnly {
+pub struct CarriesOnly {
     pub hosts: Vec<String>,
     pub ports: Vec<u16>,
 }
 
-pub(crate) type Status = Arc<dyn Fn() -> Map<String, Value> + Send + Sync>;
+pub type Status = Arc<dyn Fn() -> Map<String, Value> + Send + Sync>;
 
-pub(crate) struct Config {
+pub struct Config {
     pub ws_url: String,
     pub session_id: String,
     pub token: Arc<dyn Fn() -> String + Send + Sync>,
@@ -102,7 +102,7 @@ struct Ctx {
     pool: Mutex<Vec<Pooled>>,
 }
 
-pub(crate) struct Relay {
+pub struct Relay {
     pub port: u16,
     stop: CancellationToken,
     ctx: Arc<Ctx>,
@@ -147,7 +147,7 @@ impl Relay {
     }
 }
 
-pub(crate) async fn start(config: Config, held: Option<std::net::TcpListener>) -> std::io::Result<Relay> {
+pub async fn start(config: Config, held: Option<std::net::TcpListener>) -> std::io::Result<Relay> {
     let listener = match held {
         Some(held) => {
             let port = held.local_addr()?.port();
@@ -327,7 +327,7 @@ impl Drop for Held<'_> {
     }
 }
 
-pub(crate) fn host_key(host: &str) -> String {
+pub fn host_key(host: &str) -> String {
     if let Some(rest) = host.strip_prefix("*.") {
         return format!("*.{}", host_key(rest));
     }
@@ -336,7 +336,7 @@ pub(crate) fn host_key(host: &str) -> String {
     crate::sandbox::network::canonical_host(&trimmed).map(|h| h.trim_end_matches('.').to_string()).filter(|h| !h.is_empty()).unwrap_or(trimmed)
 }
 
-pub(crate) fn on_list(host: &str, list: &[String]) -> bool {
+pub fn on_list(host: &str, list: &[String]) -> bool {
     let host = host_key(host);
     list.iter().any(|entry| {
         let entry = host_key(entry);
@@ -652,7 +652,7 @@ async fn direct(ctx: &Ctx, mut sock: TcpStream, authority: &str, host: &str, por
     let _ = tokio::io::copy_bidirectional(&mut sock, &mut upstream).await;
 }
 
-pub(crate) fn data_frame(data: &[u8]) -> Vec<u8> {
+pub fn data_frame(data: &[u8]) -> Vec<u8> {
     let mut out = vec![10];
     let mut n = data.len();
     while n > 127 {
@@ -664,7 +664,7 @@ pub(crate) fn data_frame(data: &[u8]) -> Vec<u8> {
     out
 }
 
-pub(crate) fn control_frame(control: u64, version: u64) -> Vec<u8> {
+pub fn control_frame(control: u64, version: u64) -> Vec<u8> {
     let mut out = vec![16, control as u8];
     if version != 0 {
         out.extend([24, version as u8]);
@@ -672,7 +672,7 @@ pub(crate) fn control_frame(control: u64, version: u64) -> Vec<u8> {
     out
 }
 
-pub(crate) fn parse_frame(bytes: &[u8]) -> Option<(Vec<u8>, u64, u64)> {
+pub fn parse_frame(bytes: &[u8]) -> Option<(Vec<u8>, u64, u64)> {
     fn varint(bytes: &[u8], at: &mut usize) -> Option<u64> {
         let mut value = 0u64;
         for shift in (0..64).step_by(7) {

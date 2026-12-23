@@ -188,7 +188,7 @@ fn monitor_denials(rules: &[Rule], checkout_rules: bool) -> Vec<String> {
 
 /// Browser calls may arrive under a user-chosen MCP server name, or
 /// through the remote-devices relay. Match the action as well as the server.
-pub(crate) fn browser_or_simulator_action(tool: &str) -> bool {
+pub fn browser_or_simulator_action(tool: &str) -> bool {
     let Some(rest) = tool.strip_prefix("mcp__") else { return false };
     let Some((server, action)) = rest.rsplit_once("__") else { return false };
     if server.is_empty() || action.is_empty() {
@@ -353,7 +353,7 @@ const TRACE_VARS: [&str; 14] = [
     "GIT_TRACE_WORKING_TREE_ENCODING", "GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF",
 ];
 
-pub(crate) fn git_env_pairs(user_locale: bool) -> (Vec<String>, Vec<(&'static str, &'static str)>) {
+pub fn git_env_pairs(user_locale: bool) -> (Vec<String>, Vec<(&'static str, &'static str)>) {
     let mut removed: Vec<String> = REPOSITORY_VARS.iter().map(|name| (*name).to_string()).collect();
     removed.extend(crate::sandbox::helper_env::withheld_here());
     for (name, _) in crate::runtime_env::vars_os() {

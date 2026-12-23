@@ -7,7 +7,7 @@ const IDENTITY_HEADERS: [&str; 21] = [
 ];
 const IDENTITY_PREFIXES: [&str; 3] = ["x-forwarded-", "x-original-", "proxy-"];
 
-pub(crate) fn routing_or_identity(name: &str) -> bool {
+pub fn routing_or_identity(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     IDENTITY_HEADERS.contains(&lower.as_str()) || IDENTITY_PREFIXES.iter().any(|prefix| lower.starts_with(prefix))
 }
@@ -17,7 +17,7 @@ fn token(name: &str) -> bool {
         && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+.^_`|~-".contains(&byte))
 }
 
-pub(crate) fn sanitize(headers: &BTreeMap<String, String>, source: &str, operator_authored: bool) -> BTreeMap<String, String> {
+pub fn sanitize(headers: &BTreeMap<String, String>, source: &str, operator_authored: bool) -> BTreeMap<String, String> {
     let mut kept = BTreeMap::new();
     for (name, value) in headers {
         let shown = name.escape_debug().to_string();

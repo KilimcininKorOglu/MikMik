@@ -8,12 +8,12 @@ use super::repl::{self, Step};
 
 const MAX_KINDS: usize = 32;
 
-pub(crate) enum Reply {
+pub enum Reply {
     Completed(Value),
     Cancelled,
 }
 
-pub(crate) struct Forwarded {
+pub struct Forwarded {
     pub request_id: String,
     pub reply: oneshot::Receiver<Reply>,
 }
@@ -78,7 +78,7 @@ pub(super) fn answer(payload: &Value) -> bool {
     true
 }
 
-pub(crate) fn forward(kind: &str, payload: Value) -> Option<Forwarded> {
+pub fn forward(kind: &str, payload: Value) -> Option<Forwarded> {
     if !channel(|channel| channel.kinds.iter().any(|known| known == kind)) {
         return None;
     }
@@ -113,7 +113,7 @@ pub(crate) fn forward(kind: &str, payload: Value) -> Option<Forwarded> {
     Some(Forwarded { request_id, reply })
 }
 
-pub(crate) fn withdraw(request_id: &str) {
+pub fn withdraw(request_id: &str) {
     if channel(|channel| {
         channel.frames.retain(|(id, _)| id != request_id);
         channel.pending.remove(request_id)

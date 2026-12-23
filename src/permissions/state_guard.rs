@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-pub(crate) struct Text {
+pub struct Text {
     pub message: &'static str,
     pub reason: &'static str,
     pub breaker: Option<&'static str>,
@@ -33,7 +33,7 @@ pub(super) const SIGN_IN_HARD_LINK: Text = Text {
 
 const RELATIVE_CONFIG: &str = " CLAUDE_CONFIG_DIR is empty or relative here, so the config directory is worked out from each of three folders: the current one, the one where Claude Code was started and the home folder. That may be the only reason this path counts. Unset CLAUDE_CONFIG_DIR or set it to an absolute path to avoid that.";
 
-pub(crate) struct Guarded {
+pub struct Guarded {
     pub message: String,
     pub reason: &'static str,
     pub breaker: Option<&'static str>,
@@ -216,7 +216,7 @@ fn link_ids(paths: &[PathBuf]) -> Vec<(u64, u64)> {
     out
 }
 
-pub(crate) fn refusal(target: &Path) -> Option<Guarded> {
+pub fn refusal(target: &Path) -> Option<Guarded> {
     let config = crate::config::config_dir();
     let noted = !crate::platform::is_absolute(&config);
     let mut roots = vec![fold(&config.display().to_string())];

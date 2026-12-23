@@ -5,28 +5,28 @@ use serde_json::{Map, Value};
 
 use crate::config;
 
-pub(crate) const USER_AGENT: &str = "Claude-Code-Plugin-Manager";
+pub const USER_AGENT: &str = "Claude-Code-Plugin-Manager";
 const CATALOG_TIMEOUT_MS: u64 = 10_000;
 const CATALOG_MAX_BYTES: usize = 5_242_880;
 const MAX_REDIRECTS: usize = 21;
 const HELPER_MEMO: Duration = Duration::from_millis(60_000);
 
-pub(crate) fn normalized_url(url: &str) -> String {
+pub fn normalized_url(url: &str) -> String {
     reqwest::Url::parse(url).map_or_else(|_| url.to_string(), |url| url.to_string())
 }
 
-pub(crate) fn same_origin(left: &str, right: &str) -> bool {
+pub fn same_origin(left: &str, right: &str) -> bool {
     match (reqwest::Url::parse(left), reqwest::Url::parse(right)) {
         (Ok(left), Ok(right)) => left.origin().is_tuple() && left.origin() == right.origin(),
         _ => false,
     }
 }
 
-pub(crate) fn shown(text: &str) -> String {
+pub fn shown(text: &str) -> String {
     super::display_text(text, 300).replace(['\u{2bb}', '\u{2bc}', '\''], "\u{2019}").replace('"', "\u{201d}")
 }
 
-pub(crate) struct Declaration {
+pub struct Declaration {
     pub headers: BTreeMap<String, String>,
     pub helper: Option<String>,
     pub operator: bool,
@@ -40,7 +40,7 @@ fn string_map(value: Option<&Value>) -> BTreeMap<String, String> {
         .unwrap_or_default()
 }
 
-pub(crate) fn trusted_declaration(source: &Value, name: Option<&str>) -> Option<Declaration> {
+pub fn trusted_declaration(source: &Value, name: Option<&str>) -> Option<Declaration> {
     if source.get("source").and_then(Value::as_str) != Some("url") {
         return None;
     }
@@ -121,7 +121,7 @@ fn mint(helper: &str, url: &str, name: Option<&str>, operator: bool) -> Result<B
     Ok(headers)
 }
 
-pub(crate) fn headers(source: &Value, name: Option<&str>) -> Result<BTreeMap<String, String>, String> {
+pub fn headers(source: &Value, name: Option<&str>) -> Result<BTreeMap<String, String>, String> {
     if source.get("source").and_then(Value::as_str) != Some("url") {
         return Ok(BTreeMap::new());
     }
@@ -155,7 +155,7 @@ pub(crate) fn headers(source: &Value, name: Option<&str>) -> Result<BTreeMap<Str
     Ok(merged)
 }
 
-pub(crate) type Failure = (String, Option<&'static str>);
+pub type Failure = (String, Option<&'static str>);
 
 fn redirect_allowed(start: &reqwest::Url, hop: &reqwest::Url) -> bool {
     if start.origin().is_tuple() && start.origin() == hop.origin() {
@@ -185,7 +185,7 @@ fn catalog_issues(value: &Value, new_name: bool) -> Vec<String> {
     super::marketplace_issues(value, new_name).into_iter().filter(|issue| !issue.starts_with("plugins.")).collect()
 }
 
-pub(crate) fn download(url: &str, declared: &BTreeMap<String, String>, new_name: bool, progress: &mut Vec<String>) -> Result<Value, Failure> {
+pub fn download(url: &str, declared: &BTreeMap<String, String>, new_name: bool, progress: &mut Vec<String>) -> Result<Value, Failure> {
     let start = reqwest::Url::parse(url).map_err(|error| (format!("Failed to download marketplace from {url}: Invalid URL ({error})"), None))?;
     let display = super::archive_display_url(&start);
     if let Some(host) = start.host_str().map(|host| host.trim_end_matches('.')).filter(|host| {

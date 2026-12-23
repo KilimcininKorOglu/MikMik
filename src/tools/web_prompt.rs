@@ -24,7 +24,7 @@ fn has_search(row: &crate::api::Message) -> bool {
         crate::api::ContentBlock::ToolResult { content: Value::Array(parts), .. } if parts.iter().any(|p| p["type"] == "search_result")))
 }
 
-pub(crate) fn citation_note(messages: &[crate::api::Message], cited: &mut bool) -> Option<crate::turn_reminders::Reminder> {
+pub fn citation_note(messages: &[crate::api::Message], cited: &mut bool) -> Option<crate::turn_reminders::Reminder> {
     use crate::api::ContentBlock;
     let last = messages.iter().rposition(|row| row.role == "assistant")?;
     if !messages[last..].iter().any(has_search) { return None; }
@@ -169,7 +169,7 @@ pub fn fetch_description(lean: bool, routing: ArtifactRouting) -> String {
     text
 }
 
-pub(crate) fn cache_ttl_text() -> String {
+pub fn cache_ttl_text() -> String {
     let ms = crate::env_registry::env_int("CLAUDE_CODE_WEBFETCH_CACHE_TTL_MS").map_or(900_000.0, |ms| ms as f64);
     let minutes = ((ms / 60_000.0) + 0.5).floor().max(1.0) as u64;
     format!("{minutes} {}", if minutes == 1 { "minute" } else { "minutes" })

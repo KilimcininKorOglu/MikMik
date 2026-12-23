@@ -7,7 +7,7 @@ use super::storage::{self, WriteFailed};
 use super::{GatewayAuth, STORAGE_KEY};
 
 #[derive(Clone, Debug)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Saved { replaced: Option<GatewayAuth>, replaced_entry: Option<String> },
     Failed { replaced: Option<GatewayAuth>, replaced_entry: Option<String>, message: String },
     Untouched { message: String },
@@ -44,7 +44,7 @@ fn set_entry(record: &mut Map<String, Value>, host: &str, entry: Option<&str>) -
     previous
 }
 
-pub(crate) fn save(auth: &GatewayAuth, allowlist_entry: Option<&str>) -> Outcome {
+pub fn save(auth: &GatewayAuth, allowlist_entry: Option<&str>) -> Outcome {
     super::hold(Some(auth.clone()));
     let host = super::address::hostname(&auth.url);
     let mut started = false;
@@ -65,7 +65,7 @@ pub(crate) fn save(auth: &GatewayAuth, allowlist_entry: Option<&str>) -> Outcome
     }
 }
 
-pub(crate) fn undo(auth: &GatewayAuth, previous: Option<Arc<GatewayAuth>>, outcome: &Outcome) {
+pub fn undo(auth: &GatewayAuth, previous: Option<Arc<GatewayAuth>>, outcome: &Outcome) {
     if super::held().is_some_and(|held| held.same_sign_in(auth)) {
         super::hold_arc(previous);
     }
@@ -91,7 +91,7 @@ pub(crate) fn undo(auth: &GatewayAuth, previous: Option<Arc<GatewayAuth>>, outco
     }
 }
 
-pub(crate) async fn revoke_undone(auth: &GatewayAuth, held_before: Option<&GatewayAuth>, outcome: &Outcome, pinned: bool) {
+pub async fn revoke_undone(auth: &GatewayAuth, held_before: Option<&GatewayAuth>, outcome: &Outcome, pinned: bool) {
     if held_before.is_some_and(|held| held.same_sign_in(auth)) || outcome.replaced().is_some_and(|replaced| replaced.same_sign_in(auth)) {
         super::log("INFO", "[gateway-login] the undone sign-in is for the account still signed in at this gateway; not revoking it");
         return;
@@ -133,7 +133,7 @@ async fn revoke_one(client: &reqwest::Client, endpoint: &str, form: &[(&str, &st
     }
 }
 
-pub(crate) fn urlencode(text: &str) -> String {
+pub fn urlencode(text: &str) -> String {
     let mut out = String::new();
     for byte in text.bytes() {
         match byte {
@@ -145,7 +145,7 @@ pub(crate) fn urlencode(text: &str) -> String {
     out
 }
 
-pub(crate) async fn revoke(auth: &GatewayAuth, pinned: bool) {
+pub async fn revoke(auth: &GatewayAuth, pinned: bool) {
     let Ok(pin) = storage::request_pin(&auth.url, pinned) else { return };
     let client = match super::tls::client(pin.as_deref(), &auth.url, 5000) {
         Ok(client) => client,
@@ -178,7 +178,7 @@ pub(crate) async fn revoke(auth: &GatewayAuth, pinned: bool) {
     }
 }
 
-pub(crate) fn remove_discarded(auth: &GatewayAuth) {
+pub fn remove_discarded(auth: &GatewayAuth) {
     let same = |other: &GatewayAuth| other.url == auth.url && other.jwt == auth.jwt;
     if super::held().is_some_and(|held| same(&held)) {
         super::hold(None);

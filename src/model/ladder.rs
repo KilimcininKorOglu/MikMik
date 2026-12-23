@@ -83,7 +83,7 @@ fn probe_wrote(env: Getter<'_>, var: &str, value: &str) -> bool {
     probe_variable(var).and_then(|probe| crate::env_registry::env_str_in(env, probe)).as_deref() == Some(value)
 }
 
-pub(crate) fn set_probed_default(var: &str, model: &str) {
+pub fn set_probed_default(var: &str, model: &str) {
     crate::runtime_env::set_var(var, model);
     if let Some(probe) = probe_variable(var) {
         crate::runtime_env::set_var(probe, model);

@@ -43,7 +43,7 @@ fn openable(url: &str) -> Option<String> {
     reqwest::Url::parse(url).ok().filter(|url| matches!(url.scheme(), "http" | "https")).map(|url| url.to_string())
 }
 
-pub(crate) fn line(status: &Status, url: &str) -> String {
+pub fn line(status: &Status, url: &str) -> String {
     let mut out = Map::new();
     out.insert("version".into(), json!(VERSION));
     out.insert("state".into(), json!(status.name()));
@@ -77,7 +77,7 @@ fn error_line(message: &str) -> String {
     line(&Status::Error { message: message.to_string(), detail: None }, "")
 }
 
-pub(crate) async fn run(target: Target, input: impl AsyncBufRead + Unpin + Send + 'static, mut write: impl FnMut(String), abort: impl Future<Output = ()>) -> bool {
+pub async fn run(target: Target, input: impl AsyncBufRead + Unpin + Send + 'static, mut write: impl FnMut(String), abort: impl Future<Output = ()>) -> bool {
     let Some(url) = target.url.clone() else {
         write(error_line(device::NO_GATEWAY_URL));
         return false;

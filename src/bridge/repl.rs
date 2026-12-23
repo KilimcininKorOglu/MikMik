@@ -15,7 +15,7 @@ use crate::bridge::recovery::{self, Close};
 use crate::bridge::worker::{Inbound, Registered, WorkerConfig, WorkerTransport};
 use crate::config;
 
-pub(crate) fn api_base() -> String {
+pub fn api_base() -> String {
     crate::oauth::endpoints().map(|endpoints| endpoints.base_api_url).unwrap_or_else(|_| "https://api.anthropic.com".to_string())
 }
 const ACCEPT: &str = "application/json, text/plain, */*";
@@ -71,7 +71,7 @@ pub fn session_url(cse: &str) -> String {
     format!("https://claude.ai/code/{}", api::session_form(cse))
 }
 
-pub(crate) fn attribution_url() -> Option<String> {
+pub fn attribution_url() -> Option<String> {
     if crate::env_registry::env_bool("CLAUDE_CODE_SUPPRESS_SESSION_ATTRIBUTION")
         || crate::config::merged_setting("attribution").is_some_and(|v| v["sessionUrl"] == false) { return None; }
     let id = if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
@@ -268,7 +268,7 @@ pub(super) async fn signed_post(endpoint: &Endpoint, path: &str, body: &Value) -
     signed_post_timeout(endpoint, path, body, HTTP_TIMEOUT).await
 }
 
-pub(crate) async fn signed_post_timeout(endpoint: &Endpoint, path: &str, body: &Value, timeout: Duration) -> Result<Option<(u16, Value)>, Failure> {
+pub async fn signed_post_timeout(endpoint: &Endpoint, path: &str, body: &Value, timeout: Duration) -> Result<Option<(u16, Value)>, Failure> {
     let Some(token) = endpoint.token().await else {
         return Err(Failure::auth("Signed out of Claude \u{2014} run /login, then /remote-control"));
     };
@@ -295,7 +295,7 @@ fn transient(status: u16) -> bool {
     matches!(status, 408 | 429) || status >= 500
 }
 
-pub(crate) async fn create_code_session(endpoint: &Endpoint, title: &str, cwd: &str, model: &str, tags: &[String]) -> Result<String, Failure> {
+pub async fn create_code_session(endpoint: &Endpoint, title: &str, cwd: &str, model: &str, tags: &[String]) -> Result<String, Failure> {
     let body = json!({
         "title": title,
         "bridge": {},
@@ -413,7 +413,7 @@ type TokenFuture = std::pin::Pin<Box<dyn Future<Output = Option<String>> + Send>
 type RefreshFuture = std::pin::Pin<Box<dyn Future<Output = bool> + Send>>;
 
 #[derive(Clone)]
-pub(crate) struct Remint {
+pub struct Remint {
     base: String,
     token: Arc<dyn Fn() -> TokenFuture + Send + Sync>,
     /// None for a relay: its token is fixed, so a refusal is final.
@@ -939,7 +939,7 @@ fn goal_event(cse: &str, goal: Option<&crate::goal::ActiveGoal>) -> Value {
     json!({"type": "active_goal", "value": value, "session_id": cse, "uuid": Uuid::new_v4().to_string()})
 }
 
-pub(crate) fn publish_goal() {
+pub fn publish_goal() {
     mirror_live(|cse| vec![Step::Events(vec![goal_event(cse, crate::goal::active().as_ref())])]);
     if let Some(worker) = super::worker::active() {
         worker.output(&goal_event(worker.transport.session_id(), crate::goal::active().as_ref()));
@@ -1433,7 +1433,7 @@ fn route_mirror(shared: &Shared, transport: Option<WorkerTransport>) {
 }
 
 #[cfg(test)]
-pub(crate) struct TestLink(Arc<Shared>);
+pub struct TestLink(Arc<Shared>);
 
 #[cfg(test)]
 impl Drop for TestLink {
@@ -1449,10 +1449,10 @@ impl Drop for TestLink {
 }
 
 #[cfg(test)]
-pub(crate) static TEST_LINK: std::sync::LazyLock<tokio::sync::Mutex<()>> = std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
+pub static TEST_LINK: std::sync::LazyLock<tokio::sync::Mutex<()>> = std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
 
 #[cfg(test)]
-pub(crate) fn attach_for_test(cse: &str, transport: WorkerTransport) -> TestLink {
+pub fn attach_for_test(cse: &str, transport: WorkerTransport) -> TestLink {
     let shared = Arc::new(Shared::default());
     *shared.link.lock() = Some(Link { cse: cse.to_string(), transport: transport.clone() });
     start_mirror(&shared, transport);
@@ -2405,12 +2405,12 @@ async fn recover(
 }
 
 #[cfg(test)]
-pub(crate) fn serve_for_test(cse: &str, transport: WorkerTransport) -> ReplBridge {
+pub fn serve_for_test(cse: &str, transport: WorkerTransport) -> ReplBridge {
     serve_test_bridge(cse, transport, None)
 }
 
 #[cfg(test)]
-pub(crate) fn serve_recovering_for_test(cse: &str, transport: WorkerTransport, remint: Remint) -> ReplBridge {
+pub fn serve_recovering_for_test(cse: &str, transport: WorkerTransport, remint: Remint) -> ReplBridge {
     serve_test_bridge(cse, transport, Some(remint))
 }
 

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-pub(crate) struct CloudFlags<'a> {
+pub struct CloudFlags<'a> {
     pub cloud: Option<&'a str>,
     pub attach_serve: Option<&'a str>,
     pub environment: Option<&'a str>,
@@ -28,7 +28,7 @@ fn cloud_session_id(value: &str) -> bool {
     value.strip_prefix("cse_").is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
 }
 
-pub(crate) fn cloud_refusal(flags: &CloudFlags<'_>) -> Option<String> {
+pub fn cloud_refusal(flags: &CloudFlags<'_>) -> Option<String> {
     let mut serve = false;
     if let Some(id) = flags.attach_serve {
         if flags.cloud.is_some() {
@@ -136,7 +136,7 @@ fn metadata_key(item: &str) -> Option<&str> {
     (key.as_bytes().first().is_some_and(u8::is_ascii_lowercase) && key.split('_').all(word) && !value.is_empty()).then_some(key)
 }
 
-pub(crate) struct StreamOptions {
+pub struct StreamOptions {
     pub prompt_suggestions: bool,
     pub include_partial_messages: bool,
     pub forward_subagent_text: bool,
@@ -145,7 +145,7 @@ pub(crate) struct StreamOptions {
     pub stream_json_output: bool,
 }
 
-pub(crate) fn stream_options(options: &StreamOptions) -> Result<bool, &'static str> {
+pub fn stream_options(options: &StreamOptions) -> Result<bool, &'static str> {
     let streamed = options.non_interactive && options.stream_json_output;
     if options.prompt_suggestions && !streamed {
         return Err("Error: --prompt-suggestions requires --print and --output-format=stream-json (prompt_suggestion messages only appear in stream-json output).");
@@ -159,7 +159,7 @@ pub(crate) fn stream_options(options: &StreamOptions) -> Result<bool, &'static s
     Ok((options.forward_subagent_text || options.forward_subagent_text_env) && streamed)
 }
 
-pub(crate) fn watch_artifact_refusal(cloud_or_ssh: bool, interactive: bool) -> Option<String> {
+pub fn watch_artifact_refusal(cloud_or_ssh: bool, interactive: bool) -> Option<String> {
     if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
         return Some("Error: --watch-artifact isn't supported yet from remote sessions \u{2014} run it in MikMik on your own machine".to_string());
     }
@@ -169,14 +169,14 @@ pub(crate) fn watch_artifact_refusal(cloud_or_ssh: bool, interactive: bool) -> O
     cloud_or_ssh.then(|| "Error: --watch-artifact is not available in sessions attached to a remote environment \u{2014} run it in a plain local session".to_string())
 }
 
-pub(crate) fn teammate_refusal(agent_id: bool, agent_name: bool, team_name: bool) -> Option<String> {
+pub fn teammate_refusal(agent_id: bool, agent_name: bool, team_name: bool) -> Option<String> {
     let teams = crate::teams::enabled();
     let any = agent_id || agent_name || team_name;
     let all = agent_id && agent_name && team_name;
     (teams && any && !all).then(|| "Error: --agent-id, --agent-name, and --team-name must be used together".to_string())
 }
 
-pub(crate) async fn client_data_url_refusal(flag: Option<&str>) -> Option<String> {
+pub async fn client_data_url_refusal(flag: Option<&str>) -> Option<String> {
     let from_env = crate::runtime_env::var("CLAUDE_CODE_CLIENT_DATA_URL").ok().filter(|value| !value.is_empty());
     let url = flag.map(str::to_string).or(from_env)?;
     let wrap = |reason: String| {
@@ -223,7 +223,7 @@ pub(crate) fn messaging_socket_path(value: &str) -> Result<String, String> {
 }
 
 #[cfg(unix)]
-pub(crate) fn messaging_socket_path(value: &str) -> Result<String, String> {
+pub fn messaging_socket_path(value: &str) -> Result<String, String> {
     use std::os::unix::fs::{DirBuilderExt, MetadataExt};
     let fail = |text: String| Err(text);
     if !value.starts_with('/') {

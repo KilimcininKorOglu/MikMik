@@ -142,7 +142,7 @@ fn base(colour: Colour) -> Colour {
     }
 }
 
-pub(crate) fn ansi256(r: u8, g: u8, b: u8) -> u8 {
+pub fn ansi256(r: u8, g: u8, b: u8) -> u8 {
     if r == g && g == b {
         if r < 8 {
             return 16;
@@ -775,7 +775,7 @@ static LINKS_SUPPORTED: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| 
     crate::daemon_client::force_hyperlink().unwrap_or_else(|| crate::daemon_client::hyperlinks(tty, crate::daemon_client::color_level(tty)))
 });
 
-pub(crate) fn links_supported() -> bool {
+pub fn links_supported() -> bool {
     *LINKS_SUPPORTED
 }
 
@@ -1811,7 +1811,7 @@ fn in_screen() -> bool {
 
 static VERSION_REPLIED: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn note_version_reply() {
+pub fn note_version_reply() {
     VERSION_REPLIED.store(true, Ordering::Relaxed);
 }
 

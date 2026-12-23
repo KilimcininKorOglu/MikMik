@@ -34,7 +34,7 @@ const NOTE_LIMIT: usize = 2_000;
 const INPUT_KEYS: usize = 16;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Pinned {
+pub struct Pinned {
     pub(crate) server: String,
     pub(crate) identity: String,
 }
@@ -342,7 +342,7 @@ fn let_go_delay(attempt: u32) -> Duration {
     Duration::from_millis((base + unit * base * 0.2).round() as u64)
 }
 
-pub(crate) enum LetGo<'a> {
+pub enum LetGo<'a> {
     Notice { code: &'static str, message: &'a str },
     Answers,
 }
@@ -814,7 +814,7 @@ async fn drive(
     }
 }
 
-pub(crate) struct Questions {
+pub struct Questions {
     state: AtomicU8,
     wake: tokio::sync::Notify,
     task_id: String,
@@ -827,7 +827,7 @@ const QUESTION_REOPEN: u8 = 2;
 
 static QUESTION_NOTICES: parking_lot::Mutex<Vec<(String, String)>> = parking_lot::Mutex::new(Vec::new());
 
-pub(crate) fn take_question_notices() -> Vec<String> {
+pub fn take_question_notices() -> Vec<String> {
     std::mem::take(&mut *QUESTION_NOTICES.lock()).into_iter().map(|(_, text)| text).collect()
 }
 
@@ -890,12 +890,12 @@ fn elapsed(body: &Value) -> Option<u64> {
     (span > 0).then_some(span as u64)
 }
 
-pub(crate) fn spawn_cancel(pinned: &Pinned, task_id: &str) {
+pub fn spawn_cancel(pinned: &Pinned, task_id: &str) {
     let (pinned, task_id) = (pinned.clone(), task_id.to_string());
     tokio::spawn(async move { send_cancel(&pinned, &task_id).await });
 }
 
-pub(crate) async fn send_cancel(pinned: &Pinned, task_id: &str) {
+pub async fn send_cancel(pinned: &Pinned, task_id: &str) {
     if task_id.len() > ID_LIMIT {
         return;
     }
@@ -954,7 +954,7 @@ fn save_pending(rt: &Runtime, record: &Metadata) -> anyhow::Result<Option<Arc<Le
     Ok(Some(Arc::new(lease)))
 }
 
-pub(crate) fn restore(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>) {
+pub fn restore(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>) {
     if !super::modern::tasks_enabled() { return; }
     let Ok(session_id) = rt.current_conversation_id() else { return };
     let Some(transcript) = transcript_of(rt, &session_id) else { return };

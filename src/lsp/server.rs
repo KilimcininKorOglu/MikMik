@@ -13,7 +13,7 @@ const RETRY_BASE_MS: u64 = 500;
 const REQUEST_TIMEOUT_MS: u64 = 60_000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum State {
+pub enum State {
     Stopped,
     Starting,
     Running,
@@ -46,7 +46,7 @@ struct Status {
 /// Where the session stands when a server starts: its current folder, the
 /// folder it was started in, and the folders it was given.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct SessionFolders {
+pub struct SessionFolders {
     pub cwd: PathBuf,
     pub original: PathBuf,
     pub roots: Vec<PathBuf>,
@@ -54,7 +54,7 @@ pub(crate) struct SessionFolders {
 
 static FOLDERS: Mutex<Option<SessionFolders>> = parking_lot::const_mutex(None);
 
-pub(crate) fn note_session_folders(folders: SessionFolders) {
+pub fn note_session_folders(folders: SessionFolders) {
     *FOLDERS.lock() = Some(folders);
 }
 
@@ -143,7 +143,7 @@ fn quoted_name(text: &str) -> String {
     }
 }
 
-pub(crate) fn start_failure_text(name: &str, command: &str, error: &str, timed_out_ms: Option<u64>, print: bool) -> String {
+pub fn start_failure_text(name: &str, command: &str, error: &str, timed_out_ms: Option<u64>, print: bool) -> String {
     let lead = format!("Language server \"{}\" couldn't start", quoted_name(name));
     let spaced = command.chars().any(char::is_whitespace);
     let base = std::path::Path::new(command).file_name().map(|base| base.to_string_lossy().into_owned()).unwrap_or_default();
@@ -192,7 +192,7 @@ fn report_headless(key: String, text: &str, stream_text: &str) {
 
 static STREAM_NOTICES: Mutex<Vec<(String, String)>> = parking_lot::const_mutex(Vec::new());
 
-pub(crate) fn take_stream_notices(session_id: &str) -> Vec<Value> {
+pub fn take_stream_notices(session_id: &str) -> Vec<Value> {
     std::mem::take(&mut *STREAM_NOTICES.lock())
         .into_iter()
         .map(|(key, text)| {
@@ -211,11 +211,11 @@ pub(crate) fn take_stream_notices(session_id: &str) -> Vec<Value> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct ServerError {
+pub struct ServerError {
     pub message: String,
 }
 
-pub(crate) struct Server {
+pub struct Server {
     pub name: String,
     pub config: ServerConfig,
     client: Arc<Client>,

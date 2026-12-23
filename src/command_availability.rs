@@ -90,7 +90,7 @@ fn truthy(name: &str) -> bool {
     crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
-pub(crate) fn feature_flags_off_by() -> Option<&'static str> {
+pub fn feature_flags_off_by() -> Option<&'static str> {
     if let Some(variable) = crate::config::telemetry_opt_out() {
         Some(variable)
     } else if truthy("CLAUDE_CODE_DISABLE_FEATURE_FLAGS") {

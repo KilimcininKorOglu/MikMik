@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-pub(crate) const DAMAGED_MESSAGE: &str = "Reply damaged in transit. Try again. (--debug for details)";
+pub const DAMAGED_MESSAGE: &str = "Reply damaged in transit. Try again. (--debug for details)";
 
 const KNOWN_EVENTS: [&str; 6] = [
     "message_start",
@@ -18,14 +18,14 @@ fn is_known(name: &str) -> bool {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct Frame {
+pub struct Frame {
     pub event: Option<String>,
     pub data: String,
     pub raw: Vec<String>,
 }
 
 #[derive(Default)]
-pub(crate) struct FrameSplitter {
+pub struct FrameSplitter {
     buffer: Vec<u8>,
     event: Option<String>,
     data: Vec<String>,
@@ -107,7 +107,7 @@ impl FrameSplitter {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Damage {
+pub enum Damage {
     DamagedLine,
     QuotedName,
     NamelessEvent,
@@ -116,14 +116,14 @@ pub(crate) enum Damage {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BlockState {
+pub enum BlockState {
     Unstarted,
     Closed,
     Unreadable,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum Fault {
+pub enum Fault {
     Damaged(Damage),
     Unparsable(String),
     Block(BlockState),
@@ -136,7 +136,7 @@ pub(crate) enum Fault {
     Api { error_type: Option<String>, message: String },
 }
 
-pub(crate) fn undecodable_text(code: &str) -> String {
+pub fn undecodable_text(code: &str) -> String {
     let hint = if crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
         ""
     } else {
@@ -235,13 +235,13 @@ fn damage_of(frame: &Frame, block_start: bool) -> Option<Damage> {
 }
 
 #[derive(Debug)]
-pub(crate) enum Observed {
+pub enum Observed {
     Event(Value),
     ApiError(Fault),
     Skip,
 }
 
-pub(crate) struct Guard {
+pub struct Guard {
     enabled: bool,
     armed: bool,
     in_block: bool,
@@ -320,7 +320,7 @@ fn enabled_by_env() -> bool {
     !off
 }
 
-pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
+pub fn parse_json(text: &str) -> Result<Value, String> {
     match serde_json::from_str::<Value>(text) {
         Ok(value) => Ok(value),
         Err(error) => {
@@ -335,7 +335,7 @@ pub(crate) fn parse_json(text: &str) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn replace_lone_surrogates(text: &str) -> std::borrow::Cow<'_, str> {
+pub fn replace_lone_surrogates(text: &str) -> std::borrow::Cow<'_, str> {
     if !text.contains("\\u") && !text.contains("\\U") {
         return std::borrow::Cow::Borrowed(text);
     }
@@ -435,7 +435,7 @@ struct Slot {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Reached {
+pub enum Reached {
     Nothing,
     Started,
     PartialOutput,
@@ -444,7 +444,7 @@ pub(crate) enum Reached {
 }
 
 #[derive(Default)]
-pub(crate) struct Progress {
+pub struct Progress {
     message: bool,
     open: bool,
     block: Option<usize>,
@@ -613,7 +613,7 @@ impl Progress {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Cause {
+pub enum Cause {
     OutputFiltered,
     Overloaded,
     ServerError,
@@ -625,9 +625,9 @@ pub(crate) enum Cause {
     Unknown,
 }
 
-pub(crate) const CONTENT_FILTER_MESSAGE: &str = "Output blocked by content filtering policy";
+pub const CONTENT_FILTER_MESSAGE: &str = "Output blocked by content filtering policy";
 
-pub(crate) fn cause_of(fault: &Fault) -> Cause {
+pub fn cause_of(fault: &Fault) -> Cause {
     match fault {
         Fault::Api { message, .. } if message.contains(CONTENT_FILTER_MESSAGE) => Cause::OutputFiltered,
         Fault::Api { .. } if fault.api_type() == Some("overloaded_error") => Cause::Overloaded,
@@ -642,7 +642,7 @@ pub(crate) fn cause_of(fault: &Fault) -> Cause {
 }
 
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Counts {
+pub struct Counts {
     pub retries: u32,
     pub overloaded: u32,
     pub truncations: u32,
@@ -652,7 +652,7 @@ pub(crate) struct Counts {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Limits {
+pub struct Limits {
     pub max_retries: u32,
     pub max_overloaded: u32,
     pub max_output_filtered: u32,
@@ -660,7 +660,7 @@ pub(crate) struct Limits {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Decision {
+pub enum Decision {
     Retry,
     RetryWithoutStreaming,
     KeepPartial,
@@ -720,7 +720,7 @@ fn overloaded(counts: Counts, limits: Limits, allowed: Option<bool>) -> (Decisio
     spend_retry(counts, limits, (Decision::Fail, counts))
 }
 
-pub(crate) fn decide(
+pub fn decide(
     cause: Cause,
     reached: Reached,
     stop_reason_received: bool,
@@ -783,7 +783,7 @@ pub(crate) fn decide(
     }
 }
 
-pub(crate) fn fallback_cause(fault: &Fault) -> &'static str {
+pub fn fallback_cause(fault: &Fault) -> &'static str {
     match fault {
         Fault::Truncated => "stream_truncated",
         Fault::Connection => "stale_connection",
@@ -794,7 +794,7 @@ pub(crate) fn fallback_cause(fault: &Fault) -> &'static str {
 }
 
 #[derive(Debug)]
-pub(crate) enum Resolution {
+pub enum Resolution {
     Complete,
     Retry { delay: std::time::Duration, visible: Option<(u32, u32)> },
     Plain,
@@ -802,7 +802,7 @@ pub(crate) enum Resolution {
     Fail,
 }
 
-pub(crate) fn resolve(
+pub fn resolve(
     fault: &Fault,
     progress: &Progress,
     counts: &mut Counts,
@@ -865,7 +865,7 @@ pub(crate) fn resolve(
     }
 }
 
-pub(crate) fn fault_failure(fault: &Fault) -> (String, Option<u16>, &'static str) {
+pub fn fault_failure(fault: &Fault) -> (String, Option<u16>, &'static str) {
     let status = match fault {
         Fault::Api { error_type, .. } => match error_type.as_deref() {
             Some("overloaded_error") => Some(529),
@@ -893,7 +893,7 @@ pub(crate) fn fault_failure(fault: &Fault) -> (String, Option<u16>, &'static str
     (format!("API Error: {text}"), status, kind)
 }
 
-pub(crate) fn retry_line(fault: &Fault) -> String {
+pub fn retry_line(fault: &Fault) -> String {
     match fault {
         Fault::Truncated => "Connection closed before the response finished".to_string(),
         Fault::Connection => "Connection dropped (ECONNRESET)".to_string(),
@@ -901,7 +901,7 @@ pub(crate) fn retry_line(fault: &Fault) -> String {
     }
 }
 
-pub(crate) fn cut_text(output: bool, cause: Cause, fault: &Fault) -> String {
+pub fn cut_text(output: bool, cause: Cause, fault: &Fault) -> String {
     let unreadable = matches!(fault, Fault::Block(BlockState::Unstarted | BlockState::Closed));
     let malformed = cause == Cause::Malformed;
     let server = matches!(cause, Cause::ServerError | Cause::TimedOut | Cause::Overloaded);
@@ -929,9 +929,9 @@ pub(crate) fn cut_text(output: bool, cause: Cause, fault: &Fault) -> String {
     format!("API Error: {line}")
 }
 
-pub(crate) const CUT_NUDGE: &str = "Your response above was cut off mid-stream. Resume directly from where it stops \u{2014} no apology, no recap. If none of it survived, answer the request from the start.";
-pub(crate) const CUT_NUDGE_SUBAGENT: &str = "Your response above was cut off mid-stream and only your next message is delivered. Write the complete response again from the start \u{2014} no apology, no mention of the cut-off.";
-pub(crate) const CUT_RECOVERIES: u32 = 3;
+pub const CUT_NUDGE: &str = "Your response above was cut off mid-stream. Resume directly from where it stops \u{2014} no apology, no recap. If none of it survived, answer the request from the start.";
+pub const CUT_NUDGE_SUBAGENT: &str = "Your response above was cut off mid-stream and only your next message is delivered. Write the complete response again from the start \u{2014} no apology, no mention of the cut-off.";
+pub const CUT_RECOVERIES: u32 = 3;
 /// The most waited retries a server-error cut gets, whatever
 /// `CLAUDE_CODE_MAX_RETRIES` or the retry watchdog allow.
 const SERVER_CUT_RETRY_CEILING: u32 = 15;
@@ -951,14 +951,14 @@ impl ServerCut {
     }
 }
 
-pub(crate) fn server_cut(fault: &Fault, output: bool) -> Option<ServerCut> {
+pub fn server_cut(fault: &Fault, output: bool) -> Option<ServerCut> {
     let cause = cause_of(fault);
     (output && matches!(fault, Fault::Api { .. }) && matches!(cause, Cause::ServerError | Cause::Overloaded))
         .then(|| ServerCut { overloaded: cause == Cause::Overloaded, message: fault.message() })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct CutWait {
+pub struct CutWait {
     pub attempt: u32,
     pub max_retries: u32,
     pub delay: std::time::Duration,
@@ -967,7 +967,7 @@ pub(crate) struct CutWait {
 /// The wait before the next try after `spent` server-error cuts, or `None`
 /// once the tries are spent. An overloaded cut takes the overload backoff
 /// from its second try on.
-pub(crate) fn plan_server_cut(
+pub fn plan_server_cut(
     spent: u32,
     max_retries: u32,
     overloaded: bool,

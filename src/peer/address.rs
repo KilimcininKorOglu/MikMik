@@ -191,7 +191,7 @@ pub fn unwrap(text: &str) -> Option<Envelope> {
     (wrap(&envelope) == text).then_some(envelope)
 }
 
-pub(crate) fn hex(bytes: &[u8]) -> String {
+pub fn hex(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
         out.push_str(&format!("{byte:02x}"));

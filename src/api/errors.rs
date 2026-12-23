@@ -1,13 +1,13 @@
 use reqwest::header::HeaderMap;
 use serde_json::Value;
 
-pub(crate) fn anthropic_request_id(id: &str) -> bool {
+pub fn anthropic_request_id(id: &str) -> bool {
     let Some(rest) = id.strip_prefix("req_") else { return false };
     (1..=36).contains(&rest.len()) && rest.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum BodyKind {
+pub enum BodyKind {
     Empty,
     EventStream,
     Html,
@@ -46,7 +46,7 @@ impl BodyKind {
     }
 }
 
-pub(crate) enum Body {
+pub enum Body {
     Text(String),
     Unparsable,
     Json(Value),
@@ -76,7 +76,7 @@ fn classify(body: &Body) -> BodyKind {
     }
 }
 
-pub(crate) fn reread(body: Body) -> Body {
+pub fn reread(body: Body) -> Body {
     match body {
         Body::Text(text) => {
             let trimmed = text.trim();
@@ -91,17 +91,17 @@ pub(crate) fn reread(body: Body) -> Body {
     }
 }
 
-pub(crate) fn unexpected_response_names(body: &Body) -> super::ApiNames {
+pub fn unexpected_response_names(body: &Body) -> super::ApiNames {
     super::ApiNames::named("unexpected_response").with_params(serde_json::json!({ "body_kind": classify(body).name() }))
 }
 
-pub(crate) fn is_message(value: &Value) -> bool {
+pub fn is_message(value: &Value) -> bool {
     value.get("content").is_some_and(Value::is_array)
         && value.get("model").is_some_and(Value::is_string)
         && value.get("usage").is_some_and(Value::is_object)
 }
 
-pub(crate) fn read_body(content_type: Option<&str>, text: String) -> Body {
+pub fn read_body(content_type: Option<&str>, text: String) -> Body {
     let kind = content_type.unwrap_or("").split(';').next().unwrap_or("").trim().to_ascii_lowercase();
     let json = kind.contains("application/json") || kind.ends_with("+json");
     if json && !text.is_empty() {
@@ -114,7 +114,7 @@ pub(crate) fn read_body(content_type: Option<&str>, text: String) -> Body {
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Originating {
+pub struct Originating {
     pub request_id: Option<String>,
     pub cause: String,
     pub error_name: Option<String>,
@@ -210,7 +210,7 @@ fn intermediary_headers(headers: &HeaderMap) -> Vec<String> {
     found.into_iter().collect()
 }
 
-pub(crate) fn unexpected_response(body: &Body, status: u16, headers: &HeaderMap, originating: Option<&Originating>) -> String {
+pub fn unexpected_response(body: &Body, status: u16, headers: &HeaderMap, originating: Option<&Originating>) -> String {
     let kind = classify(body);
     let size = match body {
         Body::Text(text) => Some(text.len() as u64),

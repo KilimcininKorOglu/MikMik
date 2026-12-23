@@ -201,7 +201,7 @@ pub fn token_scope_ok() -> bool {
     })
 }
 
-pub(crate) fn access_token() -> Option<String> {
+pub fn access_token() -> Option<String> {
     if !claude_ai_auth() {
         return None;
     }
@@ -328,7 +328,7 @@ fn answers() -> std::sync::MutexGuard<'static, Answers> {
     ANSWERS.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-pub(crate) fn note_disconnected_answer() {
+pub fn note_disconnected_answer() {
     answers().disconnected += 1;
 }
 
@@ -350,16 +350,16 @@ pub fn note_client_platform(platform: Option<&str>) {
     }
 }
 
-pub(crate) fn last_turn_from_phone() -> bool {
+pub fn last_turn_from_phone() -> bool {
     matches!(answers().last_turn_platform.as_deref(), Some("ios" | "android"))
 }
 
-pub(crate) fn cowork_chat() -> bool {
+pub fn cowork_chat() -> bool {
     crate::runtime_env::var("CLAUDE_CODE_SESSION_ORIGIN").as_deref() == Ok("claude_ai_chat")
         && crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").is_ok_and(|entry| matches!(entry.as_str(), "remote_cowork" | "remote_cowork_trigger"))
 }
 
-pub(crate) fn attended() -> bool {
+pub fn attended() -> bool {
     const HOSTS: [&str; 17] = [
         "claude-vscode", "claude-desktop", "claude-desktop-3p", "local-agent", "local_agent", "remote", "remote_aibo",
         "remote_desktop", "remote_mobile", "remote_projects", "remote_cowork", "ssh-remote", "claude-in-slack",
@@ -712,7 +712,7 @@ pub fn wire(startup: &Startup<'_>) -> Wiring {
     wiring
 }
 
-pub(crate) fn shell_quote(args: &[String]) -> String {
+pub fn shell_quote(args: &[String]) -> String {
     args.iter()
         .map(|arg| {
             if arg.is_empty() {

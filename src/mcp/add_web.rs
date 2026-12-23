@@ -64,7 +64,7 @@ fn result(here:&AtAddress,name:&str,already:bool,tail:&str)->bool {
     if here.any_reason(&["connected"]){forget(here);if already{println!("A connector at that address is already connected on claude.ai.{tail}");}else{println!("\"{name}\" is connected on claude.ai.{tail}");}true}
     else if here.any_reason(&ORGANIZATION_CONNECTS){println!("{ORG_CONNECTS}{tail}");true}else{false}
 }
-pub(crate) async fn run(cwd:&Path,name:&str,raw:&str,flags:&[(bool,&str)])->i32 {match handoff(cwd,name,raw,flags).await{Ok(code)=>code,Err(msg)=>{eprintln!("{msg}");1}}}
+pub async fn run(cwd:&Path,name:&str,raw:&str,flags:&[(bool,&str)])->i32 {match handoff(cwd,name,raw,flags).await{Ok(code)=>code,Err(msg)=>{eprintln!("{msg}");1}}}
 async fn handoff(cwd:&Path,name:&str,raw:&str,flags:&[(bool,&str)])->Result<i32,String>{
     let _=tokio::time::timeout(Duration::from_secs(3),crate::config::ensure_growthbook_payload()).await;
     if crate::config::growthbook_feature("tengu_twinkling_aurora")!=Some(json!(true)) {

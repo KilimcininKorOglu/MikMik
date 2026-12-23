@@ -2,7 +2,7 @@ use std::future::Future;
 use std::io::Write;
 use std::time::Duration;
 
-pub(crate) fn tri_bool_in(get: &dyn Fn(&str) -> Option<String>, name: &str) -> Option<bool> {
+pub fn tri_bool_in(get: &dyn Fn(&str) -> Option<String>, name: &str) -> Option<bool> {
     crate::env_registry::parse_tri(get(name).as_deref())
 }
 
@@ -10,7 +10,7 @@ fn process_env(name: &str) -> Option<String> {
     crate::runtime_env::var(name).ok()
 }
 
-pub(crate) fn tri_bool(name: &str) -> Option<bool> {
+pub fn tri_bool(name: &str) -> Option<bool> {
     tri_bool_in(&process_env, name)
 }
 
@@ -18,23 +18,23 @@ const DEFAULT_RETRIES: u32 = 10;
 const WATCHDOG_RETRIES: u32 = 300;
 const MAX_RETRIES_CEILING: u32 = 15;
 
-pub(crate) fn retry_watchdog_in(get: &dyn Fn(&str) -> Option<String>) -> bool {
+pub fn retry_watchdog_in(get: &dyn Fn(&str) -> Option<String>) -> bool {
     tri_bool_in(get, "CLAUDE_CODE_RETRY_WATCHDOG") == Some(true)
 }
 
-pub(crate) fn retry_watchdog() -> bool {
+pub fn retry_watchdog() -> bool {
     retry_watchdog_in(&process_env)
 }
 
-pub(crate) fn watchdog_all_errors_in(get: &dyn Fn(&str) -> Option<String>) -> bool {
+pub fn watchdog_all_errors_in(get: &dyn Fn(&str) -> Option<String>) -> bool {
     retry_watchdog_in(get) && get("CLAUDE_CODE_RETRY_WATCHDOG_SCOPE").map(|scope| scope.trim().to_string()).as_deref() != Some("capacity")
 }
 
-pub(crate) fn watchdog_budget_in(get: &dyn Fn(&str) -> Option<String>) -> Duration {
+pub fn watchdog_budget_in(get: &dyn Fn(&str) -> Option<String>) -> Duration {
     Duration::from_millis(crate::env_registry::env_int_in(get, "CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS").map_or(86_400_000, |ms| ms as u64))
 }
 
-pub(crate) fn max_retries_in(get: &dyn Fn(&str) -> Option<String>) -> u32 {
+pub fn max_retries_in(get: &dyn Fn(&str) -> Option<String>) -> u32 {
     let watchdog = watchdog_all_errors_in(get);
     match crate::env_registry::env_int_in(get, "CLAUDE_CODE_MAX_RETRIES") {
         Some(retries) if retries >= 0 => {
@@ -53,11 +53,11 @@ pub(crate) fn max_retries_in(get: &dyn Fn(&str) -> Option<String>) -> u32 {
     }
 }
 
-pub(crate) fn max_retries() -> u32 {
+pub fn max_retries() -> u32 {
     max_retries_in(&process_env)
 }
 
-pub(crate) fn api_timeout_ms_in(get: &dyn Fn(&str) -> Option<i64>) -> Option<i64> {
+pub fn api_timeout_ms_in(get: &dyn Fn(&str) -> Option<i64>) -> Option<i64> {
     get("API_TIMEOUT_MS")
 }
 
@@ -67,12 +67,12 @@ fn api_timeout_ms() -> Option<i64> {
 
 const SDK_TIMEOUT_CEILING_MS: i64 = 2_147_483_647;
 
-pub(crate) fn header_timeout() -> Duration {
+pub fn header_timeout() -> Duration {
     let ms = api_timeout_ms().unwrap_or(600_000);
     Duration::from_millis(if ms > 0 { ms } else { SDK_TIMEOUT_CEILING_MS } as u64)
 }
 
-pub(crate) fn nonstreaming_timeout_ms_in(get: &dyn Fn(&str) -> Option<String>) -> i64 {
+pub fn nonstreaming_timeout_ms_in(get: &dyn Fn(&str) -> Option<String>) -> i64 {
     match crate::env_registry::env_int_in(get, "API_TIMEOUT_MS") {
         Some(ms) if ms > 0 => ms.min(SDK_TIMEOUT_CEILING_MS),
         _ if crate::env_registry::env_bool_in(get, "CLAUDE_CODE_REMOTE") => 120_000,
@@ -80,11 +80,11 @@ pub(crate) fn nonstreaming_timeout_ms_in(get: &dyn Fn(&str) -> Option<String>) -
     }
 }
 
-pub(crate) fn nonstreaming_timeout() -> Duration {
+pub fn nonstreaming_timeout() -> Duration {
     Duration::from_millis(nonstreaming_timeout_ms_in(&process_env) as u64)
 }
 
-pub(crate) fn stainless_timeout(non_streaming: bool) -> String {
+pub fn stainless_timeout(non_streaming: bool) -> String {
     let ms = if non_streaming {
         nonstreaming_timeout_ms_in(&process_env)
     } else {
@@ -94,7 +94,7 @@ pub(crate) fn stainless_timeout(non_streaming: bool) -> String {
     (ms / 1000).to_string()
 }
 
-pub(crate) fn nonstreaming_timeout_retries_in(get: &dyn Fn(&str) -> Option<String>, stream_outlasted_timeout: bool) -> Option<u32> {
+pub fn nonstreaming_timeout_retries_in(get: &dyn Fn(&str) -> Option<String>, stream_outlasted_timeout: bool) -> Option<u32> {
     match crate::env_registry::env_int_in(get, "CLAUDE_CODE_NONSTREAMING_TIMEOUT_RETRIES") {
         Some(count) => Some(u32::try_from(count).unwrap_or(u32::MAX)),
         None => (watchdog_all_errors_in(get) && stream_outlasted_timeout).then_some(2),
@@ -102,13 +102,13 @@ pub(crate) fn nonstreaming_timeout_retries_in(get: &dyn Fn(&str) -> Option<Strin
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct Backoff {
+pub struct Backoff {
     pub base_ms: u64,
     pub cap_ms: u64,
     pub retry_after_limit: Duration,
 }
 
-pub(crate) fn backoff_in(get: &dyn Fn(&str) -> Option<String>, overloaded: bool) -> Backoff {
+pub fn backoff_in(get: &dyn Fn(&str) -> Option<String>, overloaded: bool) -> Backoff {
     let plain = Backoff { base_ms: 500, cap_ms: 32_000, retry_after_limit: Duration::from_secs(60) };
     if !overloaded {
         return plain;
@@ -122,11 +122,11 @@ pub(crate) fn backoff_in(get: &dyn Fn(&str) -> Option<String>, overloaded: bool)
     }
 }
 
-pub(crate) fn backoff(overloaded: bool) -> Backoff {
+pub fn backoff(overloaded: bool) -> Backoff {
     backoff_in(&process_env, overloaded)
 }
 
-pub(crate) fn overload_wait_budget_in(get: &dyn Fn(&str) -> Option<String>, steady_heron: bool) -> Option<Duration> {
+pub fn overload_wait_budget_in(get: &dyn Fn(&str) -> Option<String>, steady_heron: bool) -> Option<Duration> {
     let ms = crate::env_registry::env_int_in(get, "CLAUDE_CODE_OVERLOADED_RETRY_MAX_WAIT_MS")?;
     if get("CLAUDE_CODE_MAX_RETRIES").is_some() && crate::env_registry::env_int_in(get, "CLAUDE_CODE_MAX_RETRIES").is_some() {
         return None;
@@ -137,18 +137,18 @@ pub(crate) fn overload_wait_budget_in(get: &dyn Fn(&str) -> Option<String>, stea
     Some(Duration::from_millis(ms as u64))
 }
 
-pub(crate) fn overload_wait_budget() -> Option<Duration> {
+pub fn overload_wait_budget() -> Option<Duration> {
     let steady = !matches!(crate::config::growthbook_feature("tengu_steady_heron"), Some(serde_json::Value::Bool(false)));
     overload_wait_budget_in(&process_env, steady)
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum UsageWait {
+pub enum UsageWait {
     GiveUp,
     Wait(Duration),
 }
 
-pub(crate) struct UsageLimit {
+pub struct UsageLimit {
     pub reset_ms: u64,
     pub overage_allowed: bool,
     pub reason_fetch_error: bool,
@@ -158,7 +158,7 @@ pub(crate) struct UsageLimit {
     pub backoff_ms: u64,
 }
 
-pub(crate) fn usage_limit_wait(limit: &UsageLimit) -> UsageWait {
+pub fn usage_limit_wait(limit: &UsageLimit) -> UsageWait {
     let cap = limit.max_wait_ms.unwrap_or(u64::MAX).min(limit.subagent_wait_ms.unwrap_or(u64::MAX));
     let left = cap.saturating_sub(limit.spent_ms);
     if limit.reset_ms <= left {
@@ -177,7 +177,7 @@ const ADMIN_REASONS: [&str; 8] = [
     "seat_tier_level_disabled", "seat_tier_zero_credit_limit", "seat_tier_unlimited_fallback_suppressed", "no_limits_configured",
 ];
 
-pub(crate) fn terminal_429(message: &str, reason: Option<&str>, claim: Option<&str>, rejected: bool, end_at_admin_limit: bool) -> bool {
+pub fn terminal_429(message: &str, reason: Option<&str>, claim: Option<&str>, rejected: bool, end_at_admin_limit: bool) -> bool {
     if message.contains("service_spend_limit_reached") {
         return true;
     }
@@ -188,17 +188,17 @@ pub(crate) fn terminal_429(message: &str, reason: Option<&str>, claim: Option<&s
     end_at_admin_limit && matches!(claim, None | Some("overage")) && rejected && (CREDIT_REASONS.contains(&reason) || ADMIN_REASONS.contains(&reason))
 }
 
-pub(crate) fn claim_is_model_limit(claim: &str) -> bool {
+pub fn claim_is_model_limit(claim: &str) -> bool {
     matches!(claim, "seven_day_opus" | "seven_day_sonnet" | "seven_day_overage_included")
 }
 
-pub(crate) const OVERLOAD_WAIT_CAP_MS: u64 = 300_000;
+pub const OVERLOAD_WAIT_CAP_MS: u64 = 300_000;
 
-pub(crate) fn stream_watchdog_in(get: &dyn Fn(&str) -> Option<String>) -> bool {
+pub fn stream_watchdog_in(get: &dyn Fn(&str) -> Option<String>) -> bool {
     tri_bool_in(get, "CLAUDE_ENABLE_STREAM_WATCHDOG").unwrap_or(true)
 }
 
-pub(crate) fn sse_idle_in(get: &dyn Fn(&str) -> Option<String>) -> Option<Duration> {
+pub fn sse_idle_in(get: &dyn Fn(&str) -> Option<String>) -> Option<Duration> {
     if !stream_watchdog_in(get) {
         return None;
     }
@@ -206,11 +206,11 @@ pub(crate) fn sse_idle_in(get: &dyn Fn(&str) -> Option<String>) -> Option<Durati
     Some(Duration::from_millis(configured.max(300_000) as u64))
 }
 
-pub(crate) fn sse_idle() -> Option<Duration> {
+pub fn sse_idle() -> Option<Duration> {
     sse_idle_in(&process_env)
 }
 
-pub(crate) fn byte_idle_in(get: &dyn Fn(&str) -> Option<String>, flag_default_on: bool, first_party: bool, flag_ms: Option<i64>) -> Duration {
+pub fn byte_idle_in(get: &dyn Fn(&str) -> Option<String>, flag_default_on: bool, first_party: bool, flag_ms: Option<i64>) -> Duration {
     let sse = crate::env_registry::env_int_in(get, "CLAUDE_STREAM_IDLE_TIMEOUT_MS");
     let mut ms = sse.unwrap_or(0).max(300_000);
     let explicit = crate::env_registry::env_int_in(get, "CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS");
@@ -223,11 +223,11 @@ pub(crate) fn byte_idle_in(get: &dyn Fn(&str) -> Option<String>, flag_default_on
     Duration::from_millis(ms.clamp(10_000, 1_800_000) as u64)
 }
 
-pub(crate) fn byte_watchdog_on(get: &dyn Fn(&str) -> Option<String>, flag_default_on: bool) -> bool {
+pub fn byte_watchdog_on(get: &dyn Fn(&str) -> Option<String>, flag_default_on: bool) -> bool {
     tri_bool_in(get, "CLAUDE_ENABLE_BYTE_WATCHDOG").unwrap_or(flag_default_on)
 }
 
-pub(crate) fn byte_idle(first_party_official: bool, bedrock: bool) -> Option<Duration> {
+pub fn byte_idle(first_party_official: bool, bedrock: bool) -> Option<Duration> {
     let flag_on = !matches!(crate::config::growthbook_feature("tengu_stream_watchdog_default_on"), Some(serde_json::Value::Bool(false)));
     let env = &process_env;
     if !byte_watchdog_on(env, flag_on) {
@@ -244,11 +244,11 @@ pub(crate) fn byte_idle(first_party_official: bool, bedrock: bool) -> Option<Dur
     Some(byte_idle_in(env, flag_on, first_party_official, flag_ms))
 }
 
-pub(crate) fn first_byte_ms_in(get: &dyn Fn(&str) -> Option<String>) -> Option<u64> {
+pub fn first_byte_ms_in(get: &dyn Fn(&str) -> Option<String>) -> Option<u64> {
     crate::env_registry::env_int_in(get, "CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS").map(|ms| ms.clamp(10_000, 1_800_000) as u64)
 }
 
-pub(crate) fn first_byte_window(first_byte_ms: u64, body_len: usize, request_timeout_ms: i64) -> Option<Duration> {
+pub fn first_byte_window(first_byte_ms: u64, body_len: usize, request_timeout_ms: i64) -> Option<Duration> {
     let upload = body_len.div_ceil(32_768) as u64 * 1000;
     let room = if request_timeout_ms <= 0 { u64::MAX } else { request_timeout_ms as u64 - 1000 };
     if room < 10_000 {
@@ -257,12 +257,12 @@ pub(crate) fn first_byte_window(first_byte_ms: u64, body_len: usize, request_tim
     Some(Duration::from_millis((first_byte_ms + upload).min(room)))
 }
 
-pub(crate) fn nonstreaming_fallback_disabled() -> bool {
+pub fn nonstreaming_fallback_disabled() -> bool {
     tri_bool("CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK") == Some(true)
         || matches!(crate::config::growthbook_feature("tengu_disable_streaming_to_non_streaming_fallback"), Some(serde_json::Value::Bool(true)))
 }
 
-pub(crate) fn idle_error(partial: bool) -> &'static str {
+pub fn idle_error(partial: bool) -> &'static str {
     if partial {
         "Stream idle timeout - partial response received"
     } else {
@@ -272,7 +272,7 @@ pub(crate) fn idle_error(partial: bool) -> &'static str {
 
 const GZIP_MIN_CHARS: usize = 4096;
 
-pub(crate) struct GzipInputs<'a> {
+pub struct GzipInputs<'a> {
     pub env: Option<bool>,
     pub chars: usize,
     pub host: Option<&'a str>,
@@ -283,7 +283,7 @@ pub(crate) struct GzipInputs<'a> {
     pub latched_off: bool,
 }
 
-pub(crate) fn gzip_wanted(input: &GzipInputs) -> bool {
+pub fn gzip_wanted(input: &GzipInputs) -> bool {
     if input.host != Some("api.anthropic.com") || input.env == Some(false) || input.chars < GZIP_MIN_CHARS {
         return false;
     }
@@ -293,7 +293,7 @@ pub(crate) fn gzip_wanted(input: &GzipInputs) -> bool {
     !(input.unix_socket || input.proxied || input.mtls || input.custom_ca || input.latched_off)
 }
 
-pub(crate) fn gzip_level() -> Option<u32> {
+pub fn gzip_level() -> Option<u32> {
     let level = crate::env_registry::env_int("CLAUDE_CODE_GZIP_REQUEST_BODY_LEVEL").or_else(|| match crate::config::growthbook_feature("tengu_golden_popcorn") {
         Some(serde_json::Value::Number(number)) => number.as_i64(),
         _ => None,
@@ -301,14 +301,14 @@ pub(crate) fn gzip_level() -> Option<u32> {
     level.filter(|level| (1..=9).contains(level)).map(|level| level as u32)
 }
 
-pub(crate) fn gzip(bytes: &[u8], level: Option<u32>) -> Vec<u8> {
+pub fn gzip(bytes: &[u8], level: Option<u32>) -> Vec<u8> {
     let compression = level.map_or_else(flate2::Compression::default, flate2::Compression::new);
     let mut encoder = flate2::write::GzEncoder::new(Vec::with_capacity(bytes.len() / 4 + 32), compression);
     let _ = encoder.write_all(bytes);
     encoder.finish().unwrap_or_default()
 }
 
-pub(crate) fn proxied_in(get: &dyn Fn(&str) -> Option<String>, host: &str) -> bool {
+pub fn proxied_in(get: &dyn Fn(&str) -> Option<String>, host: &str) -> bool {
     let set = |names: &[&str]| names.iter().any(|name| get(name).is_some_and(|value| !value.trim().is_empty()));
     if !set(&["https_proxy", "HTTPS_PROXY", "CLAUDE_CODE_HTTPS_PROXY", "all_proxy", "ALL_PROXY"]) {
         return false;
@@ -320,7 +320,7 @@ pub(crate) fn proxied_in(get: &dyn Fn(&str) -> Option<String>, host: &str) -> bo
     })
 }
 
-pub(crate) fn identity_encoding_in(get: &dyn Fn(&str) -> Option<String>, url: &str, setting: Option<bool>, default_on: bool) -> bool {
+pub fn identity_encoding_in(get: &dyn Fn(&str) -> Option<String>, url: &str, setting: Option<bool>, default_on: bool) -> bool {
     let Ok(url) = reqwest::Url::parse(url) else { return false };
     url.scheme() == "https"
         && get("ANTHROPIC_UNIX_SOCKET").is_none_or(|socket| socket.is_empty())
@@ -328,7 +328,7 @@ pub(crate) fn identity_encoding_in(get: &dyn Fn(&str) -> Option<String>, url: &s
         && setting.unwrap_or(default_on)
 }
 
-pub(crate) fn identity_encoding(url: &str) -> bool {
+pub fn identity_encoding(url: &str) -> bool {
     let default_on = crate::tips::provider() == "firstParty"
         && !crate::env_registry::env_bool("CLAUDE_CODE_REMOTE")
         && crate::config::growthbook_feature("tengu_velvety_duckling") == Some(serde_json::Value::Bool(true));
@@ -336,7 +336,7 @@ pub(crate) fn identity_encoding(url: &str) -> bool {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum BodyEncoding {
+pub enum BodyEncoding {
     Gzip(Option<u32>),
     Zstd,
 }
@@ -349,7 +349,7 @@ fn request_encoding(get: crate::env_registry::Getter<'_>, gzip_level: impl FnOnc
     }
 }
 
-pub(crate) fn compression_plan(request: &reqwest::Request) -> Option<BodyEncoding> {
+pub fn compression_plan(request: &reqwest::Request) -> Option<BodyEncoding> {
     if request.method() != reqwest::Method::POST || request.headers().contains_key(reqwest::header::CONTENT_ENCODING) {
         return None;
     }
@@ -390,7 +390,7 @@ pub(crate) fn compression_plan(request: &reqwest::Request) -> Option<BodyEncodin
 
 const PAD_LENGTHS: u32 = 257;
 
-pub(crate) fn pad(body: &[u8]) -> Vec<u8> {
+pub fn pad(body: &[u8]) -> Vec<u8> {
     use ring::rand::SecureRandom;
     let random = ring::rand::SystemRandom::new();
     let length = loop {
@@ -412,7 +412,7 @@ pub(crate) fn pad(body: &[u8]) -> Vec<u8> {
     out
 }
 
-pub(crate) fn compress_body(request: &mut reqwest::Request, encoding: BodyEncoding) -> bool {
+pub fn compress_body(request: &mut reqwest::Request, encoding: BodyEncoding) -> bool {
     let Some(bytes) = request.body().and_then(reqwest::Body::as_bytes) else { return false };
     let (name, compressed) = match encoding {
         BodyEncoding::Gzip(level) => ("gzip", gzip(bytes, level)),
@@ -533,7 +533,7 @@ fn latch_gzip_off(persist: bool, status: u16) -> &'static str {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum GzipRefusal {
+pub enum GzipRefusal {
     NonAnthropicRejection,
     InvalidJsonAtOrigin,
 }
@@ -562,7 +562,7 @@ fn says_body_not_json(body: &[u8]) -> bool {
         && message.is_some_and(|message| NOT_JSON_MESSAGES.iter().any(|prefix| message.starts_with(prefix)))
 }
 
-pub(crate) fn gzip_refusal(status: u16, headers: &reqwest::header::HeaderMap, body: Option<&[u8]>) -> Option<GzipRefusal> {
+pub fn gzip_refusal(status: u16, headers: &reqwest::header::HeaderMap, body: Option<&[u8]>) -> Option<GzipRefusal> {
     if !matches!(status, 400 | 403 | 415) {
         return None;
     }
@@ -604,7 +604,7 @@ async fn refusal_of(response: reqwest::Response) -> (reqwest::Response, Option<G
     (reqwest::Response::from(rebuilt), verdict)
 }
 
-pub(crate) async fn send_encoded<F, Fut>(mut request: reqwest::Request, send: F) -> reqwest::Result<reqwest::Response>
+pub async fn send_encoded<F, Fut>(mut request: reqwest::Request, send: F) -> reqwest::Result<reqwest::Response>
 where
     F: Fn(reqwest::Request) -> Fut,
     Fut: Future<Output = reqwest::Result<reqwest::Response>>,
@@ -620,7 +620,7 @@ where
     resend_refused(first, || send(identity)).await
 }
 
-pub(crate) async fn resend_refused<F, Fut>(first: reqwest::Response, resend: F) -> reqwest::Result<reqwest::Response>
+pub async fn resend_refused<F, Fut>(first: reqwest::Response, resend: F) -> reqwest::Result<reqwest::Response>
 where
     F: FnOnce() -> Fut,
     Fut: Future<Output = reqwest::Result<reqwest::Response>>,
@@ -663,7 +663,7 @@ where
     Ok(resent)
 }
 
-pub(crate) fn client_identity_pem() -> Option<zeroize::Zeroizing<Vec<u8>>> {
+pub fn client_identity_pem() -> Option<zeroize::Zeroizing<Vec<u8>>> {
     use zeroize::Zeroizing;
     let cert_path = crate::runtime_env::var("CLAUDE_CODE_CLIENT_CERT").ok()?;
     let mut pem = Zeroizing::new(std::fs::read(cert_path).ok()?);
@@ -711,7 +711,7 @@ fn invalid_proxy_in(get: &dyn Fn(&str) -> Option<String>) -> Option<(&'static st
     (!usable).then_some((name, value))
 }
 
-pub(crate) fn report_invalid_proxy() {
+pub fn report_invalid_proxy() {
     static REPORTED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let Some((name, value)) = invalid_proxy_in(&|name| crate::runtime_env::var(name).ok()) else { return };
     let key = format!("{name}={value}");

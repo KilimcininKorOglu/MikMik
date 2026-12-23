@@ -11,7 +11,7 @@ const POWERSHELL: &str = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powersh
 const STDIN_CAP: usize = 1_048_576;
 
 #[derive(Debug, Default, PartialEq)]
-pub(crate) struct Found {
+pub struct Found {
     pub servers: Vec<(String, Value)>,
     pub left_out: Vec<String>,
     pub config_path: Option<PathBuf>,
@@ -170,7 +170,7 @@ fn parsed_stdio(entry: &Value) -> Value {
     Value::Object(parsed)
 }
 
-pub(crate) fn read(platform: &str) -> Result<Found, String> {
+pub fn read(platform: &str) -> Result<Found, String> {
     if !supported(platform) {
         return Err("Unsupported platform - Claude Desktop integration only works on macOS and WSL.".into());
     }
@@ -393,7 +393,7 @@ fn add(cwd: &Path, scope: &str, name: &str, entry: &Value) -> Result<(), String>
     super::add_server(cwd, scope, name, entry).map_err(|error| error.to_string())
 }
 
-pub(crate) async fn run(cwd: &Path, scope: &str) -> i32 {
+pub async fn run(cwd: &Path, scope: &str) -> i32 {
     let platform = crate::terminal_io::platform();
     let found = match read(platform) {
         Ok(found) => found,
@@ -457,7 +457,7 @@ pub(crate) async fn run(cwd: &Path, scope: &str) -> i32 {
     }
 }
 
-pub(crate) fn read_json_from_stdin() -> Result<String, String> {
+pub fn read_json_from_stdin() -> Result<String, String> {
     use std::io::Read;
     if crate::runtime_env::var("CLAUDE_CODE_CHILD_SESSION").is_ok_and(|value| !value.is_empty()) {
         return Err("Reading the JSON from stdin is refused inside a MikMik session, because its permission prompt would not show the server. Run the command outside the session.".into());

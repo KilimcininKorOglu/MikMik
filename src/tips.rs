@@ -254,12 +254,12 @@ fn is_ssh() -> bool {
     env_present("SSH_CONNECTION") || env_present("SSH_CLIENT") || env_present("SSH_TTY")
 }
 
-pub(crate) fn terminal() -> Option<String> {
+pub fn terminal() -> Option<String> {
     use std::io::IsTerminal;
     terminal_in(crate::config::launch_env, std::io::stdout().is_terminal())
 }
 
-pub(crate) fn terminal_in(lookup: impl Fn(&str) -> Option<String>, stdout_tty: bool) -> Option<String> {
+pub fn terminal_in(lookup: impl Fn(&str) -> Option<String>, stdout_tty: bool) -> Option<String> {
     let set = |name: &str| lookup(name).filter(|value| !value.is_empty());
     if set("CURSOR_TRACE_ID").is_some() {
         return Some("cursor".into());
@@ -468,7 +468,7 @@ fn color_level() -> u8 {
     level
 }
 
-pub(crate) fn provider() -> &'static str {
+pub fn provider() -> &'static str {
     if crate::gateway_signin::provider_is_gateway() {
         return "gateway";
     }
@@ -497,7 +497,7 @@ fn gateway_token() -> Option<String> {
     env("ANTHROPIC_AUTH_TOKEN").map(|token| token.trim().to_string()).filter(|token| !token.is_empty())
 }
 
-pub(crate) fn first_party_base_url() -> bool {
+pub fn first_party_base_url() -> bool {
     if env("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL").is_some_and(|value| !value.is_empty() && !env_falsy("_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL")) {
         return true;
     }
@@ -656,7 +656,7 @@ fn plain(text: impl Into<String>) -> (String, SegStyle) {
     (text.into(), SegStyle::Plain)
 }
 
-pub(crate) fn claude_ai_signed_in() -> bool {
+pub fn claude_ai_signed_in() -> bool {
     if provider() != "firstParty" {
         return false;
     }
@@ -677,7 +677,7 @@ fn desktop_installed() -> bool {
 
 static RUNNING_IDES: LazyLock<Vec<&'static str>> = LazyLock::new(detect_running_ides);
 
-pub(crate) fn detect_running_ides() -> Vec<&'static str> {
+pub fn detect_running_ides() -> Vec<&'static str> {
     {
         let table: &[(&str, &[&str], &[&str])] = &[
             ("cursor", &["Cursor Helper", "Cursor.app"], &["cursor"]),
@@ -2356,7 +2356,7 @@ pub fn record_prompt_queue_use() {
     });
 }
 
-pub(crate) fn model_setting(choice: Option<&str>) -> Option<String> {
+pub fn model_setting(choice: Option<&str>) -> Option<String> {
     choice
         .map(str::to_string)
         .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
@@ -2374,11 +2374,11 @@ fn one_m_upgrade(setting: Option<&str>) -> Option<(&'static str, &'static str)> 
     (crate::model::access::one_m_billable() && !crate::model::access::native_1m(&crate::model::family_default(family))).then_some((alias, name))
 }
 
-pub(crate) fn one_m_warning(setting: Option<&str>) -> Option<String> {
+pub fn one_m_warning(setting: Option<&str>) -> Option<String> {
     one_m_upgrade(setting).map(|(alias, _)| format!("/model {alias}"))
 }
 
-pub(crate) fn one_m_tip(setting: Option<&str>) -> Option<String> {
+pub fn one_m_tip(setting: Option<&str>) -> Option<String> {
     one_m_upgrade(setting).map(|(_, name)| format!("Tip: You have access to {name} with 5x more context"))
 }
 

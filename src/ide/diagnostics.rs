@@ -67,7 +67,7 @@ fn connected_ide() -> Option<u64> {
     super::connected().map(|_| super::epoch())
 }
 
-pub(crate) fn query_started(ide: Option<u64>) {
+pub fn query_started(ide: Option<u64>) {
     if !reachable() {
         return;
     }
@@ -177,7 +177,7 @@ fn normalize_uri(uri: &str) -> String {
     }
 }
 
-pub(crate) async fn before_file_edited(path: &Path) {
+pub async fn before_file_edited(path: &Path) {
     if !reachable() {
         return;
     }
@@ -355,7 +355,7 @@ fn shown_files(files: &[Value]) -> Vec<Value> {
     shown
 }
 
-pub(crate) async fn take_attachment(reaches: bool) -> Option<(Value, Option<String>)> {
+pub async fn take_attachment(reaches: bool) -> Option<(Value, Option<String>)> {
     if !reaches || !reachable() {
         return None;
     }

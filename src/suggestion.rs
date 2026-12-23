@@ -1,8 +1,8 @@
-pub(crate) const MAX_DISTANCE: usize = 3;
+pub const MAX_DISTANCE: usize = 3;
 
 // At cost <= limit, the prefix lengths differ by at most limit. Column k
 // stores that signed difference, with one sentinel on either side of the band.
-pub(crate) fn distance<T: Copy + Eq>(target: &[T], candidate: impl Iterator<Item = T>, limit: usize, transpose: bool) -> usize {
+pub fn distance<T: Copy + Eq>(target: &[T], candidate: impl Iterator<Item = T>, limit: usize, transpose: bool) -> usize {
     assert!(limit <= MAX_DISTANCE);
     let over = limit + 1;
     let mut previous = [over; 2 * MAX_DISTANCE + 3];

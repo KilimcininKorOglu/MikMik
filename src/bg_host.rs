@@ -13,9 +13,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-pub(crate) const DATA: u8 = 0;
-pub(crate) const CONTROL: u8 = 1;
-pub(crate) const MAX_PAYLOAD: usize = 1 << 20;
+pub const DATA: u8 = 0;
+pub const CONTROL: u8 = 1;
+pub const MAX_PAYLOAD: usize = 1 << 20;
 const RING_BYTES: usize = 256 * 1024;
 const EXIT_GRACE: Duration = Duration::from_secs(5);
 #[cfg(unix)]
@@ -26,13 +26,13 @@ const WATCHDOG_TICK: Duration = Duration::from_secs(5);
 const CLOSE_GRACE: Duration = Duration::from_secs(5);
 const BREADCRUMB_MAX: u64 = 1 << 20;
 const AUTH_WAIT: Duration = Duration::from_secs(10);
-pub(crate) const GATE_LIMIT: Duration = Duration::from_secs(60);
+pub const GATE_LIMIT: Duration = Duration::from_secs(60);
 const KILL_WAIT: Duration = Duration::from_secs(4);
 #[cfg(unix)]
 const TERM_GRACE: Duration = Duration::from_secs(5);
 const END_WAIT: Duration = Duration::from_secs(2);
 
-pub(crate) fn write_frame(stream: &mut impl Write, kind: u8, payload: &[u8]) -> std::io::Result<()> {
+pub fn write_frame(stream: &mut impl Write, kind: u8, payload: &[u8]) -> std::io::Result<()> {
     let mut frame = Vec::with_capacity(payload.len() + 5);
     frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
     frame.push(kind);
@@ -40,7 +40,7 @@ pub(crate) fn write_frame(stream: &mut impl Write, kind: u8, payload: &[u8]) -> 
     stream.write_all(&frame)
 }
 
-pub(crate) fn write_control(stream: &mut impl Write, message: &Value) -> std::io::Result<()> {
+pub fn write_control(stream: &mut impl Write, message: &Value) -> std::io::Result<()> {
     write_frame(stream, CONTROL, message.to_string().as_bytes())
 }
 
@@ -48,7 +48,7 @@ fn write_data(stream: &mut impl Write, bytes: &[u8]) -> std::io::Result<()> {
     bytes.chunks(MAX_PAYLOAD).try_for_each(|chunk| write_frame(stream, DATA, chunk))
 }
 
-pub(crate) fn read_frame(stream: &mut impl Read) -> std::io::Result<(u8, Vec<u8>)> {
+pub fn read_frame(stream: &mut impl Read) -> std::io::Result<(u8, Vec<u8>)> {
     let mut header = [0u8; 5];
     stream.read_exact(&mut header)?;
     let length = u32::from_be_bytes([header[0], header[1], header[2], header[3]]) as usize;
@@ -63,7 +63,7 @@ pub(crate) fn read_frame(stream: &mut impl Read) -> std::io::Result<(u8, Vec<u8>
     Ok((header[4], body))
 }
 
-pub(crate) fn control_type(message: &Value) -> &str {
+pub fn control_type(message: &Value) -> &str {
     message.get("t").and_then(Value::as_str).unwrap_or_default()
 }
 
@@ -83,13 +83,13 @@ fn beside(socket: &Path, suffix: &str) -> PathBuf {
     }
 }
 
-pub(crate) fn breadcrumb_path(socket: &Path) -> PathBuf {
+pub fn breadcrumb_path(socket: &Path) -> PathBuf {
     beside(socket, "err")
 }
 
-pub(crate) const SIDE_FILES: [&str; 3] = ["err", "late", "err.read"];
+pub const SIDE_FILES: [&str; 3] = ["err", "late", "err.read"];
 
-pub(crate) fn open_breadcrumb(socket: &Path) -> Option<File> {
+pub fn open_breadcrumb(socket: &Path) -> Option<File> {
     let path = breadcrumb_path(socket);
     #[cfg(windows)]
     if let Some(parent) = path.parent() {
@@ -105,19 +105,19 @@ pub(crate) fn open_breadcrumb(socket: &Path) -> Option<File> {
         .ok()
 }
 
-pub(crate) struct Greeting {
+pub struct Greeting {
     pub(crate) replay: Vec<u8>,
     pub(crate) stderr: String,
     pub(crate) repl_pid: Option<u32>,
 }
 
-pub(crate) fn connect(socket: &Path, auth: &str) -> Result<(UnixStream, Greeting), String> {
+pub fn connect(socket: &Path, auth: &str) -> Result<(UnixStream, Greeting), String> {
     let uid = crate::platform::getuid().unwrap_or(0);
     let stream = crate::daemon_client::connect_trusted(socket, uid)?;
     handshake(stream, socket, auth)
 }
 
-pub(crate) fn handshake(mut stream: UnixStream, socket: &Path, auth: &str) -> Result<(UnixStream, Greeting), String> {
+pub fn handshake(mut stream: UnixStream, socket: &Path, auth: &str) -> Result<(UnixStream, Greeting), String> {
     let stderr = take_breadcrumb(socket);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
@@ -153,7 +153,7 @@ pub(crate) fn handshake(mut stream: UnixStream, socket: &Path, auth: &str) -> Re
     Ok((stream, Greeting { replay, stderr, repl_pid }))
 }
 
-pub(crate) fn take_breadcrumb(socket: &Path) -> String {
+pub fn take_breadcrumb(socket: &Path) -> String {
     let path = breadcrumb_path(socket);
     let read = beside(socket, "err.read");
     if std::fs::rename(&path, &read).is_err() {
@@ -167,15 +167,15 @@ pub(crate) fn take_breadcrumb(socket: &Path) -> String {
     String::from_utf8_lossy(&text).trim().chars().take(2000).collect()
 }
 
-pub(crate) fn kill_host(socket: &Path, auth: &str) -> bool {
+pub fn kill_host(socket: &Path, auth: &str) -> bool {
     kill_host_report(socket, auth).is_some()
 }
 
-pub(crate) fn kill_host_report(socket: &Path, auth: &str) -> Option<Value> {
+pub fn kill_host_report(socket: &Path, auth: &str) -> Option<Value> {
     ask_kill(socket, auth, KILL_WAIT + Duration::from_secs(1), &["exit"])
 }
 
-pub(crate) fn end_host(socket: &Path, auth: &str) -> bool {
+pub fn end_host(socket: &Path, auth: &str) -> bool {
     ask_kill(socket, auth, END_WAIT, &["signalled", "exit"]).is_some()
 }
 
@@ -199,7 +199,7 @@ fn ask_kill(socket: &Path, auth: &str, wait: Duration, until: &[&str]) -> Option
     None
 }
 
-pub(crate) fn reap_host(socket: &Path) -> bool {
+pub fn reap_host(socket: &Path) -> bool {
     let uid = crate::platform::getuid().unwrap_or(0);
     let Ok(mut stream) = crate::daemon_client::connect_trusted(socket, uid) else { return false };
     std::thread::spawn(move || {
@@ -416,7 +416,7 @@ fn remove_socket(socket: &Path) {
 }
 
 #[cfg(unix)]
-pub(crate) fn signal_name(signal: i32) -> Option<&'static str> {
+pub fn signal_name(signal: i32) -> Option<&'static str> {
     Some(match signal {
         libc::SIGHUP => "SIGHUP",
         libc::SIGINT => "SIGINT",
@@ -432,7 +432,7 @@ pub(crate) fn signal_name(signal: i32) -> Option<&'static str> {
 }
 
 #[cfg(unix)]
-pub(crate) fn bind(socket: &Path) -> Result<UnixListener, String> {
+pub fn bind(socket: &Path) -> Result<UnixListener, String> {
     if let Ok(meta) = std::fs::symlink_metadata(socket) {
         use std::os::unix::fs::FileTypeExt;
         if !meta.file_type().is_socket() {
@@ -800,13 +800,13 @@ impl Host {
     }
 }
 
-pub(crate) fn same_token(given: &str, token: &str) -> bool {
+pub fn same_token(given: &str, token: &str) -> bool {
     let (a, b) = (given.as_bytes(), token.as_bytes());
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd", target_os = "openbsd", target_os = "netbsd", target_os = "dragonfly"))]
-pub(crate) fn peer_is(stream: &UnixStream, uid: u32) -> bool {
+pub fn peer_is(stream: &UnixStream, uid: u32) -> bool {
     let mut peer: libc::uid_t = 0;
     let mut gid: libc::gid_t = 0;
     // SAFETY: both out-pointers are valid for the call.

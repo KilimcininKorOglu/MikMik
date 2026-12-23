@@ -11,7 +11,7 @@ fn sentinel_path() -> PathBuf {
     crate::config::config_dir().join(".last-cleanup")
 }
 
-pub(crate) fn last_cleanup_sentinel_fresh() -> bool {
+pub fn last_cleanup_sentinel_fresh() -> bool {
     sentinel_fresh_at(&sentinel_path(), SystemTime::now())
 }
 
@@ -21,7 +21,7 @@ fn sentinel_fresh_at(path: &Path, now: SystemTime) -> bool {
         .is_ok_and(|modified| now.duration_since(modified).unwrap_or_default() < SENTINEL_FRESH)
 }
 
-pub(crate) fn start_background_housekeeping(
+pub fn start_background_housekeeping(
     cwd: PathBuf,
     setting_sources: Option<String>,
     interactive: bool,
@@ -212,7 +212,7 @@ fn settings_texts(cwd: &Path) -> Vec<(&'static str, std::io::Result<String>)> {
     texts
 }
 
-pub(crate) fn skip_reason(cwd: &Path, setting_sources: Option<&str>) -> Option<&'static str> {
+pub fn skip_reason(cwd: &Path, setting_sources: Option<&str>) -> Option<&'static str> {
     let by_source = crate::config::setting_by_source("cleanupPeriodDays");
     let tainted = |name: &str| crate::policy_limits::tainted(name);
     let facts = SkipFacts {
@@ -230,7 +230,7 @@ pub(crate) fn skip_reason(cwd: &Path, setting_sources: Option<&str>) -> Option<&
     skip_reason_from(&facts, |key, sources| key_presence(&texts, key, sources))
 }
 
-pub(crate) fn sweep(cwd: &Path, setting_sources: Option<&str>) -> bool {
+pub fn sweep(cwd: &Path, setting_sources: Option<&str>) -> bool {
     let days = crate::config::settings_value(cwd, "cleanupPeriodDays").as_ref().and_then(serde_json::Value::as_f64).unwrap_or(30.0);
     if skip_reason(cwd, setting_sources).is_some() || days <= 0.0 || !days.is_finite() {
         return false;
@@ -324,7 +324,7 @@ fn remove_file_older(path: &Path, cutoff: SystemTime) {
 }
 
 #[derive(Debug)]
-pub(crate) enum RemoveTreeError {
+pub enum RemoveTreeError {
     Io(std::io::Error),
     StillThere(String),
 }
@@ -340,7 +340,7 @@ impl std::fmt::Display for RemoveTreeError {
 
 const REMOVE_TREE_RETRY_STEP: Duration = Duration::from_millis(50);
 
-pub(crate) fn remove_tree(path: &Path) -> Result<(), RemoveTreeError> {
+pub fn remove_tree(path: &Path) -> Result<(), RemoveTreeError> {
     remove_tree_with(path, |path| std::fs::remove_dir_all(path))
 }
 
@@ -477,7 +477,7 @@ fn remove_temp_entry(path: &Path) -> Result<(), ()> {
     }
 }
 
-pub(crate) struct SessionTemps {
+pub struct SessionTemps {
     root: Option<PathBuf>,
     left: std::collections::HashMap<String, i64>,
     plain: bool,

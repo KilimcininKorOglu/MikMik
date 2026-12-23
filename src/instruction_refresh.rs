@@ -6,11 +6,11 @@ use crate::api::{ContentBlock, Message};
 use crate::config::MemoryFile;
 use crate::prompt;
 
-pub(crate) const INITIAL: &str = "<system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.\n";
+pub const INITIAL: &str = "<system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.\n";
 const CHANGED_PREFIX: &str = "<system-reminder>\nInstruction files were re-read ";
 const CHANGED: &str = "<system-reminder>\nThese instruction files changed";
 
-pub(crate) fn instruction_body(text: &str) -> Option<&str> {
+pub fn instruction_body(text: &str) -> Option<&str> {
     let text = text.strip_suffix('\n').unwrap_or(text).strip_suffix("</system-reminder>")?;
     text.strip_prefix(INITIAL).or_else(|| {
         let (heading, body) = text.strip_prefix(CHANGED_PREFIX).or_else(|| text.strip_prefix(CHANGED))?.split_once('\n')?;
@@ -60,12 +60,12 @@ pub fn session_context_refresh(sections: &[(&str, &str)], reason: Option<&str>, 
 
 const ANNOUNCED: [&str; 4] = ["userEmail", "attachedProject", "gitStatus", "perforceMode"];
 
-pub(crate) struct ContextRefresh {
+pub struct ContextRefresh {
     pub attachment: Value,
     pub rendered: String,
 }
 
-pub(crate) fn context_refresh(reason: &str, records: &[Value], sections: &[(&str, String)]) -> Option<ContextRefresh> {
+pub fn context_refresh(reason: &str, records: &[Value], sections: &[(&str, String)]) -> Option<ContextRefresh> {
     let announced: Vec<&Value> = records.iter().filter(|record| {
         record.get("isSidechain").and_then(Value::as_bool) != Some(true)
             && record.get("type").and_then(Value::as_str) == Some("attachment")
@@ -95,7 +95,7 @@ pub(crate) fn context_refresh(reason: &str, records: &[Value], sections: &[(&str
     Some(ContextRefresh { attachment, rendered: session_context_refresh(&current, Some(reason), withdraws_email) })
 }
 
-pub(crate) struct Refresh {
+pub struct Refresh {
     pub files: Vec<MemoryFile>,
     pub removed: Vec<PathBuf>,
     pub changed: bool,
@@ -104,7 +104,7 @@ pub(crate) struct Refresh {
 }
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct RequestlessReplay {
+pub struct RequestlessReplay {
     pub instructions: bool,
     pub session_context: bool,
     pub attribution: bool,
@@ -118,7 +118,7 @@ fn recorded_effort<'a>(record: &'a Value, default: &'a str) -> &'a str {
         .unwrap_or(default)
 }
 
-pub(crate) fn restore_requestless(
+pub fn restore_requestless(
     records: &[Value],
     messages: &mut Vec<Message>,
     model: &str,
@@ -297,11 +297,11 @@ fn insert_prefix(message: &mut Message, text: &str) {
     message.insert_meta_block(index, ContentBlock::text(text));
 }
 
-pub(crate) fn prepare(records: &[Value], messages: &[Message], current: &[MemoryFile], has_request: bool, replayed_instructions: bool) -> Option<Refresh> {
+pub fn prepare(records: &[Value], messages: &[Message], current: &[MemoryFile], has_request: bool, replayed_instructions: bool) -> Option<Refresh> {
     prepare_for("session_start", records, messages, current, has_request, replayed_instructions)
 }
 
-pub(crate) fn prepare_for(reason: &str, records: &[Value], messages: &[Message], current: &[MemoryFile], has_request: bool, replayed_instructions: bool) -> Option<Refresh> {
+pub fn prepare_for(reason: &str, records: &[Value], messages: &[Message], current: &[MemoryFile], has_request: bool, replayed_instructions: bool) -> Option<Refresh> {
     let phrase = reason_phrase(reason);
     let (mut committed, mut pending) = recorded_snapshots(records).unwrap_or_default();
     if !has_request && replayed_instructions {

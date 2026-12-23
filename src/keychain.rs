@@ -29,10 +29,10 @@ const SLOW_READ_MS: i64 = PROOF_LIMIT_MS;
 const ITEM_NOT_FOUND: i32 = 44;
 const LOCKED: i32 = 36;
 
-pub(crate) const CREDENTIALS_ITEM: &str = "-credentials";
+pub const CREDENTIALS_ITEM: &str = "-credentials";
 const WRITE_CHECK_SERVICE: &str = "Claude Code-write-check";
 const WRITE_CHECK_HEX: &str = "6e6f74206120736563726574";
-pub(crate) const PLAINTEXT_WARNING: &str = "Warning: Storing credentials in plaintext.";
+pub const PLAINTEXT_WARNING: &str = "Warning: Storing credentials in plaintext.";
 const SEALING_GATE: &str = "tengu_sorted_hippo";
 const SLOTS: [&str; 2] = ["a", "b"];
 
@@ -40,7 +40,7 @@ fn now_ms() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as i64)
 }
 
-pub(crate) fn storage_dir() -> PathBuf {
+pub fn storage_dir() -> PathBuf {
     match crate::runtime_env::var("CLAUDE_SECURESTORAGE_CONFIG_DIR") {
         Ok(dir) if dir.is_empty() => PathBuf::from(crate::unicode_norm::nfc(&home_claude().to_string_lossy())),
         Ok(dir) => PathBuf::from(crate::unicode_norm::nfc(&dir)),
@@ -56,7 +56,7 @@ fn config_dir_nfc() -> PathBuf {
     PathBuf::from(crate::unicode_norm::nfc(&crate::config::config_dir().to_string_lossy()))
 }
 
-pub(crate) fn service_for(item: &str) -> String {
+pub fn service_for(item: &str) -> String {
     let steered = crate::runtime_env::var("CLAUDE_SECURESTORAGE_CONFIG_DIR").ok();
     let unscoped = match &steered {
         Some(dir) => dir.is_empty(),
@@ -75,7 +75,7 @@ pub(crate) fn service_for(item: &str) -> String {
     format!("Claude Code{}{item}{suffix}", crate::org_state::oauth_environment_suffix())
 }
 
-pub(crate) fn account() -> String {
+pub fn account() -> String {
     let user = crate::runtime_env::var("USER").ok().filter(|user| !user.is_empty()).unwrap_or_else(|| "unknown".into());
     if user.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) { user } else { "claude-code-user".into() }
 }
@@ -84,7 +84,7 @@ fn overflow_service(service: &str, slot: &str) -> String {
     format!("{service}-overflow-{slot}")
 }
 
-pub(crate) struct Run {
+pub struct Run {
     pub(crate) exit: Option<i32>,
     pub(crate) timed_out: bool,
     pub(crate) signalled: bool,
@@ -98,7 +98,7 @@ impl Run {
     }
 }
 
-pub(crate) fn security_within(args: &[&str], input: Option<&str>, timeout_ms: i64) -> Run {
+pub fn security_within(args: &[&str], input: Option<&str>, timeout_ms: i64) -> Run {
     #[cfg(test)]
     if let Some(run) = SECURITY_STUB.with(|stub| {
         stub.borrow_mut().as_mut().map(|answer| {
@@ -145,18 +145,18 @@ fn run_within(program: &str, args: &[&str], input: Option<&str>, timeout_ms: i64
     }
 }
 
-pub(crate) fn security(args: &[&str], input: Option<&str>) -> Run {
+pub fn security(args: &[&str], input: Option<&str>) -> Run {
     security_within(args, input, TIMEOUT_MS)
 }
 
 /// The Console key is a separate item, without a stale value to serve.
-pub(crate) fn read_console_key() -> Run {
+pub fn read_console_key() -> Run {
     let run = security_within(&["find-generic-password", "-a", &account(), "-w", "-s", &service_for("")], None, SLOW_READ_MS);
     STATE.lock().console_timeout = run.timed_out;
     run
 }
 
-pub(crate) fn login_read_unavailable() -> bool {
+pub fn login_read_unavailable() -> bool {
     #[cfg(test)]
     if SECURITY_STUB.with(|stub| stub.borrow().is_none()) { return false; }
     let state = STATE.lock();
@@ -174,12 +174,12 @@ thread_local! {
 
 /// How long the stubbed `security` call was given to answer.
 #[cfg(test)]
-pub(crate) fn stub_limit() -> i64 {
+pub fn stub_limit() -> i64 {
     STUB_LIMIT.with(std::cell::Cell::get)
 }
 
 #[cfg(test)]
-pub(crate) fn stub_security(answer: impl FnMut(&[&str], Option<&str>) -> Run + 'static) -> SecurityStubbed {
+pub fn stub_security(answer: impl FnMut(&[&str], Option<&str>) -> Run + 'static) -> SecurityStubbed {
     let serial = STUBBED_TESTS.lock();
     SECURITY_STUB.with(|stub| *stub.borrow_mut() = Some(Box::new(answer)));
     drop_cache();
@@ -190,7 +190,7 @@ pub(crate) fn stub_security(answer: impl FnMut(&[&str], Option<&str>) -> Run + '
 static STUBBED_TESTS: Mutex<()> = parking_lot::const_mutex(());
 
 #[cfg(test)]
-pub(crate) struct SecurityStubbed {
+pub struct SecurityStubbed {
     _serial: parking_lot::MutexGuard<'static, ()>,
 }
 
@@ -259,7 +259,7 @@ fn find_item(user: &str, service: &str) -> Found {
     }
 }
 
-pub(crate) fn modified_before(since_ms: i64) -> bool {
+pub fn modified_before(since_ms: i64) -> bool {
     let found = find_item(&account(), &service_for(CREDENTIALS_ITEM));
     let Some(second) = found.modified_second else { return false };
     let since = chrono::DateTime::<chrono::Utc>::from_timestamp_millis(since_ms).map_or_else(String::new, |at| at.format("%Y%m%d%H%M%S").to_string());
@@ -274,7 +274,7 @@ const OSASCRIPT: &str = "/usr/bin/osascript";
 const STATUS_PROBE: &str = r#"ObjC.import("Security");ObjC.bindFunction("SecKeychainGetStatus",["int",["void *","void *"]]);const status=$.NSMutableData.dataWithLength(4);$.SecKeychainGetStatus($(),status.mutableBytes);ObjC.unwrap(status.base64EncodedStringWithOptions(0))"#;
 // `kSecUnlockStateStatus`.
 const UNLOCKED_BIT: u32 = 1;
-pub(crate) const UNLOCK_HINT: &str = "\u{b7} Run in another terminal: security unlock-keychain";
+pub const UNLOCK_HINT: &str = "\u{b7} Run in another terminal: security unlock-keychain";
 
 /// Reads the probe's answer: the keychain status word, base64 of its four
 /// bytes in the machine's order.
@@ -295,14 +295,14 @@ thread_local! {
 }
 
 #[cfg(test)]
-pub(crate) fn stub_keychain_locked(locked: Option<bool>) {
+pub fn stub_keychain_locked(locked: Option<bool>) {
     LOCKED_STUB.with(|stub| stub.set(locked));
 }
 
 /// Whether the default keychain is locked, once that is known. The first
 /// call starts the probe on its own thread and calls `known` when it has
 /// answered; a probe that fails reads as unlocked.
-pub(crate) fn keychain_locked(known: fn()) -> Option<bool> {
+pub fn keychain_locked(known: fn()) -> Option<bool> {
     #[cfg(test)]
     {
         let _ = known;
@@ -840,13 +840,13 @@ fn read_keychain(background: Option<u64>) -> Option<Value> {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Inaccessible {
+pub enum Inaccessible {
     Absent,
     Failure,
     FailureIfTransient,
 }
 
-pub(crate) enum StrictRead {
+pub enum StrictRead {
     Present(Value),
     Absent,
     Failed,
@@ -1129,7 +1129,7 @@ fn primary_probe_write() -> Proof {
     Proof { success: false, transient: refused.transient, exit: refused.exit, too_long: false }
 }
 
-pub(crate) fn plaintext_path() -> PathBuf {
+pub fn plaintext_path() -> PathBuf {
     storage_dir().join(".credentials.json")
 }
 
@@ -1209,7 +1209,7 @@ fn store() -> Store {
     }
 }
 
-pub(crate) fn backend_name() -> &'static str {
+pub fn backend_name() -> &'static str {
     match store() {
         Store::Keychain => "keychain-with-plaintext-fallback",
         Store::CredMan => "windows-credman-with-plaintext-fallback",
@@ -1217,7 +1217,7 @@ pub(crate) fn backend_name() -> &'static str {
     }
 }
 
-pub(crate) fn credman_enabled() -> bool {
+pub fn credman_enabled() -> bool {
     if crate::runtime_env::var("CLAUDE_CODE_FORCE_WINDOWS_CREDMAN").as_deref() == Ok("1") {
         return true;
     }
@@ -1237,7 +1237,7 @@ fn credman_gate() -> Option<bool> {
 }
 
 /// A cold read that failed has no answer, not an empty credential set.
-pub(crate) fn read_unavailable() -> bool {
+pub fn read_unavailable() -> bool {
     #[cfg(test)]
     if SECURITY_STUB.with(|stub| stub.borrow().is_none()) { return false; }
     STATE.lock().read_unavailable()
@@ -1247,7 +1247,7 @@ pub(crate) fn read_unavailable() -> bool {
 /// failed still falls back to the file, as a missing item does; the failure
 /// stays visible through `read_unavailable` for callers that must tell a
 /// failed read from an absent login.
-pub(crate) fn read() -> Value {
+pub fn read() -> Value {
     let primary = match store() {
         Store::Keychain => primary_read(),
         Store::CredMan => credman::read(),
@@ -1259,7 +1259,7 @@ pub(crate) fn read() -> Value {
     plaintext_read().map(drop_slack_binding).unwrap_or_else(|| json!({}))
 }
 
-pub(crate) fn read_strict(mode: Inaccessible) -> StrictRead {
+pub fn read_strict(mode: Inaccessible) -> StrictRead {
     let primary = match store() {
         Store::Keychain => primary_read_strict(mode, false),
         Store::CredMan => credman::read_strict(mode == Inaccessible::Failure, false),
@@ -1281,7 +1281,7 @@ pub(crate) fn read_strict(mode: Inaccessible) -> StrictRead {
     }
 }
 
-pub(crate) fn expire_cache() {
+pub fn expire_cache() {
     if store() == Store::CredMan {
         return drop_cache();
     }
@@ -1290,16 +1290,16 @@ pub(crate) fn expire_cache() {
     state.expire(data);
 }
 
-pub(crate) fn drop_cache() {
+pub fn drop_cache() {
     STATE.lock().reset(Cache { data: None, cached_at: 0, expired: false });
 }
 
-pub(crate) enum WriteFailure {
+pub enum WriteFailure {
     Transient { keychain_locked: bool },
     Failed(anyhow::Error),
 }
 
-pub(crate) fn update(value: &Value) -> Result<Option<&'static str>, WriteFailure> {
+pub fn update(value: &Value) -> Result<Option<&'static str>, WriteFailure> {
     match store() {
         Store::Keychain => {}
         Store::CredMan => return credman_update(value),
@@ -1333,7 +1333,7 @@ fn credman_update(value: &Value) -> Result<Option<&'static str>, WriteFailure> {
     })
 }
 
-pub(crate) fn delete() -> bool {
+pub fn delete() -> bool {
     let file_held = plaintext_read().is_some();
     let primary = match store() {
         Store::Keychain => matches!(primary_delete(), Deleted::Gone),
@@ -1351,7 +1351,7 @@ pub(crate) fn delete() -> bool {
 }
 
 #[derive(Clone)]
-pub(crate) struct Proof {
+pub struct Proof {
     pub(crate) success: bool,
     pub(crate) transient: bool,
     pub(crate) exit: Option<i32>,
@@ -1377,7 +1377,7 @@ impl Proof {
 
 static PROOF_TRIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn prove_writes() -> Proof {
+pub fn prove_writes() -> Proof {
     use std::sync::atomic::Ordering;
     if store() != Store::Keychain {
         return Proof::pass();

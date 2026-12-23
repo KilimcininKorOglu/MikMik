@@ -80,7 +80,7 @@ struct Cache {
 
 static CACHE: LazyLock<Cache> = LazyLock::new(Cache::default);
 
-pub(crate) fn jwt_exp(key: &str) -> Option<f64> {
+pub fn jwt_exp(key: &str) -> Option<f64> {
     let token = key.strip_prefix("sk-ant-si-").unwrap_or(key);
     let parts: Vec<&str> = token.split('.').collect();
     if parts.len() != 3 || parts[1].is_empty() {
@@ -266,7 +266,7 @@ fn run_helper(command: &str, headless: bool) -> Outcome {
     Ok(Some(key.to_string()))
 }
 
-pub(crate) fn run_command(command: &str) -> Result<(Option<String>, String, String), String> {
+pub fn run_command(command: &str) -> Result<(Option<String>, String, String), String> {
     use std::io::Read;
     use std::process::Stdio;
     let spawned = crate::platform::shell::node_shell(command)

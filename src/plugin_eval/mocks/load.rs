@@ -9,10 +9,10 @@ use super::{js, record, MockError, ResponderKind};
 use crate::plugin_eval::{case, errno_code, is_missing, quote_name, resolve_lexically, vet_repo_path};
 
 const FILE_CAP: u64 = 1_048_576;
-pub(crate) const SERVER_FILE: &str = "_server.md";
-pub(crate) const TOOLS_FILE: &str = "_tools.json";
+pub const SERVER_FILE: &str = "_server.md";
+pub const TOOLS_FILE: &str = "_tools.json";
 const ENTRY_CAP: usize = 256;
-pub(crate) const STUB_PLACEHOLDER: &str = "TODO: replace with the canned result this tool should return";
+pub const STUB_PLACEHOLDER: &str = "TODO: replace with the canned result this tool should return";
 const FRONTMATTER_KEYS: &str = "(keys: type, expect, error, tools, abort_when)";
 
 fn plain_name(name: &str) -> bool {
@@ -20,7 +20,7 @@ fn plain_name(name: &str) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Responder {
+pub struct Responder {
     pub(crate) kind: ResponderKind,
     pub(crate) body: String,
     pub(crate) is_error: bool,
@@ -32,14 +32,14 @@ pub(crate) struct Responder {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ToolListing {
+pub struct ToolListing {
     pub(crate) name: String,
     pub(crate) description: String,
     pub(crate) input_schema: Value,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct LoadedServer {
+pub struct LoadedServer {
     pub(crate) dir_name: String,
     pub(crate) tools: IndexMap<String, Arc<Responder>>,
     pub(crate) listings: IndexMap<String, ToolListing>,
@@ -66,7 +66,7 @@ struct LayerServer {
 type Layer = IndexMap<String, LayerServer>;
 
 #[derive(Default)]
-pub(crate) struct LayerCache {
+pub struct LayerCache {
     layers: HashMap<PathBuf, Result<(Layer, Vec<String>), MockError>>,
     pins: HashMap<PathBuf, (IndexMap<String, String>, Vec<String>)>,
 }
@@ -79,12 +79,12 @@ impl LayerCache {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct LoadedMocks {
+pub struct LoadedMocks {
     pub(crate) servers: IndexMap<String, LoadedServer>,
     pub(crate) notes: Vec<String>,
 }
 
-pub(crate) fn load_layers(dirs: &[PathBuf], cache: &mut LayerCache) -> Result<LoadedMocks, MockError> {
+pub fn load_layers(dirs: &[PathBuf], cache: &mut LayerCache) -> Result<LoadedMocks, MockError> {
     let mut notes = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut layers: Vec<Layer> = Vec::new();
@@ -146,7 +146,7 @@ pub(crate) fn load_layers(dirs: &[PathBuf], cache: &mut LayerCache) -> Result<Lo
     Ok(LoadedMocks { servers, notes })
 }
 
-pub(crate) fn replay_dir_for(responder: &Responder, server: &str) -> PathBuf {
+pub fn replay_dir_for(responder: &Responder, server: &str) -> PathBuf {
     let mocks_dir = responder.source_file.parent().and_then(Path::parent).unwrap_or(Path::new("/"));
     mocks_dir.join(super::REPLAY_DIR).join(server)
 }
@@ -550,17 +550,17 @@ fn merge(name: &str, parts: &[&LayerServer], notes: &mut Vec<String>) -> LoadedS
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+pub mod tests {
     use super::*;
 
-    pub(crate) fn scratch(tag: &str) -> PathBuf {
+    pub fn scratch(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("evald-{tag}-{}-{:?}", std::process::id(), std::thread::current().id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         crate::platform::canonicalize(&dir).unwrap()
     }
 
-    pub(crate) fn put(path: &Path, text: &str) {
+    pub fn put(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     }

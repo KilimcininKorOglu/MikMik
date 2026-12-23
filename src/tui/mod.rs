@@ -1,23 +1,23 @@
-pub(crate) mod fold;
-pub(crate) mod hints;
-pub(crate) mod dialog_guide;
-pub(crate) mod scroll_speed;
+pub mod fold;
+pub mod hints;
+pub mod dialog_guide;
+pub mod scroll_speed;
 mod stats_png;
 mod stats_data;
 mod stats_tab;
-pub(crate) mod usage_tab;
+pub mod usage_tab;
 mod update_summary;
 mod status_problems;
 mod task_rows;
 mod idle_return;
 mod feedback_survey;
 mod lsp_notice;
-pub(crate) mod exit_hint;
-pub(crate) mod auto_gate;
-pub(crate) mod notifications;
+pub mod exit_hint;
+pub mod auto_gate;
+pub mod notifications;
 mod notices;
-pub(crate) mod apply_settings;
-pub(crate) mod boot_canary;
+pub mod apply_settings;
+pub mod boot_canary;
 mod brief_view;
 mod ask_dialog;
 mod ask_afk;
@@ -47,18 +47,18 @@ mod code_block;
 mod prompt_hint;
 mod prompt_paint;
 mod misc_panels;
-pub(crate) use misc_panels::{auto_mode_setup_blocked, wrap_ansi as wrap_terminal_rows};
+pub use misc_panels::{auto_mode_setup_blocked, wrap_ansi as wrap_terminal_rows};
 mod auto_resume_ui;
 mod rate_limit_options;
 mod fast_mode_ui;
 mod thinking_toggle;
-pub(crate) mod resume_picker;
-pub(crate) mod agents_panel;
+pub mod resume_picker;
+pub mod agents_panel;
 mod rewind_picker;
 mod rewind_summarize;
 mod remote_view;
 mod remote_control;
-pub(crate) mod ask_queue;
+pub mod ask_queue;
 mod remote_commands;
 mod twins;
 mod memory_panel;
@@ -66,8 +66,8 @@ mod prompt_editor;
 mod transcript_view;
 mod tool_search_text;
 mod hidden_notices;
-pub(crate) mod login_dialog;
-pub(crate) mod hooks_panel;
+pub mod login_dialog;
+pub mod hooks_panel;
 mod tags;
 mod option_list;
 mod mcp_panel;
@@ -77,10 +77,10 @@ mod design_login;
 mod context_count;
 mod context_history;
 pub mod markdown;
-pub(crate) mod panel;
+pub mod panel;
 mod config_panel;
 mod timefmt;
-pub(crate) use timefmt::Zone;
+pub use timefmt::Zone;
 mod bash_footer;
 mod menu_lanes;
 mod emoji;
@@ -89,21 +89,21 @@ mod hit;
 mod memory_warning;
 mod example_prompts;
 mod profile_billing;
-pub(crate) mod piped_launch;
+pub mod piped_launch;
 mod queue_recall;
 
-pub(crate) fn heapdump_enabled() -> bool {
+pub fn heapdump_enabled() -> bool {
     heapdump::enabled()
 }
 
-pub(crate) fn run_heapdump(session_id: &str, remote: bool) -> String {
+pub fn run_heapdump(session_id: &str, remote: bool) -> String {
     match heapdump::write(session_id, "manual", 0) {
         Ok((paths, report)) => heapdump::result_text(&paths, &report, remote),
         Err(error) => heapdump::failure_text(&error, remote),
     }
 }
 
-pub(crate) fn write_heapdump(session_id: &str) -> Result<std::path::PathBuf, String> {
+pub fn write_heapdump(session_id: &str) -> Result<std::path::PathBuf, String> {
     heapdump::write(session_id, "manual", 0).map(|(paths, _)| paths.heap)
 }
 mod permission_dialog;
@@ -140,7 +140,7 @@ mod footer_links;
 mod panel_queue;
 mod login_expiry;
 mod loop_fire;
-pub(crate) mod mouse_mode;
+pub mod mouse_mode;
 mod horizontal;
 mod pro_trial;
 mod paste_gone;
@@ -156,7 +156,7 @@ mod items;
 mod chat_cache;
 mod risky_confirm;
 mod spinner_status;
-pub(crate) mod resume_hint;
+pub mod resume_hint;
 mod resume_wait;
 mod resume_guard;
 mod away_summary;
@@ -167,27 +167,27 @@ mod history;
 mod help_commands;
 mod theme_editor;
 mod vim;
-pub(crate) use vim::wrap_rows;
+pub use vim::wrap_rows;
 mod vim_prompt;
 mod voice_bar;
 mod session_lineage;
 mod status_line;
 mod tui_switch;
 mod compact_job;
-pub(crate) mod pr_status;
-pub(crate) mod managed_consent;
-pub(crate) mod invalid_settings;
+pub mod pr_status;
+pub mod managed_consent;
+pub mod invalid_settings;
 mod unattended_consent;
 mod plugin_option_rows;
 mod shell_mode;
 mod shortcuts;
-pub(crate) mod selection;
+pub mod selection;
 mod effort_step;
 mod arg_complete;
 mod shell_complete;
-pub(crate) mod at_menu;
+pub mod at_menu;
 mod image_paste;
-pub(crate) mod term_query;
+pub mod term_query;
 mod term_images;
 mod stall_watch;
 mod focus_view;
@@ -201,7 +201,7 @@ mod ide_status;
 mod jediterm;
 mod goal_ui;
 mod plan_command;
-pub(crate) mod powerup_panel;
+pub mod powerup_panel;
 mod sandbox_panel;
 mod skills_panel;
 mod immediate;
@@ -212,8 +212,8 @@ mod tasks_panel;
 mod teams_view;
 
 use transcript_cap::TranscriptUnits;
-pub(crate) use misc_panels::{listing_cost, skill_stats, Owner};
-pub(crate) use frame_clock::{pass_at, wake};
+pub use misc_panels::{listing_cost, skill_stats, Owner};
+pub use frame_clock::{pass_at, wake};
 
 use anyhow::{Context, Result};
 use chrono::{Datelike, Local, TimeZone, Timelike, Utc};
@@ -307,13 +307,13 @@ pub fn mark_process_start() {
     let _ = PROCESS_CLOCK.get_or_init(Instant::now);
 }
 
-pub(crate) fn process_started() -> Instant {
+pub fn process_started() -> Instant {
     *PROCESS_CLOCK.get_or_init(Instant::now)
 }
 
 static DIALOGS_DONE: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
 
-pub(crate) fn mark_dialogs_done() {
+pub fn mark_dialogs_done() {
     *DIALOGS_DONE.lock().unwrap_or_else(|error| error.into_inner()) = Some(Instant::now());
 }
 
@@ -1067,7 +1067,7 @@ fn save_user_setting(path: &[&str], value: Option<Value>) -> Result<()> {
     })
 }
 
-pub(crate) fn initial_runtime_verbose(cli_verbose: bool, settings: &config::Settings, global: &Value) -> bool {
+pub fn initial_runtime_verbose(cli_verbose: bool, settings: &config::Settings, global: &Value) -> bool {
     if cli_verbose {
         return true;
     }
@@ -2349,7 +2349,7 @@ struct PendingNotice {
     reply: tokio::sync::oneshot::Sender<()>,
 }
 
-pub(crate) const LOCAL_COMMAND_CAVEAT: &str = "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>\n";
+pub const LOCAL_COMMAND_CAVEAT: &str = "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>\n";
 
 struct ForkRun {
     agent_id: String,
@@ -3028,7 +3028,7 @@ fn resumed_session_color(records: &[Value]) -> Option<String> {
     }).flatten()
 }
 
-pub(crate) fn resumed_context_usage(records: &[Value], messages: &[Message]) -> Option<(u64, usize)> {
+pub fn resumed_context_usage(records: &[Value], messages: &[Message]) -> Option<(u64, usize)> {
     let (index, record) = records.iter().enumerate().rev().find(|(_, record)| {
         record.get("type").and_then(Value::as_str) == Some("assistant")
             && record.get("isApiErrorMessage").and_then(Value::as_bool) != Some(true)
@@ -3078,17 +3078,17 @@ fn reconcile_resumed_turn(
 
 static OWED_PRINT_RECONCILE: std::sync::Mutex<Option<Vec<Value>>> = std::sync::Mutex::new(None);
 
-pub(crate) fn owe_requestless_print(records: &[Value]) {
+pub fn owe_requestless_print(records: &[Value]) {
     *OWED_PRINT_RECONCILE.lock().unwrap_or_else(|error| error.into_inner()) = Some(records.to_vec());
 }
 
-pub(crate) fn settle_requestless_print(rt: &Runtime, messages: &mut Vec<Message>, asks_model: bool) {
+pub fn settle_requestless_print(rt: &Runtime, messages: &mut Vec<Message>, asks_model: bool) {
     if !asks_model { return; }
     let Some(records) = OWED_PRINT_RECONCILE.lock().unwrap_or_else(|error| error.into_inner()).take() else { return };
     reconcile_requestless_print(rt, &records, messages);
 }
 
-pub(crate) fn reconcile_requestless_print(rt: &Runtime, records: &[Value], messages: &mut Vec<Message>) {
+pub fn reconcile_requestless_print(rt: &Runtime, records: &[Value], messages: &mut Vec<Message>) {
     if !session::needs_no_response(records) { return; }
     if let Some(notice) = background::requestless_peer_notice(rt, records) {
         eprintln!("{notice}");
@@ -3097,7 +3097,7 @@ pub(crate) fn reconcile_requestless_print(rt: &Runtime, records: &[Value], messa
     reconcile_resumed_turn(rt, records, messages, &mut pending);
     context_history::restore_pending_messages(messages, pending);
 }
-pub(crate) fn local_command_messages(turn: &crate::localcmd::LocalTurn) -> Vec<Message> {
+pub fn local_command_messages(turn: &crate::localcmd::LocalTurn) -> Vec<Message> {
     let mut messages = Vec::with_capacity(turn.user_lines.len() + 2);
     let mut caveat = Message::user(LOCAL_COMMAND_CAVEAT);
     caveat.billing_origin = crate::api::BillingOrigin::Meta;
@@ -3107,11 +3107,11 @@ pub(crate) fn local_command_messages(turn: &crate::localcmd::LocalTurn) -> Vec<M
     messages
 }
 
-pub(crate) fn print_clear_context_only(messages: &[Message]) -> bool {
+pub fn print_clear_context_only(messages: &[Message]) -> bool {
     context_history::clear_context_only(messages)
 }
 
-pub(crate) fn fold_print_local_commands(messages: &mut Vec<Message>, next: &mut Message) {
+pub fn fold_print_local_commands(messages: &mut Vec<Message>, next: &mut Message) {
     let pending = context_history::take_pending(messages);
     let insert_at = next.content.iter().position(|block| match block {
         ContentBlock::Text { text, .. } => !text.starts_with("<system-reminder>"),
@@ -22225,7 +22225,7 @@ fn truncate_chars(text: &str, max: usize) -> String {
 }
 
 #[derive(Clone)]
-pub(super) struct ApiRetryStatus {
+pub struct ApiRetryStatus {
     pub deadline: Instant,
     pub attempt: u32,
     pub max_retries: u32,
@@ -22678,7 +22678,7 @@ fn initial_runtime_effort(model: &str, explicit: Option<&str>, user: &Value) -> 
         .map(|_| picker_effort(model, None, user))
 }
 
-pub(crate) fn effort_live(model: &str, current: &str, user: &Value) -> crate::usage_limits::contributing::Live {
+pub fn effort_live(model: &str, current: &str, user: &Value) -> crate::usage_limits::contributing::Live {
     let at_max = crate::model::supports_effort(model) && crate::model::clamp_effort(model, current) == "max";
     let saved = initial_runtime_effort(model, None, user);
     let below = picker_effort(model, None, user);
@@ -23660,9 +23660,9 @@ mod rule_feedback_tests {
     }
 }
 
-pub(crate) use crate::bash_ast::prompt::truncate_width;
+pub use crate::bash_ast::prompt::truncate_width;
 
-pub(crate) fn truncate_path(path: &str, max: usize) -> String {
+pub fn truncate_path(path: &str, max: usize) -> String {
     use bun_width::StringWidth;
     if path.width() <= max {
         return path.to_string();
@@ -25185,7 +25185,7 @@ fn patch_preview_on(patch: &[Value], width: usize, indent: usize, source: Option
     out
 }
 
-pub(super) fn theme_preview_lines(theme_name: &str, width: u16, syntax: bool) -> Vec<Line<'static>> {
+pub fn theme_preview_lines(theme_name: &str, width: u16, syntax: bool) -> Vec<Line<'static>> {
     theme_sample(&Theme::for_name(theme_name), crate::system_theme::resolve(theme_name), width as usize, syntax)
 }
 
@@ -25662,7 +25662,7 @@ static DIFF_WORD: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|
     regex::Regex::new(r"[\p{L}\p{N}_&&[\x{0}-\x{D7FF}\x{E000}-\x{FFFF}]]+|[\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+|(?s:.)").unwrap()
 });
 
-pub(crate) fn word_changes(old: &str, new: &str) -> Option<(Vec<bool>, Vec<bool>)> {
+pub fn word_changes(old: &str, new: &str) -> Option<(Vec<bool>, Vec<bool>)> {
     fn words(text: &str) -> Vec<&str> {
         DIFF_WORD.find_iter(text).map(|found| found.as_str()).collect()
     }
@@ -27221,11 +27221,11 @@ fn fullscreen_renderer() -> bool {
     )
 }
 
-pub(crate) fn diff_command_description() -> &'static str {
+pub fn diff_command_description() -> &'static str {
     diff_wording(diff_pane::available(), fullscreen_renderer())
 }
 
-pub(crate) fn diff_wording(plugin_on: bool, fullscreen: bool) -> &'static str {
+pub fn diff_wording(plugin_on: bool, fullscreen: bool) -> &'static str {
     if plugin_on || fullscreen {
         "Toggle the diff panel showing uncommitted changes"
     } else {
@@ -27391,7 +27391,7 @@ fn setup_terminal_with_resume(resuming: bool) -> Result<Terminal<CrosstermBacken
     Ok(terminal)
 }
 
-pub(crate) fn alt_screen_full_repaint() -> bool {
+pub fn alt_screen_full_repaint() -> bool {
     alt_screen_full_repaint_from(
         crate::config::env_flag("CLAUDE_CODE_ALT_SCREEN_FULL_REPAINT"),
         cfg!(windows) || crate::runtime_env::var_os("WT_SESSION").is_some_and(|v| !v.is_empty()),
@@ -27406,7 +27406,7 @@ fn restore_terminal() -> bool {
     restore_terminal_inner(false)
 }
 
-pub(crate) const EXIT_MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l";
+pub const EXIT_MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l";
 
 static TEARDOWN_WRITTEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -27449,7 +27449,7 @@ fn exit_teardown(fullscreen: bool, keyboard: bool) -> (String, String) {
     (head, tail)
 }
 
-pub(crate) fn write_exit_teardown(fullscreen: bool, keyboard: bool, mouse_written: bool) -> bool {
+pub fn write_exit_teardown(fullscreen: bool, keyboard: bool, mouse_written: bool) -> bool {
     use std::io::{IsTerminal, Write};
     if !std::io::stdout().is_terminal() || TEARDOWN_WRITTEN.swap(true, Ordering::SeqCst) {
         return true;
@@ -27460,7 +27460,7 @@ pub(crate) fn write_exit_teardown(fullscreen: bool, keyboard: bool, mouse_writte
     write!(out, "{head}\x1b[?25h{tail}").and_then(|_| out.flush()).is_ok()
 }
 
-pub(crate) fn teardown_if_screen_up() {
+pub fn teardown_if_screen_up() {
     if !TERMINAL_ACTIVE.load(Ordering::SeqCst) {
         return;
     }
@@ -28435,7 +28435,7 @@ pub fn agents_view_auto_open() -> Option<String> {
     AGENTS_AUTO_OPEN.lock().unwrap_or_else(|error| error.into_inner()).take()
 }
 
-pub(crate) fn spinner_glyph() -> &'static str {
+pub fn spinner_glyph() -> &'static str {
     mcp_panel::spinner_frame()
 }
 
@@ -28451,7 +28451,7 @@ fn mcp_choices_saved(cwd: &std::path::Path, held: &[String], approved: &[String]
 #[cfg(unix)]
 #[derive(Debug, thiserror::Error)]
 #[error("terminal hung up")]
-pub(crate) struct TerminalHangup;
+pub struct TerminalHangup;
 
 pub async fn run(opts: InteractiveOptions) -> Result<()> {
     agent::INTERACTIVE_SHUTDOWN.store(false, Ordering::SeqCst);
@@ -29070,7 +29070,7 @@ mod sync_frame_tests {
     }
 }
 
-pub(crate) fn write_osc52(text: &str) -> std::io::Result<()> {
+pub fn write_osc52(text: &str) -> std::io::Result<()> {
     use std::io::Write;
     let encoded = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, text);
     write!(stdout(), "\x1b]52;c;{encoded}\x07")?;
@@ -31668,7 +31668,7 @@ fn wrap_mcp_styled_row(
     }).collect()
 }
 
-pub(crate) fn transcript_key() -> String {
+pub fn transcript_key() -> String {
     crate::keybindings::shortcut("app:toggleTranscript", "Global", "ctrl+o")
 }
 

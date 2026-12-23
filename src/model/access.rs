@@ -70,7 +70,7 @@ pub fn restricted_notice(current: &str) -> Option<String> {
 }
 
 const FAMILIES: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
-pub(crate) const ALIASES: [&str; 11] =
+pub const ALIASES: [&str; 11] =
     ["sonnet", "opus", "haiku", "fable", "best", "sonnet[1m]", "opus[1m]", "fable[1m]", "opusplan", "fableplan", "fablesonnet"];
 const REGIONS: [&str; 7] = ["us", "eu", "apac", "jp", "au", "us-gov", "global"];
 const LEGACY: [&str; 4] = ["claude-opus-4-20250514", "claude-opus-4-1-20250805", "claude-opus-4-0", "claude-opus-4-1"];
@@ -271,7 +271,7 @@ fn plain_suffix(tail: &str) -> bool {
     rest.is_empty()
 }
 
-pub(crate) fn plain_claude_id(model: &str) -> bool {
+pub fn plain_claude_id(model: &str) -> bool {
     parse_id(model).is_some_and(|id| id.trailer.is_none())
 }
 
@@ -576,13 +576,13 @@ fn deny_matches(entry: &Deny, name: &str, id: Option<&ModelId>) -> bool {
     }
 }
 
-pub(crate) fn denied_as_typed(model: &str, entries: &[String]) -> bool {
+pub fn denied_as_typed(model: &str, entries: &[String]) -> bool {
     let name = strip_tags(model.trim()).to_lowercase();
     let id = parse_id(&name);
     entries.iter().filter_map(|entry| deny_entry(entry)).any(|entry| deny_matches(&entry, &name, id.as_ref()))
 }
 
-pub(crate) fn exact_entry_names(model: &str, entry: &str) -> bool {
+pub fn exact_entry_names(model: &str, entry: &str) -> bool {
     match allow_entry(entry) {
         Allow::Family(_) => true,
         Allow::Model { id, latest } => parse_id(model).is_some_and(|parsed| {
@@ -819,7 +819,7 @@ pub fn denied(model: &str) -> bool {
     denied_by(model, &Settings::load())
 }
 
-pub(crate) fn override_maps() -> Vec<Map<String, Value>> {
+pub fn override_maps() -> Vec<Map<String, Value>> {
     Settings::load().entitlement_maps().cloned().collect()
 }
 
@@ -1029,7 +1029,7 @@ fn overrides_saved_model(source: &str, override_user_selection: bool) -> bool {
     override_user_selection && matches!(source, "userSettings" | "projectSettings" | "localSettings")
 }
 
-pub(crate) fn use_org_instead_of_saved(sources: &[(String, Value)]) -> bool {
+pub fn use_org_instead_of_saved(sources: &[(String, Value)]) -> bool {
     let Some((source, _)) = sources.iter().rev().find(|(_, doc)| doc.get("model").is_some()) else { return false };
     org_cache().is_some_and(|(_, overrides)| overrides_saved_model(source, overrides))
 }
@@ -1166,7 +1166,7 @@ fn native_row(spelling: &str) -> bool {
     !is_alias(&id) && super::info(&id).is_some_and(|row| row.context_window >= 1_000_000)
 }
 
-pub(crate) fn native_1m(model: &str) -> bool {
+pub fn native_1m(model: &str) -> bool {
     if !one_m_enabled() {
         return false;
     }
@@ -1182,7 +1182,7 @@ fn extra_usage_allows_1m() -> bool {
     }
 }
 
-pub(crate) fn one_m_billable() -> bool {
+pub fn one_m_billable() -> bool {
     if !one_m_enabled() {
         return false;
     }
@@ -1302,7 +1302,7 @@ fn server_text(text: &str, drop: &[char], limit: usize) -> String {
     spaced.chars().take(limit).collect::<String>().trim().to_string()
 }
 
-pub(crate) fn server_description(text: &str) -> String {
+pub fn server_description(text: &str) -> String {
     let spaced = server_text(text, &[], usize::MAX).replace('<', "< ");
     let collapsed = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
     collapsed.chars().take(2048).collect::<String>().trim().to_string()
@@ -1333,7 +1333,7 @@ fn model_options() -> Vec<ModelOption> {
         .collect()
 }
 
-pub(crate) fn option_labels() -> Vec<(String, String)> {
+pub fn option_labels() -> Vec<(String, String)> {
     model_options().into_iter().filter_map(|row| Some((row.value?, row.label))).collect()
 }
 
@@ -1539,11 +1539,11 @@ fn provider_model_id(model: &str) -> Option<String> {
         _ => first_party.to_string(),
     })
 }
-pub(crate) fn classifier_provider_id(model: &str) -> Option<String> {
+pub fn classifier_provider_id(model: &str) -> Option<String> {
     provider_model_id(model)
 }
 
-pub(crate) fn classifier_overrides() -> Map<String, Value> {
+pub fn classifier_overrides() -> Map<String, Value> {
     Settings::load().overrides
 }
 
@@ -1625,7 +1625,7 @@ async fn probe(api: &crate::api::ApiClient, model: &str, force: bool, skip_entit
     }
 }
 
-pub(crate) async fn validate_advisor(api: &crate::api::ApiClient, model: &str) -> Result<(), String> {
+pub async fn validate_advisor(api: &crate::api::ApiClient, model: &str) -> Result<(), String> {
     let answer = probe(api, model, false, false).await;
     if answer.valid { Ok(()) } else { Err(answer.error) }
 }
@@ -1806,7 +1806,7 @@ pub fn take_session_notices() -> Vec<String> {
     std::mem::take(&mut REPROBES.lock().notices)
 }
 
-pub(crate) async fn check_cloud_pick(api: &crate::api::ApiClient, target: &str) -> Result<(), String> {
+pub async fn check_cloud_pick(api: &crate::api::ApiClient, target: &str) -> Result<(), String> {
     let generation = REPROBES.lock().generation;
     let answer = tokio::time::timeout(Duration::from_secs(15), probe(api, target, true, false)).await;
     let changed = generation != REPROBES.lock().generation;

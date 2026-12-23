@@ -79,7 +79,7 @@ fn pages_asked(input: &Value) -> Option<&str> {
         .filter(|asked| !asked.trim_matches(js_space).is_empty())
 }
 
-pub(crate) fn read_pages_guard(input: &Value) -> Option<ToolOutput> {
+pub fn read_pages_guard(input: &Value) -> Option<ToolOutput> {
     page_request(pages_asked(input)?).err().map(ToolOutput::err)
 }
 
@@ -480,7 +480,7 @@ async fn read_pages(
     output
 }
 
-pub(crate) fn release_pages(result: Option<&Value>) {
+pub fn release_pages(result: Option<&Value>) {
     let Some(dir) = result
         .filter(|result| result.get("type").and_then(Value::as_str) == Some("parts"))
         .and_then(|result| result.pointer("/file/outputDir"))

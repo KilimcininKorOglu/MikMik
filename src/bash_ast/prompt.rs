@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-pub(crate) fn truncate_width(text: &str, max: usize) -> String {
+pub fn truncate_width(text: &str, max: usize) -> String {
     use bun_width::StringWidth;
     if text.width() <= max {
         return text.to_string();

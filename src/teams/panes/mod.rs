@@ -28,9 +28,9 @@ pub struct Output {
     pub error: Option<String>,
 }
 
-pub(crate) const DEFAULT_TIMEOUT: Duration = Duration::from_secs(600);
+pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(600);
 
-pub(crate) async fn exec(program: &str, args: &[String], timeout: Duration) -> Output {
+pub async fn exec(program: &str, args: &[String], timeout: Duration) -> Output {
     let mut command = crate::platform::command_async(program);
     command
         .args(args)
@@ -57,18 +57,18 @@ fn debug(message: &str) {
     crate::skills::debug_log_line(message);
 }
 
-pub(crate) fn has_control(text: &str) -> bool {
+pub fn has_control(text: &str) -> bool {
     text.chars().any(char::is_control)
 }
 
-pub(crate) fn refuse_control(command: &str) -> Result<(), PaneError> {
+pub fn refuse_control(command: &str) -> Result<(), PaneError> {
     match command.chars().find(|c| c.is_control()) {
         Some(c) => Err(PaneError(format!("Refusing to send command containing control character U+{:04X} to terminal pane", c as u32))),
         None => Ok(()),
     }
 }
 
-pub(crate) fn tmux_color(color: &str) -> Option<&'static str> {
+pub fn tmux_color(color: &str) -> Option<&'static str> {
     Some(match color {
         "red" => "red",
         "blue" => "blue",
@@ -145,7 +145,7 @@ fn login_shell() -> Option<String> {
     None
 }
 
-pub(crate) fn no_backend_message(platform: crate::platform::Platform) -> &'static str {
+pub fn no_backend_message(platform: crate::platform::Platform) -> &'static str {
     use crate::platform::Platform;
     match platform {
         Platform::Macos => "To use agent swarms, install tmux:\n  brew install tmux\nThen start a tmux session with: tmux new-session -s claude",

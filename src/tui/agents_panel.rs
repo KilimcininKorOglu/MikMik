@@ -7,8 +7,8 @@ use serde_json::{json, Map, Value};
 use crate::bash_ast::jsre::{re, Re};
 use crate::scheduled_firing::{first_line_width, truncate_width};
 
-pub(crate) const FIELD_UNITS: usize = 800;
-pub(crate) const CLASSIFIER_TAIL_UNITS: usize = 2000;
+pub const FIELD_UNITS: usize = 800;
+pub const CLASSIFIER_TAIL_UNITS: usize = 2000;
 
 pub const SUBSCRIPTION_PAST_DUE: &str = "MikMik can't use your Claude subscription, usually because a payment is past due \u{b7} Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly), or use an Anthropic API key instead";
 pub const CONSOLE_SIGN_IN_NOT_CONSOLE: &str = "MikMik can't use the Anthropic Console sign-in saved on this computer, usually because it isn't for a Console account \u{b7} Run /login and select \"Claude account with subscription\", or set up a Console account at https://platform.claude.com and run /login again, or use an Anthropic API key instead";
@@ -52,7 +52,7 @@ impl Classified {
     }
 }
 
-pub(crate) fn cap_units(text: &str, units: usize) -> String {
+pub fn cap_units(text: &str, units: usize) -> String {
     if text.encode_utf16().count() <= units {
         return text.to_string();
     }
@@ -133,7 +133,7 @@ fn in_fence(text: &str, at: usize) -> bool {
     open_fence(text, at).is_some()
 }
 
-pub(crate) fn closing_fence(text: &str) -> String {
+pub fn closing_fence(text: &str) -> String {
     open_fence(text, text.len()).map_or_else(String::new, |(marker, length)| format!("{}\n", (marker as char).to_string().repeat(length)))
 }
 

@@ -1,18 +1,18 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn which(name: &str) -> Option<PathBuf> {
+pub fn which(name: &str) -> Option<PathBuf> {
     let path = crate::runtime_env::var_os("PATH");
     let pathext = crate::runtime_env::var_os("PATHEXT");
     which_in(name, path.as_deref(), pathext.as_deref())
 }
 
-pub(crate) fn which_on(name: &str, path: &str) -> Option<PathBuf> {
+pub fn which_on(name: &str, path: &str) -> Option<PathBuf> {
     let pathext = crate::runtime_env::var_os("PATHEXT");
     which_in(name, Some(OsStr::new(path)), pathext.as_deref())
 }
 
-pub(crate) fn which_in(name: &str, path: Option<&OsStr>, pathext: Option<&OsStr>) -> Option<PathBuf> {
+pub fn which_in(name: &str, path: Option<&OsStr>, pathext: Option<&OsStr>) -> Option<PathBuf> {
     if name.is_empty() {
         return None;
     }
@@ -48,7 +48,7 @@ fn extensions(pathext: Option<&OsStr>) -> Vec<String> {
     if listed.is_empty() { [".exe", ".cmd", ".bat"].map(String::from).to_vec() } else { listed }
 }
 
-pub(crate) fn is_executable(path: &Path) -> bool {
+pub fn is_executable(path: &Path) -> bool {
     match std::fs::metadata(path) {
         Ok(meta) => meta.is_file() && (cfg!(not(unix)) || super::mode(&meta) & 0o111 != 0),
         Err(_) => false,

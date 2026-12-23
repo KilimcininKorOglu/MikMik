@@ -9,7 +9,7 @@ use super::engine::Answer;
 
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
-pub(crate) fn generation() -> u64 {
+pub fn generation() -> u64 {
     GENERATION.load(Ordering::Relaxed)
 }
 
@@ -25,11 +25,11 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 const TOAST_MS_MAX: u64 = 3_600_000;
 const RUNS_MAX: usize = 50;
 const URL_MAX: usize = 2048;
-pub(crate) const TOAST_MS: u64 = 4000;
+pub const TOAST_MS: u64 = 4000;
 const TEXT_MAX: usize = 2000;
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct ToastRun {
+pub struct ToastRun {
     pub text: String,
     pub color: Option<String>,
     pub dim: bool,
@@ -38,7 +38,7 @@ pub(crate) struct ToastRun {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Toast {
+pub struct Toast {
     pub plugin: String,
     pub text: String,
     pub timeout_ms: Option<u64>,
@@ -62,7 +62,7 @@ fn text_problem(text: Option<&Value>) -> Option<String> {
     }
 }
 
-pub(crate) const THEME_KEYS: [&str; 24] = [
+pub const THEME_KEYS: [&str; 24] = [
     "text", "inverseText", "inactive", "subtle", "suggestion", "claude", "success", "error", "warning", "permission", "planMode",
     "autoAccept", "bashBorder", "ide", "promptBorder", "secondaryText", "secondaryBorder", "remember", "background",
     "userMessageBackground", "selectionBg", "diffAdded", "diffRemoved", "merged",
@@ -219,7 +219,7 @@ const UNASKED_COLUMNS: u16 = 144;
 const ASKED_BEFORE_COLUMNS: u16 = 110;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Pane {
+pub struct Pane {
     pub id: String,
     pub plugin: String,
     pub title: String,
@@ -248,7 +248,7 @@ struct Panes {
 
 static PANES: std::sync::LazyLock<Mutex<Panes>> = std::sync::LazyLock::new(|| Mutex::new(Panes::default()));
 
-pub(crate) fn set_columns(columns: u16) {
+pub fn set_columns(columns: u16) {
     let mut panes = lock(&PANES);
     if panes.columns == Some(columns) {
         return;
@@ -467,14 +467,14 @@ pub(super) fn panes(plugin: &str) -> Value {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct PaneView {
+pub struct PaneView {
     pub pane: Pane,
     pub is_shown: bool,
     pub is_focused: bool,
     pub offset: u64,
 }
 
-pub(crate) fn placed_panes() -> Vec<PaneView> {
+pub fn placed_panes() -> Vec<PaneView> {
     let panes = lock(&PANES);
     panes
         .open
@@ -489,7 +489,7 @@ pub(crate) fn placed_panes() -> Vec<PaneView> {
         .collect()
 }
 
-pub(crate) fn dialog_pane() -> Option<PaneView> {
+pub fn dialog_pane() -> Option<PaneView> {
     let panes = lock(&PANES);
     panes.open.iter().find(|pane| pane.is_dialog).map(|pane| PaneView {
         pane: pane.clone(),
@@ -499,13 +499,13 @@ pub(crate) fn dialog_pane() -> Option<PaneView> {
     })
 }
 
-pub(crate) fn focused_pane() -> Option<Pane> {
+pub fn focused_pane() -> Option<Pane> {
     let panes = lock(&PANES);
     let id = panes.focused.clone()?;
     panes.open.iter().find(|pane| pane.id == id).cloned()
 }
 
-pub(crate) fn focus_pane(id: Option<&str>) {
+pub fn focus_pane(id: Option<&str>) {
     let mut panes = lock(&PANES);
     let id = id.filter(|id| panes.open.iter().any(|pane| pane.id == *id && pane.is_placed && !pane.is_dialog)).map(str::to_string);
     if panes.focused != id {
@@ -517,7 +517,7 @@ pub(crate) fn focus_pane(id: Option<&str>) {
     }
 }
 
-pub(crate) fn show_pane(id: &str) {
+pub fn show_pane(id: &str) {
     let mut panes = lock(&PANES);
     if panes.open.iter().any(|pane| pane.id == id && pane.is_placed && !pane.is_dialog) && panes.shown.as_deref() != Some(id) {
         panes.focused = panes.focused.as_ref().map(|_| id.to_string());
@@ -526,7 +526,7 @@ pub(crate) fn show_pane(id: &str) {
     }
 }
 
-pub(crate) fn scroll_pane(id: &str, offset: u64) {
+pub fn scroll_pane(id: &str, offset: u64) {
     let mut panes = lock(&PANES);
     if panes.offsets.get(id).copied().unwrap_or(0) != offset {
         panes.offsets.insert(id.to_string(), offset);
@@ -534,7 +534,7 @@ pub(crate) fn scroll_pane(id: &str, offset: u64) {
     }
 }
 
-pub(crate) fn close_by_person(id: &str) {
+pub fn close_by_person(id: &str) {
     let input = json!({ "id": id, "origin": { "kind": "person" } });
     let Some(io) = super::IO_RUNTIME.as_ref() else {
         let _ = close(None, &input);
@@ -556,7 +556,7 @@ pub(crate) fn close_by_person(id: &str) {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Drawn {
+pub struct Drawn {
     pub tree: Option<Value>,
     pub props: Option<Value>,
 }
@@ -582,7 +582,7 @@ fn forget_site(component: &str, request_id: &str) {
     }
 }
 
-pub(crate) fn site_pending(component: &str, request_id: &str) -> bool {
+pub fn site_pending(component: &str, request_id: &str) -> bool {
     lock(&SITES).get(&site_key(component, request_id)).is_some_and(|site| site.drawn.is_none())
 }
 
@@ -593,7 +593,7 @@ pub(super) fn invalidate_drawings() {
     changed();
 }
 
-pub(crate) fn render_input(component: &str, request_id: &str, plugin: Option<&str>, props: Value, viewport: Option<(u16, u16, bool)>) -> Value {
+pub fn render_input(component: &str, request_id: &str, plugin: Option<&str>, props: Value, viewport: Option<(u16, u16, bool)>) -> Value {
     let mut input = Map::new();
     input.insert("surface".into(), json!("terminal"));
     input.insert("component".into(), json!(component));
@@ -608,7 +608,7 @@ pub(crate) fn render_input(component: &str, request_id: &str, plugin: Option<&st
     Value::Object(input)
 }
 
-pub(crate) fn render(input: Value) -> Option<Drawn> {
+pub fn render(input: Value) -> Option<Drawn> {
     let engine = super::current().filter(|engine| engine.started.initialized())?;
     let component = input.get("component").and_then(Value::as_str).unwrap_or_default().to_string();
     let request_id = input.get("requestId").and_then(Value::as_str).unwrap_or_default().to_string();
@@ -687,7 +687,7 @@ pub(super) async fn settle(engine: &super::Engine, input: Value) -> (Drawn, Vec<
     (drawn, told)
 }
 
-pub(crate) fn press(plugin: &str, element: &str, component: &str, request_id: &str, link: Option<&str>) {
+pub fn press(plugin: &str, element: &str, component: &str, request_id: &str, link: Option<&str>) {
     let Some(engine) = super::current().filter(|engine| engine.started.initialized()) else { return };
     let Some(io) = super::IO_RUNTIME.as_ref() else { return };
     let mut input = json!({ "plugin": plugin, "element": element, "component": component, "requestId": request_id, "surface": "terminal" });
@@ -701,12 +701,12 @@ pub(crate) fn press(plugin: &str, element: &str, component: &str, request_id: &s
     });
 }
 
-pub(crate) fn input(plugin: &str, element: &str, component: &str, request_id: &str, kind: &str, value: &str, done: impl FnOnce(Option<String>) + Send + 'static) {
+pub fn input(plugin: &str, element: &str, component: &str, request_id: &str, kind: &str, value: &str, done: impl FnOnce(Option<String>) + Send + 'static) {
     let input = json!({ "plugin": plugin, "element": element, "component": component, "requestId": request_id, "surface": "terminal", "kind": kind, "value": value });
     raise_field("ui.input", input, done);
 }
 
-pub(crate) fn select(plugin: &str, element: &str, component: &str, request_id: &str, value: &str, done: impl FnOnce(Option<String>) + Send + 'static) {
+pub fn select(plugin: &str, element: &str, component: &str, request_id: &str, value: &str, done: impl FnOnce(Option<String>) + Send + 'static) {
     let input = json!({ "plugin": plugin, "element": element, "component": component, "requestId": request_id, "surface": "terminal", "value": value });
     raise_field("ui.select", input, done);
 }
@@ -729,7 +729,7 @@ fn raise_field(event: &'static str, input: Value, done: impl FnOnce(Option<Strin
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum KeyVerdict {
+pub enum KeyVerdict {
     Pass,
     Take,
     Swap(String),
@@ -737,7 +737,7 @@ pub(crate) enum KeyVerdict {
 
 const KEY_WAIT: Duration = Duration::from_millis(100);
 
-pub(crate) fn key(component: &str, request_id: &str, plugin: Option<&str>, key: &str, ctrl: bool, shift: bool, meta: bool, action: Option<&str>) -> KeyVerdict {
+pub fn key(component: &str, request_id: &str, plugin: Option<&str>, key: &str, ctrl: bool, shift: bool, meta: bool, action: Option<&str>) -> KeyVerdict {
     let Some(engine) = super::current().filter(|engine| engine.started.initialized()) else { return KeyVerdict::Pass };
     let Some(io) = super::IO_RUNTIME.as_ref() else { return KeyVerdict::Pass };
     let mut input = json!({ "component": component, "requestId": request_id, "key": key, "ctrl": ctrl, "shift": shift, "meta": meta });
@@ -774,7 +774,7 @@ pub(super) fn person(plugin: &str) {
     lock(&PERSON).insert(plugin.to_string());
 }
 
-pub(crate) struct ViewRequest {
+pub struct ViewRequest {
     pub plugin: String,
     pub agent_id: Option<String>,
     pub done: Box<dyn FnOnce(&'static str) + Send>,
@@ -822,7 +822,7 @@ pub(super) fn view(plugin: &str, args: Value, done: Wait) {
     changed();
 }
 
-pub(crate) fn take_view_requests() -> Vec<ViewRequest> {
+pub fn take_view_requests() -> Vec<ViewRequest> {
     std::mem::take(&mut *lock(&VIEWS))
 }
 
@@ -843,7 +843,7 @@ pub(super) fn invalidate_problem(args: &Value) -> Option<String> {
     }
 }
 
-pub(crate) fn view_props(fullscreen: bool, scroll: usize, max_scroll: usize, agent_id: Option<String>) -> Value {
+pub fn view_props(fullscreen: bool, scroll: usize, max_scroll: usize, agent_id: Option<String>) -> Value {
     let mut view = Map::new();
     if let Some(agent) = agent_id {
         view.insert("agentId".into(), Value::String(agent));
@@ -854,7 +854,7 @@ pub(crate) fn view_props(fullscreen: bool, scroll: usize, max_scroll: usize, age
     Value::Object(view)
 }
 
-pub(crate) const TEXT_BUDGET: usize = 100_000;
+pub const TEXT_BUDGET: usize = 100_000;
 
 fn js_len(text: &str) -> usize {
     text.encode_utf16().count()
@@ -1120,7 +1120,7 @@ fn within_budget(node: &Value, budget: &mut Budget) -> Value {
     }
 }
 
-pub(crate) fn clip_text(tree: &Value) -> (Value, Option<(usize, usize)>) {
+pub fn clip_text(tree: &Value) -> (Value, Option<(usize, usize)>) {
     let mut budget = Budget::new();
     let drawn = within_budget(tree, &mut budget);
     let cut = budget.cut.then_some((budget.written, budget.drawn));
@@ -1174,13 +1174,13 @@ fn shortened(value: &Value, budget: &mut Budget) -> Value {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct OwnProps {
+pub struct OwnProps {
     pub props: Value,
     pub cut: Option<(usize, usize)>,
     pub names: Vec<String>,
 }
 
-pub(crate) fn own_props(original: &Value, handed: &Value, trail: &[Value]) -> OwnProps {
+pub fn own_props(original: &Value, handed: &Value, trail: &[Value]) -> OwnProps {
     let mut budget = Budget::new();
     let mut names: Vec<String> = Vec::new();
     let mut props = handed.clone();

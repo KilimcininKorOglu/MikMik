@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct Ownership {
+pub struct Ownership {
     pub declared: bool,
     pub host_owned: BTreeSet<String>,
     pub operator: BTreeSet<String>,
@@ -36,12 +36,12 @@ fn comparable(config: &Value) -> Value {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct Note {
+pub struct Note {
     pub level: &'static str,
     pub text: String,
 }
 
-pub(crate) fn sort(specs: &[String], cwd: &Path, env: &dyn Fn(&str) -> Option<String>) -> (Ownership, Vec<Note>) {
+pub fn sort(specs: &[String], cwd: &Path, env: &dyn Fn(&str) -> Option<String>) -> (Ownership, Vec<Note>) {
     let mut notes = Vec::new();
     let copy_path = runner_child(env).then(|| env("CLAUDE_CODE_REMOTE_MCP_CONFIG")).flatten().filter(|path| !path.is_empty());
     let delivered: Option<Map<String, Value>> = copy_path.map(|path| {
@@ -100,7 +100,7 @@ pub(crate) fn sort(specs: &[String], cwd: &Path, env: &dyn Fn(&str) -> Option<St
     (ownership, notes)
 }
 
-pub(crate) fn record(specs: &[String], cwd: &Path) {
+pub fn record(specs: &[String], cwd: &Path) {
     let (ownership, notes) = sort(specs, cwd, &|name| crate::runtime_env::var(name).ok());
     for note in notes {
         crate::skills::debug_log_at(&note.level.to_uppercase(), &note.text);
@@ -108,7 +108,7 @@ pub(crate) fn record(specs: &[String], cwd: &Path) {
     *OWNERSHIP.lock().unwrap_or_else(|error| error.into_inner()) = Some(ownership);
 }
 
-pub(crate) fn set_servers_authority() -> Option<(Map<String, Value>, String)> {
+pub fn set_servers_authority() -> Option<(Map<String, Value>, String)> {
     if !crate::env_registry::env_bool("CLAUDE_CODE_REMOTE") {
         return None;
     }

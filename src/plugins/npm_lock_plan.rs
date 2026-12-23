@@ -14,7 +14,7 @@ const NOTE_NAMES: usize = 10;
 const NODE_MODULES: &str = "node_modules/";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Refusal(pub(crate) String);
+pub struct Refusal(pub(crate) String);
 
 type Refused<T> = std::result::Result<T, Refusal>;
 
@@ -23,7 +23,7 @@ fn refuse<T>(message: String) -> Refused<T> {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Plan {
+pub struct Plan {
     pub(crate) package_count: usize,
     pub(crate) left_out_note: Option<String>,
     pub(crate) unmet_dependency: Option<String>,
@@ -31,24 +31,24 @@ pub(crate) struct Plan {
     pub(crate) lockfile: Value,
 }
 
-pub(crate) fn package_name(name: &str) -> bool {
+pub fn package_name(name: &str) -> bool {
     crate::plugin_npm::npm_name(name)
 }
 
-pub(crate) fn version_spec(spec: &str) -> bool {
+pub fn version_spec(spec: &str) -> bool {
     crate::plugin_npm::version_spec(spec)
 }
 
-pub(crate) fn valid_range(range: &str) -> bool {
+pub fn valid_range(range: &str) -> bool {
     crate::plugin_npm::valid_range(range)
 }
 
-pub(crate) fn exact_version(text: &str) -> bool {
+pub fn exact_version(text: &str) -> bool {
     let trimmed = text.trim();
     text.len() <= 256 && !trimmed.starts_with('=') && crate::updater::Version::parse(trimmed).is_some()
 }
 
-pub(crate) fn satisfies(version: &str, range: &str) -> bool {
+pub fn satisfies(version: &str, range: &str) -> bool {
     compare_range(range, version).is_some_and(|(fits, _)| fits)
 }
 
@@ -60,7 +60,7 @@ fn strings(value: &Value) -> bool {
     value.as_array().is_some_and(|items| items.iter().all(Value::is_string))
 }
 
-pub(crate) fn js_string(value: Option<&Value>) -> String {
+pub fn js_string(value: Option<&Value>) -> String {
     match value {
         None => "undefined".into(),
         Some(Value::String(text)) => text.clone(),
@@ -74,7 +74,7 @@ pub(crate) fn js_string(value: Option<&Value>) -> String {
     }
 }
 
-pub(crate) fn shown(text: &str, max: usize) -> String {
+pub fn shown(text: &str, max: usize) -> String {
     super::display_text(text, max)
         .replace(['\u{2bb}', '\u{2bc}', '\''], "\u{2019}")
         .replace('"', "\u{201d}")
@@ -84,7 +84,7 @@ fn quoted(name: &str) -> String {
     format!("\"{}\"", shown(name, 120))
 }
 
-pub(crate) fn parse_object(text: &str, file: &str) -> Refused<Map<String, Value>> {
+pub fn parse_object(text: &str, file: &str) -> Refused<Map<String, Value>> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     match serde_json::from_str::<Value>(text) {
         Err(_) => refuse(format!("its {file} is not valid JSON")),
@@ -468,7 +468,7 @@ fn prune(root: &mut Map<String, Value>, packages: &mut Map<String, Value>, raw: 
     Ok((note, unmet))
 }
 
-pub(crate) fn plan(package_json: &str, lockfile: &str, file: &str, default_http: Option<&str>, pruned: bool) -> Refused<Plan> {
+pub fn plan(package_json: &str, lockfile: &str, file: &str, default_http: Option<&str>, pruned: bool) -> Refused<Plan> {
     let package = parse_object(package_json, "package.json")?;
     let locked = parse_object(lockfile, file)?;
     if !matches!(locked.get("lockfileVersion").and_then(Value::as_f64), Some(version) if version == 2.0 || version == 3.0) {

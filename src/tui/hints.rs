@@ -1,7 +1,7 @@
 use bun_width::StringWidth;
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Hint {
+pub struct Hint {
     pub action: Option<&'static str>,
     pub scope: Option<&'static str>,
     pub on: Vec<String>,
@@ -11,7 +11,7 @@ pub(crate) struct Hint {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum OnlyIn {
+pub enum OnlyIn {
     List,
     Question,
 }
@@ -27,7 +27,7 @@ impl Hint {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Declaration {
+pub struct Declaration {
     pub hints: Vec<Hint>,
     pub node: bool,
     pub inside: bool,
@@ -106,13 +106,13 @@ const PAIRS: [[&str; 2]; 4] = [
 const DROPPED_FIRST: [(Kind, &str); 3] = [(Kind::Move, "navigate"), (Kind::Switch, "switch"), (Kind::Enter, "select")];
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Row {
+pub struct Row {
     pub text: String,
     pub had_entry_without_description: bool,
     pub has_handler_inside: bool,
 }
 
-pub(crate) fn row(
+pub fn row(
     declarations: &[Declaration],
     enter_action: Option<&str>,
     undeclared_enter_action: Option<&str>,
@@ -242,7 +242,7 @@ fn row_with(
     }
 }
 
-pub(crate) fn dialog_row(inside: &[Declaration], keys: Vec<Hint>, enter_action: Option<&str>, escape_action: Option<&str>, width: Option<usize>) -> String {
+pub fn dialog_row(inside: &[Declaration], keys: Vec<Hint>, enter_action: Option<&str>, escape_action: Option<&str>, width: Option<usize>) -> String {
     let mut frame = keys;
     frame.push(Hint::action("confirm:no", "Confirmation", escape_action));
     frame.push(Hint::action("app:interrupt", "Confirmation", None));
@@ -254,7 +254,7 @@ pub(crate) fn dialog_row(inside: &[Declaration], keys: Vec<Hint>, enter_action: 
     row(&declarations, enter_action, undeclared_enter, Some(escape), width).text
 }
 
-pub(crate) fn list_declaration(count: usize, accepts: bool, row_actions: &[(&str, &str)]) -> Declaration {
+pub fn list_declaration(count: usize, accepts: bool, row_actions: &[(&str, &str)]) -> Declaration {
     let mut hints = Vec::new();
     if count > 1 {
         hints.push(Hint::action("select:previous", "Select", None));
@@ -269,7 +269,7 @@ pub(crate) fn list_declaration(count: usize, accepts: bool, row_actions: &[(&str
     Declaration::inside(hints)
 }
 
-pub(crate) fn list_select(options: usize) -> Declaration {
+pub fn list_select(options: usize) -> Declaration {
     let mut hints = Vec::new();
     if options > 1 {
         hints.push(Hint { only_in: Some(OnlyIn::List), ..Hint::action("select:previous", "Select", None) });

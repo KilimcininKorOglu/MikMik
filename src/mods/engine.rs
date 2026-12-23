@@ -18,21 +18,21 @@ use serde_json::{json, Value};
 const JSX_RUNTIME: &str = include_str!("jsx.js");
 
 #[path = "client.rs"]
-pub(crate) mod client;
+pub mod client;
 
 #[path = "plugin_test.rs"]
-pub(crate) mod plugin_test;
+pub mod plugin_test;
 
-pub(crate) type Answer = Result<Option<Value>, String>;
+pub type Answer = Result<Option<Value>, String>;
 
-pub(crate) trait Host: Send + Sync + 'static {
+pub trait Host: Send + Sync + 'static {
     fn op(&self, plugin: &str, op: &str, args: Value) -> Answer;
     fn op_async(&self, plugin: &str, op: &str, args: Value, done: Box<dyn FnOnce(Answer) + Send>);
     fn hook_failed(&self, report: Value);
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct ModuleArgs {
+pub struct ModuleArgs {
     pub name: String,
     pub root: PathBuf,
     pub tier: String,
@@ -45,12 +45,12 @@ pub(crate) struct ModuleArgs {
 }
 
 #[derive(Debug)]
-pub(crate) enum Step {
+pub enum Step {
     Core { call: u64, input: Value },
     Done(Result<Value, String>),
 }
 
-pub(crate) enum ToWorker {
+pub enum ToWorker {
     Load { module: ModuleArgs, reply: tokio::sync::oneshot::Sender<Result<Vec<String>, String>> },
     Build { names: Vec<String>, reply: tokio::sync::oneshot::Sender<Result<Value, String>> },
     Dispatch { id: u64, event: String, input: Value, origin: Option<Value>, only: Option<Vec<String>>, steps: tokio::sync::mpsc::UnboundedSender<Step> },
@@ -292,7 +292,7 @@ fn install_jsx(context: &mut Context, h: &JsValue, fragment: &JsValue) -> JsResu
     context.register_global_property(js_string!("Fragment"), fragment.clone(), kept)
 }
 
-pub(crate) struct Worker {
+pub struct Worker {
     context: Context,
     queue: Rc<Queue>,
     loader: Rc<Loader>,
@@ -640,7 +640,7 @@ impl Worker {
     }
 }
 
-pub(crate) fn run(host: std::sync::Arc<dyn Host>, inbox: std::sync::mpsc::Receiver<ToWorker>, own: std::sync::mpsc::Sender<ToWorker>, ready: std::sync::mpsc::Sender<Result<(), String>>) {
+pub fn run(host: std::sync::Arc<dyn Host>, inbox: std::sync::mpsc::Receiver<ToWorker>, own: std::sync::mpsc::Sender<ToWorker>, ready: std::sync::mpsc::Sender<Result<(), String>>) {
     let mut worker = match Worker::new(host, own) {
         Ok(worker) => {
             let _ = ready.send(Ok(()));

@@ -7,14 +7,14 @@ mod url_event;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub(crate) use register::register_once;
+pub use register::register_once;
 
-pub(crate) const SCHEME: &str = "claude-cli";
-pub(crate) const HANDLER_BUNDLE_ID: &str = "com.anthropic.claude-code-url-handler";
+pub const SCHEME: &str = "claude-cli";
+pub const HANDLER_BUNDLE_ID: &str = "com.anthropic.claude-code-url-handler";
 
 const INJECTED_ARGUMENTS: &str = "mikmik: rejected deep-link invocation \u{2014} unexpected arguments after the URI.\nThe OS protocol handler passes exactly `--handle-uri <uri>`; extra arguments indicate argument injection via the URL. If invoking --handle-uri manually, place other flags before it.";
 
-pub(crate) fn process_entry(argv: &[String]) -> Option<i32> {
+pub fn process_entry(argv: &[String]) -> Option<i32> {
     if let Some(at) = argv.iter().position(|arg| arg == "--handle-uri") {
         if let Some(uri) = argv.get(at + 1).filter(|uri| !uri.is_empty()) {
             if argv.len() > at + 2 {
@@ -40,7 +40,7 @@ fn url_scheme_launch() -> i32 {
     1
 }
 
-pub(crate) struct LaunchPrompt {
+pub struct LaunchPrompt {
     pub(crate) from_link: bool,
     pub(crate) length: usize,
     pub(crate) text: Option<String>,
@@ -48,11 +48,11 @@ pub(crate) struct LaunchPrompt {
 
 static LAUNCH_PROMPT: OnceLock<LaunchPrompt> = OnceLock::new();
 
-pub(crate) fn launch_prompt() -> Option<&'static LaunchPrompt> {
+pub fn launch_prompt() -> Option<&'static LaunchPrompt> {
     LAUNCH_PROMPT.get()
 }
 
-pub(crate) struct LaunchFlags<'a> {
+pub struct LaunchFlags<'a> {
     pub(crate) origin: bool,
     pub(crate) prefill_b64: Option<&'a str>,
     pub(crate) cwd_b64: Option<&'a str>,
@@ -88,7 +88,7 @@ fn decode_b64url(text: &str) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
-pub(crate) fn apply_launch_flags(prefill: &mut Option<String>, flags: &LaunchFlags) {
+pub fn apply_launch_flags(prefill: &mut Option<String>, flags: &LaunchFlags) {
     if !flags.origin {
         return;
     }
@@ -108,7 +108,7 @@ pub(crate) fn apply_launch_flags(prefill: &mut Option<String>, flags: &LaunchFla
     }
 }
 
-pub(crate) fn note_launch(prefill: Option<&str>, flags: &LaunchFlags) {
+pub fn note_launch(prefill: Option<&str>, flags: &LaunchFlags) {
     let prefill = prefill.filter(|text| !text.is_empty());
     let length = prefill.map(|text| text.encode_utf16().count());
     if flags.origin {
@@ -123,7 +123,7 @@ pub(crate) fn note_launch(prefill: Option<&str>, flags: &LaunchFlags) {
 }
 
 const STALE_FETCH_MS: f64 = 604_800_000.0;
-pub(crate) const LONG_PROMPT: usize = 1000;
+pub const LONG_PROMPT: usize = 1000;
 
 fn origin_note(cwd: &Path, prefill_length: Option<usize>, repo: Option<&str>, last_fetch: Option<f64>) -> String {
     let home = crate::platform::home_dir().unwrap_or_default();
@@ -171,7 +171,7 @@ fn git_dir(cwd: &Path) -> Option<PathBuf> {
     Some(dot_git)
 }
 
-pub(crate) fn track_repo_path(cwd: &Path) {
+pub fn track_repo_path(cwd: &Path) {
     let cwd = cwd.to_path_buf();
     std::thread::spawn(move || {
         let Some(repo) = crate::cloud::current_repo(&cwd) else {

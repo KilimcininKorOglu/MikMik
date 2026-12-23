@@ -29,7 +29,7 @@ pub mod osc_code {
     pub const GHOSTTY: u32 = 777;
 }
 
-pub(crate) fn env(name: &str) -> Option<String> {
+pub fn env(name: &str) -> Option<String> {
     crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
@@ -137,16 +137,16 @@ pub fn osc52_utf8_bug() -> bool {
 static DOTTED: std::sync::LazyLock<regex::Regex> =
     std::sync::LazyLock::new(|| regex::Regex::new(r"^(\d+)\.(\d+)\.(\d+)").expect("valid pattern"));
 
-pub(crate) fn which(program: &str) -> Option<String> {
+pub fn which(program: &str) -> Option<String> {
     crate::platform::which(program).map(|path| path.display().to_string())
 }
 
-pub(crate) struct Ran {
+pub struct Ran {
     pub code: i32,
     pub stdout: String,
 }
 
-pub(crate) fn run(program: &str, args: &[&str], input: Option<&str>, timeout: Duration) -> Ran {
+pub fn run(program: &str, args: &[&str], input: Option<&str>, timeout: Duration) -> Ran {
     let failed = Ran { code: 1, stdout: String::new() };
     let Ok(mut child) = crate::platform::command(program)
         .args(args)
@@ -190,7 +190,7 @@ pub(crate) fn run(program: &str, args: &[&str], input: Option<&str>, timeout: Du
     }
 }
 
-pub(crate) fn feed(program: &str, args: &[&str], timeout: Duration, input: &str) -> Option<i32> {
+pub fn feed(program: &str, args: &[&str], timeout: Duration, input: &str) -> Option<i32> {
     let mut child = crate::platform::command(program)
         .args(args)
         .stdin(Stdio::piped())
@@ -215,7 +215,7 @@ pub(crate) fn feed(program: &str, args: &[&str], timeout: Duration, input: &str)
     }
 }
 
-pub(crate) fn js_len(text: &str) -> usize {
+pub fn js_len(text: &str) -> usize {
     text.encode_utf16().count()
 }
 

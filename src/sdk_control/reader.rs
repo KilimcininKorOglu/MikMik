@@ -40,16 +40,16 @@ fn frame_client_platform(line: &str) -> Option<String> {
 
 static PLATFORMS: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn note_client_platform(queued_uuid: &str, platform: &str) {
+pub fn note_client_platform(queued_uuid: &str, platform: &str) {
     PLATFORMS.lock().unwrap_or_else(|error| error.into_inner()).push((queued_uuid.to_string(), platform.to_string()));
 }
 
 #[cfg(test)]
-pub(crate) fn noted_client_platform(queued_uuid: &str) -> Option<String> {
+pub fn noted_client_platform(queued_uuid: &str) -> Option<String> {
     PLATFORMS.lock().unwrap_or_else(|error| error.into_inner()).iter().find(|(uuid, _)| uuid == queued_uuid).map(|(_, platform)| platform.clone())
 }
 
-pub(crate) fn begin_turn(queued: Option<&[crate::transcript::Queued]>) {
+pub fn begin_turn(queued: Option<&[crate::transcript::Queued]>) {
     let mut platforms = PLATFORMS.lock().unwrap_or_else(|error| error.into_inner());
     let items = queued.unwrap_or_default();
     let platform = items.first().and_then(|first| platforms.iter().find(|(uuid, _)| *uuid == first.uuid)).map(|(_, platform)| platform.clone());
@@ -62,7 +62,7 @@ pub(crate) fn begin_turn(queued: Option<&[crate::transcript::Queued]>) {
 
 static SYNTHETIC: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn is_synthetic(queued_uuid: &str) -> bool {
+pub fn is_synthetic(queued_uuid: &str) -> bool {
     SYNTHETIC.lock().unwrap_or_else(|error| error.into_inner()).iter().any(|uuid| uuid == queued_uuid)
 }
 
@@ -73,13 +73,13 @@ fn frame_is_synthetic(line: &str) -> bool {
 
 static NOT_TYPED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn is_not_typed(queued_uuid: &str) -> bool {
+pub fn is_not_typed(queued_uuid: &str) -> bool {
     NOT_TYPED.lock().unwrap_or_else(|error| error.into_inner()).iter().any(|uuid| uuid == queued_uuid)
 }
 
 static BRIDGE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn is_bridge_origin(queued_uuid: &str) -> bool {
+pub fn is_bridge_origin(queued_uuid: &str) -> bool {
     BRIDGE.lock().unwrap_or_else(|error| error.into_inner()).iter().any(|uuid| uuid == queued_uuid)
 }
 
@@ -274,17 +274,17 @@ pub fn start(rt: Arc<Runtime>, session: SessionHandle) -> oneshot::Sender<()> {
     ack_tx
 }
 
-pub(crate) fn enqueue_meta(rt: &Runtime, text: String) {
+pub fn enqueue_meta(rt: &Runtime, text: String) {
     let marks = Marks { synthetic: true, human: false, priority: crate::transcript::QueuePriority::Later, client_platform: None, not_typed: false, bridge: false };
     enqueue(rt, InputContent::Text(text), None, None, marks);
 }
 
-pub(crate) fn enqueue_remote(rt: &Runtime, prompt: InputContent, client_uuid: Option<String>, human: bool) {
+pub fn enqueue_remote(rt: &Runtime, prompt: InputContent, client_uuid: Option<String>, human: bool) {
     let marks = Marks { synthetic: !human, human, priority: crate::transcript::QueuePriority::Next, client_platform: None, not_typed: false, bridge: false };
     enqueue(rt, prompt, client_uuid, None, marks);
 }
 
-pub(crate) fn enqueue_bridge(rt: &Runtime, prompt: InputContent, client_uuid: Option<String>, typed: bool, human: bool, uuid: String) {
+pub fn enqueue_bridge(rt: &Runtime, prompt: InputContent, client_uuid: Option<String>, typed: bool, human: bool, uuid: String) {
     let marks = Marks { synthetic: !human, human, priority: crate::transcript::QueuePriority::Next, client_platform: None, not_typed: human && !typed, bridge: human };
     enqueue_named(rt, prompt, client_uuid, None, marks, uuid);
 }

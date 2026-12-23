@@ -5,28 +5,28 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-pub(crate) mod automount;
+pub mod automount;
 mod bridge;
-pub(crate) mod command_lists;
-pub(crate) mod git_notes;
-pub(crate) mod network;
+pub mod command_lists;
+pub mod git_notes;
+pub mod network;
 mod grant_vet;
-pub(crate) mod git_set_aside;
-pub(crate) mod helper_env;
-pub(crate) mod instructions;
-pub(crate) mod programs;
+pub mod git_set_aside;
+pub mod helper_env;
+pub mod instructions;
+pub mod programs;
 mod proxy;
-pub(crate) mod read_fence;
-pub(crate) mod repositories;
-pub(crate) mod scrub;
-pub(crate) mod seccomp;
+pub mod read_fence;
+pub mod repositories;
+pub mod scrub;
+pub mod seccomp;
 mod seatbelt_failure;
-pub(crate) mod root_move_hold;
+pub mod root_move_hold;
 #[cfg(unix)]
-pub(crate) mod runner_folders;
-pub(crate) mod shown_lists;
+pub mod runner_folders;
+pub mod shown_lists;
 
-pub(crate) async fn seatbelt_failure_text(policy: &Policy, profile: &str, output: &str, cwd: &Path, roots: &[PathBuf]) -> Option<String> {
+pub async fn seatbelt_failure_text(policy: &Policy, profile: &str, output: &str, cwd: &Path, roots: &[PathBuf]) -> Option<String> {
     let mut denies = read_denies(policy, cwd);
     denies.extend(credential_stores(policy).map(|stores| stores.denies).unwrap_or_default());
     denies.extend(read_fence::plan(policy, cwd, roots).unwrap_or_default().denies);
@@ -181,14 +181,14 @@ fn link_spellings(path: &Path) -> [PathBuf; 2] {
     [resolve(path), link]
 }
 
-pub(crate) struct CredentialStores {
+pub struct CredentialStores {
     pub(crate) denies: Vec<PathBuf>,
     /// What stays readable in a hidden `~/.ssh`: known_hosts, allowed_signers
     /// and up to 100 public keys.
     pub(crate) readable: Vec<PathBuf>,
 }
 
-pub(crate) fn credential_stores(policy: &Policy) -> Option<CredentialStores> {
+pub fn credential_stores(policy: &Policy) -> Option<CredentialStores> {
     if !policy.hide_credential_stores || policy.filesystem_disabled {
         return None;
     }
@@ -447,7 +447,7 @@ impl Default for Policy {
     }
 }
 
-pub(crate) fn auto_allow_default() -> bool {
+pub fn auto_allow_default() -> bool {
     !crate::config::growthbook_safe_gate("bot_protected_tengu_compiled_pudding", true)
 }
 
@@ -956,14 +956,14 @@ impl Policy {
 static SESSION: LazyLock<std::sync::RwLock<std::sync::Arc<Policy>>> =
     LazyLock::new(|| std::sync::RwLock::new(std::sync::Arc::new(Policy::derive_session())));
 
-pub(crate) fn log_runtime_lookup() {
+pub fn log_runtime_lookup() {
     let policy = Policy::session();
     if policy.enabled && policy.backend() != Backend::None && programs::proxy_agent().is_none() {
         crate::skills::debug_log_line("Didn't use any global install of sandbox-runtime from PATH. If Java tools can't reach the network in the sandbox, run npm i -g --prefix ~/.npm-global @anthropic-ai/sandbox-runtime, then restart MikMik.");
     }
 }
 
-pub(crate) fn refresh_session() {
+pub fn refresh_session() {
     let next = Policy::derive_session();
     let mut slot = SESSION.write().unwrap_or_else(|error| error.into_inner());
     if **slot != next {
@@ -972,7 +972,7 @@ pub(crate) fn refresh_session() {
 }
 
 #[must_use]
-pub(crate) struct CommandNetworkLists(String);
+pub struct CommandNetworkLists(String);
 
 impl Drop for CommandNetworkLists {
     fn drop(&mut self) {
@@ -982,11 +982,11 @@ impl Drop for CommandNetworkLists {
 
 static UNSANDBOXED_DISABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn disable_unsandboxed_commands() {
+pub fn disable_unsandboxed_commands() {
     UNSANDBOXED_DISABLED.store(true, std::sync::atomic::Ordering::SeqCst);
 }
 
-pub(crate) fn unsandboxed_commands_disabled() -> bool {
+pub fn unsandboxed_commands_disabled() -> bool {
     UNSANDBOXED_DISABLED.load(std::sync::atomic::Ordering::SeqCst)
 }
 
@@ -1194,7 +1194,7 @@ fn java_tool_options(inherited: Option<&str>) -> String {
     }
 }
 
-pub(crate) fn annotate_violations(command: &str, stderr: &str) -> String {
+pub fn annotate_violations(command: &str, stderr: &str) -> String {
     proxy::annotate(command, stderr)
 }
 
@@ -1277,7 +1277,7 @@ fn seatbelt_usable() -> bool {
     *SEATBELT_USABLE
 }
 
-pub(crate) fn wsl1() -> bool {
+pub fn wsl1() -> bool {
     crate::platform::platform() == crate::platform::Platform::Wsl && crate::platform::os_release().ends_with("-Microsoft")
 }
 
@@ -1337,7 +1337,7 @@ fn expand(entry: &str, cwd: &Path) -> PathBuf {
     }
 }
 
-pub(crate) fn worktree_add_dir(raw: &Path, launch: &Path, worktree: &Path) -> PathBuf {
+pub fn worktree_add_dir(raw: &Path, launch: &Path, worktree: &Path) -> PathBuf {
     let normalize = |path: &Path| {
         let mut result = PathBuf::new();
         for part in path.components() {
@@ -1500,7 +1500,7 @@ fn rewind_folders_from(wraps: &SessionWraps, now: (Vec<PathBuf>, bool), filesyst
     out
 }
 
-pub(crate) fn rewind_write_folders(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Vec<PathBuf> {
+pub fn rewind_write_folders(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Vec<PathBuf> {
     if policy.backend() == Backend::None || !policy.active() {
         return Vec::new();
     }
@@ -2372,7 +2372,7 @@ fn bubblewrap_failure(path: PathBuf) -> Option<BubblewrapFailure> {
     if checked == &path { result.clone() } else { probe() }
 }
 
-pub(crate) fn bubblewrap_refusal(path: PathBuf) -> Option<String> {
+pub fn bubblewrap_refusal(path: PathBuf) -> Option<String> {
     bubblewrap_failure(path).map(|failure| failure.explanation())
 }
 

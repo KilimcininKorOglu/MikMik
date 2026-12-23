@@ -20,7 +20,7 @@ fn path() -> PathBuf {
     crate::config::config_dir().join("state").join(format!("{STEM}.json"))
 }
 
-pub(crate) fn file() -> PathBuf {
+pub fn file() -> PathBuf {
     path()
 }
 
@@ -36,7 +36,7 @@ fn enabled() -> bool {
     crate::config::growthbook_feature("tengu_dreamy_sundae").is_none_or(|value| value != Value::Bool(false))
 }
 
-pub(crate) fn key(config: &ServerConfig) -> Option<String> {
+pub fn key(config: &ServerConfig) -> Option<String> {
     match config.transport_name().as_str() {
         "claudeai-proxy" => config.extra.str_at("id").map(str::to_string),
         _ if config.command.is_some() => {
@@ -185,7 +185,7 @@ fn burned(key: &str) -> bool {
     BURNED.lock().unwrap_or_else(|error| error.into_inner()).contains(key)
 }
 
-pub(crate) fn remembered_legacy(config: &ServerConfig) -> bool {
+pub fn remembered_legacy(config: &ServerConfig) -> bool {
     let Some(key) = key(config) else { return false };
     let transport = config.transport_name();
     if transport == "claudeai-proxy"
@@ -205,7 +205,7 @@ pub(crate) fn remembered_legacy(config: &ServerConfig) -> bool {
     cached(&mut read, &path).get(&key).and_then(entry).is_some_and(|verdict| holds(&key, &verdict, now_ms()))
 }
 
-pub(crate) fn remember_legacy(config: &ServerConfig) {
+pub fn remember_legacy(config: &ServerConfig) {
     let Some(key) = key(config) else { return };
     let stateless = config.transport_name() == "claudeai-proxy" && config.extra.get("stateless") == Some(&Value::Bool(true));
     if stateless || burned(&key) || !enabled() {
@@ -225,7 +225,7 @@ fn remember_at(path: &Path, key: &str, now: i64) {
     });
 }
 
-pub(crate) fn forget(config: &ServerConfig) {
+pub fn forget(config: &ServerConfig) {
     let Some(key) = key(config) else { return };
     forget_at(&path(), &key, now_ms());
 }
@@ -241,7 +241,7 @@ fn forget_at(path: &Path, key: &str, now: i64) {
     });
 }
 
-pub(crate) fn burn(config: &ServerConfig) {
+pub fn burn(config: &ServerConfig) {
     let Some(key) = key(config) else { return };
     BURNED.lock().unwrap_or_else(|error| error.into_inner()).insert(key.clone());
     forget_at(&path(), &key, now_ms());

@@ -14,28 +14,28 @@ const SURFACE: &str = "claude_code";
 const EMAIL_LIMIT: usize = 254;
 const NOTICE_LIMIT: usize = 500;
 
-pub(crate) const CONFIRM_TIMED_OUT: &str = "Sign-in timed out while waiting for you to continue. Try again.";
-pub(crate) const NO_GATEWAY_URL: &str = "Gateway login is required by your organization's policy, but no gateway URL is configured. Contact your IT administrator.";
-pub(crate) const FIRST_TRUST: &str = "You haven't connected to this gateway before. Once trusted, it can push settings to this machine that execute commands and change your environment. Only continue if this is your organization's gateway.";
-pub(crate) const CERTIFICATE_CHANGED: &str = "The TLS certificate for this gateway has changed since you last connected. Only continue if your administrator has confirmed a certificate rotation.";
-pub(crate) const FINGERPRINT_LABEL: &str = "Certificate fingerprint (SHA-256):";
-pub(crate) const TRUST_LABEL: &str = "Yes, trust this gateway";
-pub(crate) const CONFIRM_CODE: &str = "A browser window should have opened. After signing in with your identity provider, confirm this code on the verification page:";
-pub(crate) const BROWSER_FALLBACK: &str = "Browser didn't open? Visit:";
-pub(crate) const ACCOUNT_WARNING: &str = "Continue only if this is your account; that organization's settings will then apply to this machine. Otherwise go back: nothing is saved, and you can sign in again.";
-pub(crate) const CONTINUE_LABEL: &str = "Yes, continue";
-pub(crate) const PIN_CHANGED_DURING_SIGN_IN: &str = "The gateway's TLS certificate changed during sign-in: it no longer matches the one you trusted. Aborting without storing credentials; start the sign-in again to review the new certificate.";
-pub(crate) const SIGN_IN_LIMITED: &str = "The gateway is limiting sign-in attempts right now. Wait a few minutes and try again.";
+pub const CONFIRM_TIMED_OUT: &str = "Sign-in timed out while waiting for you to continue. Try again.";
+pub const NO_GATEWAY_URL: &str = "Gateway login is required by your organization's policy, but no gateway URL is configured. Contact your IT administrator.";
+pub const FIRST_TRUST: &str = "You haven't connected to this gateway before. Once trusted, it can push settings to this machine that execute commands and change your environment. Only continue if this is your organization's gateway.";
+pub const CERTIFICATE_CHANGED: &str = "The TLS certificate for this gateway has changed since you last connected. Only continue if your administrator has confirmed a certificate rotation.";
+pub const FINGERPRINT_LABEL: &str = "Certificate fingerprint (SHA-256):";
+pub const TRUST_LABEL: &str = "Yes, trust this gateway";
+pub const CONFIRM_CODE: &str = "A browser window should have opened. After signing in with your identity provider, confirm this code on the verification page:";
+pub const BROWSER_FALLBACK: &str = "Browser didn't open? Visit:";
+pub const ACCOUNT_WARNING: &str = "Continue only if this is your account; that organization's settings will then apply to this machine. Otherwise go back: nothing is saved, and you can sign in again.";
+pub const CONTINUE_LABEL: &str = "Yes, continue";
+pub const PIN_CHANGED_DURING_SIGN_IN: &str = "The gateway's TLS certificate changed during sign-in: it no longer matches the one you trusted. Aborting without storing credentials; start the sign-in again to review the new certificate.";
+pub const SIGN_IN_LIMITED: &str = "The gateway is limiting sign-in attempts right now. Wait a few minutes and try again.";
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Endpoints {
+pub struct Endpoints {
     pub device_authorization: String,
     pub token: String,
     pub revocation: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Status {
+pub enum Status {
     UrlInput,
     Connecting,
     TrustPrompt { url: String, hostname: String, fingerprint: String, previously_pinned: Option<String>, endpoints: Endpoints, allowlist_entry: Option<String>, route: Option<String> },
@@ -64,14 +64,14 @@ impl Status {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Request {
+pub struct Request {
     pub url: String,
     pub named_by: NamedBy,
     pub internal_networks: Vec<String>,
 }
 
 #[derive(Debug)]
-pub(crate) enum Failure {
+pub enum Failure {
     Http { status: u16, body: Option<Value> },
     Network(String),
     Timeout,
@@ -150,7 +150,7 @@ impl Failure {
     }
 }
 
-pub(crate) async fn answer(sent: Result<reqwest::Response, reqwest::Error>) -> Result<Value, Failure> {
+pub async fn answer(sent: Result<reqwest::Response, reqwest::Error>) -> Result<Value, Failure> {
     let response = sent.map_err(|error| Failure::from_request(&error))?;
     let status = response.status().as_u16();
     let text = response.text().await.map_err(|error| Failure::from_request(&error))?;
@@ -170,7 +170,7 @@ async fn send(request: reqwest::RequestBuilder, helper: Option<crate::api::custo
     answer(sent).await
 }
 
-pub(crate) async fn post_form(client: &reqwest::Client, gateway: &str, url: &str, form: &[(&str, &str)]) -> Result<Value, Failure> {
+pub async fn post_form(client: &reqwest::Client, gateway: &str, url: &str, form: &[(&str, &str)]) -> Result<Value, Failure> {
     if super::address::same_origin(gateway, Some(url)).is_none() {
         return Err(Failure::Other("The token endpoint is not on the gateway host.".into()));
     }
@@ -221,14 +221,14 @@ fn device_code(body: &Value) -> Option<DeviceCode> {
     })
 }
 
-pub(crate) struct Tokens {
+pub struct Tokens {
     pub access_token: String,
     pub expires_in: f64,
     pub refresh_token: Option<String>,
     pub email: Option<String>,
 }
 
-pub(crate) fn tokens(body: &Value) -> Option<Tokens> {
+pub fn tokens(body: &Value) -> Option<Tokens> {
     Some(Tokens {
         access_token: body.get("access_token")?.as_str()?.to_string(),
         expires_in: body.get("expires_in")?.as_f64()?,
@@ -248,7 +248,7 @@ fn metadata(body: &Value) -> Option<(Option<String>, Option<String>, Option<Stri
     ))
 }
 
-pub(crate) fn shown_email(email: &str) -> String {
+pub fn shown_email(email: &str) -> String {
     let head = super::cut_utf16(email, 16 * EMAIL_LIMIT);
     let cleaned = super::clean(&head);
     if super::utf16_len(&head) < super::utf16_len(email) || super::utf16_len(&cleaned) > EMAIL_LIMIT {
@@ -267,7 +267,7 @@ struct Inner {
 }
 
 #[derive(Clone)]
-pub(crate) struct SignIn {
+pub struct SignIn {
     inner: Arc<Inner>,
 }
 

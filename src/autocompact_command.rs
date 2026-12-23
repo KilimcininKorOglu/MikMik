@@ -127,7 +127,7 @@ fn lowered_window(model: &str, reach: &Reach) -> Option<u64> {
     (window < MAX_STOP).then_some(window)
 }
 
-pub(crate) fn lowered_default(model: &str) -> Option<Window> {
+pub fn lowered_default(model: &str) -> Option<Window> {
     let window = model_max(model);
     if crate::model::info(model).is_none() || window < MAX_STOP {
         return None;

@@ -20,11 +20,11 @@ const REPOSITORY_VARIABLES: [&str; 17] = [
     "GIT_NAMESPACE", "GIT_IMPLICIT_WORK_TREE", "GIT_REFERENCE_BACKEND", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
     "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG",
 ];
-pub(crate) const GIT_NOT_FOUND: &str = "git was not found on the PATH this process was started with";
+pub const GIT_NOT_FOUND: &str = "git was not found on the PATH this process was started with";
 const STDERR_WITHHELD: &str = "git's own message is not shown, because it can quote private files";
 
 #[derive(Clone, Debug)]
-pub(crate) struct Layout {
+pub struct Layout {
     pub git_dir: PathBuf,
     pub common_dir: PathBuf,
     pub work_tree: PathBuf,
@@ -61,7 +61,7 @@ impl Layout {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct GitOut {
+pub struct GitOut {
     pub code: i32,
     pub exit_code: Option<i32>,
     pub stdout: Vec<u8>,
@@ -169,11 +169,11 @@ fn environment(base: &HashMap<String, String>, layout: Option<&Layout>, first_ar
     env
 }
 
-pub(crate) fn hardened(cwd: &Path, layout: Option<&Layout>, args: &[&str], env: &[(&str, String)], input: Option<&[u8]>) -> GitOut {
+pub fn hardened(cwd: &Path, layout: Option<&Layout>, args: &[&str], env: &[(&str, String)], input: Option<&[u8]>) -> GitOut {
     run(cwd, layout, args, env, input, None)
 }
 
-pub(crate) fn hardened_within(
+pub fn hardened_within(
     cwd: &Path,
     layout: Option<&Layout>,
     args: &[&str],

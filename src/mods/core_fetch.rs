@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 
 use crate::api::transport::BodyEncoding;
 
-pub(crate) const REDACTED: &str = "[redacted]";
+pub const REDACTED: &str = "[redacted]";
 const HOOK_DENY_HEADER: &str = "x-claude-code-hook-deny";
 const DENY_STATUS: u16 = 403;
 const ERROR_STATUS: u16 = 400;
@@ -37,7 +37,7 @@ fn is_secret_name(name: &str) -> bool {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Watch {
+pub struct Watch {
     pub changes: BTreeSet<&'static str>,
 }
 
@@ -45,7 +45,7 @@ tokio::task_local! {
     static WATCH: Arc<Mutex<Watch>>;
 }
 
-pub(crate) async fn watched<T>(request: impl Future<Output = T>) -> (T, Watch) {
+pub async fn watched<T>(request: impl Future<Output = T>) -> (T, Watch) {
     let watch = Arc::new(Mutex::new(Watch::default()));
     let made = WATCH.scope(watch.clone(), request).await;
     let watch = watch.lock().unwrap_or_else(|error| error.into_inner()).clone();
@@ -56,7 +56,7 @@ fn note(write: impl FnOnce(&mut Watch)) {
     let _ = WATCH.try_with(|watch| write(&mut watch.lock().unwrap_or_else(|error| error.into_inner())));
 }
 
-pub(crate) fn request_fields(record: Option<&str>, not_recorded: Option<&str>, changes: &BTreeSet<&'static str>) -> Vec<(&'static str, Value)> {
+pub fn request_fields(record: Option<&str>, not_recorded: Option<&str>, changes: &BTreeSet<&'static str>) -> Vec<(&'static str, Value)> {
     if changes.is_empty() {
         let mut fields = Vec::new();
         if let Some(record) = record {
@@ -80,11 +80,11 @@ pub(crate) fn request_fields(record: Option<&str>, not_recorded: Option<&str>, c
     }
 }
 
-pub(crate) fn is_hooked() -> bool {
+pub fn is_hooked() -> bool {
     super::may_hear("http.fetch")
 }
 
-pub(crate) async fn through<F, Fut>(request: reqwest::Request, sign_in: Option<&str>, send: F) -> reqwest::Result<reqwest::Response>
+pub async fn through<F, Fut>(request: reqwest::Request, sign_in: Option<&str>, send: F) -> reqwest::Result<reqwest::Response>
 where
     F: Fn(reqwest::Request) -> Fut,
     Fut: Future<Output = reqwest::Result<reqwest::Response>>,

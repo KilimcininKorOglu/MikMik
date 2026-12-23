@@ -7,7 +7,7 @@ use crate::tools::Runtime;
 
 const TITLE: &str = "MikMik";
 
-pub(crate) const DIALOG_IDLE: Duration = Duration::from_millis(6000);
+pub const DIALOG_IDLE: Duration = Duration::from_millis(6000);
 
 const BELL_GAP: Duration = Duration::from_millis(500);
 
@@ -18,7 +18,7 @@ const IDLE_DEFAULT_MS: u64 = 60_000;
 const PRESENT_WINDOW: Duration = Duration::from_millis(60_000);
 
 #[derive(Clone, Debug)]
-pub(crate) struct Notification {
+pub struct Notification {
     pub message: String,
     pub notification_type: &'static str,
     pub title: Option<String>,
@@ -40,13 +40,13 @@ struct Presence {
     focus_gained_at: Option<Instant>,
 }
 
-pub(crate) fn note_interaction() {
+pub fn note_interaction() {
     if let Ok(mut presence) = PRESENCE.lock() {
         presence.last_interaction = Some(Instant::now());
     }
 }
 
-pub(crate) fn note_focus(focused: bool) {
+pub fn note_focus(focused: bool) {
     if let Ok(mut presence) = PRESENCE.lock() {
         presence.focused = Some(focused);
         if focused {
@@ -55,21 +55,21 @@ pub(crate) fn note_focus(focused: bool) {
     }
 }
 
-pub(crate) fn focus_gained_at() -> Option<Instant> {
+pub fn focus_gained_at() -> Option<Instant> {
     PRESENCE.lock().ok().and_then(|presence| presence.focus_gained_at)
 }
 
-pub(crate) fn terminal_focused() -> Option<bool> {
+pub fn terminal_focused() -> Option<bool> {
     PRESENCE.lock().ok().and_then(|presence| presence.focused)
 }
 
-pub(crate) fn last_interaction() -> Instant {
+pub fn last_interaction() -> Instant {
     PRESENCE.lock().ok().and_then(|presence| presence.last_interaction).unwrap_or_else(crate::tui::process_started)
 }
 
 const KEYBOARD_REST: Duration = Duration::from_millis(1500);
 
-pub(crate) async fn until_keyboard_rests() {
+pub async fn until_keyboard_rests() {
     loop {
         let quiet = last_interaction().elapsed();
         if quiet >= KEYBOARD_REST {
@@ -79,24 +79,24 @@ pub(crate) async fn until_keyboard_rests() {
     }
 }
 
-pub(crate) fn user_present() -> bool {
+pub fn user_present() -> bool {
     let focused = PRESENCE.lock().ok().and_then(|presence| presence.focused);
     focused.unwrap_or_else(|| last_interaction().elapsed() < PRESENT_WINDOW)
 }
 
-pub(crate) fn terminal_focus() -> Option<bool> {
+pub fn terminal_focus() -> Option<bool> {
     PRESENCE.lock().ok().and_then(|presence| presence.focused)
 }
 
-pub(crate) fn send(rt: &Arc<Runtime>, notification: Notification) {
+pub fn send(rt: &Arc<Runtime>, notification: Notification) {
     send_from(rt.hooks.clone(), session_fields(rt), notification);
 }
 
-pub(crate) async fn send_reporting(rt: &Arc<Runtime>, notification: Notification) -> &'static str {
+pub async fn send_reporting(rt: &Arc<Runtime>, notification: Notification) -> &'static str {
     deliver(&rt.hooks, session_fields(rt), &notification).await
 }
 
-pub(crate) fn send_from(hooks: Arc<HookRunner>, session: Map<String, Value>, notification: Notification) {
+pub fn send_from(hooks: Arc<HookRunner>, session: Map<String, Value>, notification: Notification) {
     let delivery = async move {
         deliver(&hooks, session, &notification).await;
     };
@@ -116,19 +116,19 @@ pub(crate) fn send_from(hooks: Arc<HookRunner>, session: Map<String, Value>, not
     }
 }
 
-pub(crate) fn auth_success(rt: &Arc<Runtime>) {
+pub fn auth_success(rt: &Arc<Runtime>) {
     send(rt, auth_success_notice());
 }
 
-pub(crate) fn auth_success_notice() -> Notification {
+pub fn auth_success_notice() -> Notification {
     Notification::new("MikMik login successful", "auth_success")
 }
 
-pub(crate) fn auth_storage_failure(rt: &Arc<Runtime>, transient: bool) {
+pub fn auth_storage_failure(rt: &Arc<Runtime>, transient: bool) {
     send(rt, auth_storage_failure_notice(transient));
 }
 
-pub(crate) fn auth_storage_failure_notice(transient: bool) -> Notification {
+pub fn auth_storage_failure_notice(transient: bool) -> Notification {
     let message = if transient {
         "MikMik login needs attention: credentials may not have been saved"
     } else {
@@ -137,7 +137,7 @@ pub(crate) fn auth_storage_failure_notice(transient: bool) -> Notification {
     Notification::new(message, "auth_storage_failure")
 }
 
-pub(crate) fn permission_dialog(tool: &str) -> Notification {
+pub fn permission_dialog(tool: &str) -> Notification {
     let text = match tool {
         "EnterPlanMode" => "MikMik wants to enter plan mode",
         "ExitPlanMode" => "MikMik needs your approval for the plan",
@@ -146,11 +146,11 @@ pub(crate) fn permission_dialog(tool: &str) -> Notification {
     Notification::new(text, "permission_prompt")
 }
 
-pub(crate) fn auto_mode_notice() -> Notification {
+pub fn auto_mode_notice() -> Notification {
     Notification::new("Auto mode has a classifier billing notice to acknowledge", "agent_needs_input")
 }
 
-pub(crate) fn idle_prompt() -> Notification {
+pub fn idle_prompt() -> Notification {
     Notification::new("MikMik is waiting for your input", "idle_prompt")
 }
 
@@ -199,7 +199,7 @@ async fn run_hook(hooks: &HookRunner, mut payload: Map<String, Value>, notificat
     hooks.stream_progress(&run.records, &session_id);
 }
 
-pub(crate) fn session_fields(rt: &Runtime) -> Map<String, Value> {
+pub fn session_fields(rt: &Runtime) -> Map<String, Value> {
     let (session_id, transcript, prompt_id) = rt
         .session
         .lock()
@@ -221,14 +221,14 @@ pub(crate) fn session_fields(rt: &Runtime) -> Map<String, Value> {
     map
 }
 
-pub(crate) fn hooks_only(rt: &Runtime, notification: Notification) {
+pub fn hooks_only(rt: &Runtime, notification: Notification) {
     let (hooks, session) = (rt.hooks.clone(), session_fields(rt));
     if let Ok(handle) = tokio::runtime::Handle::try_current() {
         handle.spawn(async move { run_hook(&hooks, session, &notification).await });
     }
 }
 
-pub(crate) fn permission_hook_timer(rt: &Arc<Runtime>, tool: &str) -> Option<tokio::sync::oneshot::Sender<()>> {
+pub fn permission_hook_timer(rt: &Arc<Runtime>, tool: &str) -> Option<tokio::sync::oneshot::Sender<()>> {
     if crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_PERMISSION_PROMPT_NOTIFY_HOOKS") {
         return None;
     }
@@ -257,7 +257,7 @@ fn display_tool_name(name: &str) -> String {
     shown
 }
 
-pub(crate) fn idle_threshold() -> Duration {
+pub fn idle_threshold() -> Duration {
     let ms = crate::config::read_global_root().get("messageIdleNotifThresholdMs").and_then(Value::as_u64).unwrap_or(IDLE_DEFAULT_MS);
     Duration::from_millis(ms.min(2_147_483_647))
 }
@@ -396,7 +396,7 @@ fn queue(text: &str) {
     }
 }
 
-pub(crate) fn flush() {
+pub fn flush() {
     let pending = match OUTBOX.lock() {
         Ok(mut outbox) if !outbox.is_empty() => std::mem::take(&mut *outbox),
         _ => return,
@@ -409,7 +409,7 @@ pub(crate) fn flush() {
 
 static LAST_BELL: Mutex<Option<Instant>> = Mutex::new(None);
 
-pub(crate) fn reveal_bell() {
+pub fn reveal_bell() {
     if !crate::terminal_setup::screen_reader() {
         return;
     }
@@ -422,14 +422,14 @@ pub(crate) fn reveal_bell() {
 }
 
 #[derive(Default)]
-pub(crate) struct IdleCue {
+pub struct IdleCue {
     completed: Option<Instant>,
     due: Option<Instant>,
     waiting_for_agents: bool,
     notified: Option<Instant>,
 }
 
-pub(crate) struct IdleScene {
+pub struct IdleScene {
     pub loading: bool,
     pub last_interaction: Instant,
     pub background_agents: bool,
@@ -483,7 +483,7 @@ impl IdleCue {
     }
 }
 
-pub(crate) struct DialogCue {
+pub struct DialogCue {
     notification: Notification,
     shown: Instant,
     next_check: Instant,
@@ -513,7 +513,7 @@ const IDLE_NEEDS: &str = "send a prompt to start";
 
 const NEEDS_SHOWN: usize = 120;
 
-pub(crate) struct AgentRow<'a> {
+pub struct AgentRow<'a> {
     pub id: &'a str,
     pub band: &'static str,
     pub label: &'a str,
@@ -522,7 +522,7 @@ pub(crate) struct AgentRow<'a> {
     pub self_driving: bool,
 }
 
-pub(crate) struct AgentWatch {
+pub struct AgentWatch {
     bands: std::collections::HashMap<String, &'static str>,
     hooks: Arc<HookRunner>,
     session: Map<String, Value>,

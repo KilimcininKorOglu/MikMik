@@ -7,7 +7,7 @@ use tokio::sync::watch;
 use crate::oauth::api_key_helper::{jwt_exp, run_command};
 use crate::util::now_ms_i64 as now_ms;
 
-pub(crate) const SETTING: &str = "customHeadersHelper";
+pub const SETTING: &str = "customHeadersHelper";
 const TTL: &str = "CLAUDE_CODE_CUSTOM_HEADERS_HELPER_TTL_MS";
 const INVALID: &str = "it printed an invalid HTTP header name or value";
 const FORBIDDEN: &str = "it can't set Authorization, Host, x-api-key, If-* or anthropic-* headers";
@@ -15,7 +15,7 @@ const REDIRECT: &str = "Redirects are not followed with customHeadersHelper set"
 
 // Keep provenance until after selecting the command. In particular, a folder
 // may neither install a command nor shadow a trusted one with an empty string.
-pub(crate) fn selected(sources: &[(String, Value)]) -> Option<&str> {
+pub fn selected(sources: &[(String, Value)]) -> Option<&str> {
     let source = |name: &str| sources.iter().find(|(key, _)| key == name).map(|(_, value)| value);
     if let Some(policy) = source("policySettings") {
         if policy.get(SETTING).is_some() || policy.pointer("/env/ANTHROPIC_CUSTOM_HEADERS").is_some() {
@@ -100,7 +100,7 @@ impl State {
     }
 }
 
-pub(crate) struct Helper {
+pub struct Helper {
     command: String,
     state: Mutex<State>,
 }
@@ -156,11 +156,11 @@ impl Helper {
     }
 }
 
-pub(crate) fn configure(command: Option<&str>) {
+pub fn configure(command: Option<&str>) {
     *MODEL.lock().unwrap_or_else(|error| error.into_inner()) = command.map(Helper::new);
 }
 
-pub(crate) struct Sent {
+pub struct Sent {
     helper: Arc<Helper>,
     entry: Answer,
 }
@@ -208,7 +208,7 @@ pub(super) async fn model() -> Option<Sent> {
     Some(Sent { entry: helper.get().await, helper })
 }
 
-pub(crate) async fn gateway(command: &str) -> Sent {
+pub async fn gateway(command: &str) -> Sent {
     let helper = {
         let mut slot = GATEWAY.lock().unwrap_or_else(|error| error.into_inner());
         if slot.as_ref().is_some_and(|helper| helper.command != command) {

@@ -319,7 +319,7 @@ fn variants(path: &str) -> Vec<String> {
     .collect()
 }
 
-pub(crate) fn named_like_credentials(path: &str) -> bool {
+pub fn named_like_credentials(path: &str) -> bool {
     std::iter::once(path.to_string()).chain(variants(path)).any(|candidate| names_credential(&candidate))
 }
 
@@ -344,7 +344,7 @@ fn secret_store(name: &str) -> bool {
 }
 
 #[allow(dead_code)]
-pub(crate) fn names_secret_store(path: &str) -> bool {
+pub fn names_secret_store(path: &str) -> bool {
     std::iter::once(path.to_string())
         .chain(variants(path))
         .any(|candidate| readings_by_fold(names_of(&candidate).last().copied().unwrap_or(""), true).iter().flatten().any(|name| secret_store(name)))
@@ -355,7 +355,7 @@ fn ends_in_credential_store(present: &[Vec<String>]) -> bool {
 }
 
 #[allow(dead_code)]
-pub(crate) fn names_credential_store(path: &str) -> bool {
+pub fn names_credential_store(path: &str) -> bool {
     std::iter::once(path.to_string()).chain(variants(path)).any(|candidate| {
         let segments = names_of(&candidate);
         if overlong(&segments) {
@@ -614,7 +614,7 @@ fn matches_wide_glob(path: &str) -> bool {
 }
 
 #[allow(dead_code)]
-pub(crate) fn named_like_secrets(path: &str) -> bool {
+pub fn named_like_secrets(path: &str) -> bool {
     on_wide_list(path) || matches_wide_glob(path)
 }
 
@@ -708,7 +708,7 @@ fn folded_spellings(path: &str) -> Vec<String> {
     .collect()
 }
 
-pub(crate) fn spellings(path: &str) -> Option<Vec<String>> {
+pub fn spellings(path: &str) -> Option<Vec<String>> {
     let segments: Vec<&str> = path.split('/').collect();
     if path.encode_utf16().count() > PATH_CAP || segments.len() > SEGMENT_CAP || segments.iter().any(|s| s.encode_utf16().count() > NAME_CAP) {
         return None;

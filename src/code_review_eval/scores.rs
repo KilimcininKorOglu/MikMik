@@ -3,14 +3,14 @@ use std::collections::{BTreeMap, HashSet};
 use super::format::{canonical, dedupe, money, plural, sha256_hex};
 use super::schema::{Case, CaseRun, Config, JudgeInfo, Judged, Margin, Party, Review, RuleFile, RunResult, Score, Scores};
 
-pub(crate) const SAMPLE_SIZE: usize = 40;
+pub const SAMPLE_SIZE: usize = 40;
 const Z: f64 = 1.96;
-pub(crate) const SMALL_SAMPLE: usize = 6;
-pub(crate) const RULES_UNREAD: &str = "rules left unread";
+pub const SMALL_SAMPLE: usize = 6;
+pub const RULES_UNREAD: &str = "rules left unread";
 const RULE_BYTES: usize = 150_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Catch {
+pub enum Catch {
     Caught,
     NitOnly,
     Missed,
@@ -36,23 +36,23 @@ fn finished(run: &CaseRun, reps: usize) -> Option<usize> {
     (distinct && seen.iter().all(|rep| *rep >= 1 && *rep <= reps)).then(|| count(&run.reviews, |r| r.is_done()))
 }
 
-pub(crate) fn scored(run: &CaseRun, reps: usize) -> bool {
+pub fn scored(run: &CaseRun, reps: usize) -> bool {
     finished(run, reps).is_some_and(|done| done * 2 > reps)
 }
 
-pub(crate) fn complete(run: &CaseRun, reps: usize) -> bool {
+pub fn complete(run: &CaseRun, reps: usize) -> bool {
     run.reviews.len() == reps && finished(run, reps) == Some(reps)
 }
 
-pub(crate) fn important(judged: &Judged) -> bool {
+pub fn important(judged: &Judged) -> bool {
     judged.finding.severity == "important"
 }
 
-pub(crate) fn unlabelled(judged: &Judged) -> bool {
+pub fn unlabelled(judged: &Judged) -> bool {
     important(judged) && judged.judgement.label.is_none()
 }
 
-pub(crate) fn catches(run: &CaseRun, reps: usize) -> Vec<Option<Catch>> {
+pub fn catches(run: &CaseRun, reps: usize) -> Vec<Option<Catch>> {
     run.case
         .expected_findings
         .iter()
@@ -86,7 +86,7 @@ fn per(total: usize, of: usize) -> Option<f64> {
     (of > 0).then(|| total as f64 / of as f64)
 }
 
-pub(crate) fn wilson(caught: usize, expected: usize) -> Margin {
+pub fn wilson(caught: usize, expected: usize) -> Margin {
     let (e, o) = (caught as f64, expected as f64);
     let s = e / o;
     let a = Z * Z / o;
@@ -95,7 +95,7 @@ pub(crate) fn wilson(caught: usize, expected: usize) -> Margin {
     Margin { low: if caught == 0 { 0.0 } else { (l - c).max(0.0) }, high: if caught == expected { 1.0 } else { (l + c).min(1.0) } }
 }
 
-pub(crate) fn score(cases: &[&CaseRun], reps: usize) -> Score {
+pub fn score(cases: &[&CaseRun], reps: usize) -> Score {
     let scored_runs: Vec<&&CaseRun> = cases.iter().filter(|run| scored(run, reps)).collect();
     let all: Vec<Option<Catch>> = scored_runs.iter().flat_map(|run| catches(run, reps)).collect();
     let caught = count(&all, |c| **c == Some(Catch::Caught));
@@ -123,13 +123,13 @@ pub(crate) fn score(cases: &[&CaseRun], reps: usize) -> Score {
     }
 }
 
-pub(crate) fn scores(cases: &[CaseRun], reps: usize) -> Scores {
+pub fn scores(cases: &[CaseRun], reps: usize) -> Scores {
     let visible: Vec<&CaseRun> = cases.iter().filter(|run| !run.case.is_test()).collect();
     let test: Vec<&CaseRun> = cases.iter().filter(|run| run.case.is_test()).collect();
     Scores { visible: score(&visible, reps), test: (!test.is_empty()).then(|| score(&test, reps)) }
 }
 
-pub(crate) fn case_key(case: &Case) -> String {
+pub fn case_key(case: &Case) -> String {
     let findings: Vec<serde_json::Value> = case
         .expected_findings
         .iter()
@@ -140,12 +140,12 @@ pub(crate) fn case_key(case: &Case) -> String {
     canonical(&serde_json::json!([case.name, case.base, case.head, findings]))
 }
 
-pub(crate) fn run_name(now: chrono::DateTime<chrono::Utc>) -> String {
+pub fn run_name(now: chrono::DateTime<chrono::Utc>) -> String {
     format!("{}Z", now.format("%Y-%m-%dT%H-%M-%S"))
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct RunHead {
+pub struct RunHead {
     pub(crate) run: String,
     pub(crate) reviewer: Party,
     pub(crate) judge: JudgeInfo,
@@ -154,7 +154,7 @@ pub(crate) struct RunHead {
     pub(crate) set_cases: usize,
 }
 
-pub(crate) fn result(head: &RunHead, partial: bool, stopped: Option<String>, cases: Vec<CaseRun>) -> RunResult {
+pub fn result(head: &RunHead, partial: bool, stopped: Option<String>, cases: Vec<CaseRun>) -> RunResult {
     let mut keys: Vec<String> = cases.iter().map(|run| case_key(&run.case)).collect();
     keys.sort();
     let reviews: Vec<&Review> = cases.iter().flat_map(|run| &run.reviews).collect();
@@ -178,19 +178,19 @@ pub(crate) fn result(head: &RunHead, partial: bool, stopped: Option<String>, cas
     }
 }
 
-pub(crate) fn last_whole(runs: &[RunResult]) -> Option<&RunResult> {
+pub fn last_whole(runs: &[RunResult]) -> Option<&RunResult> {
     runs.iter().rev().find(|run| !run.partial)
 }
 
-pub(crate) fn shown_run(runs: &[RunResult]) -> Option<&RunResult> {
+pub fn shown_run(runs: &[RunResult]) -> Option<&RunResult> {
     last_whole(runs).or(runs.last())
 }
 
-pub(crate) fn is_test(case: &Case, set: &[Case]) -> bool {
+pub fn is_test(case: &Case, set: &[Case]) -> bool {
     case.is_test() || set.iter().any(|other| other.is_test() && (other.name == case.name || other.same_change(case)))
 }
 
-pub(crate) fn rules_unread(run: &RunResult) -> (Vec<String>, Vec<String>) {
+pub fn rules_unread(run: &RunResult) -> (Vec<String>, Vec<String>) {
     let rules: Vec<&super::schema::Rules> = run
         .cases
         .iter()
@@ -234,7 +234,7 @@ fn settings(run: &RunResult) -> Vec<(&'static str, String)> {
     .collect()
 }
 
-pub(crate) fn differences(a: &RunResult, b: &RunResult) -> Vec<String> {
+pub fn differences(a: &RunResult, b: &RunResult) -> Vec<String> {
     let before: BTreeMap<&str, String> = settings(a).into_iter().collect();
     let reviewed = [a, b].iter().all(|run| run.cases.iter().any(|c| !c.reviews.is_empty()));
     settings(b)
@@ -245,7 +245,7 @@ pub(crate) fn differences(a: &RunResult, b: &RunResult) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn baseline<'a>(runs: &'a [RunResult], run: &RunResult) -> Option<&'a RunResult> {
+pub fn baseline<'a>(runs: &'a [RunResult], run: &RunResult) -> Option<&'a RunResult> {
     let earlier: Vec<&RunResult> = runs.iter().filter(|r| !r.partial && r.run < run.run).collect();
     let same: Vec<&RunResult> = earlier.iter().copied().filter(|r| r.cases_sha256 == run.cases_sha256).collect();
     same.iter().rev().find(|r| !differences(r, run).is_empty()).copied().or(same.last().copied()).or(earlier.last().copied())
@@ -284,19 +284,19 @@ struct Shared {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub(crate) struct Pair {
+pub struct Pair {
     pub(crate) before: f64,
     pub(crate) after: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct AfterLabels {
+pub struct AfterLabels {
     pub(crate) important: Pair,
     pub(crate) unlabelled: Pair,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Chance {
+pub struct Chance {
     pub(crate) caught: f64,
     pub(crate) raised: f64,
     pub(crate) noise: f64,
@@ -305,7 +305,7 @@ pub(crate) struct Chance {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Side {
+pub struct Side {
     pub(crate) shared_cases: usize,
     pub(crate) bugs: usize,
     pub(crate) caught: Pair,
@@ -319,14 +319,14 @@ pub(crate) struct Side {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Bug {
+pub struct Bug {
     pub(crate) case: String,
     pub(crate) finding: usize,
     pub(crate) of: usize,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Comparison {
+pub struct Comparison {
     pub(crate) before: String,
     pub(crate) runs: (usize, usize),
     pub(crate) differences: Vec<String>,
@@ -447,7 +447,7 @@ fn side(entries: &[Shared], reps_before: usize, reps_after: usize) -> Side {
 
 const MEANS: usize = 3;
 
-pub(crate) fn compare<'a>(before: &'a RunResult, now: &'a RunResult, set: &[Case], runs: &'a [RunResult]) -> Comparison {
+pub fn compare<'a>(before: &'a RunResult, now: &'a RunResult, set: &[Case], runs: &'a [RunResult]) -> Comparison {
     let differ = differences(before, now);
     let whole: Vec<&'a RunResult> = runs.iter().filter(|r| !r.partial && r.run <= now.run).collect();
     let group = |run: &'a RunResult, is_now: bool| -> Vec<&'a RunResult> {
@@ -526,13 +526,13 @@ pub(crate) fn compare<'a>(before: &'a RunResult, now: &'a RunResult, set: &[Case
     }
 }
 
-pub(crate) fn compared(runs: &[RunResult], run: &RunResult, set: &[Case]) -> Option<Comparison> {
+pub fn compared(runs: &[RunResult], run: &RunResult, set: &[Case]) -> Option<Comparison> {
     let before = baseline(runs, run)?;
     (!run.partial).then(|| compare(before, run, set, runs))
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Size {
+pub struct Size {
     pub(crate) bugs: usize,
     pub(crate) controls: usize,
     pub(crate) test_cases: usize,
@@ -580,11 +580,11 @@ impl Size {
     }
 }
 
-pub(crate) fn sample_size(cases: &[Case], reps: usize) -> Option<Size> {
+pub fn sample_size(cases: &[Case], reps: usize) -> Option<Size> {
     (cases.len() > SAMPLE_SIZE).then(|| Size::of(&sample(cases, SAMPLE_SIZE), reps))
 }
 
-pub(crate) fn sample(cases: &[Case], n: usize) -> Vec<Case> {
+pub fn sample(cases: &[Case], n: usize) -> Vec<Case> {
     let mut sorted: Vec<&Case> = cases.iter().collect();
     sorted.sort_by_cached_key(|c| sha256_hex(&format!("{}{}", c.base, c.head)));
     let controls: Vec<&Case> = sorted.iter().copied().filter(|c| c.is_control()).collect();
@@ -597,7 +597,7 @@ pub(crate) fn sample(cases: &[Case], n: usize) -> Vec<Case> {
 
 const TEST_DRAW: usize = 20;
 
-pub(crate) fn draw_tests(cases: &[Case], random: &mut dyn FnMut() -> f64, reviewed: &HashSet<String>) -> Option<Vec<Case>> {
+pub fn draw_tests(cases: &[Case], random: &mut dyn FnMut() -> f64, reviewed: &HashSet<String>) -> Option<Vec<Case>> {
     let bugs: Vec<&Case> = cases.iter().filter(|c| !c.is_control()).collect();
     if bugs.len() < TEST_DRAW || cases.iter().any(Case::is_test) {
         return None;
@@ -629,21 +629,21 @@ fn draw(cases: &[&Case], random: &mut dyn FnMut() -> f64, reviewed: &HashSet<Str
     out
 }
 
-pub(crate) fn drawn_by_hash(case: &Case) -> bool {
+pub fn drawn_by_hash(case: &Case) -> bool {
     let hash = sha256_hex(&format!("{}{}", case.base, case.head));
     u64::from_str_radix(&hash[hash.len() - 8..], 16).unwrap_or(1) % 3 == 0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Cost {
+pub struct Cost {
     pub(crate) low: f64,
     pub(crate) high: f64,
     pub(crate) lower_bound: bool,
 }
 
-pub(crate) const HIGH_COST: Cost = Cost { low: 0.5, high: 6.0, lower_bound: false };
+pub const HIGH_COST: Cost = Cost { low: 0.5, high: 6.0, lower_bound: false };
 
-pub(crate) fn review_cost(level: &str, model: &str, runs: &[RunResult]) -> Option<Cost> {
+pub fn review_cost(level: &str, model: &str, runs: &[RunResult]) -> Option<Cost> {
     if let Some(run) = runs.iter().rev().find(|r| r.level == level && r.reviewer.model == model && r.judge.model == model && r.cost_usd > 0.0) {
         let priced = run.cases.iter().flat_map(|c| &c.reviews).filter(|r| r.cost_usd() > 0.0).count();
         let each = run.cost_usd / priced as f64;
@@ -652,7 +652,7 @@ pub(crate) fn review_cost(level: &str, model: &str, runs: &[RunResult]) -> Optio
     (level == "high").then_some(HIGH_COST)
 }
 
-pub(crate) fn estimate(reviews: usize, cost: Cost) -> String {
+pub fn estimate(reviews: usize, cost: Cost) -> String {
     let n = reviews as f64;
     if cost.low == cost.high {
         format!("{} {}", if cost.lower_bound { "at least" } else { "about" }, money(cost.low * n))
@@ -661,16 +661,16 @@ pub(crate) fn estimate(reviews: usize, cost: Cost) -> String {
     }
 }
 
-pub(crate) fn high_cost_note() -> String {
+pub fn high_cost_note() -> String {
     format!("At level high a review costs about ${} to ${}, by the size of the change and the repo.", super::format::to_fixed(HIGH_COST.low, 2), super::format::js_number(HIGH_COST.high))
 }
 
-pub(crate) fn comment_id(run: &str, case: &str, rep: usize, at: usize) -> String {
+pub fn comment_id(run: &str, case: &str, rep: usize, at: usize) -> String {
     sha256_hex(&format!("{run}/{case}/{rep}/{at}"))[..8].to_string()
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Extra {
+pub struct Extra {
     pub(crate) case: String,
     pub(crate) base: String,
     pub(crate) head: String,
@@ -681,7 +681,7 @@ pub(crate) struct Extra {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ExtraComment {
+pub struct ExtraComment {
     pub(crate) id: String,
     pub(crate) line: Option<f64>,
     pub(crate) summary: String,
@@ -690,7 +690,7 @@ pub(crate) struct ExtraComment {
 
 const NEAR: f64 = 5.0;
 
-pub(crate) fn extras(run: &RunResult, set: &[Case]) -> Vec<Extra> {
+pub fn extras(run: &RunResult, set: &[Case]) -> Vec<Extra> {
     let mut out = Vec::new();
     for case_run in &run.cases {
         let case = &case_run.case;

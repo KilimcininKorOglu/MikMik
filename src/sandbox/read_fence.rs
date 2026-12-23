@@ -13,17 +13,17 @@ const CONFIG_SIZE_LIMIT: u64 = 1_048_576;
 
 const CHILD_TMP_LIMIT: usize = 44;
 
-pub(crate) fn has_glob(text: &str) -> bool {
+pub fn has_glob(text: &str) -> bool {
     text.contains(['*', '?', '[', ']'])
 }
 
 #[derive(Debug, Default, PartialEq)]
-pub(crate) struct ReadFence {
+pub struct ReadFence {
     pub denies: Vec<PathBuf>,
     pub reopens: Vec<PathBuf>,
 }
 
-pub(crate) fn not_applied(policy: &Policy, cwd: &Path) -> Option<&'static str> {
+pub fn not_applied(policy: &Policy, cwd: &Path) -> Option<&'static str> {
     if policy.managed_read_paths_only {
         return Some("allowManagedReadPathsOnly is set");
     }
@@ -113,11 +113,11 @@ fn denied_roots(working: &[PathBuf]) -> Vec<PathBuf> {
     out
 }
 
-pub(crate) fn denies_any(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> bool {
+pub fn denies_any(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> bool {
     policy.block_reads && not_applied(policy, cwd).is_none() && !denied_roots(&working(cwd, roots)).is_empty()
 }
 
-pub(crate) fn plan(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Option<ReadFence> {
+pub fn plan(policy: &Policy, cwd: &Path, roots: &[PathBuf]) -> Option<ReadFence> {
     if !policy.block_reads || not_applied(policy, cwd).is_some() {
         return None;
     }

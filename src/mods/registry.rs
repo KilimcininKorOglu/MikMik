@@ -19,7 +19,7 @@ const TRUE_TRAITS: [&str; 4] = ["isReadOnly", "isConcurrencySafe", "isDestructiv
 const TEXT_TRAITS: [(&str, usize); 3] = [("searchHint", 256), ("whenToUse", 400), ("title", 64)];
 
 #[derive(Clone, Debug)]
-pub(crate) struct Command {
+pub struct Command {
     pub plugin: String,
     pub spec: Value,
 }
@@ -56,15 +56,15 @@ impl Command {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Native {
+pub struct Native {
     pub check: fn(&Value, Value) -> Value,
     pub call: fn(String, Value) -> Called,
 }
 
-pub(crate) type Called = Pin<Box<dyn Future<Output = (String, bool)> + Send>>;
+pub type Called = Pin<Box<dyn Future<Output = (String, bool)> + Send>>;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Tool {
+pub struct Tool {
     pub plugin: String,
     pub source: String,
     pub visible: String,
@@ -99,7 +99,7 @@ impl Tool {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Agent {
+pub struct Agent {
     pub plugin: String,
     pub agent_type: String,
     pub spec: Value,
@@ -298,7 +298,7 @@ pub(super) async fn register_tool(plugin: &str, source: &str, spec: Value) -> Re
     Ok(made)
 }
 
-pub(crate) fn register_native_tool(plugin: &str, source: &str, spec: Value, native: Native) -> Result<Value, String> {
+pub fn register_native_tool(plugin: &str, source: &str, spec: Value, native: Native) -> Result<Value, String> {
     let (made, fresh) = register(plugin, source, spec, Some(native))?;
     if let (true, Some(io)) = (fresh, super::IO_RUNTIME.as_ref()) {
         let (plugin, visible) = (plugin.to_string(), made.get("tool").and_then(Value::as_str).unwrap_or_default().to_string());
@@ -525,18 +525,18 @@ pub(super) fn forget(plugin: &str) {
     }
 }
 
-pub(crate) fn command(typed: &str) -> Option<Command> {
+pub fn command(typed: &str) -> Option<Command> {
     let commands = locked(&COMMANDS);
     commands.iter().find(|held| held.name() == typed)
         .or_else(|| commands.iter().find(|held| held.aliases().iter().any(|alias| alias == typed)))
         .cloned()
 }
 
-pub(crate) fn commands() -> Vec<Command> {
+pub fn commands() -> Vec<Command> {
     locked(&COMMANDS).clone()
 }
 
-pub(crate) fn command_list(cwd: &std::path::Path, model: &str) -> Vec<Value> {
+pub fn command_list(cwd: &std::path::Path, model: &str) -> Vec<Value> {
     use crate::commands::CommandScope;
     let registered = commands();
     let custom_commands = crate::commands::load_custom_commands(cwd);
@@ -576,17 +576,17 @@ pub(crate) fn command_list(cwd: &std::path::Path, model: &str) -> Vec<Value> {
         .collect()
 }
 
-pub(crate) fn tool(name: &str) -> Option<Tool> {
+pub fn tool(name: &str) -> Option<Tool> {
     locked(&TOOLS).iter().find(|held| held.visible == name).cloned()
 }
 
-pub(crate) fn tool_defs() -> Vec<crate::api::ToolDef> {
+pub fn tool_defs() -> Vec<crate::api::ToolDef> {
     let mut defs: Vec<crate::api::ToolDef> = locked(&TOOLS).iter().map(Tool::def).collect();
     defs.sort_by(|a, b| a.name.cmp(&b.name));
     defs
 }
 
-pub(crate) fn servers() -> Vec<(String, String)> {
+pub fn servers() -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
     for held in locked(&TOOLS).iter() {
         let key = server_key(&held.plugin);
@@ -597,11 +597,11 @@ pub(crate) fn servers() -> Vec<(String, String)> {
     out
 }
 
-pub(crate) fn tool_trait(name: &str, key: &str) -> bool {
+pub fn tool_trait(name: &str, key: &str) -> bool {
     tool(name).is_some_and(|held| held.trait_set(key))
 }
 
-pub(crate) fn agent_defs() -> Vec<crate::agents::AgentDef> {
+pub fn agent_defs() -> Vec<crate::agents::AgentDef> {
     locked(&AGENTS).iter().filter_map(|held| {
         let mut fields = held.spec.as_object().cloned().unwrap_or_default();
         fields.remove("name");

@@ -3,7 +3,7 @@ use serde_json::Value;
 use super::{Denial, PermissionPolicy, Rule, Verdict};
 use crate::bash_ast::{analyze, readonly, rules};
 
-pub(crate) const NO_MATCH_REASON: &str = "bashCommandClamp: no clamp rule matches this command";
+pub const NO_MATCH_REASON: &str = "bashCommandClamp: no clamp rule matches this command";
 
 #[derive(Debug, PartialEq)]
 enum Miss<'g> {

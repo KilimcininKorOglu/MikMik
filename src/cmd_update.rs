@@ -11,7 +11,7 @@ use crate::updater::{self, Version};
 
 mod install;
 
-pub(crate) use install::install;
+pub use install::install;
 
 const PACKAGE: &str = "@anthropic-ai/claude-code";
 const HOMEBREW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -145,12 +145,12 @@ fn installed_command(exe: &str) -> PathBuf {
     }
 }
 
-pub(crate) fn running_command() -> PathBuf {
+pub fn running_command() -> PathBuf {
     installed_command(&exec_path())
 }
 
 /// `dir` with the home directory written as `name`.
-pub(crate) fn with_home(dir: &Path, name: &str) -> String {
+pub fn with_home(dir: &Path, name: &str) -> String {
     let home = home();
     match dir.strip_prefix(&home) {
         Ok(rest) if !home.as_os_str().is_empty() => format!("{name}/{}", rest.display()),
@@ -159,7 +159,7 @@ pub(crate) fn with_home(dir: &Path, name: &str) -> String {
 }
 
 /// Whether a shell finds `command`, through its own directory or through a link.
-pub(crate) fn reachable(command: &Path) -> bool {
+pub fn reachable(command: &Path) -> bool {
     let dir = command.parent().unwrap_or(command);
     let spellings = [dir.display().to_string(), with_home(dir, "~"), with_home(dir, "$HOME")].map(PathBuf::from);
     let same = |entry: &Path, wanted: &Path| {
@@ -175,7 +175,7 @@ fn exec_path() -> String {
         .unwrap_or_default()
 }
 
-pub(crate) fn env_truthy(name: &str) -> bool {
+pub fn env_truthy(name: &str) -> bool {
     crate::runtime_env::var(name).is_ok_and(|value| matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "yes" | "on"))
 }
 
@@ -183,7 +183,7 @@ fn homebrew(exe: &str) -> bool {
     matches!(platform(), Platform::Macos | Platform::Linux | Platform::Wsl) && exe.contains("/Caskroom/")
 }
 
-pub(crate) fn homebrew_cask(exe: &str) -> Option<String> {
+pub fn homebrew_cask(exe: &str) -> Option<String> {
     static CASK: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"/Caskroom/([^/]+)/").expect("valid regex"));
     CASK.captures(exe).map(|captures| captures[1].to_string())
 }
@@ -250,13 +250,13 @@ fn detect(exe: &str) -> (InstallType, Option<&'static str>) {
     }
 }
 
-pub(crate) struct CommandRun {
+pub struct CommandRun {
     pub code: i32,
     pub stdout: String,
     pub stderr: String,
 }
 
-pub(crate) fn run_command(
+pub fn run_command(
     program: &str,
     args: &[&str],
     cwd: Option<&Path>,
@@ -289,7 +289,7 @@ fn run_with_timeout(program: &str, args: &[&str], cwd: Option<&Path>, timeout: s
     run_command(program, args, cwd, &[], timeout).map(|run| (run.code, run.stdout))
 }
 
-pub(crate) fn local_install_exists() -> bool {
+pub fn local_install_exists() -> bool {
     config::config_dir().join("local").join("node_modules").join(".bin").join("claude").exists()
 }
 
@@ -585,7 +585,7 @@ fn invoked_binary(exe: &str) -> String {
     if exe.is_empty() { "unknown".to_string() } else { exe.to_string() }
 }
 
-pub(crate) struct DoctorFacts {
+pub struct DoctorFacts {
     pub installation_type: &'static str,
     pub installation_path: String,
     pub invoked_binary: String,
@@ -595,7 +595,7 @@ pub(crate) struct DoctorFacts {
     pub warnings: Vec<(String, String)>,
 }
 
-pub(crate) fn doctor_facts() -> DoctorFacts {
+pub fn doctor_facts() -> DoctorFacts {
     let exe = exec_path();
     let method = recorded_method();
     let diagnosis = diagnose(&exe, method.as_deref(), true);
@@ -619,7 +619,7 @@ fn string_setting(loaded: &config::LoadedSettings, key: &str) -> Option<String> 
     loaded.merged.extra.get(key).and_then(Value::as_str).filter(|value| !value.is_empty()).map(str::to_string)
 }
 
-pub(crate) fn saved_channel() -> String {
+pub fn saved_channel() -> String {
     string_setting(&saved_settings(), "autoUpdatesChannel")
         .filter(|channel| channel != "latest")
         .unwrap_or_else(|| "latest".into())
@@ -638,15 +638,15 @@ fn policy_from(loaded: &config::LoadedSettings) -> Policy {
     }
 }
 
-pub(crate) fn policy_refusal(target: &str) -> Option<String> {
+pub fn policy_refusal(target: &str) -> Option<String> {
     policy_from(&saved_settings()).refusal(target)
 }
 
-pub(crate) fn max_version() -> Option<String> {
+pub fn max_version() -> Option<String> {
     max_version_config().0
 }
 
-pub(crate) fn running_installation() -> (&'static str, Option<&'static str>) {
+pub fn running_installation() -> (&'static str, Option<&'static str>) {
     let (kind, manager) = detect(&exec_path());
     (kind.name(), manager)
 }
@@ -1100,7 +1100,7 @@ async fn pointer_version(client: &reqwest::Client, channel: &str) -> Option<Stri
     None
 }
 
-pub(crate) async fn homebrew_version(cask: &str, channel: &str) -> Option<String> {
+pub async fn homebrew_version(cask: &str, channel: &str) -> Option<String> {
     if config::essential_traffic_only() {
         return None;
     }

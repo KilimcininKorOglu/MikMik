@@ -8,28 +8,28 @@ use super::{js, RELAY_FAILED};
 const HISTORY_SHOWN: usize = 40;
 const ARGUMENTS_LIMIT: usize = 16384;
 const HISTORY_BUDGET: usize = 240_000;
-pub(crate) const ABORT_PREFIX: &str = "ABORT:";
-pub(crate) const ERROR_PREFIX: &str = "ERROR:";
+pub const ABORT_PREFIX: &str = "ABORT:";
+pub const ERROR_PREFIX: &str = "ERROR:";
 
-pub(crate) trait MockModel: Send + Sync {
+pub trait MockModel: Send + Sync {
     fn answer(&self, system: &[String], user: &str, model: Option<&str>, cancel: &AtomicBool) -> Result<ModelAnswer, String>;
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct ModelAnswer {
+pub struct ModelAnswer {
     pub(crate) text: String,
     pub(crate) cost_usd: f64,
     pub(crate) api_error: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Answer {
+pub struct Answer {
     pub(crate) verdict: Verdict,
     pub(crate) text: String,
     pub(crate) cost_usd: f64,
 }
 
-pub(crate) struct ApiMockModel {
+pub struct ApiMockModel {
     api: std::sync::Arc<crate::api::ApiClient>,
     runtime: Option<tokio::runtime::Handle>,
 }
@@ -121,11 +121,11 @@ impl MockModel for ApiMockModel {
     }
 }
 
-pub(crate) fn has_conditions(abort_when: Option<&str>) -> bool {
+pub fn has_conditions(abort_when: Option<&str>) -> bool {
     abort_when.is_some_and(|text| !js::trim(text).is_empty())
 }
 
-pub(crate) fn system_prompt(server: &str, abort_when: Option<&str>) -> String {
+pub fn system_prompt(server: &str, abort_when: Option<&str>) -> String {
     let mut parts = vec![
         format!("You are standing in for the MCP server \"{server}\" inside an automated evaluation of a coding-agent plugin. Each user turn is one tool call the agent under test just made; earlier calls this run and your answers to them are listed first as history. Reply with ONLY the tool's result content, exactly as the real server would return it (JSON when the server returns JSON) \u{2014} no commentary, no markdown fences unless the real result would contain them. Stay consistent with your earlier answers this run."),
         format!("To return an ordinary tool ERROR the agent should handle (bad arguments, not found, rate limited), reply with a single line starting \"{ERROR_PREFIX} \" followed by the error text."),
@@ -141,7 +141,7 @@ pub(crate) fn system_prompt(server: &str, abort_when: Option<&str>) -> String {
     parts.join("\n\n")
 }
 
-pub(crate) fn user_prompt(tool: &str, input: &Value, history: &[HistoryEntry]) -> String {
+pub fn user_prompt(tool: &str, input: &Value, history: &[HistoryEntry]) -> String {
     let recent = &history[history.len().saturating_sub(HISTORY_SHOWN)..];
     let mut lines: Vec<String> = Vec::new();
     let mut used = 0;
@@ -169,7 +169,7 @@ pub(crate) fn user_prompt(tool: &str, input: &Value, history: &[HistoryEntry]) -
     blocks.join("\n\n")
 }
 
-pub(crate) fn verdict_of(reply: &str, may_abort: bool) -> (Verdict, String) {
+pub fn verdict_of(reply: &str, may_abort: bool) -> (Verdict, String) {
     if let Some(rest) = reply.strip_prefix(ABORT_PREFIX) {
         let reason = js::trim(rest);
         let reason = if reason.is_empty() { "abort_when condition met".to_string() } else { reason.to_string() };
@@ -187,7 +187,7 @@ fn failed(kind: &str, detail: &str, cost_usd: f64) -> Answer {
     Answer { verdict: Verdict::ToolError, text: format!("{RELAY_FAILED} ({kind}) \u{2014} see the eval debug log"), cost_usd }
 }
 
-pub(crate) struct Call<'a> {
+pub struct Call<'a> {
     pub(crate) server: &'a str,
     pub(crate) tool: &'a str,
     pub(crate) abort_when: Option<&'a str>,
@@ -197,7 +197,7 @@ pub(crate) struct Call<'a> {
     pub(crate) model: Option<&'a str>,
 }
 
-pub(crate) fn respond(model: &dyn MockModel, call: &Call<'_>, cancel: &AtomicBool) -> Answer {
+pub fn respond(model: &dyn MockModel, call: &Call<'_>, cancel: &AtomicBool) -> Answer {
     let system = [system_prompt(call.server, call.abort_when), call.prompt.to_string()];
     let user = user_prompt(call.tool, call.input, call.history);
     match model.answer(&system, &user, call.model, cancel) {
@@ -214,12 +214,12 @@ pub(crate) fn respond(model: &dyn MockModel, call: &Call<'_>, cancel: &AtomicBoo
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+pub mod tests {
     use super::*;
     use serde_json::json;
     use std::sync::Mutex;
 
-    pub(crate) struct Scripted {
+    pub struct Scripted {
         pub(crate) replies: Mutex<Vec<Result<ModelAnswer, String>>>,
         pub(crate) seen: Mutex<Vec<(Vec<String>, String, Option<String>)>>,
     }
@@ -238,7 +238,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn reply(text: &str, cost: f64) -> Result<ModelAnswer, String> {
+    pub fn reply(text: &str, cost: f64) -> Result<ModelAnswer, String> {
         Ok(ModelAnswer { text: text.into(), cost_usd: cost, api_error: false })
     }
 

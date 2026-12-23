@@ -9,7 +9,7 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
-pub(crate) const PROTO: u64 = 1;
+pub const PROTO: u64 = 1;
 const FIRST_REPLY: Duration = Duration::from_secs(10);
 const NO_RESPONSE: Duration = Duration::from_secs(10);
 
@@ -219,7 +219,7 @@ fn connect() -> Result<UnixStream, String> {
 }
 
 #[cfg(unix)]
-pub(crate) fn check_socket_dirs(socket: &Path, uid: u32) -> Result<(), String> {
+pub fn check_socket_dirs(socket: &Path, uid: u32) -> Result<(), String> {
     use std::os::unix::fs::MetadataExt;
     let namespace = socket.parent();
     let root = namespace.and_then(Path::parent);
@@ -247,7 +247,7 @@ pub(crate) fn check_socket_dirs(socket: &Path, uid: u32) -> Result<(), String> {
 }
 
 #[cfg(unix)]
-pub(crate) fn connect_trusted(path: &Path, uid: u32) -> Result<UnixStream, String> {
+pub fn connect_trusted(path: &Path, uid: u32) -> Result<UnixStream, String> {
     check_socket_dirs(path, uid)?;
     let stream = UnixStream::connect(path)
         .map_err(|error| format!("connect {} {}", errno_code(&error), path.display()))?;
@@ -958,7 +958,7 @@ fn starts(data: &[u8], at: usize, needle: &[u8]) -> bool {
 }
 
 #[derive(Default)]
-pub(crate) struct Modes {
+pub struct Modes {
     pub(crate) on: Vec<u32>,
     carry: String,
 }
@@ -1443,7 +1443,7 @@ fn env_set(name: &str) -> bool {
     env(name).is_some_and(|value| !value.is_empty())
 }
 
-pub(crate) fn terminal_name() -> Option<String> {
+pub fn terminal_name() -> Option<String> {
     if env_set("CURSOR_TRACE_ID") {
         return Some("cursor".into());
     }
@@ -1575,7 +1575,7 @@ fn progress_reporting(tty_out: bool) -> bool {
     }
 }
 
-pub(crate) fn prints_unknown_sequences() -> bool {
+pub fn prints_unknown_sequences() -> bool {
     let terminal = terminal_name();
     let vte = env_set("VTE_VERSION")
         && matches!(terminal.as_deref(), Some("vte-based" | "gnome-terminal"))
@@ -1598,7 +1598,7 @@ pub(crate) fn prints_unknown_sequences() -> bool {
     vte && env("VTE_VERSION").and_then(|value| value.trim().parse::<i64>().ok()).is_some_and(|value| value < 5300)
 }
 
-pub(crate) fn color_level(tty_out: bool) -> u8 {
+pub fn color_level(tty_out: bool) -> u8 {
     let forced = env("FORCE_COLOR").map(|value| match value.as_str() {
         "" | "true" => 1,
         "false" => 0,
@@ -1660,7 +1660,7 @@ pub(crate) fn color_level(tty_out: bool) -> u8 {
     floor
 }
 
-pub(crate) fn claude_color_level(tty_out: bool) -> u8 {
+pub fn claude_color_level(tty_out: bool) -> u8 {
     let mut level = color_level(tty_out);
     let no_color = env_str("NO_COLOR").is_some();
     let forced = env("FORCE_COLOR").is_some();
@@ -1680,12 +1680,12 @@ pub(crate) fn claude_color_level(tty_out: bool) -> u8 {
     level
 }
 
-pub(crate) fn force_hyperlink() -> Option<bool> {
+pub fn force_hyperlink() -> Option<bool> {
     let force = env("FORCE_HYPERLINK").filter(|value| !value.is_empty())?;
     Some(!(crate::env_registry::parse_tri(Some(&force)) == Some(false) || js_parse_int(&force) == Some(0)))
 }
 
-pub(crate) fn hyperlinks(tty_out: bool, colors: u8) -> bool {
+pub fn hyperlinks(tty_out: bool, colors: u8) -> bool {
     let supported = if let Some(force) = env("FORCE_HYPERLINK") {
         !(!force.is_empty() && force.trim().parse::<i64>() == Ok(0))
     } else if env_set("NETLIFY") {
@@ -1836,7 +1836,7 @@ fn bg_worker() -> bool {
 
 const EXTENDED_KEYS_TERMINALS: [&str; 7] = ["iTerm.app", "kitty", "WezTerm", "ghostty", "tmux", "windows-terminal", "WarpTerminal"];
 
-pub(crate) fn extended_keys(terminal: Option<&str>) -> bool {
+pub fn extended_keys(terminal: Option<&str>) -> bool {
     !bg_worker() && terminal.is_some_and(|terminal| EXTENDED_KEYS_TERMINALS.contains(&terminal))
 }
 
@@ -1873,7 +1873,7 @@ fn sync_output(get: &dyn Fn(&str) -> Option<String>) -> Option<bool> {
     Some(known)
 }
 
-pub(crate) fn js_number(text: &str) -> f64 {
+pub fn js_number(text: &str) -> f64 {
     let text = text.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
     if text.is_empty() {
         return 0.0;
@@ -1912,7 +1912,7 @@ fn js_parse_int(text: &str) -> Option<i64> {
 }
 
 #[cfg(unix)]
-pub(crate) fn repair_foreground_input() {
+pub fn repair_foreground_input() {
     // SAFETY: these queries take only a descriptor or no arguments.
     if unsafe { libc::tcgetpgrp(0) == libc::getpgrp() } {
         repair_input_mode(0);
@@ -1934,7 +1934,7 @@ fn repair_input_mode(fd: libc::c_int) {
     }
 }
 
-pub(crate) fn enable_raw_mode() -> bool {
+pub fn enable_raw_mode() -> bool {
     // SAFETY: termios is plain data; tcgetattr fills it for fd 0.
     #[cfg(unix)]
     let mut before: libc::termios = unsafe { std::mem::zeroed() };
@@ -2490,11 +2490,11 @@ fn holders_lock(path: &std::path::Path, pid: u64) -> bool {
         .is_some_and(|holder| holder.get("pid").and_then(Value::as_u64) == Some(pid))
 }
 
-pub(crate) struct StoodDown {
+pub struct StoodDown {
     pub(crate) via_service: bool,
 }
 
-pub(crate) fn ensure_up_or_stand_down(spawn_intent: bool, quiet: bool) -> Result<Result<(), String>, StoodDown> {
+pub fn ensure_up_or_stand_down(spawn_intent: bool, quiet: bool) -> Result<Result<(), String>, StoodDown> {
     ensure_up_inner(spawn_intent, quiet, true)
 }
 
@@ -2583,12 +2583,12 @@ pub fn dispatch(dispatch: Value) -> Value {
     request(&Value::Object(message))
 }
 
-pub(crate) struct Lease {
+pub struct Lease {
     released: Arc<AtomicBool>,
     stream: Arc<std::sync::Mutex<Option<UnixStream>>>,
 }
 
-pub(crate) fn lease(label: &'static str) -> Lease {
+pub fn lease(label: &'static str) -> Lease {
     lease_over(label, connect)
 }
 
@@ -2634,25 +2634,25 @@ impl Drop for Lease {
     }
 }
 
-pub(crate) const SESSIONS_STOP_NOTICE: &str = "Background sessions still running will stop in about a minute. Run 'mikmik agents' to keep them.";
+pub const SESSIONS_STOP_NOTICE: &str = "Background sessions still running will stop in about a minute. Run 'mikmik agents' to keep them.";
 
 static EXITING: AtomicBool = AtomicBool::new(false);
 static EXIT_HOLDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 static EXIT_NOTICE: std::sync::Mutex<Option<&'static str>> = std::sync::Mutex::new(None);
 
-pub(crate) fn exiting() -> bool {
+pub fn exiting() -> bool {
     EXITING.load(Ordering::SeqCst)
 }
 
-pub(crate) fn commit_exit() {
+pub fn commit_exit() {
     EXITING.store(true, Ordering::SeqCst);
 }
 
-pub(crate) fn take_exit_notice() -> Option<&'static str> {
+pub fn take_exit_notice() -> Option<&'static str> {
     EXIT_NOTICE.lock().ok().and_then(|mut notice| notice.take())
 }
 
-pub(crate) fn hold_at_exit(site: &str, stood_down: Option<StoodDown>) -> ! {
+pub fn hold_at_exit(site: &str, stood_down: Option<StoodDown>) -> ! {
     EXIT_HOLDS.fetch_add(1, Ordering::SeqCst);
     let ping = stood_down.is_none()
         .then(|| request_with_timeout(&json!({"proto": PROTO, "op": "ping"}), Duration::from_millis(300)));
@@ -2693,7 +2693,7 @@ extern "C" fn on_exit_signal(signal: libc::c_int) {
     }
 }
 
-pub(crate) fn exit_on_signals() {
+pub fn exit_on_signals() {
     #[cfg(unix)]
     {
         static INSTALLED: std::sync::Once = std::sync::Once::new();
@@ -2741,7 +2741,7 @@ fn give_back_terminal() {
     let _ = crossterm::terminal::disable_raw_mode();
 }
 
-pub(crate) enum KillMode<'a> {
+pub enum KillMode<'a> {
     Stop,
     GuardedEvict { identity: &'a Value, version: &'a Value },
 }
@@ -2752,7 +2752,7 @@ fn guarded_evict_capable(reply: &Value) -> bool {
         && reply.get("guardedEvict").and_then(Value::as_u64) == Some(1)
 }
 
-pub(crate) fn kill(short: &str, mode: KillMode<'_>) -> Value {
+pub fn kill(short: &str, mode: KillMode<'_>) -> Value {
     let key = control_key();
     kill_with(short, mode, key.as_deref(), request_with_timeout)
 }

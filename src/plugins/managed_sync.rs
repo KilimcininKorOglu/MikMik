@@ -3,7 +3,7 @@ use indexmap::IndexSet;
 use std::sync::{Condvar, Mutex};
 use std::time::Duration;
 
-pub(crate) const EXIT_WAIT: Duration = Duration::from_secs(30);
+pub const EXIT_WAIT: Duration = Duration::from_secs(30);
 
 enum Pass {
     Idle,
@@ -426,7 +426,7 @@ fn may_fetch(id: &str) -> bool {
 
 static INSTALL_WARNING: Mutex<Option<String>> = Mutex::new(None);
 
-pub(crate) fn take_install_warning() -> Option<String> {
+pub fn take_install_warning() -> Option<String> {
     INSTALL_WARNING.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
 }
 
@@ -537,7 +537,7 @@ fn reload_after(headless: bool, added: usize, landed: bool) -> bool {
     added > 0 || (landed && !headless)
 }
 
-pub(crate) fn start() {
+pub fn start() {
     let mut record = true;
     if crate::builtin_agents::print_mode() {
         let refusal = headless_record_refusal(
@@ -612,7 +612,7 @@ fn spawn(record: bool, mut failures: InstallFailures) {
     }
 }
 
-pub(crate) fn wait_for_exit(limit: Duration) {
+pub fn wait_for_exit(limit: Duration) {
     let pass = PASS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let _ = DONE.wait_timeout_while(pass, limit, |pass| !matches!(pass, Pass::Idle));
 }

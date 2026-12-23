@@ -4,14 +4,14 @@ use serde_json::Value;
 
 use super::{config, grouped, org_request, review_config, typical_cost_usd, API};
 
-pub(crate) const START_FAILED: &str = "Ultrareview could not start the cloud session:";
-pub(crate) const CANNOT_LAUNCH: &str = "Ultrareview cannot launch:";
-pub(crate) const COULD_NOT_LAUNCH: &str = "Ultrareview could not launch:";
+pub const START_FAILED: &str = "Ultrareview could not start the cloud session:";
+pub const CANNOT_LAUNCH: &str = "Ultrareview cannot launch:";
+pub const COULD_NOT_LAUNCH: &str = "Ultrareview could not launch:";
 const EVAL_CONFINED: &str = "Cloud sessions are unavailable in an evaluation run.";
 const RESTRICTED: &str = "Cloud sessions cannot be created from a --restricted session: they would not enforce it.";
-pub(crate) const TRUST_WITHDRAWN: &str = "Ultrareview did not start: this folder isn't trusted here, and git can run programs it names. If you trust it, in VS Code choose Review trust in the panel or reload the window, then start a new session. With another host, start MikMik without CLAUDE_CODE_IGNORE_PERSISTED_TRUST or --ignore-persisted-trust.";
+pub const TRUST_WITHDRAWN: &str = "Ultrareview did not start: this folder isn't trusted here, and git can run programs it names. If you trust it, in VS Code choose Review trust in the panel or reload the window, then start a new session. With another host, start MikMik without CLAUDE_CODE_IGNORE_PERSISTED_TRUST or --ignore-persisted-trust.";
 
-pub(crate) fn preflight_refusal(token: Option<&str>) -> Option<(&'static str, &'static str)> {
+pub fn preflight_refusal(token: Option<&str>) -> Option<(&'static str, &'static str)> {
     if config::essential_traffic_only() {
         return Some(("Ultrareview runs in a cloud session and is unavailable when essential-traffic-only mode is active.", "zdr"));
     }
@@ -24,11 +24,11 @@ pub(crate) fn preflight_refusal(token: Option<&str>) -> Option<(&'static str, &'
     None
 }
 
-pub(crate) fn code_route_first() -> bool {
+pub fn code_route_first() -> bool {
     config::growthbook_feature("tengu_ancient_pudding").and_then(|value| value.as_bool()) == Some(true)
 }
 
-pub(crate) async fn review_get(path: &str, token: &str, org: &str, timeout: Duration) -> Option<reqwest::Response> {
+pub async fn review_get(path: &str, token: &str, org: &str, timeout: Duration) -> Option<reqwest::Response> {
     if code_route_first() {
         let response = org_request(crate::cloud::http_client().get(format!("{API}/v1/code/ultrareview/{path}")), token, org)
             .timeout(timeout)
@@ -46,7 +46,7 @@ pub(crate) async fn review_get(path: &str, token: &str, org: &str, timeout: Dura
         .ok()
 }
 
-pub(crate) fn hooks_blocked_by() -> Option<String> {
+pub fn hooks_blocked_by() -> Option<String> {
     if review_config().get("refuse_where_hooks_blocked") == Some(&Value::Bool(false)) {
         return None;
     }
@@ -85,14 +85,14 @@ pub(crate) fn hooks_blocked_by() -> Option<String> {
         .map(|name| format!("env.{name}"))
 }
 
-pub(crate) fn hooks_refusal() -> Option<String> {
+pub fn hooks_refusal() -> Option<String> {
     let setting = hooks_blocked_by()?;
     Some(format!(
         "Your organization's managed settings ({setting}) block the hook that sends a cloud review's findings back. Nothing was launched or billed. Ask your administrator to change that setting. If it was changed just now, try again in a new MikMik session."
     ))
 }
 
-pub(crate) fn restricted_refusal() -> Option<String> {
+pub fn restricted_refusal() -> Option<String> {
     let message = if config::restricted() {
         RESTRICTED
     } else if crate::runtime_env::var("CLAUDE_CODE_EVAL_CONFINED").is_ok_and(|value| !value.is_empty()) {
@@ -106,14 +106,14 @@ pub(crate) fn restricted_refusal() -> Option<String> {
     Some(format!("{START_FAILED} {message}"))
 }
 
-pub(crate) fn trust_check_on() -> bool {
+pub fn trust_check_on() -> bool {
     if crate::runtime_env::var("CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK").is_ok_and(|value| !value.is_empty()) {
         return false;
     }
     config::growthbook_safe_gate("tengu_twinkly_breeze", true)
 }
 
-pub(crate) fn trust_withdrawn() -> bool {
+pub fn trust_withdrawn() -> bool {
     crate::builtin_agents::print_mode() && crate::argv_fast::ignoring_persisted_trust() && trust_check_on()
 }
 
@@ -132,7 +132,7 @@ fn currency_symbol(code: &str) -> String {
     }
 }
 
-pub(crate) fn money_whole(cents: f64, currency: &str) -> String {
+pub fn money_whole(cents: f64, currency: &str) -> String {
     let code = currency.to_uppercase();
     let symbol = currency_symbol(&code);
     let amount = if matches!(code.as_str(), "JPY" | "KRW" | "VND") { cents } else { cents / 100.0 };
@@ -227,7 +227,7 @@ fn credits_left(extra: Option<&Value>, prepaid: Option<&Value>) -> Option<f64> {
     left.is_finite().then(|| left.max(0.0))
 }
 
-pub(crate) async fn credits_left_cents(token: &str, org: &str) -> Option<f64> {
+pub async fn credits_left_cents(token: &str, org: &str) -> Option<f64> {
     typical_cost_usd()?;
     if org_plan() {
         return None;
@@ -240,12 +240,12 @@ pub(crate) async fn credits_left_cents(token: &str, org: &str) -> Option<f64> {
     credits_left(usage.as_ref().and_then(|usage| usage.get("extra_usage")), prepaid.as_ref())
 }
 
-pub(crate) struct CreditNote {
+pub struct CreditNote {
     pub text: String,
     pub falls_short: bool,
 }
 
-pub(crate) async fn usage_credit_note(token: &str, org: &str) -> Option<CreditNote> {
+pub async fn usage_credit_note(token: &str, org: &str) -> Option<CreditNote> {
     let typical = typical_cost_usd();
     if org_plan() {
         let mut text = "If this review reaches a spend limit set by your organization, it can stop early, with few or no findings, and what it has used stays billed.".to_string();

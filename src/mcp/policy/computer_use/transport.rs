@@ -24,7 +24,7 @@ fn response(id: &Value, result: Option<Value>) -> Value {
 }
 
 // The standalone transport has no terminal session or permission context.
-pub(crate) fn standalone() -> i32 {
+pub fn standalone() -> i32 {
     use std::io::{BufRead, Write};
     let mut output = io::stdout().lock();
     let mut input = io::BufReader::new(io::stdin().lock());

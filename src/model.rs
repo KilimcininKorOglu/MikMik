@@ -9,7 +9,7 @@ pub mod served;
 mod third_party_picker;
 pub mod upgrade;
 #[cfg(test)]
-pub(crate) mod newest_tests;
+pub mod newest_tests;
 #[cfg(test)]
 mod release_tests;
 
@@ -116,14 +116,14 @@ pub fn family_alias(model: &str) -> Option<&'static str> {
 /// The newest version of a family: on the Claude API the one the published
 /// catalog names, else the compiled one of the provider. It ignores
 /// `ANTHROPIC_DEFAULT_*_MODEL`.
-pub(crate) fn newest(family: &str) -> Option<String> {
+pub fn newest(family: &str) -> Option<String> {
     let compiled = provider_default(family, crate::tips::provider())?;
     let served = matches!(provider(), Provider::FirstParty).then(|| served::family_alias(family)).flatten();
     Some(served.unwrap_or_else(|| compiled.to_string()))
 }
 
 /// The compiled version a family name runs on a provider.
-pub(crate) fn provider_default(family: &str, provider: &str) -> Option<&'static str> {
+pub fn provider_default(family: &str, provider: &str) -> Option<&'static str> {
     if provider != "bedrock" {
         return crate::model_catalog::alias_default(family, crate::model_catalog::catalog_provider(provider));
     }
@@ -180,7 +180,7 @@ pub fn info(model: &str) -> Option<&'static ModelInfo> {
 /// The compiled model whose own rules hold for `model`: itself, or the one that
 /// a newer model from the catalog builds on. Compare this id, not `canonical`,
 /// where a rule names the newest model of a family.
-pub(crate) fn rules_id(model: &str) -> String {
+pub fn rules_id(model: &str) -> String {
     served::predecessor(model).map_or_else(|| canonical(model), str::to_string)
 }
 
@@ -259,7 +259,7 @@ pub struct PickerRow {
     pub overflow: bool,
 }
 
-pub(crate) fn slogan(family: &str) -> &'static str {
+pub fn slogan(family: &str) -> &'static str {
     match family {
         "opus" => "For complex work and everyday tasks",
         "sonnet" => "Most efficient for simpler tasks",
@@ -269,7 +269,7 @@ pub(crate) fn slogan(family: &str) -> &'static str {
     }
 }
 
-pub(crate) fn family_label(family: &str) -> &'static str {
+pub fn family_label(family: &str) -> &'static str {
     match family {
         "opus" => "Opus",
         "sonnet" => "Sonnet",
@@ -595,11 +595,11 @@ fn model_picker() -> Option<(serde_json::Value, bool)> {
         .find_map(|wanted| sources.iter().find(|(name, _)| name == wanted).map(|(name, value)| (value.clone(), name == "policySettings")))
 }
 
-pub(crate) fn settings_behaves_as(model: &str) -> Option<String> {
+pub fn settings_behaves_as(model: &str) -> Option<String> {
     behaves_as_picker().and_then(|picker| behaves_as_in(&picker, model))
 }
 
-pub(crate) fn behaves_as_in(picker: &serde_json::Value, model: &str) -> Option<String> {
+pub fn behaves_as_in(picker: &serde_json::Value, model: &str) -> Option<String> {
     let key = served::spelling_key(model);
     if key.is_empty() {
         return None;
@@ -612,7 +612,7 @@ pub(crate) fn behaves_as_in(picker: &serde_json::Value, model: &str) -> Option<S
     option.get("behavesAs").and_then(serde_json::Value::as_str).map(str::trim).filter(|target| !target.is_empty()).map(str::to_string)
 }
 
-pub(crate) fn behaves_as_picker() -> Option<serde_json::Value> {
+pub fn behaves_as_picker() -> Option<serde_json::Value> {
     let (picker, _) = model_picker()?;
     let declared = picker.get("options").and_then(serde_json::Value::as_array).is_some_and(|options| {
         options.iter().any(|option| option.get("behavesAs").and_then(serde_json::Value::as_str).is_some_and(|target| !target.trim().is_empty()))
@@ -819,7 +819,7 @@ pub fn eager_input_streaming(model: &str) -> (bool, bool) {
     }
 }
 
-pub(crate) fn accepts_temperature(model: &str) -> bool {
+pub fn accepts_temperature(model: &str) -> bool {
     if crate::api::temperature_refused(model) {
         return false;
     }

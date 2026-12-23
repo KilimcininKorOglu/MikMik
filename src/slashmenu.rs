@@ -348,7 +348,7 @@ impl<'a> Index<'a> {
     }
 }
 
-pub(crate) fn norm(value: &str) -> f64 {
+pub fn norm(value: &str) -> f64 {
     let tokens = value
         .split(' ')
         .filter(|token| !token.is_empty())
@@ -362,7 +362,7 @@ fn bitap_score(text: &str, pattern: &str) -> Option<f64> {
     fuse_score(text, pattern, THRESHOLD)
 }
 
-pub(crate) fn fuse_score(text: &str, pattern: &str, threshold: f64) -> Option<f64> {
+pub fn fuse_score(text: &str, pattern: &str, threshold: f64) -> Option<f64> {
     let text: Vec<char> = text.to_lowercase().chars().collect();
     let pattern: Vec<char> = pattern.to_lowercase().chars().collect();
     if pattern.is_empty() {

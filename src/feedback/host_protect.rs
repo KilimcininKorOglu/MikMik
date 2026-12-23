@@ -165,7 +165,7 @@ fn unplaced(name: &str) -> bool {
     }
 }
 
-pub(crate) fn live_memory_tool(name: &str) -> bool {
+pub fn live_memory_tool(name: &str) -> bool {
     unplaced(name) && memory_server_tool(name)
 }
 
@@ -205,7 +205,7 @@ fn memory_result_texts(result: &Value, out: &mut Vec<String>) {
     }
 }
 
-pub(crate) fn account_memory_tool_ran(name: &str, input: &Value, result: Option<&Value>) {
+pub fn account_memory_tool_ran(name: &str, input: &Value, result: Option<&Value>) {
     if !name.starts_with("mcp__") {
         return;
     }
@@ -712,7 +712,7 @@ fn chat_row(n: &Value, e: &mut ChatRedactor) -> Option<Value> {
     })
 }
 
-pub(crate) fn upload_filter_changes(row: &Value, ctx: &HostState) -> bool {
+pub fn upload_filter_changes(row: &Value, ctx: &HostState) -> bool {
     ChatRedactor::new(ctx, false).apply(row).is_some()
 }
 

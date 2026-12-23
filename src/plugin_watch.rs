@@ -22,13 +22,13 @@ const MODULE_EXTENSIONS: [&str; 9] = [".ts", ".tsx", ".jsx", ".js", ".mjs", ".cj
 const MODS: &str = "Mods";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Repeat {
+pub enum Repeat {
     Once,
     Again,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Line {
+pub struct Line {
     pub(crate) plugin: String,
     pub(crate) text: String,
     pub(crate) repeat: Repeat,
@@ -36,7 +36,7 @@ pub(crate) struct Line {
 
 static LINES: Mutex<Vec<Line>> = Mutex::new(Vec::new());
 
-pub(crate) fn tell(plugin: &str, text: &str, repeat: Repeat) {
+pub fn tell(plugin: &str, text: &str, repeat: Repeat) {
     let text = crate::mods::dev_mods::clipped(text);
     crate::skills::debug_log_line(&format!("[{plugin}] $.ui.log: {text}"));
     crate::mods::dev_mods::hand_on(plugin, &text, None, || {
@@ -48,25 +48,25 @@ pub(crate) fn tell(plugin: &str, text: &str, repeat: Repeat) {
     });
 }
 
-pub(crate) fn take_lines() -> Vec<Line> {
+pub fn take_lines() -> Vec<Line> {
     std::mem::take(&mut *LINES.lock().unwrap_or_else(|error| error.into_inner()))
 }
 
 static TURN: AtomicBool = AtomicBool::new(false);
 static TURN_EDGE: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn turn_began() {
+pub fn turn_began() {
     crate::plugin_market::install_join::ahead_of_turn();
     TURN.store(true, Ordering::SeqCst);
     TURN_EDGE.store(true, Ordering::SeqCst);
     ring();
 }
 
-pub(crate) fn turn_running() -> bool {
+pub fn turn_running() -> bool {
     TURN.load(Ordering::SeqCst)
 }
 
-pub(crate) fn turn_ended() {
+pub fn turn_ended() {
     TURN.store(false, Ordering::SeqCst);
     TURN_EDGE.store(true, Ordering::SeqCst);
     ring();
@@ -74,7 +74,7 @@ pub(crate) fn turn_ended() {
 
 static MODS_FOLDERS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
-pub(crate) fn watch_mods_folder(folder: &Path) {
+pub fn watch_mods_folder(folder: &Path) {
     {
         let mut folders = MODS_FOLDERS.lock().unwrap_or_else(|error| error.into_inner());
         if folders.iter().any(|known| known == folder) {
@@ -538,7 +538,7 @@ struct Watch {
 
 static STARTED: AtomicBool = AtomicBool::new(false);
 
-pub(crate) fn start(
+pub fn start(
     runner: Arc<crate::hooks::HookRunner>,
     fields: Arc<dyn Fn() -> crate::hooks::SessionFields + Send + Sync>,
     interactive: bool,

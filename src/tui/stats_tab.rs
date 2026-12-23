@@ -550,13 +550,13 @@ struct Inner {
     copy: Arc<Mutex<CopyNote>>,
 }
 
-pub(crate) enum Key {
+pub enum Key {
     Handled,
     ToSettingsTabs,
     Ignored,
 }
 
-pub(crate) struct StatsView(Mutex<Inner>);
+pub struct StatsView(Mutex<Inner>);
 
 fn spawn_load(range: Range) -> Arc<Mutex<Load>> {
     let slot = Arc::new(Mutex::new(Load::Pending));

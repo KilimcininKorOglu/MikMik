@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 
 use super::{now_ms, stamp, state, ArtifactState, Latches, State, ThreadState};
 
-pub(crate) const RECORD: &str = "artifact-autoreact-ledger";
+pub const RECORD: &str = "artifact-autoreact-ledger";
 const MAX_AGE_MS: i64 = 86_400_000;
 const SKEW_MS: i64 = 300_000;
 const DEBOUNCE_MS: u64 = 10_000;
@@ -542,7 +542,7 @@ fn write_now(urgent: bool) {
     }
 }
 
-pub(crate) fn retire() {
+pub fn retire() {
     write_now(true);
     let sid = session().map(|(_, sid)| sid);
     state(|state| {
@@ -593,7 +593,7 @@ pub(super) fn schedule(flush: bool) {
     });
 }
 
-pub(crate) fn watch_stopped(slug: &str) {
+pub fn watch_stopped(slug: &str) {
     prepare();
     if let Some((_, sid)) = session() {
         state(|state| {
@@ -605,7 +605,7 @@ pub(crate) fn watch_stopped(slug: &str) {
     schedule(true);
 }
 
-pub(crate) fn at_exit(sid: &str) -> Option<Value> {
+pub fn at_exit(sid: &str) -> Option<Value> {
     state(|state| {
         let record = due(state, sid, now_ms(), true);
         if record.is_some() {

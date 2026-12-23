@@ -2,7 +2,7 @@ use super::App;
 
 const STOPPED: &[u8] = b"\x1b_cc-detach-msg;Session stopped.\x1b\\\x1b_cc-daemon-detach\x1b\\";
 
-pub(crate) fn available() -> bool {
+pub fn available() -> bool {
     crate::bg_rv::background_session()
 }
 

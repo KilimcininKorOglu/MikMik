@@ -9,7 +9,7 @@ const SSH_PROBE_MS: u64 = 5_000;
 const CONFIG_READ_MS: u64 = 5_000;
 
 const HOOKS_OFF: [&str; 4] = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor="];
-pub(crate) const BATCH_SSH: [&str; 2] = ["-c", "core.sshCommand=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes"];
+pub const BATCH_SSH: [&str; 2] = ["-c", "core.sshCommand=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes"];
 const PROTOCOLS_OFF: [&str; 10] = [
     "-c", "protocol.ext.allow=never", "-c", "protocol.fd.allow=never", "-c", "protocol.git.allow=never",
     "-c", "protocol.ftp.allow=never", "-c", "protocol.ftps.allow=never",
@@ -22,15 +22,15 @@ const REPOSITORY_VARS: [&str; 12] = [
 ];
 const ALIAS_PINS: &str = "'alias.remote-none=version' 'alias.remote-none.command=version' 'alias.remote-/.command=version' 'fetch.bundleURI=' 'help.autocorrect=0'";
 
-pub(crate) fn git_timeout() -> Duration {
+pub fn git_timeout() -> Duration {
     Duration::from_millis(env_timeout().unwrap_or(DEFAULT_GIT_TIMEOUT_MS))
 }
 
-pub(crate) fn install_git_timeout() -> Option<Duration> {
+pub fn install_git_timeout() -> Option<Duration> {
     Some(Duration::from_millis(env_timeout().or_else(awaited_fetch_timeout_ms).unwrap_or(DEFAULT_GIT_TIMEOUT_MS)))
 }
 
-pub(crate) fn awaited_fetch_timeout_ms() -> Option<u64> {
+pub fn awaited_fetch_timeout_ms() -> Option<u64> {
     if !crate::env_registry::env_bool("CLAUDE_CODE_SYNC_PLUGIN_INSTALL") {
         return None;
     }
@@ -43,12 +43,12 @@ fn env_timeout() -> Option<u64> {
     crate::env_registry::env_int("CLAUDE_CODE_PLUGIN_GIT_TIMEOUT_MS").filter(|ms| *ms > 0).map(|ms| (ms as u64).min(MAX_TIMER_MS))
 }
 
-pub(crate) fn seconds(timeout: Duration) -> u64 {
+pub fn seconds(timeout: Duration) -> u64 {
     (timeout.as_millis() as u64 + 500) / 1000
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct SshSettings {
+pub struct SshSettings {
     pub command: Option<String>,
     pub variant: Option<String>,
 }
@@ -111,13 +111,13 @@ fn config_pins() -> BTreeMap<String, String> {
     pins
 }
 
-pub(crate) fn absolute_path(path: &str) -> String {
+pub fn absolute_path(path: &str) -> String {
     let kept: Vec<&str> = path.split(':').filter(|entry| entry.starts_with('/')).collect();
     if kept.is_empty() { "/dev/null".into() } else { kept.join(":") }
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct EnvChanges(pub BTreeMap<String, Option<String>>);
+pub struct EnvChanges(pub BTreeMap<String, Option<String>>);
 
 impl EnvChanges {
     fn set(&mut self, name: &str, value: impl Into<String>) {
@@ -373,7 +373,7 @@ fn speaks_openssh(command: &str, env: &EnvChanges, cwd: &Path) -> bool {
     }
 }
 
-pub(crate) fn ssh_settings(url: &str) -> SshSettings {
+pub fn ssh_settings(url: &str) -> SshSettings {
     if url.starts_with("file://") {
         return SshSettings::default();
     }
@@ -630,13 +630,13 @@ pub(super) fn download_git(ceiling: &Path, url: &str, pinned: bool) -> Result<Pl
     Ok(git)
 }
 
-pub(crate) struct PluginGit {
+pub struct PluginGit {
     pub pin_args: Vec<String>,
     pub in_checkout_args: Vec<String>,
     pub env: EnvChanges,
 }
 
-pub(crate) fn plugin_git(ceiling: &Path, settings: &SshSettings) -> PluginGit {
+pub fn plugin_git(ceiling: &Path, settings: &SshSettings) -> PluginGit {
     let mut env = EnvChanges::default();
     for (name, _) in crate::runtime_env::vars() {
         if REPOSITORY_VARS.contains(&name.to_ascii_uppercase().as_str()) {
@@ -686,7 +686,7 @@ pub(crate) fn plugin_git(ceiling: &Path, settings: &SshSettings) -> PluginGit {
     PluginGit { pin_args, in_checkout_args, env }
 }
 
-pub(crate) struct Run {
+pub struct Run {
     pub output: std::process::Output,
     pub timed_out: bool,
 }
@@ -752,7 +752,7 @@ fn wait_until(child: &mut std::process::Child, pipes: [&PipeReader; 2], deadline
     }
 }
 
-pub(crate) fn run_with_timeout(command: &mut Command, timeout: Option<Duration>) -> std::io::Result<Run> {
+pub fn run_with_timeout(command: &mut Command, timeout: Option<Duration>) -> std::io::Result<Run> {
     let mut child = crate::platform::process_group(command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())).spawn()?;
     let stdout = PipeReader::start(child.stdout.take().expect("piped stdout"));
     let stderr = PipeReader::start(child.stderr.take().expect("piped stderr"));
@@ -762,7 +762,7 @@ pub(crate) fn run_with_timeout(command: &mut Command, timeout: Option<Duration>)
     Ok(Run { output, timed_out })
 }
 
-pub(crate) fn ls_remote(url: &str, flags: &[&str], patterns: &[&str], timeout: Option<Duration>) -> std::io::Result<Run> {
+pub fn ls_remote(url: &str, flags: &[&str], patterns: &[&str], timeout: Option<Duration>) -> std::io::Result<Run> {
     let root = Path::new("/");
     let temp = if root.join(".git").symlink_metadata().is_err() { None } else {
         Some(make_temp(&temp_base(), "claude-lsremote-").ok_or_else(|| std::io::Error::other("could not make a temporary folder"))?)

@@ -15,11 +15,11 @@ const UNFOLLOWED_DIRECTORY: &str =
 
 static UNANSWERED: AtomicU32 = AtomicU32::new(0);
 
-pub(crate) fn note_unanswered() {
+pub fn note_unanswered() {
     UNANSWERED.fetch_add(1, Ordering::SeqCst);
 }
 
-pub(crate) fn note_answered() {
+pub fn note_answered() {
     UNANSWERED.store(0, Ordering::SeqCst);
 }
 
@@ -89,13 +89,13 @@ fn refusal_message(flagged: &str, unanswered: Option<u32>) -> String {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Refusal {
+pub struct Refusal {
     pub denial: Denial,
     pub remedy: Option<Value>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) enum Timed {
+pub enum Timed {
     Now(Refusal),
     After(Duration, Refusal),
 }

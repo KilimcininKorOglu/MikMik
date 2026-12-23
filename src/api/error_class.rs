@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::failures;
 
 #[derive(Debug, Clone)]
-pub(crate) struct Answer {
+pub struct Answer {
     pub status: u16,
     pub message: String,
     pub body: Option<Value>,
@@ -105,8 +105,8 @@ const PER_TURN_CONTROL: &str = "per-turn-control-2026-07-01";
 const TIMING: &str = "timing-2026-09-09";
 const EFFORT: &str = "effort-2025-11-24";
 const STRUCTURED_OUTPUTS: &str = "structured-outputs-2025-12-15";
-pub(crate) const TOOL_CHANGES: &str = "mid-conversation-tool-changes-2026-07-01";
-pub(crate) const INLINE_TOOLS: &str = "inline-tools-2026-09-15";
+pub const TOOL_CHANGES: &str = "mid-conversation-tool-changes-2026-07-01";
+pub const INLINE_TOOLS: &str = "inline-tools-2026-09-15";
 const CONTEXT_MANAGEMENT: &str = "context-management-2025-06-27";
 const TOOL_SEARCH: &str = "advanced-tool-use-2025-11-20";
 const TOOL_SEARCH_TOOL: &str = "tool-search-tool-2025-10-19";
@@ -559,7 +559,7 @@ fn tool_change_refused(answer: &Answer) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn inline_tools_refusal(answer: &Answer) -> Option<&'static str> {
+pub fn inline_tools_refusal(answer: &Answer) -> Option<&'static str> {
     static DEFINITION_TEXT: LazyLock<Regex> = LazyLock::new(|| regex(r"tool definitions|tool_addition"));
     static DEFINITION_PATH: LazyLock<Regex> = LazyLock::new(|| regex(r"tool\.definition|tool_addition"));
     static FIELD: LazyLock<Regex> =
@@ -590,14 +590,14 @@ pub(crate) fn inline_tools_refusal(answer: &Answer) -> Option<&'static str> {
         .map(|_| "definition_refused")
 }
 
-pub(crate) fn inline_tools_strip_cause(answer: &Answer) -> Option<&'static str> {
+pub fn inline_tools_strip_cause(answer: &Answer) -> Option<&'static str> {
     if system_turns_refused(answer) || tool_change_refused(answer) == Some("header_rejected") {
         return None;
     }
     inline_tools_refusal(answer)
 }
 
-pub(crate) fn class_of(answer: &Answer) -> &'static str {
+pub fn class_of(answer: &Answer) -> &'static str {
     static TOOL_SCHEMA: LazyLock<Regex> = LazyLock::new(|| regex(r"\btools\.\d+\.(?:custom\.)?input_schema\b"));
     static PDF_PAGES: LazyLock<Regex> = LazyLock::new(|| regex(r"maximum of \d+ PDF pages"));
     static BAD_SIGNATURE: LazyLock<Regex> = LazyLock::new(|| regex(r"(?i)invalid `?signature`? in `?thinking`? block"));
@@ -767,7 +767,7 @@ pub(crate) fn class_of(answer: &Answer) -> &'static str {
 }
 
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Query<'a> {
+pub struct Query<'a> {
     pub main_thread: bool,
     pub carried_check: bool,
     pub entry_on_wire: bool,
@@ -871,7 +871,7 @@ fn refuses_safeguards(answer: &Answer) -> bool {
             || (SAFEGUARDS.is_match(&answer.message) && !BLOCK_SAFEGUARDS.is_match(answer.first_line())))
 }
 
-pub(crate) fn refused_on_route(answer: &Answer, query: &Query<'_>) -> bool {
+pub fn refused_on_route(answer: &Answer, query: &Query<'_>) -> bool {
     if !query.main_thread || !query.carried_check || !query.entry_on_wire || !query.runner_refusal {
         return false;
     }
@@ -885,7 +885,7 @@ pub(crate) fn refused_on_route(answer: &Answer, query: &Query<'_>) -> bool {
 const REFUSALS_BEFORE_BLOCK: u32 = 3;
 
 #[derive(Debug, Default)]
-pub(crate) struct RouteRefusals(u32);
+pub struct RouteRefusals(u32);
 
 impl RouteRefusals {
     pub(crate) fn observe(&mut self, status: Option<u16>, refused: bool) {

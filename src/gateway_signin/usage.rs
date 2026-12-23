@@ -8,9 +8,9 @@ use crate::account_commands::{money_as, MoneyStyle};
 
 const STALE_MS: i64 = 300_000;
 const TIMEOUT_MS: u64 = 5000;
-pub(crate) const PERIODS: [&str; 3] = ["daily", "weekly", "monthly"];
+pub const PERIODS: [&str; 3] = ["daily", "weekly", "monthly"];
 
-pub(crate) fn period_words(period: &str) -> &'static str {
+pub fn period_words(period: &str) -> &'static str {
     match period {
         "daily" => "today",
         "weekly" => "this week",
@@ -19,7 +19,7 @@ pub(crate) fn period_words(period: &str) -> &'static str {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Spend {
+pub enum Spend {
     Unlimited { currency: String, daily: f64, weekly: f64, monthly: f64 },
     Limited { used: f64, limit: f64, currency: String, utilization: f64, resets_at: Option<String>, period: Option<&'static str> },
 }
@@ -28,7 +28,7 @@ fn number(value: Option<&Value>) -> Option<f64> {
     value?.as_f64().filter(|n| *n >= 0.0)
 }
 
-pub(crate) fn parse(body: &Value) -> Option<Spend> {
+pub fn parse(body: &Value) -> Option<Spend> {
     let extra = body.get("extra_usage")?.as_object()?;
     let nullable = |key: &str| -> Option<Option<f64>> {
         match extra.get(key)? {
@@ -78,18 +78,18 @@ fn style(amounts: &[f64]) -> MoneyStyle {
     }
 }
 
-pub(crate) fn unlimited_text(currency: &str, daily: f64, weekly: f64, monthly: f64) -> String {
+pub fn unlimited_text(currency: &str, daily: f64, weekly: f64, monthly: f64) -> String {
     let amounts = [daily, weekly, monthly];
     let style = style(&amounts);
     PERIODS.iter().zip(amounts).map(|(period, amount)| format!("{} {}", money_as(amount, currency, style), period_words(period))).collect::<Vec<_>>().join(" \u{b7} ")
 }
 
-pub(crate) fn limit_text(used: f64, limit: f64, currency: &str, period: Option<&str>) -> String {
+pub fn limit_text(used: f64, limit: f64, currency: &str, period: Option<&str>) -> String {
     let style = style(&[used, limit]);
     format!("{} / {} spent{}", money_as(used, currency, style), money_as(limit, currency, style), period.map_or(String::new(), |period| format!(" {}", period_words(period))))
 }
 
-pub(crate) fn usage_paragraph(spend: &Spend, reset: Option<&str>) -> String {
+pub fn usage_paragraph(spend: &Spend, reset: Option<&str>) -> String {
     match spend {
         Spend::Unlimited { currency, daily, weekly, monthly } => format!("\n\nSpend (UTC): {}", unlimited_text(currency, *daily, *weekly, *monthly)),
         Spend::Limited { used, limit, currency, period, utilization, .. } => {
@@ -102,7 +102,7 @@ pub(crate) fn usage_paragraph(spend: &Spend, reset: Option<&str>) -> String {
     }
 }
 
-pub(crate) fn status_line_fields(spend: &Spend) -> Map<String, Value> {
+pub fn status_line_fields(spend: &Spend) -> Map<String, Value> {
     let mut fields = Map::new();
     if let Spend::Limited { used, limit, currency, period, .. } = spend {
         if currency == "USD" {
@@ -135,19 +135,19 @@ fn sign_in_key(auth: &super::GatewayAuth) -> String {
     format!("{}\0{id}", auth.url)
 }
 
-pub(crate) fn last() -> Option<Spend> {
+pub fn last() -> Option<Spend> {
     let key = super::held().map(|auth| sign_in_key(&auth));
     with_cache(|cache| cache.last.clone().filter(|_| cache.sign_in.is_some() && cache.sign_in == key))
 }
 
-pub(crate) fn refresh_if_stale(limits_updated_at: i64) {
+pub fn refresh_if_stale(limits_updated_at: i64) {
     let last_read_at = with_cache(|cache| cache.last_read_at);
     if limits_updated_at > last_read_at && super::now_ms() - last_read_at > STALE_MS {
         tokio::spawn(read());
     }
 }
 
-pub(crate) async fn read() -> Option<Spend> {
+pub async fn read() -> Option<Spend> {
     let running = with_cache(|cache| cache.reading.clone());
     if let Some(running) = running {
         return running.await;

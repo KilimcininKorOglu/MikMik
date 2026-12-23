@@ -2,14 +2,14 @@ use super::{PermissionsSettings, Value};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum LocalFileState {
+pub enum LocalFileState {
     TrackedInIndex,
     Tracked,
     Indeterminate,
     Untracked,
 }
 
-pub(crate) fn local_file_state(folder: &Path) -> LocalFileState {
+pub fn local_file_state(folder: &Path) -> LocalFileState {
     use LocalFileState::*;
     let same_file = |a: &Path, b: &Path| matches!((crate::platform::canonicalize(a), crate::platform::canonicalize(b)), (Ok(a), Ok(b)) if a == b);
     // The home folder's and the config folder's own `.claude` are the
@@ -121,7 +121,7 @@ fn ls_files_answer(run: std::io::Result<crate::plugin_market::git_env::Run>) -> 
 /// index holds the file (2.1.337 `AAo`/`__n`/`W` @328669521 [337-flow];
 /// paired with `scripts/probe_startup_git.py`). The answer is kept for the
 /// settings gate while the files it read stay as they were.
-pub(crate) fn note_local_settings_tracked(cwd: &Path) {
+pub fn note_local_settings_tracked(cwd: &Path) {
     if super::git_root(cwd).is_none() {
         return;
     }
@@ -162,20 +162,20 @@ fn session_local_settings_state(cwd: &Path) -> LocalFileState {
 
 static LAUNCHED_IN: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
-pub(crate) fn record_launch_folder(cwd: &Path, settings: Option<&str>) {
+pub fn record_launch_folder(cwd: &Path, settings: Option<&str>) {
     if crate::spare::settings_flag_blocks_file_reads(settings) {
         let _ = LAUNCHED_IN.set(cwd.to_path_buf());
     }
 }
 
-pub(crate) fn launch_folder() -> Option<&'static Path> {
+pub fn launch_folder() -> Option<&'static Path> {
     if super::project_config_root().is_some() {
         return None;
     }
     LAUNCHED_IN.get().map(PathBuf::as_path)
 }
 
-pub(crate) fn project_root(cwd: &Path) -> Option<&'static Path> {
+pub fn project_root(cwd: &Path) -> Option<&'static Path> {
     super::project_config_root().or_else(|| moved_from(launch_folder(), cwd))
 }
 
@@ -183,7 +183,7 @@ fn moved_from(launched: Option<&'static Path>, cwd: &Path) -> Option<&'static Pa
     launched.filter(|launched| super::normalize_lexically(launched) != super::normalize_lexically(cwd))
 }
 
-pub(crate) fn local_settings_state(cwd: &Path) -> LocalFileState {
+pub fn local_settings_state(cwd: &Path) -> LocalFileState {
     let first = project_root(cwd).map_or_else(|| cwd.to_path_buf(), Path::to_path_buf);
     let store = super::local_settings_root(cwd);
     let mut folders = vec![first.clone()];
@@ -217,7 +217,7 @@ fn home_case(cwd: &Path) -> bool {
         && canonical(Path::new(&super::project_config_key(cwd))) == canonical(cwd)
 }
 
-pub(crate) struct Gate {
+pub struct Gate {
     trusted: bool,
     strict: bool,
     project: bool,
@@ -304,7 +304,7 @@ impl Gate {
     }
 }
 
-pub(crate) fn notice(key: &str, count: usize, files: &[&str], cwd: &Path) -> String {
+pub fn notice(key: &str, count: usize, files: &[&str], cwd: &Path) -> String {
     let plural = count != 1;
     let from = if files.is_empty() { ".claude/ settings".to_string() } else { files.join(" and ") };
     let head = format!("Ignoring {count} {key} {} from {from}: ", if plural { "entries" } else { "entry" });

@@ -12,7 +12,7 @@ fn masked(url: &str) -> String {
     }
 }
 
-pub(crate) fn rows() -> Vec<(&'static str, String)> {
+pub fn rows() -> Vec<(&'static str, String)> {
     let Some(auth) = super::held() else { return Vec::new() };
     let mut rows = vec![("Gateway URL", masked(&auth.url))];
     if let Some(email) = auth.email.as_ref().filter(|email| !email.is_empty()) {

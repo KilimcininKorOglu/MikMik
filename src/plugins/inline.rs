@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) fn load(root: &Path, index: usize) -> std::result::Result<String, Value> {
+pub fn load(root: &Path, index: usize) -> std::result::Result<String, Value> {
     let failure = |kind: &str, message: String| json!({"plugin":format!("inline[{index}]"), "type":kind, "message":message, "path":root});
     let url_entry = URL_ENTRIES.lock().unwrap_or_else(|error| error.into_inner()).get(root).cloned();
     if let Some(UrlEntry::Failed(message)) = url_entry {
@@ -40,11 +40,11 @@ pub(crate) fn load(root: &Path, index: usize) -> std::result::Result<String, Val
 static HELD_OUT: std::sync::LazyLock<std::sync::Mutex<HashMap<String, PathBuf>>> =
     std::sync::LazyLock::new(|| std::sync::Mutex::new(HashMap::new()));
 
-pub(crate) fn held_out(id: &str) -> Option<PathBuf> {
+pub fn held_out(id: &str) -> Option<PathBuf> {
     HELD_OUT.lock().unwrap_or_else(|error| error.into_inner()).get(id).cloned()
 }
 
-pub(crate) fn downloaded(root: &Path) -> bool {
+pub fn downloaded(root: &Path) -> bool {
     matches!(URL_ENTRIES.lock().unwrap_or_else(|error| error.into_inner()).get(root), Some(UrlEntry::Loaded(_)))
 }
 
@@ -71,7 +71,7 @@ static SESSION_CACHE: std::sync::LazyLock<std::result::Result<PathBuf, String>> 
     Ok(path)
 });
 
-pub(crate) fn session_cache() -> std::result::Result<PathBuf, String> {
+pub fn session_cache() -> std::result::Result<PathBuf, String> {
     SESSION_CACHE.clone()
 }
 
@@ -82,7 +82,7 @@ fn url_stem(url: &reqwest::Url) -> String {
     stem.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect()
 }
 
-pub(crate) async fn fetch_urls(urls: &[String], first: usize) -> Vec<PathBuf> {
+pub async fn fetch_urls(urls: &[String], first: usize) -> Vec<PathBuf> {
     let mut roots = Vec::with_capacity(urls.len());
     for (offset, url) in urls.iter().enumerate() {
         let index = first + offset;
@@ -234,7 +234,7 @@ const COMPONENT_DIRS: [&str; 8] = ["commands", "skills", "agents", "hooks", "the
 const MARKERS: [&str; 12] = [".claude-plugin", "commands", "skills", "agents", "hooks", "themes", "output-styles", "monitors", "workflows", "SKILL.md", ".mcp.json", ".lsp.json"];
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum DirKind {
+pub enum DirKind {
     Unreadable,
     Plugin(String),
     Collection { children: Vec<String>, skipped: Vec<String>, marketplace_root: bool },
@@ -248,7 +248,7 @@ fn opens(path: &Path) -> Option<bool> {
     }
 }
 
-pub(crate) fn classify(dir: &Path) -> DirKind {
+pub fn classify(dir: &Path) -> DirKind {
     let Ok(read) = std::fs::read_dir(dir) else { return DirKind::Unreadable };
     let entries: Vec<(String, bool)> = read.flatten().map(|entry| {
         let linked_or_dir = entry.file_type().is_ok_and(|kind| kind.is_dir() || kind.is_symlink());
@@ -273,7 +273,7 @@ pub(crate) fn classify(dir: &Path) -> DirKind {
     DirKind::Collection { children: children.into_iter().map(str::to_string).collect(), skipped: skipped.into_iter().map(str::to_string).collect(), marketplace_root }
 }
 
-pub(crate) fn expanded_len(root: &Path) -> usize {
+pub fn expanded_len(root: &Path) -> usize {
     if root.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("zip")) {
         return 1;
     }
@@ -283,7 +283,7 @@ pub(crate) fn expanded_len(root: &Path) -> usize {
     }
 }
 
-pub(crate) fn expand(root: PathBuf) -> Vec<PathBuf> {
+pub fn expand(root: PathBuf) -> Vec<PathBuf> {
     if root.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("zip")) {
         return vec![root];
     }

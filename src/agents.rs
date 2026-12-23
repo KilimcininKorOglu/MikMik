@@ -109,7 +109,7 @@ impl AgentDef {
     }
 }
 
-pub(crate) const PERMISSION_MODES: [&str; 6] = ["acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "plan"];
+pub const PERMISSION_MODES: [&str; 6] = ["acceptEdits", "auto", "bypassPermissions", "default", "dontAsk", "plan"];
 
 pub fn system_prompt(agent: &AgentDef, cwd: &Path) -> Option<String> {
     if agent.source == AgentSource::BuiltIn {
@@ -136,13 +136,13 @@ pub fn spawn_depth_cap() -> usize {
 
 static CLI_DEFINITIONS: std::sync::OnceLock<Vec<AgentDef>> = std::sync::OnceLock::new();
 
-pub(crate) fn init_cli_definitions(defs: Vec<AgentDef>) -> anyhow::Result<()> {
+pub fn init_cli_definitions(defs: Vec<AgentDef>) -> anyhow::Result<()> {
     CLI_DEFINITIONS.set(defs).map_err(|_| anyhow::anyhow!("CLI agent definitions already initialized"))
 }
 
 static INIT_DEFINITIONS: std::sync::Mutex<Vec<AgentDef>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn add_init_definitions(defs: Vec<AgentDef>) {
+pub fn add_init_definitions(defs: Vec<AgentDef>) {
     let mut held = INIT_DEFINITIONS.lock().unwrap_or_else(|error| error.into_inner());
     merge_cli_definitions(&mut held, &defs);
 }
@@ -157,14 +157,14 @@ fn merge_cli_definitions(agents: &mut Vec<AgentDef>, cli: &[AgentDef]) {
     }
 }
 
-pub(crate) fn cli_definitions_are_inline(input: &str) -> bool {
+pub fn cli_definitions_are_inline(input: &str) -> bool {
     let text = input.strip_prefix('\u{feff}').unwrap_or(input).trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
     text.starts_with('{') || serde_json::from_str::<serde_json::Value>(text).is_ok_and(|value| !value.is_null())
 }
 
 const DEFINITIONS_FILE_MAX_BYTES: u64 = 268_435_456;
 
-pub(crate) struct DefinitionsFile {
+pub struct DefinitionsFile {
     pub(crate) json: String,
     pub(crate) path: String,
 }
@@ -195,7 +195,7 @@ fn node_io_message(error: &std::io::Error, call: &str, path: &str) -> String {
     }
 }
 
-pub(crate) fn read_definitions_file(input: &str) -> anyhow::Result<DefinitionsFile> {
+pub fn read_definitions_file(input: &str) -> anyhow::Result<DefinitionsFile> {
     use std::io::Read;
     use crate::platform::{MetadataExt, OpenOptionsExt};
     let path = resolve_path(input);
@@ -257,7 +257,7 @@ fn record_flag_agents_file(path: &str) {
     }
 }
 
-pub(crate) fn flag_agents_files() -> Vec<PathBuf> {
+pub fn flag_agents_files() -> Vec<PathBuf> {
     FLAG_AGENTS_FILES.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
@@ -422,7 +422,7 @@ fn definition_issues(value: &serde_json::Value) -> Vec<String> {
     issues
 }
 
-pub(crate) fn parse_cli_definitions(raw: &[String]) -> anyhow::Result<Vec<AgentDef>> {
+pub fn parse_cli_definitions(raw: &[String]) -> anyhow::Result<Vec<AgentDef>> {
     fn value_type(value: Option<&serde_json::Value>) -> &'static str {
         match value {
             None => "undefined",
@@ -676,7 +676,7 @@ pub fn discover(cwd: &Path) -> Vec<AgentDef> {
     SNAPSHOT.get(cwd, || read_definitions(cwd))
 }
 
-pub(crate) struct ObserverDeclaration<'a> {
+pub struct ObserverDeclaration<'a> {
     pub definition: &'a AgentDef,
     pub message: Option<&'a str>,
     pub fanout_to_subagents: bool,
@@ -700,7 +700,7 @@ impl<'a> ObserverDeclaration<'a> {
     }
 }
 
-pub(crate) fn observer_declarations<'a>(
+pub fn observer_declarations<'a>(
     observed: &'a AgentDef,
     active: &'a [AgentDef],
     observed_is_observer: bool,
@@ -745,7 +745,7 @@ pub(crate) fn observer_declarations<'a>(
 
 pub const GENERAL_PURPOSE_REQUIRED: &str = "subagent_type is required: the general-purpose agent is not available in this session";
 
-pub(crate) fn loose_type(name: &str) -> String {
+pub fn loose_type(name: &str) -> String {
     crate::unicode_norm::nfkc(name)
         .to_lowercase()
         .chars()
@@ -828,7 +828,7 @@ pub fn disallowed_launch(requested: &str, allowed: &[String], cwd: &Path, policy
     Some(format!("Agent type '{requested}' not found. Available agents: {listed}"))
 }
 
-pub(crate) fn current_for_restore(cwd: &Path, name: &str) -> anyhow::Result<AgentDef> {
+pub fn current_for_restore(cwd: &Path, name: &str) -> anyhow::Result<AgentDef> {
     let agent = read_definitions(cwd).into_iter().find(|agent| agent.agent_type == name)
         .ok_or_else(|| anyhow::anyhow!("agent definition is no longer registered"))?;
     if matches!(agent.source, AgentSource::BuiltIn | AgentSource::Cli) {
@@ -876,7 +876,7 @@ pub(crate) fn current_for_restore(cwd: &Path, name: &str) -> anyhow::Result<Agen
     Ok(agent)
 }
 
-pub(crate) fn restrict_to_current(mut launch: AgentDef, current: &AgentDef) -> AgentDef {
+pub fn restrict_to_current(mut launch: AgentDef, current: &AgentDef) -> AgentDef {
     let unrestricted = |tools: &Option<Vec<String>>| tools.as_ref().is_none_or(|items| items.iter().any(|item| item == "*"));
     launch.tools = match (&launch.tools, &current.tools) {
         (left, right) if unrestricted(left) => right.clone(),
@@ -900,7 +900,7 @@ fn read_definitions(cwd: &Path) -> Vec<AgentDef> {
     active(registered_definitions(cwd))
 }
 
-pub(crate) fn registered_definitions(cwd: &Path) -> Vec<AgentDef> {
+pub fn registered_definitions(cwd: &Path) -> Vec<AgentDef> {
     let mut agents = builtin_agents();
     if crate::config::safe_mode() {
         return agents;
@@ -949,12 +949,12 @@ fn active(all: Vec<AgentDef>) -> Vec<AgentDef> {
     agents
 }
 
-pub(crate) struct LaunchHold {
+pub struct LaunchHold {
     pub initial_prompt_held: bool,
     pub notice: Option<String>,
 }
 
-pub(crate) fn launch_hold(cwd: &Path, requested: Option<&str>, seated: Option<&AgentDef>) -> LaunchHold {
+pub fn launch_hold(cwd: &Path, requested: Option<&str>, seated: Option<&AgentDef>) -> LaunchHold {
     use crate::agent_hooks::{held_back_at_launch, held_back_notice, Surface};
     let active = discover(cwd);
     let held: Vec<AgentDef> = registered_definitions(cwd)
@@ -985,7 +985,7 @@ fn compare_names(a: &str, b: &str) -> std::cmp::Ordering {
     a.to_lowercase().cmp(&b.to_lowercase())
 }
 
-pub(crate) fn announce_order(a: &str, b: &str) -> std::cmp::Ordering {
+pub fn announce_order(a: &str, b: &str) -> std::cmp::Ordering {
     match (a.is_ascii(), b.is_ascii()) {
         (true, false) => std::cmp::Ordering::Less,
         (false, true) => std::cmp::Ordering::Greater,
@@ -1216,7 +1216,7 @@ fn agents_from_files(files: impl IntoIterator<Item = (PathBuf, String)>, plugin:
     out
 }
 
-pub(crate) const SESSION_COLORS: [&str; 8] = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
+pub const SESSION_COLORS: [&str; 8] = ["red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan"];
 
 fn frontmatter_mcp_servers(value: Option<serde_json::Value>, file: &Path) -> Vec<serde_json::Value> {
     let Some(serde_json::Value::Array(items)) = value else { return Vec::new() };
@@ -1246,7 +1246,7 @@ fn frontmatter_cache_ttl(experimental: Option<serde_json::Value>) -> Option<Stri
     ttl.as_str().filter(|ttl| matches!(*ttl, "5m" | "1h")).map(str::to_owned)
 }
 
-pub(crate) fn effort_value(value: &serde_json::Value) -> Option<String> {
+pub fn effort_value(value: &serde_json::Value) -> Option<String> {
     let text = match value {
         serde_json::Value::Null => return None,
         serde_json::Value::String(text) if text.is_empty() => return None,
@@ -1274,7 +1274,7 @@ pub(crate) fn effort_value(value: &serde_json::Value) -> Option<String> {
     Some(if number == 0 { "0".to_string() } else { format!("{sign}{number}") })
 }
 
-pub(crate) fn js_numeric_text(text: &str) -> f64 {
+pub fn js_numeric_text(text: &str) -> f64 {
     let text = text.trim_matches(is_js_space);
     if text.encode_utf16().count() <= 32 {
         if exponent_form(text) {
@@ -1298,7 +1298,7 @@ fn exponent_form(text: &str) -> bool {
         && !exponent.is_empty() && digits(exponent)
 }
 
-pub(crate) fn digit_groups(text: &str) -> bool {
+pub fn digit_groups(text: &str) -> bool {
     let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
     let lead = unsigned.bytes().take_while(u8::is_ascii_digit).count();
     let rest = &unsigned[lead..];
@@ -1382,7 +1382,7 @@ fn tool_list(value: Option<serde_json::Value>) -> Option<Vec<String>> {
     (!items.iter().any(|item| item == "*")).then_some(items)
 }
 
-pub(crate) fn rule_list(value: &serde_json::Value) -> Vec<String> {
+pub fn rule_list(value: &serde_json::Value) -> Vec<String> {
     let texts: Vec<&str> = match value {
         serde_json::Value::String(text) => vec![text.as_str()],
         serde_json::Value::Array(items) => items.iter().filter_map(serde_json::Value::as_str).collect(),
@@ -1418,7 +1418,7 @@ fn split_rules(texts: &[&str]) -> Vec<String> {
     out
 }
 
-pub(crate) fn valid_policy_token(token: &str) -> bool {
+pub fn valid_policy_token(token: &str) -> bool {
     !token.is_empty()
         && (token == "*" || !token.contains('*'))
         && token.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | ':' | '*'))
@@ -1451,7 +1451,7 @@ fn tools_summary(agent: &AgentDef) -> String {
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct ToolResolution {
+pub struct ToolResolution {
     pub resolved: Vec<String>,
     pub unrecognized: Vec<String>,
     pub unavailable: Vec<String>,
@@ -1461,7 +1461,7 @@ pub(crate) struct ToolResolution {
 
 // The child registry omits search schemas even when --tools selects them.
 // Embedded search also lets a child name them when the parent uses Bash.
-pub(crate) fn declared_search_tools<'a>(agent: &'a AgentDef, rt: &'a crate::tools::Runtime) -> impl Iterator<Item = &'a str> {
+pub fn declared_search_tools<'a>(agent: &'a AgentDef, rt: &'a crate::tools::Runtime) -> impl Iterator<Item = &'a str> {
     let declared = agent.tools.as_deref().unwrap_or_default();
     let explicit = !rt.bare && !declared.is_empty() && !declared.iter().any(|name| name == "*");
     let hidden = rt.depth == 0 && crate::embedded_search::hides_search_tools();
@@ -1478,7 +1478,7 @@ pub(crate) fn declared_search_tools<'a>(agent: &'a AgentDef, rt: &'a crate::tool
     })
 }
 
-pub(crate) fn launch_pool(agent: Option<&AgentDef>, pool: &[String]) -> Vec<String> {
+pub fn launch_pool(agent: Option<&AgentDef>, pool: &[String]) -> Vec<String> {
     let denied = denied_names(agent);
     pool.iter().filter(|name| !denies_tool(&denied, name)).cloned().collect()
 }
@@ -1539,7 +1539,7 @@ fn denies_tool(denied: &HashSet<&str>, tool: &str) -> bool {
     matched
 }
 
-pub(crate) fn resolve_declared_tools(
+pub fn resolve_declared_tools(
     agent: &AgentDef,
     pool: &[String],
     catalogued: &[String],
@@ -1601,7 +1601,7 @@ pub(crate) fn resolve_declared_tools(
     out
 }
 
-pub(crate) fn zero_tool_refusal(
+pub fn zero_tool_refusal(
     agent_type: &str,
     resolution: &ToolResolution,
     pool_len: usize,

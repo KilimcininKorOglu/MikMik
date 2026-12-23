@@ -4,10 +4,10 @@ use std::time::{Duration, Instant};
 
 const MAX_TARGETS: usize = 256;
 
-pub(crate) const BACKSTOP: Duration = Duration::from_secs(60);
+pub const BACKSTOP: Duration = Duration::from_secs(60);
 
 #[derive(Clone)]
-pub(crate) struct Notifier(Ring);
+pub struct Notifier(Ring);
 
 #[derive(Clone)]
 enum Ring {
@@ -30,7 +30,7 @@ impl Notifier {
     }
 }
 
-pub(crate) struct Waiter {
+pub struct Waiter {
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
     sys: Option<sys::Sys>,
     cond: Arc<(Mutex<bool>, Condvar)>,

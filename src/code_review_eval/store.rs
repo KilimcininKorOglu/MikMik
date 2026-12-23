@@ -6,7 +6,7 @@ use super::schema::{read_result, RunResult, NAME, RESULTS_DIR, RESULT_FILE};
 
 const RESULT_MIB: u64 = 256;
 
-pub(crate) fn ensure_results(eval_dir: &Path) -> Result<(), FsError> {
+pub fn ensure_results(eval_dir: &Path) -> Result<(), FsError> {
     let dir = eval_dir.join(RESULTS_DIR);
     std::fs::create_dir_all(&dir).map_err(|error| FsError::io(&error, "mkdir", &dir))?;
     let meta = std::fs::symlink_metadata(&dir).map_err(|error| FsError::io(&error, "lstat", &dir))?;
@@ -16,7 +16,7 @@ pub(crate) fn ensure_results(eval_dir: &Path) -> Result<(), FsError> {
     Ok(())
 }
 
-pub(crate) fn write_atomic(path: &Path, text: &[u8], mode: Option<u32>) -> Result<(), FsError> {
+pub fn write_atomic(path: &Path, text: &[u8], mode: Option<u32>) -> Result<(), FsError> {
     use std::io::Write;
     use crate::platform::OpenOptionsExt;
     if std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink()) {
@@ -45,7 +45,7 @@ pub(crate) fn write_atomic(path: &Path, text: &[u8], mode: Option<u32>) -> Resul
     result
 }
 
-pub(crate) fn save(eval_dir: &Path, result: &RunResult) -> Result<PathBuf, Vec<String>> {
+pub fn save(eval_dir: &Path, result: &RunResult) -> Result<PathBuf, Vec<String>> {
     let folder = eval_dir.join(RESULTS_DIR).join(&result.run);
     let attempt = (|| -> Result<(), FsError> {
         ensure_results(eval_dir)?;
@@ -64,12 +64,12 @@ pub(crate) fn save(eval_dir: &Path, result: &RunResult) -> Result<PathBuf, Vec<S
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Unreadable {
+pub struct Unreadable {
     pub(crate) run: String,
     pub(crate) error: String,
 }
 
-pub(crate) fn runs(eval_dir: &Path) -> (Vec<RunResult>, Vec<Unreadable>) {
+pub fn runs(eval_dir: &Path) -> (Vec<RunResult>, Vec<Unreadable>) {
     let dir = eval_dir.join(RESULTS_DIR);
     let is_dir = std::fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_dir());
     let mut names: Vec<String> = if is_dir {

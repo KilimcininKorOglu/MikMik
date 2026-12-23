@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct MarketplaceStatus {
+pub struct MarketplaceStatus {
     pub name: String,
     pub status: &'static str,
     pub error: Option<String>,
@@ -9,7 +9,7 @@ pub(crate) struct MarketplaceStatus {
 
 static STATUS: std::sync::Mutex<Vec<MarketplaceStatus>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn marketplace_status() -> Vec<MarketplaceStatus> {
+pub fn marketplace_status() -> Vec<MarketplaceStatus> {
     STATUS.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
 }
 
@@ -26,7 +26,7 @@ fn set_status(name: &str, status: &'static str, error: Option<String>) {
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct Outcome {
+pub struct Outcome {
     pub installed: Vec<String>,
     pub updated: Vec<String>,
     pub failed: Vec<(String, String)>,
@@ -235,7 +235,7 @@ fn materialize(source: &Value) -> std::result::Result<(), String> {
     }
 }
 
-pub(crate) fn reconcile(mut progress: impl FnMut(&str, &'static str, Option<&str>)) -> Outcome {
+pub fn reconcile(mut progress: impl FnMut(&str, &'static str, Option<&str>)) -> Outcome {
     let declared = declared();
     let mut outcome = Outcome::default();
     if declared.is_empty() {
@@ -305,7 +305,7 @@ pub(crate) fn reconcile(mut progress: impl FnMut(&str, &'static str, Option<&str
     outcome
 }
 
-pub(crate) fn startup() {
+pub fn startup() {
     let outcome = startup_checks();
     managed_sync::marketplaces_ready(&outcome.failed);
 }

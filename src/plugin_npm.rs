@@ -7,12 +7,12 @@ use serde_json::{json, Map, Value};
 
 use crate::plugin_market::{self, CacheCopy};
 
-pub(crate) const MARKET: &str = "npm";
-pub(crate) type Failure = (String, &'static str);
+pub const MARKET: &str = "npm";
+pub type Failure = (String, &'static str);
 
 const VIEW_FIELDS: [&str; 6] = ["name", "version", "dist.tarball", "dist.integrity", "dist.shasum", "dist-tags.latest"];
 
-pub(crate) struct Spec {
+pub struct Spec {
     pub(crate) package: String,
     pub(crate) version: Option<String>,
 }
@@ -29,11 +29,11 @@ fn registry_name(name: &str) -> bool {
     !name.contains("..") && !name.contains("//") && (scoped.is_match(name) || bare.is_match(name))
 }
 
-pub(crate) fn npm_name(name: &str) -> bool {
+pub fn npm_name(name: &str) -> bool {
     registry_name(&name.to_ascii_lowercase())
 }
 
-pub(crate) fn spec(arg: &str) -> Option<Spec> {
+pub fn spec(arg: &str) -> Option<Spec> {
     let (rest, market) = arg.rsplit_once('@')?;
     if !market.eq_ignore_ascii_case(MARKET) || rest.is_empty() {
         return None;
@@ -46,7 +46,7 @@ pub(crate) fn spec(arg: &str) -> Option<Spec> {
     (registry_name(package) && version != Some("")).then(|| Spec { package: package.to_string(), version: version.map(str::to_string) })
 }
 
-pub(crate) fn plugin_id(arg: &str) -> Option<String> {
+pub fn plugin_id(arg: &str) -> Option<String> {
     let (rest, market) = arg.rsplit_once('@')?;
     if rest.is_empty() || !market.eq_ignore_ascii_case(MARKET) {
         return None;
@@ -55,7 +55,7 @@ pub(crate) fn plugin_id(arg: &str) -> Option<String> {
     Some(format!("{name}@{MARKET}"))
 }
 
-pub(crate) fn is_plugin_id(id: &str) -> bool {
+pub fn is_plugin_id(id: &str) -> bool {
     id.strip_suffix("@npm").is_some_and(registry_name)
 }
 
@@ -64,7 +64,7 @@ fn http_url(text: &str) -> bool {
         && reqwest::Url::parse(text).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
 }
 
-pub(crate) fn install_refusal(arg: &str) -> Option<Failure> {
+pub fn install_refusal(arg: &str) -> Option<Failure> {
     if spec(arg).is_none() {
         return arg.to_lowercase().ends_with("@npm").then(|| (
             format!("\"{arg}\" is not an npm package spec: expected <package>@npm, e.g. @scope/name@npm, name@npm or name@1.2.3@npm"),
@@ -93,7 +93,7 @@ fn failed(message: String) -> Failure {
     (message, code)
 }
 
-pub(crate) fn valid_range(range: &str) -> bool {
+pub fn valid_range(range: &str) -> bool {
     let number = r"(?:0|[1-9]\d*)";
     let part = format!(r"(?:{number}|x|X|\*)");
     let pre_id = format!(r"(?:{number}|\d*[a-zA-Z-][a-zA-Z0-9-]*)");
@@ -120,7 +120,7 @@ pub(crate) fn valid_range(range: &str) -> bool {
     })
 }
 
-pub(crate) fn version_spec(spec: &str) -> bool {
+pub fn version_spec(spec: &str) -> bool {
     let tarball = regex::Regex::new(r"(?i)[.](?:tgz|tar.gz|tar)$").expect("valid regex");
     let tag = regex::Regex::new(r"(?i)^[a-z0-9][a-z0-9._-]{0,127}$").expect("valid regex");
     !tarball.is_match(spec) && (valid_range(spec) || tag.is_match(spec))
@@ -246,7 +246,7 @@ fn registry_args(registry: Option<&str>, package: Option<&str>) -> Vec<String> {
     args
 }
 
-pub(crate) fn link_refusal(url: &str, default_http: Option<&str>) -> Option<String> {
+pub fn link_refusal(url: &str, default_http: Option<&str>) -> Option<String> {
     let lower = url.to_ascii_lowercase();
     let parsed = reqwest::Url::parse(url).ok().filter(|_| lower.starts_with("http://") || lower.starts_with("https://"));
     let Some(parsed) = parsed else { return Some("is not an http or https link".into()) };
@@ -402,7 +402,7 @@ fn resolve(package: &str, spec: Option<&str>, registry: Option<&str>, work: &Pat
     })
 }
 
-pub(crate) fn versions(package: &str, registry: Option<&str>, work: &Path) -> Result<Vec<String>, Failure> {
+pub fn versions(package: &str, registry: Option<&str>, work: &Path) -> Result<Vec<String>, Failure> {
     if !npm_name(package) {
         return Err(failed(format!(
             "\"{}\" was not fetched: it is not a valid npm package name. Valid names look like \"my-plugin\" or \"@scope/my-plugin\".",
@@ -509,7 +509,7 @@ fn verify(bytes: &[u8], resolution: &Resolution) -> Result<(), Failure> {
 }
 
 const MIB: usize = 1_048_576;
-pub(crate) const PACKED_LIMIT: usize = 256 * MIB;
+pub const PACKED_LIMIT: usize = 256 * MIB;
 const UNPACKED_LIMIT: usize = 512 * MIB;
 const ENTRY_LIMIT: usize = 256 * MIB;
 const ENTRIES_LIMIT: usize = 100_000;
@@ -671,7 +671,7 @@ fn tar_entries(tar: &[u8]) -> Result<Vec<Entry<'_>>, Failure> {
     Ok(entries)
 }
 
-pub(crate) fn unpack(bytes: &[u8], target: &Path) -> Result<Vec<String>, Failure> {
+pub fn unpack(bytes: &[u8], target: &Path) -> Result<Vec<String>, Failure> {
     use std::io::Write;
     let tar = gunzip(bytes)?;
     let entries = tar_entries(&tar)?;
@@ -726,7 +726,7 @@ fn split_package_spec(package: &str) -> Option<(&str, &str)> {
     (npm_name(name) && version_spec(version)).then_some((name, version))
 }
 
-pub(crate) fn fetch_source(package: &str, version: Option<&str>, registry: Option<&str>, target: &Path, work: &Path) -> Result<(), Failure> {
+pub fn fetch_source(package: &str, version: Option<&str>, registry: Option<&str>, target: &Path, work: &Path) -> Result<(), Failure> {
     std::fs::create_dir_all(work).map_err(|error| failed(error.to_string()))?;
     if !npm_name(package) {
         if version.is_none() {
@@ -858,7 +858,7 @@ fn set_or_remove(record: &mut Map<String, Value>, key: &str, value: Option<&str>
     }
 }
 
-pub(crate) fn install(spec: &Spec, scope: &str) -> Result<(String, String), Failure> {
+pub fn install(spec: &Spec, scope: &str) -> Result<(String, String), Failure> {
     let id = spec.id();
     let cwd = plugin_market::cwd();
     let project = plugin_market::project_path(scope, &cwd);
@@ -937,7 +937,7 @@ pub(crate) fn install(spec: &Spec, scope: &str) -> Result<(String, String), Fail
     Ok((id, message))
 }
 
-pub(crate) struct Updated {
+pub struct Updated {
     pub(crate) outcome: &'static str,
     pub(crate) message: String,
     pub(crate) scope: String,
@@ -961,7 +961,7 @@ fn default_scope(records: &[Value], cwd: &Path) -> String {
         .to_string()
 }
 
-pub(crate) fn update(id: &str, scope: Option<&str>) -> Result<Updated, Failure> {
+pub fn update(id: &str, scope: Option<&str>) -> Result<Updated, Failure> {
     let name = id.rsplit_once('@').map_or(id, |(name, _)| name);
     let cwd = plugin_market::cwd();
     let io = |error: std::io::Error| (error.to_string(), "update_failed");

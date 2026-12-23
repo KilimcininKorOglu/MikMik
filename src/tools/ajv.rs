@@ -500,7 +500,7 @@ fn regex_error(pattern: &str) -> Option<&'static str> {
     pattern_error(pattern, true)
 }
 
-pub(crate) fn plain_regex_error(pattern: &str) -> Option<&'static str> {
+pub fn plain_regex_error(pattern: &str) -> Option<&'static str> {
     pattern_error(pattern, false)
 }
 

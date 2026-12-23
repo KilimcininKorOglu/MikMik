@@ -6,7 +6,7 @@ use std::sync::{LazyLock, Mutex};
 use serde_json::{json, Value};
 
 const PLUGIN: &str = "plugin-authoring";
-pub(crate) const TOOL: &str = "mcp__plugin-authoring__scan_secrets";
+pub const TOOL: &str = "mcp__plugin-authoring__scan_secrets";
 const BUILTIN: &str = "cc-plugin-plugin-authoring";
 
 const FILE_MAX: u64 = 10_485_760;
@@ -34,7 +34,7 @@ const NOT_LISTED: &str = "Claude Code did not list it, which usually means a per
 
 static LAST_REASON: Mutex<Option<&'static str>> = Mutex::new(None);
 
-pub(crate) fn skill_prompt(prompt: String) -> String {
+pub fn skill_prompt(prompt: String) -> String {
     let reason = match compliance_off() {
         Some(off) => Some(match off {
             Compliance::Tainted => "your organization's compliance settings turn it off.".to_string(),
@@ -443,7 +443,7 @@ fn join(root: &str, rel: &str) -> String {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Id {
+pub struct Id {
     dev: u64,
     ino: u64,
 }
@@ -459,7 +459,7 @@ fn link_count(meta: &crate::platform::Stat) -> u64 {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct Scanned {
+pub struct Scanned {
     scanned: usize,
     findings: Vec<(String, Vec<String>)>,
     not_scanned: Vec<(String, &'static str)>,
@@ -585,7 +585,7 @@ fn read_held(path: &Path, id: Id, size: u64) -> Option<Vec<u8>> {
     (bytes.len() as u64 <= size).then_some(bytes)
 }
 
-pub(crate) fn scan_folder(folder: &Path, approved: Option<Id>, read_denied: impl FnOnce(&[String]) -> HashSet<String>) -> Result<Scanned, String> {
+pub fn scan_folder(folder: &Path, approved: Option<Id>, read_denied: impl FnOnce(&[String]) -> HashSet<String>) -> Result<Scanned, String> {
     let shown = folder.to_string_lossy();
     if shown.split(['/', '\\']).any(is_git) {
         return Err("the folder is a .git folder or inside one, which the scan does not read".into());
@@ -920,7 +920,7 @@ fn kinds_said(kinds: &[String]) -> String {
     }
 }
 
-pub(crate) fn answer(folder: &str, outcome: &Result<Scanned, String>) -> (String, bool) {
+pub fn answer(folder: &str, outcome: &Result<Scanned, String>) -> (String, bool) {
     let at = shown(folder, 200);
     let scanned = match outcome {
         Err(error) => return (format!("Result: the scan could not run in {at}: {}", said_error(error)), true),

@@ -86,7 +86,7 @@ fn ask() {
     crate::tui::term_query::expect_background();
 }
 
-pub(crate) fn answered(color: Option<String>) {
+pub fn answered(color: Option<String>) {
     if !IN_FLIGHT.swap(false, Ordering::SeqCst) {
         return;
     }

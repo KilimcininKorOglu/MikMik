@@ -1,15 +1,15 @@
-pub(crate) mod classify;
-pub(crate) mod parse;
-pub(crate) mod paths;
-pub(crate) mod policy;
-pub(crate) mod readonly;
-pub(crate) mod rules;
-pub(crate) mod script;
+pub mod classify;
+pub mod parse;
+pub mod paths;
+pub mod policy;
+pub mod readonly;
+pub mod rules;
+pub mod script;
 
-pub(crate) use rules::{rule_covers, Mode};
+pub use rules::{rule_covers, Mode};
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Refusal<'r> {
+pub enum Refusal<'r> {
     Rule(&'r str),
     ProtectedRemoval(String),
 }
@@ -20,21 +20,21 @@ impl Refusal<'_> {
     }
 }
 
-pub(crate) const REMOVAL_REASON: &str = "Removal targets a protected system path";
+pub const REMOVAL_REASON: &str = "Removal targets a protected system path";
 
-pub(crate) fn is_dash(c: char) -> bool {
+pub fn is_dash(c: char) -> bool {
     matches!(c, '-' | '\u{2013}' | '\u{2014}' | '\u{2015}')
 }
 
-pub(crate) fn is_quote(c: char) -> bool {
+pub fn is_quote(c: char) -> bool {
     c == '\'' || c == '"' || ('\u{2018}'..='\u{201f}').contains(&c)
 }
 
-pub(crate) fn q4(e: &str) -> String {
+pub fn q4(e: &str) -> String {
     e.chars().filter(|c| !is_quote(*c)).collect()
 }
 
-pub(crate) fn o_re(e: &str) -> String {
+pub fn o_re(e: &str) -> String {
     e.trim_matches(is_quote).to_string()
 }
 
@@ -48,7 +48,7 @@ fn quote_kind(c: char) -> Option<bool> {
     }
 }
 
-pub(crate) fn n_we(e: &str) -> String {
+pub fn n_we(e: &str) -> String {
     let chars: Vec<char> = e.chars().collect();
     let mut out = String::new();
     let mut open: Option<bool> = None;
@@ -89,15 +89,15 @@ pub(crate) fn n_we(e: &str) -> String {
     out
 }
 
-pub(crate) fn jp(e: &str) -> String {
+pub fn jp(e: &str) -> String {
     tm(e, &[])
 }
 
-pub(crate) fn res(e: &str) -> String {
+pub fn res(e: &str) -> String {
     tm(e, &[('t', '\t'), ('n', '\n'), ('r', '\r'), ('f', '\u{c}'), ('v', '\u{b}')])
 }
 
-pub(crate) fn wcd(e: &str) -> String {
+pub fn wcd(e: &str) -> String {
     tm(e, &[('0', '\0')])
 }
 
@@ -151,7 +151,7 @@ fn rules_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
 }
 
-pub(crate) fn be(e: &str) -> &str {
+pub fn be(e: &str) -> &str {
     let mut o = e.trim_start_matches(rules::is_word_break);
     loop {
         if let Some(rest) = o.strip_prefix("<#") {
@@ -171,11 +171,11 @@ fn ybe(e: &str) -> String {
     e.replace(['\u{2013}', '\u{2014}', '\u{2015}'], "-")
 }
 
-pub(crate) fn ejr(e: &str) -> bool {
+pub fn ejr(e: &str) -> bool {
     e.is_empty() || e == "--%"
 }
 
-pub(crate) fn lda(e: &str) -> bool {
+pub fn lda(e: &str) -> bool {
     let Some(first) = e.chars().next() else { return false };
     if !(is_dash(first) || first == '/') {
         return false;
@@ -188,7 +188,7 @@ pub(crate) fn lda(e: &str) -> bool {
     here(post) || here(resolved) || ybe(&jp(&q4(resolved))) == "--%"
 }
 
-pub(crate) fn strip_continuations(e: &str) -> String {
+pub fn strip_continuations(e: &str) -> String {
     let mut out = String::with_capacity(e.len());
     let mut chars = e.chars().peekable();
     while let Some(c) = chars.next() {
@@ -219,7 +219,7 @@ fn strip_block_comments(e: &str) -> String {
     out
 }
 
-pub(crate) fn protected(word: &str, home: &str) -> bool {
+pub fn protected(word: &str, home: &str) -> bool {
     let named = |e: &str| {
         let expanded = if e == "~" || e.starts_with("~/") || e.starts_with("~\\") { format!("{home}{}", &e[1..]) } else { e.to_string() };
         let slashed = expanded.replace('\\', "/");
@@ -275,7 +275,7 @@ fn normalize(e: &str) -> String {
     out
 }
 
-pub(crate) fn refusal<'r>(command: &str, deny: &[&'r str], home: &str) -> Option<Refusal<'r>> {
+pub fn refusal<'r>(command: &str, deny: &[&'r str], home: &str) -> Option<Refusal<'r>> {
     let fold = rules::Fold::current();
     let x = jp(&strip_continuations(&strip_block_comments(command)));
     let mut removes = false;

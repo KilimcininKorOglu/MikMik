@@ -40,7 +40,7 @@ fn bypass_disabled() -> bool {
         == Some("disable")
 }
 
-pub(crate) fn bypass_refusal(available: bool) -> Option<(&'static str, &'static str)> {
+pub fn bypass_refusal(available: bool) -> Option<(&'static str, &'static str)> {
     if crate::config::restricted() {
         Some(("bypassPermissions not supported in restricted mode", "bypass_restricted"))
     } else if bypass_disabled() {
@@ -384,7 +384,7 @@ pub async fn set_model(ctx: Ctx, request: Request) -> HandlerResult {
     Ok(Reply::body(json!({ "model": resolved.strip_suffix("[1m]").unwrap_or(&resolved) })))
 }
 
-pub(crate) fn hook_refusal(verdict: &crate::model_switch::Verdict) -> String {
+pub fn hook_refusal(verdict: &crate::model_switch::Verdict) -> String {
     use crate::model_switch::{hook_text, Decision};
     let why = match &verdict.decision {
         Decision::Block(reason) | Decision::Ask(Some(reason)) => format!(": {}", hook_text(reason)),

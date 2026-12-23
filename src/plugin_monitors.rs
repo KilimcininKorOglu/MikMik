@@ -11,13 +11,13 @@ use crate::tools::monitor::{Batch, Bucket};
 use crate::tools::Runtime;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum When {
+pub enum When {
     Always,
     OnSkill(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Spec {
+pub struct Spec {
     pub name: String,
     pub command: String,
     pub description: String,
@@ -25,7 +25,7 @@ pub(crate) struct Spec {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Resolved {
+pub struct Resolved {
     pub name: String,
     pub command: String,
     pub description: String,
@@ -40,7 +40,7 @@ impl Resolved {
     }
 }
 
-pub(crate) fn parse_specs(value: &Value) -> Result<Vec<Spec>, String> {
+pub fn parse_specs(value: &Value) -> Result<Vec<Spec>, String> {
     let Some(items) = value.as_array() else {
         return Err("expected array".to_string());
     };
@@ -79,7 +79,7 @@ fn inside(root: &Path, relative: &str) -> Option<PathBuf> {
     (joined != root && joined.starts_with(&root)).then_some(joined)
 }
 
-pub(crate) fn declared(plugin_name: &str, root: &Path, manifest: &Value) -> Vec<Spec> {
+pub fn declared(plugin_name: &str, root: &Path, manifest: &Value) -> Vec<Spec> {
     let field = manifest
         .get("experimental")
         .and_then(|experimental| experimental.get("monitors"))
@@ -115,7 +115,7 @@ pub(crate) fn declared(plugin_name: &str, root: &Path, manifest: &Value) -> Vec<
 
 static USER_CONFIG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"\$\{user_config\.([^}]+)\}").expect("static regex"));
 
-pub(crate) fn resolve(spec: &Spec, plugin_name: &str, plugin_id: &str, root: &Path, manifest: &Value, project: &Path) -> Result<Resolved, String> {
+pub fn resolve(spec: &Spec, plugin_name: &str, plugin_id: &str, root: &Path, manifest: &Value, project: &Path) -> Result<Resolved, String> {
     let declares_options = manifest.get("userConfig").is_some_and(|options| !options.is_null() && options != &Value::Bool(false));
     if declares_options && USER_CONFIG.is_match(&spec.command) {
         return Err(format!(
@@ -148,7 +148,7 @@ pub(crate) fn resolve(spec: &Spec, plugin_name: &str, plugin_id: &str, root: &Pa
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct Admission {
+pub struct Admission {
     pub off: bool,
     pub managed_only: bool,
     pub managed_plugins: HashSet<String>,
@@ -183,28 +183,28 @@ static ARMER: LazyLock<parking_lot::Mutex<Option<Armer>>> = LazyLock::new(Defaul
 
 static STOPS_ON_EXIT: LazyLock<parking_lot::Mutex<HashSet<String>>> = LazyLock::new(Default::default);
 
-pub(crate) fn stops_on_exit(task_id: &str) -> bool {
+pub fn stops_on_exit(task_id: &str) -> bool {
     STOPS_ON_EXIT.lock().contains(task_id)
 }
 
-pub(crate) fn mount(rt: Arc<Runtime>) {
+pub fn mount(rt: Arc<Runtime>) {
     *ARMER.lock() = Some(Armer { rt, armed: HashSet::new(), running: HashSet::new() });
     arm_in_background(When::Always);
 }
 
-pub(crate) fn rearm() {
+pub fn rearm() {
     if ARMER.lock().is_some() {
         arm_in_background(When::Always);
     }
 }
 
-pub(crate) fn skill_invoked(name: &str) {
+pub fn skill_invoked(name: &str) {
     if ARMER.lock().is_some() {
         arm_in_background(When::OnSkill(name.to_string()));
     }
 }
 
-pub(crate) fn unmount() {
+pub fn unmount() {
     let Some(armer) = ARMER.lock().take() else { return };
     for task_id in armer.running {
         STOPS_ON_EXIT.lock().remove(&task_id);
@@ -346,7 +346,7 @@ fn start(rt: &Arc<Runtime>, monitor: &Resolved, admission: &Admission) -> Result
     Ok(Some(task_id))
 }
 
-pub(crate) struct Limiter {
+pub struct Limiter {
     bucket: Bucket,
     suppressed: u32,
     markers: Vec<&'static str>,
@@ -383,7 +383,7 @@ impl Limiter {
     }
 }
 
-pub(crate) fn end_summary(description: &str, code: i32, produced_output: bool) -> (&'static str, String) {
+pub fn end_summary(description: &str, code: i32, produced_output: bool) -> (&'static str, String) {
     if code != 0 {
         ("failed", format!("Monitor \"{description}\" script failed (exit {code})"))
     } else if !produced_output {
@@ -393,7 +393,7 @@ pub(crate) fn end_summary(description: &str, code: i32, produced_output: bool) -
     }
 }
 
-pub(crate) fn end_notification(task_id: &str, output_path: &Path, status: &str, summary: &str) -> String {
+pub fn end_notification(task_id: &str, output_path: &Path, status: &str, summary: &str) -> String {
     let escape = crate::agent::escape_agent_message;
     format!(
         "<task-notification>\n<task-id>{}</task-id>\n<output-file>{}</output-file>\n<status>{}</status>\n<summary>{}</summary>\n</task-notification>",

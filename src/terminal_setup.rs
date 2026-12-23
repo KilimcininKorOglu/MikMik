@@ -2,7 +2,7 @@ mod apple;
 mod editor;
 mod interrupted;
 
-pub(crate) use editor::{wheel_sensitivity, WheelSensitivity};
+pub use editor::{wheel_sensitivity, WheelSensitivity};
 
 use ratatui::style::Color;
 use serde_json::Value;
@@ -11,7 +11,7 @@ use std::io::{IsTerminal, Read};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
-pub(crate) fn restore_interrupted_at_start() {
+pub fn restore_interrupted_at_start() {
     let in_iterm2 = crate::runtime_env::var("TERM_PROGRAM").is_ok_and(|program| program == "iTerm.app");
     let color = crate::daemon_client::claude_color_level(std::io::stdout().is_terminal()) > 0;
     for restored in apple::restore_interrupted(in_iterm2) {
@@ -52,7 +52,7 @@ const DEFAULTS: &str = "/usr/bin/defaults";
 const TOOL_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Palette {
+pub struct Palette {
     success: Color,
     warning: Color,
 }
@@ -67,21 +67,21 @@ thread_local! {
     static PALETTE: Cell<Option<Palette>> = const { Cell::new(None) };
 }
 
-pub(super) fn success(text: &str) -> String {
+pub fn success(text: &str) -> String {
     let open = PALETTE.with(Cell::get).and_then(|palette| foreground(palette.success));
     paint(text, open.as_deref(), "\x1b[39m")
 }
 
-pub(super) fn warning(text: &str) -> String {
+pub fn warning(text: &str) -> String {
     let open = PALETTE.with(Cell::get).and_then(|palette| foreground(palette.warning));
     paint(text, open.as_deref(), "\x1b[39m")
 }
 
-pub(crate) fn paint_error(color: Color, text: &str) -> String {
+pub fn paint_error(color: Color, text: &str) -> String {
     paint(text, foreground(color).as_deref(), "\x1b[39m")
 }
 
-pub(super) fn dim(text: &str) -> String {
+pub fn dim(text: &str) -> String {
     paint(text, Some("\x1b[2m"), "\x1b[22m")
 }
 
@@ -123,22 +123,22 @@ fn detected_terminal() -> Option<String> {
     crate::tips::terminal()
 }
 
-pub(crate) fn meta_setting_terminal() -> Option<&'static str> {
+pub fn meta_setting_terminal() -> Option<&'static str> {
     let terminal = detected_terminal();
     lookup(NATIVE, terminal.as_deref())
         .or_else(|| (terminal.as_deref() == Some("Apple_Terminal") && apple::macos_major().unwrap_or(0) >= 27).then_some("Terminal"))
 }
 
-pub(crate) struct Offer {
+pub struct Offer {
     pub apple: bool,
     pub recommended: String,
     pub bullets: Vec<&'static str>,
     pub option_meta: bool,
 }
 
-pub(crate) const OPTION_META_COST: &str = "With it on, the Option key no longer types characters such as \u{e9}, or on some keyboard layouts @, |, [, ], {, } and backslash. To undo it, uncheck \"Use Option as Meta key\" in Terminal \u{2192} Settings \u{2192} Profiles \u{2192} Keyboard, for your default and startup profiles.";
+pub const OPTION_META_COST: &str = "With it on, the Option key no longer types characters such as \u{e9}, or on some keyboard layouts @, |, [, ], {, } and backslash. To undo it, uncheck \"Use Option as Meta key\" in Terminal \u{2192} Settings \u{2192} Profiles \u{2192} Keyboard, for your default and startup profiles.";
 
-pub(crate) fn onboarding_offer() -> Option<Offer> {
+pub fn onboarding_offer() -> Option<Offer> {
     let terminal = detected_terminal();
     let terminal = terminal.as_deref();
     let apple = terminal == Some("Apple_Terminal");
@@ -175,7 +175,7 @@ fn remote_editor_in(askpass: &str, path: &str) -> bool {
     servers.iter().any(|server| askpass.contains(server) || path.contains(server))
 }
 
-pub(crate) fn description() -> String {
+pub fn description() -> String {
     let terminal = detected_terminal();
     let terminal = terminal.as_deref();
     if terminal == Some("Apple_Terminal") {
@@ -206,7 +206,7 @@ fn iterm_host(terminal: Option<&str>) -> bool {
     matches!(terminal, Some("iTerm.app" | "tmux" | "screen") | None)
 }
 
-pub(crate) fn run(palette: Palette) -> Result<String, String> {
+pub fn run(palette: Palette) -> Result<String, String> {
     struct Finished;
     impl Drop for Finished {
         fn drop(&mut self) {
@@ -225,7 +225,7 @@ pub(crate) fn run(palette: Palette) -> Result<String, String> {
     })
 }
 
-pub(crate) fn panic_is_caught_here() -> bool {
+pub fn panic_is_caught_here() -> bool {
     cfg!(panic = "unwind") && PALETTE.with(Cell::get).is_some()
 }
 
@@ -259,7 +259,7 @@ fn tmux_hint() -> Option<String> {
     ))
 }
 
-pub(crate) fn report_has_tmux_hint() -> bool {
+pub fn report_has_tmux_hint() -> bool {
     tmux_hint().is_some()
 }
 
@@ -345,7 +345,7 @@ const TRUSTED_SOURCES: [&str; 3] = ["policySettings", "flagSettings", "userSetti
 
 static SCREEN_READER: std::sync::OnceLock<Option<&'static str>> = std::sync::OnceLock::new();
 
-pub(crate) fn settle_screen_reader(flag: bool) {
+pub fn settle_screen_reader(flag: bool) {
     let sources = crate::config::settings_sources();
     let gate = crate::config::growthbook_feature("tengu_ax_screen_reader");
     let source = reader_source(flag, env("CLAUDE_AX_SCREEN_READER"), &sources, gate);
@@ -354,14 +354,14 @@ pub(crate) fn settle_screen_reader(flag: bool) {
     }
 }
 
-pub(crate) fn screen_reader() -> bool {
+pub fn screen_reader() -> bool {
     match SCREEN_READER.get() {
         Some(source) => source.is_some(),
         None => reader_source(crate::argv::args().any(|arg| arg == "--ax-screen-reader"), env("CLAUDE_AX_SCREEN_READER"), &[], None).is_some(),
     }
 }
 
-pub(crate) fn screen_reader_on() -> bool {
+pub fn screen_reader_on() -> bool {
     SCREEN_READER.get().is_some_and(Option::is_some)
 }
 

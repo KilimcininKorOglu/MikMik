@@ -8,7 +8,7 @@ const MISSING_PROGRAM: &str = "Exit 127, likely a missing program: The check may
 const VERBOSE_CAP: usize = 10_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct HookRow {
+pub struct HookRow {
     pub headline: String,
     pub warning: bool,
     pub reason: String,
@@ -33,7 +33,7 @@ fn capped(text: &str, cap: usize) -> String {
     format!("{}\u{2026} [+{} chars]", &text[..end], count - used)
 }
 
-pub(crate) fn reason(stderr: &str, stdout: &str, verbose: bool) -> String {
+pub fn reason(stderr: &str, stdout: &str, verbose: bool) -> String {
     static PLACE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
         regex::Regex::new(r#"^(?:\S+|(?:/|[A-Za-z]:\\).*):\d+$|^Traceback \(most recent call last\):$|^File ".*", line \d+$"#).expect("static regex")
     });
@@ -64,7 +64,7 @@ pub(crate) fn reason(stderr: &str, stdout: &str, verbose: bool) -> String {
     }
 }
 
-pub(crate) fn outcome(attachment: &Value) -> Option<HookRow> {
+pub fn outcome(attachment: &Value) -> Option<HookRow> {
     let field = |key: &str| attachment.get(key).and_then(Value::as_str).unwrap_or_default();
     let hook = field("hookName");
     let event = field("hookEvent");
@@ -122,7 +122,7 @@ fn shown_reason(reason: &str) -> &str {
     reason.strip_prefix("Failed with non-blocking status code: ").unwrap_or(reason)
 }
 
-pub(crate) fn lines(row: &HookRow, width: u16, verbose: bool, theme: &Theme) -> Vec<Line<'static>> {
+pub fn lines(row: &HookRow, width: u16, verbose: bool, theme: &Theme) -> Vec<Line<'static>> {
     let colour = if row.warning { theme.warning } else { theme.error };
     let dim = theme.dim_style();
     let reason = shown_reason(if verbose { &row.full_reason } else { &row.reason });

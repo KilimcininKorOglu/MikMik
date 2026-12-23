@@ -5,7 +5,7 @@ use crate::plugin_hooks::{guard_keys, is_single_matcher, EVENTS};
 
 const GUARDS: [&str; 2] = ["PreToolUse", "PermissionRequest"];
 
-pub(crate) const GUARD_NOTE: &str = "a PreToolUse/PermissionRequest hook that cannot be loaded may be what guards the permissions declared beside it, so nothing it sits in is applied until the entry is fixed or removed";
+pub const GUARD_NOTE: &str = "a PreToolUse/PermissionRequest hook that cannot be loaded may be what guards the permissions declared beside it, so nothing it sits in is applied until the entry is fixed or removed";
 
 const UNSCANNED: [&str; 3] = ["metadata", "mcpServers", "lspServers"];
 
@@ -46,7 +46,7 @@ pub fn from_frontmatter(frontmatter: &Map<String, Value>, name: &str) -> Result<
     Ok(Some(hooks))
 }
 
-pub(crate) fn skill_from_frontmatter(frontmatter: &Map<String, Value>, name: &str, report: bool) -> Result<Option<Value>, ()> {
+pub fn skill_from_frontmatter(frontmatter: &Map<String, Value>, name: &str, report: bool) -> Result<Option<Value>, ()> {
     if top_level_guards(frontmatter) {
         if report {
             crate::skills::debug_log_at("ERROR", &format!("Skill '{name}': PreToolUse/PermissionRequest is declared at the frontmatter top level, outside \"hooks\" \u{2014} {GUARD_NOTE}"));
@@ -92,7 +92,7 @@ pub fn cli_issue(prefix: &str, hooks: &Value) -> Option<String> {
     Some(if path.is_empty() { format!("{prefix}: {message}") } else { format!("{prefix}.{path}: {message}") })
 }
 
-pub(crate) fn schema_issues(hooks: &Value) -> Vec<(String, String)> {
+pub fn schema_issues(hooks: &Value) -> Vec<(String, String)> {
     let Some(events) = hooks.as_object() else {
         return vec![(String::new(), format!("Invalid input: expected record, received {}", parsed_type(Some(hooks))))];
     };
@@ -125,26 +125,26 @@ pub(crate) fn schema_issues(hooks: &Value) -> Vec<(String, String)> {
     issues
 }
 
-pub(crate) fn settings_prepass(hooks: &mut Value) -> bool {
+pub fn settings_prepass(hooks: &mut Value) -> bool {
     let checked = check_events(hooks);
     !checked.notes.is_empty() || !checked.unloadable.is_empty()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum HookSeverity {
+pub enum HookSeverity {
     Warning,
     Error,
     Fatal,
 }
 
-pub(crate) struct HookRecord {
+pub struct HookRecord {
     pub path: String,
     pub message: String,
     pub severity: HookSeverity,
     pub invalid_value: Option<String>,
 }
 
-pub(crate) fn settings_records(doc: &mut Map<String, Value>, events_listed: &[&str]) -> Vec<HookRecord> {
+pub fn settings_records(doc: &mut Map<String, Value>, events_listed: &[&str]) -> Vec<HookRecord> {
     let note = GUARD_NOTE;
     let Some(hooks) = doc.get("hooks").cloned() else { return Vec::new() };
     let record = |path: String, message: String, severity: HookSeverity, invalid: Option<String>| HookRecord { path, message, severity, invalid_value: invalid };
@@ -288,7 +288,7 @@ pub fn registered(agent: &AgentDef, surface: Surface) -> Option<crate::config::H
     Some(hooks)
 }
 
-pub(crate) fn hooks_locked_to_plugins() -> bool {
+pub fn hooks_locked_to_plugins() -> bool {
     crate::config::settings_sources().iter()
         .find(|(source, _)| source == "policySettings")
         .and_then(|(_, policy)| policy.get("strictPluginOnlyCustomization").cloned())
@@ -358,7 +358,7 @@ impl Withheld {
     }
 }
 
-pub(crate) fn skip_untrusted(agent: &AgentDef, surface: Surface, what: Withheld) {
+pub fn skip_untrusted(agent: &AgentDef, surface: Surface, what: Withheld) {
     let surface_key = if surface == Surface::MainThread { "mainThread" } else { "subagent" };
     if matches!(what, Withheld::McpServers | Withheld::InitialPrompt) {
         static TOLD: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
@@ -766,7 +766,7 @@ fn expected(field: Field) -> &'static str {
     }
 }
 
-pub(crate) fn top_level_guards(frontmatter: &Map<String, Value>) -> bool {
+pub fn top_level_guards(frontmatter: &Map<String, Value>) -> bool {
     let value = Value::Object(frontmatter.clone());
     guard_keys(&value)
         || frontmatter.iter().any(|(key, inner)| {
@@ -883,7 +883,7 @@ fn escape_format_chars(text: &str) -> String {
     out
 }
 
-pub(crate) fn is_format_char(c: char) -> bool {
+pub fn is_format_char(c: char) -> bool {
     matches!(c, '\u{ad}' | '\u{600}'..='\u{605}' | '\u{61c}' | '\u{6dd}' | '\u{70f}' | '\u{180e}'
         | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206f}'
         | '\u{feff}' | '\u{fff9}'..='\u{fffb}')

@@ -35,11 +35,11 @@ fn strong_enough(model: &str) -> bool {
     unchecked() || rank(model).is_some_and(|rank| rank >= 2)
 }
 
-pub(crate) fn capable(main: &str, advisor: &str) -> bool {
+pub fn capable(main: &str, advisor: &str) -> bool {
     unchecked() || !matches!((rank(main), rank(advisor)), (Some(main), Some(advisor)) if main > advisor)
 }
 
-pub(crate) fn launch_consent_text(model: &str, headless: bool) -> String {
+pub fn launch_consent_text(model: &str, headless: bool) -> String {
     format!(
         "{} Run {}{} to review and enable.",
         consent_lead(model),
@@ -49,7 +49,7 @@ pub(crate) fn launch_consent_text(model: &str, headless: bool) -> String {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum StatusNotice {
+pub enum StatusNotice {
     Consent(String),
     On,
     Pairing,
@@ -73,7 +73,7 @@ impl StatusNotice {
     }
 }
 
-pub(crate) fn status_notice(main: &str) -> Option<StatusNotice> {
+pub fn status_notice(main: &str) -> Option<StatusNotice> {
     if !crate::config::advisor_tool_enabled() || !supports(main) {
         return None;
     }

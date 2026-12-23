@@ -10,11 +10,11 @@ const REFRESH_WINDOW_MS: i64 = 300_000;
 
 state!(IN_FLIGHT: Option<Shared<BoxFuture<'static, ()>>> = None);
 
-pub(crate) fn in_flight() -> Option<Shared<BoxFuture<'static, ()>>> {
+pub fn in_flight() -> Option<Shared<BoxFuture<'static, ()>>> {
     IN_FLIGHT.with(|slot| slot.clone())
 }
 
-pub(crate) async fn ensure_fresh(force: bool) {
+pub async fn ensure_fresh(force: bool) {
     if host_managed_unpinned() {
         let _ = super::restore::from_environment();
     }
@@ -143,7 +143,7 @@ fn persist(held: &Arc<GatewayAuth>, refresh_token: &str, build: impl Fn(&Gateway
     super::hold(Some(next));
 }
 
-pub(crate) async fn bearer() -> Result<Option<(String, String)>, &'static str> {
+pub async fn bearer() -> Result<Option<(String, String)>, &'static str> {
     ensure_fresh(false).await;
     let Some(held) = super::held() else { return Ok(None) };
     if held.pinned() && held.expired() {
@@ -155,7 +155,7 @@ pub(crate) async fn bearer() -> Result<Option<(String, String)>, &'static str> {
     Ok(super::held().map(|held| (held.url.clone(), held.jwt.clone())))
 }
 
-pub(crate) fn expired_message() -> Option<&'static str> {
+pub fn expired_message() -> Option<&'static str> {
     let held = super::held()?;
     if !held.expired() || host_managed_unpinned() {
         return None;

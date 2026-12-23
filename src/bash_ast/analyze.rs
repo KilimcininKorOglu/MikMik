@@ -2513,7 +2513,7 @@ fn home_dir() -> String {
 
 thread_local! { static EXPANSION_LIMIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
-pub(crate) fn expansion_limit_exceeded(command: &str) -> bool {
+pub fn expansion_limit_exceeded(command: &str) -> bool {
     // A literal command that fits the source limit cannot contain a longer word.
     if !command.contains(['$', '`']) { return false; }
     EXPANSION_LIMIT.with(|hit| {
@@ -4564,7 +4564,7 @@ const FN_BUILTINS: [&str; 33] = [
     "declare", "typeset", "local", "export", "readonly", "print", "getopts", "set", "zparseopts", "zformat", "zstyle", "strftime", "pcre_match", "zstat", "zselect", "zgetattr", "zlistattr", "ztie", "zuntie", "syserror",
     "zsystem", "zftp", "zcurses", "autoload", "shift", "exit", "return", "break", "continue", "bye", "logout", "vared", "private",
 ];
-pub(crate) fn fn_builtin(e: &str) -> bool {
+pub fn fn_builtin(e: &str) -> bool {
     FN_BUILTINS.contains(&e) || matches!(e, "getln" | "zregexparse" | "float" | "integer")
 }
 const NN_BUILTINS: [&str; 8] = ["declare", "typeset", "local", "export", "readonly", "private", "float", "integer"];

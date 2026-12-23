@@ -39,7 +39,7 @@ fn name_of(id: &str) -> &str {
     id.split('@').next().unwrap_or_default()
 }
 
-pub(crate) fn remote_declaration(policy: Option<&Value>, id: &str) -> Option<Value> {
+pub fn remote_declaration(policy: Option<&Value>, id: &str) -> Option<Value> {
     let policy = policy?;
     let wanted = folded(id);
     let enabled = policy.get("enabledPlugins").and_then(Value::as_object)?
@@ -54,7 +54,7 @@ pub(crate) fn remote_declaration(policy: Option<&Value>, id: &str) -> Option<Val
     REMOTE_KINDS.contains(&kind).then(|| source.clone())
 }
 
-pub(crate) fn listed(policy: Option<&Value>, id: &str) -> bool {
+pub fn listed(policy: Option<&Value>, id: &str) -> bool {
     let wanted = folded(id);
     policy.is_some_and(|policy| ["prependPlugins", "appendPlugins"].iter()
         .filter_map(|key| policy.get(*key).and_then(Value::as_array))
@@ -73,7 +73,7 @@ fn records<'a>(registry: &'a Map<String, Value>, id: &str) -> impl Iterator<Item
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Proof {
+pub enum Proof {
     Matched,
     Refused { reason: &'static str, refused: String },
 }
@@ -98,15 +98,15 @@ fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> T {
     f(guard.get_or_insert_with(State::default))
 }
 
-pub(crate) fn matched(id: &str) -> bool {
+pub fn matched(id: &str) -> bool {
     with_state(|state| state.proofs.get(&folded(id)) == Some(&Proof::Matched))
 }
 
-pub(crate) fn counts_as_organizations(policy: Option<&Value>, id: &str) -> bool {
+pub fn counts_as_organizations(policy: Option<&Value>, id: &str) -> bool {
     remote_declaration(policy, id).is_none() || matched(id)
 }
 
-pub(crate) fn prove_modules<'a>(policy: Option<&Value>, modules: impl IntoIterator<Item = (&'a str, &'a Path)>) -> Vec<(String, String)> {
+pub fn prove_modules<'a>(policy: Option<&Value>, modules: impl IntoIterator<Item = (&'a str, &'a Path)>) -> Vec<(String, String)> {
     let registry = crate::plugin_market::load_installed_state().map(|(_, plugins)| plugins).unwrap_or_default();
     let mut withheld = Vec::new();
     for (id, root) in modules {
@@ -131,7 +131,7 @@ pub(crate) fn prove_modules<'a>(policy: Option<&Value>, modules: impl IntoIterat
     withheld
 }
 
-pub(crate) fn prove(id: &str, source: &Value, root: &Path, registry: &Map<String, Value>) -> Proof {
+pub fn prove(id: &str, source: &Value, root: &Path, registry: &Map<String, Value>) -> Proof {
     remove_python_caches(root, false);
     let proof = match folder_digest(root, false) {
         Err(refused) => Proof::refused("unreadable", refused),
@@ -163,7 +163,7 @@ fn user_id() -> String {
     crate::config::machine_id()
 }
 
-pub(crate) fn copy_hash(id: &str, source: &Value, digest: &str, user_id: &str) -> String {
+pub fn copy_hash(id: &str, source: &Value, digest: &str, user_id: &str) -> String {
     let mut fields = Map::new();
     fields.insert("tag".into(), Value::from(TAG));
     fields.insert("userID".into(), Value::from(user_id));
@@ -322,7 +322,7 @@ fn link_target(root: &Path, path: &str) -> Result<String, String> {
     }
 }
 
-pub(crate) fn folder_digest(root: &Path, zipped: bool) -> Result<String, String> {
+pub fn folder_digest(root: &Path, zipped: bool) -> Result<String, String> {
     let (files, links) = listing(root, zipped)?;
     let mut all: Vec<(String, bool)> = files.into_iter().map(|path| (path, false)).chain(links.into_iter().map(|path| (path, true))).collect();
     all.sort_by(|left, right| left.0.encode_utf16().cmp(right.0.encode_utf16()));
@@ -498,7 +498,7 @@ fn manifest_refusal(root: &Path, name: Option<&str>) -> Option<String> {
     crate::plugin_market::compatible::miss(range).map(|miss| miss.text())
 }
 
-pub(crate) fn earn(id: &str, root: &Path, published: &Path) -> Option<String> {
+pub fn earn(id: &str, root: &Path, published: &Path) -> Option<String> {
     let policy = crate::config::settings_sources().into_iter().find(|(source, _)| source == "policySettings").map(|(_, value)| value);
     let known = crate::plugin_market::read_known();
     earn_with(id, root, published, policy.as_ref(), &known, true)

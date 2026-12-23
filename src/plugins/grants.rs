@@ -17,7 +17,7 @@ const PART_UNREAD: &str = "part of this plugin couldn't be read";
 
 /// What one hook may do with the calls it sees.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Power {
+pub enum Power {
     /// Its script can approve a call or rewrite its input.
     Approves,
     /// Its script could not be read, or it is not a command whose text can be read.
@@ -29,14 +29,14 @@ pub(crate) enum Power {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct HookGrant {
+pub struct HookGrant {
     pub event: String,
     pub matcher: Option<String>,
     pub power: Power,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Grants {
+pub struct Grants {
     pub hooks: Vec<HookGrant>,
     /// A hooks file the plugin names could not be read or parsed.
     pub part_unread: bool,
@@ -148,7 +148,7 @@ fn organization_blocks(id: &str) -> bool {
 }
 
 /// What the hooks of the plugin installed at `root` can approve or rewrite.
-pub(crate) fn of(id: &str, root: &Path) -> Grants {
+pub fn of(id: &str, root: &Path) -> Grants {
     let manifest = read_manifest(root);
     let manifest_unread = manifest.is_err();
     let manifest = manifest.ok().flatten().unwrap_or(Value::Null);
@@ -197,7 +197,7 @@ fn hook_line(hook: &HookGrant) -> String {
 
 /// The notice, or `None` when nothing the plugin's hooks do can approve or
 /// rewrite a call.
-pub(crate) fn notice_text(id: &str, grants: &Grants) -> Option<String> {
+pub fn notice_text(id: &str, grants: &Grants) -> Option<String> {
     if !grants.worth_telling() {
         return None;
     }
@@ -225,7 +225,7 @@ fn run_hint(verb: &str, id: &str) -> String {
 }
 
 /// The notice for an installed plugin, read from its installed copy.
-pub(crate) fn notice(id: &str) -> Option<String> {
+pub fn notice(id: &str) -> Option<String> {
     let Some(root) = installed_root(id) else {
         crate::skills::debug_log_at("DEBUG", &format!("plugin grant notice failed: {id} has no installed copy"));
         return Some(format!("{UNREADABLE}{} to uninstall it.", run_hint("plugin uninstall", id)));

@@ -39,7 +39,7 @@ pub fn enabled() -> bool {
         .is_some_and(|billing| CREDIT_BILLING.contains(&billing.as_str()))
 }
 
-pub(crate) fn plan() -> Option<String> {
+pub fn plan() -> Option<String> {
     crate::oauth::load().and_then(|stored| stored.subscription_type)
 }
 
@@ -47,7 +47,7 @@ pub fn organization_plan() -> bool {
     matches!(plan().as_deref(), Some("team" | "enterprise"))
 }
 
-pub(crate) fn manages_own_credits(plan: Option<&str>) -> bool {
+pub fn manages_own_credits(plan: Option<&str>) -> bool {
     if matches!(plan, Some("max" | "pro")) {
         return true;
     }
@@ -131,7 +131,7 @@ async fn member_check(print: bool) -> Check {
     Check::ConfirmAdminRequest(extra.filter(|extra| !extra.is_null()))
 }
 
-pub(crate) fn truthy(value: Option<&Value>) -> bool {
+pub fn truthy(value: Option<&Value>) -> bool {
     value.is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)) && *v != json!(0) && *v != json!(""))
 }
 
@@ -151,13 +151,13 @@ pub async fn request_from_admin(extra: Option<&Value>) -> String {
     }
 }
 
-pub(crate) enum AdminOutcome {
+pub enum AdminOutcome {
     Granted(String),
     Filed(String),
     Failed(String),
 }
 
-pub(crate) async fn file_admin_request(extra: Option<&Value>) -> AdminOutcome {
+pub async fn file_admin_request(extra: Option<&Value>) -> AdminOutcome {
     let (Some(token), Some(org)) = (crate::cloud::claude_ai_token(), crate::cloud::organization_uuid()) else {
         return AdminOutcome::Failed("Couldn't send your request. Try again later.".to_string());
     };
@@ -245,7 +245,7 @@ fn expiry(at: chrono::DateTime<chrono::Local>) -> String {
     format!("{date}, {hour}{minutes}{meridiem} ({})", local_zone_name())
 }
 
-pub(crate) fn local_zone_name() -> String {
+pub fn local_zone_name() -> String {
     if let Some(zone) = crate::runtime_env::var("TZ").ok().map(|zone| zone.trim_start_matches(':').to_string()).filter(|zone| zone.contains('/')) {
         return zone;
     }
@@ -267,11 +267,11 @@ fn entrypoint_headers(builder: reqwest::RequestBuilder, print: bool) -> reqwest:
         .header("connection", "close")
 }
 
-pub(crate) async fn usage(token: &str, print: bool) -> Option<Value> {
+pub async fn usage(token: &str, print: bool) -> Option<Value> {
     usage_read(token, "", print).await.ok()
 }
 
-pub(crate) async fn usage_read(token: &str, query: &str, print: bool) -> Result<Value, Option<u16>> {
+pub async fn usage_read(token: &str, query: &str, print: bool) -> Result<Value, Option<u16>> {
     let response = entrypoint_headers(crate::cloud::http_client().get(format!("{}/api/oauth/usage{query}", base_url())), print)
         .header("authorization", format!("Bearer {token}"))
         .header("anthropic-beta", "oauth-2025-04-20")
@@ -328,11 +328,11 @@ async fn send_org(
         .await
 }
 
-pub(crate) struct OrgError {
+pub struct OrgError {
     pub body: Option<Value>,
 }
 
-pub(crate) async fn org_call(
+pub async fn org_call(
     method: reqwest::Method,
     path: &str,
     body: Option<&Value>,
@@ -361,7 +361,7 @@ pub(crate) async fn org_call(
     }
 }
 
-pub(crate) async fn setup_overage_billing() -> bool {
+pub async fn setup_overage_billing() -> bool {
     let setup = json!({ "org_monthly_spend_limit": 2000 });
     if org_call(reqwest::Method::POST, "setup_overage_billing", Some(&setup), Some(Duration::from_secs(30))).await.is_err() {
         return false;
@@ -384,7 +384,7 @@ fn base_url() -> String {
         .unwrap_or_else(|_| "https://api.anthropic.com".to_string())
 }
 
-pub(crate) async fn open_browser(url: &str) -> bool {
+pub async fn open_browser(url: &str) -> bool {
     crate::platform::opener::open_url_async(url).await.ok()
 }
 

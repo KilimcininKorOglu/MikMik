@@ -130,7 +130,7 @@ static GLAB_VERBS: [(Gated, &str); 6] = [
     glab_mr!("reopen", "reopened"),
 ];
 
-pub(crate) fn classify(command: &str, output: &str) -> Option<Value> {
+pub fn classify(command: &str, output: &str) -> Option<Value> {
     if !command.contains("git") && !command.contains("gh") && !command.contains("glab") {
         return None;
     }
@@ -196,7 +196,7 @@ fn plain_lines(text: &str) -> String {
     TO_COLUMN.replace_all(&text, "\n").replace('\r', "\n")
 }
 
-pub(crate) fn commit_line(output: &str) -> Option<(String, Option<String>)> {
+pub fn commit_line(output: &str) -> Option<(String, Option<String>)> {
     let plain = plain_lines(output);
     let caps = COMMIT_LINE.captures(&plain)?;
     let sha = caps.get(2)?.as_str().to_string();
@@ -313,7 +313,7 @@ fn already_done(action: &str, number: u64, output: &str) -> bool {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct PrLink {
+pub struct PrLink {
     pub number: u64,
     pub url: String,
     pub repository: String,
@@ -414,7 +414,7 @@ fn pr_posted(command: &str, verb_seen: bool) -> bool {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct Published {
+pub struct Published {
     pub link: PrLink,
     pub action: &'static str,
     pub branch: Option<String>,
@@ -570,7 +570,7 @@ fn opened(output: &str, action: &'static str, earlier: bool, branch: Option<Stri
     found.push(Published { link, action, branch, links_session: true });
 }
 
-pub(crate) fn published(command: &str, output: &str, succeeded: bool, working_branch: &dyn Fn() -> Option<String>) -> Vec<Published> {
+pub fn published(command: &str, output: &str, succeeded: bool, working_branch: &dyn Fn() -> Option<String>) -> Vec<Published> {
     let mut found = Vec::new();
     if !succeeded {
         // `merges_what_it_created` needs `MERGE_OR_READY` in the command:
@@ -609,7 +609,7 @@ pub(crate) fn published(command: &str, output: &str, succeeded: bool, working_br
     found.into_iter().filter(|change| linkable(&change.link.url)).collect()
 }
 
-pub(crate) fn announce(rt: &std::sync::Arc<super::Runtime>, events: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>, session_id: &str, command: &str, output: &str, succeeded: bool) {
+pub fn announce(rt: &std::sync::Arc<super::Runtime>, events: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>, session_id: &str, command: &str, output: &str, succeeded: bool) {
     let cwd = rt.cwd();
     let Ok(changes) = checked(|| published(command, output, succeeded, &|| crate::config::git_branch(&cwd))) else { return };
     for change in changes {
@@ -746,7 +746,7 @@ fn track(lookup: impl Future<Output = ()> + Send + 'static) {
     });
 }
 
-pub(crate) async fn settle_lookups() -> bool {
+pub async fn settle_lookups() -> bool {
     if IN_FLIGHT.load(std::sync::atomic::Ordering::SeqCst) == 0 {
         return false;
     }
@@ -866,7 +866,7 @@ fn names_branch(reference: &str) -> bool {
     reference != "HEAD" && !reference.starts_with('-') && checked(|| !PR_NUMBER.is_match(reference)).unwrap_or(false)
 }
 
-pub(crate) fn state_changes(operation: Option<&Value>, command: &str, output: &str, exit_code: i32, cwd: &str) -> Vec<Value> {
+pub fn state_changes(operation: Option<&Value>, command: &str, output: &str, exit_code: i32, cwd: &str) -> Vec<Value> {
     let mut changes: Vec<(&str, Option<String>)> = Vec::new();
     if let Some(commit) = operation.and_then(|operation| operation.get("commit")) {
         changes.push(("commit", commit.get("branch").and_then(Value::as_str).map(str::to_string)));
@@ -900,7 +900,7 @@ pub(crate) fn state_changes(operation: Option<&Value>, command: &str, output: &s
         .collect()
 }
 
-pub(crate) fn report_state(events: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>, session_id: &str, operation: Option<&Value>, command: &str, output: &str, exit_code: i32, cwd: &std::path::Path) {
+pub fn report_state(events: &tokio::sync::mpsc::UnboundedSender<crate::agent::AgentEvent>, session_id: &str, operation: Option<&Value>, command: &str, output: &str, exit_code: i32, cwd: &std::path::Path) {
     for mut event in state_changes(operation, command, output, exit_code, &cwd.display().to_string()) {
         event["uuid"] = json!(uuid::Uuid::new_v4().to_string());
         event["session_id"] = json!(session_id);

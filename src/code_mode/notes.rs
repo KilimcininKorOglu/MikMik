@@ -68,7 +68,7 @@ fn auth_notice<'a>(messages: &[Message], servers: impl Iterator<Item = (String, 
     (!rows.is_empty()).then(|| (json!({"type":"repl_mcp_needs_auth", "servers":rows}), lines.join("\n")))
 }
 
-pub(crate) fn mcp_auth_note(messages: &[Message], tools: &[ToolDef]) -> Option<(Value, String)> {
+pub fn mcp_auth_note(messages: &[Message], tools: &[ToolDef]) -> Option<(Value, String)> {
     if !super::active() || !crate::transcript::interactive() || !tools.iter().any(|tool| tool.name == super::tool::NAME) {
         return None;
     }

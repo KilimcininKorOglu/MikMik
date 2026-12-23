@@ -35,7 +35,7 @@ pub fn session_identity(rt: &Runtime) -> (String, String) {
         .clone()
 }
 
-pub(crate) fn resume_mirror_note(agent_id: &str, messages: usize) -> String {
+pub fn resume_mirror_note(agent_id: &str, messages: usize) -> String {
     format!("[resumeAgentBackground {agent_id}] disk transcript missing; using {messages} in-memory messages mirrored during the run")
 }
 
@@ -427,7 +427,7 @@ fn kite_on(env: Option<&str>, windows_rollout: Option<Value>, rollout: Option<Va
     !matches!(rollout, Some(Value::Bool(false)))
 }
 
-pub(crate) fn agent_push_enabled() -> bool {
+pub fn agent_push_enabled() -> bool {
     if let Some((_, value)) = crate::config::setting_by_source("agentPushNotifEnabled").last() {
         return value.as_bool() == Some(true);
     }

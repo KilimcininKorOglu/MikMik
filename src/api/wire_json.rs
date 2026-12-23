@@ -59,7 +59,7 @@ fn next_escape(bytes: &[u8], mut at: usize) -> Option<usize> {
 }
 
 /// `text` as a JSON string, quotes included.
-pub(crate) fn write_str(out: &mut Vec<u8>, text: &str) {
+pub fn write_str(out: &mut Vec<u8>, text: &str) {
     let bytes = text.as_bytes();
     out.reserve(bytes.len() + 2);
     out.push(b'"');
@@ -78,7 +78,7 @@ pub(crate) fn write_str(out: &mut Vec<u8>, text: &str) {
 }
 
 /// `value` as compact JSON, appended to `out`.
-pub(crate) fn write_value(out: &mut Vec<u8>, value: &Value) {
+pub fn write_value(out: &mut Vec<u8>, value: &Value) {
     match value {
         Value::Null => out.extend_from_slice(b"null"),
         Value::Bool(true) => out.extend_from_slice(b"true"),
@@ -113,7 +113,7 @@ pub(crate) fn write_value(out: &mut Vec<u8>, value: &Value) {
 }
 
 /// `serde_json::to_vec(value)`.
-pub(crate) fn to_vec(value: &Value) -> Vec<u8> {
+pub fn to_vec(value: &Value) -> Vec<u8> {
     let mut out = Vec::with_capacity(128);
     write_value(&mut out, value);
     out
@@ -121,7 +121,7 @@ pub(crate) fn to_vec(value: &Value) -> Vec<u8> {
 
 /// The length of a value's compact JSON: bytes, and UTF-16 units of the text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct JsonLen {
+pub struct JsonLen {
     pub bytes: usize,
     pub units: usize,
 }
@@ -148,7 +148,7 @@ fn utf16_units(bytes: &[u8]) -> usize {
 }
 
 /// The length of `text` written as a JSON string, quotes included.
-pub(crate) fn str_len(text: &str) -> JsonLen {
+pub fn str_len(text: &str) -> JsonLen {
     let bytes = text.as_bytes();
     // Each escape stands for one ASCII byte and writes 2 or 6.
     let mut extra = 0;
@@ -173,7 +173,7 @@ fn escape_extra(byte: u8) -> usize {
 }
 
 /// The length of `serde_json::to_vec(value)`, without writing it.
-pub(crate) fn json_len(value: &Value) -> JsonLen {
+pub fn json_len(value: &Value) -> JsonLen {
     let mut length = JsonLen::default();
     match value {
         Value::Null => length.ascii(4),

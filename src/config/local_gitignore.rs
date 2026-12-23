@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 const LOCAL_FILE: &str = ".claude/settings.local.json";
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct Outcome {
+pub struct Outcome {
     pub written: bool,
     pub effective: bool,
     pub reason: Option<&'static str>,
@@ -112,7 +112,7 @@ fn ensure_rule(path: &str, in_repo: bool, excludes: &Path, ignored: &dyn Fn() ->
     })
 }
 
-pub(crate) fn queue_local_settings_rule(cwd: &Path) -> Outcome {
+pub fn queue_local_settings_rule(cwd: &Path) -> Outcome {
     // Unit tests drive `ensure_rule` with their own file: the queued rule
     // edits the person's global excludes file.
     if cfg!(test) {

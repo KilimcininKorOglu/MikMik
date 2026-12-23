@@ -104,23 +104,23 @@ pub(super) fn submit(plugin: &str, args: &Value, runtime: &Weak<crate::tools::Ru
     rt.inbound_notify.notify_waiters();
 }
 
-pub(crate) fn take_for_terminal() -> Vec<Queued> {
+pub fn take_for_terminal() -> Vec<Queued> {
     std::mem::take(&mut *lock(&FOR_TERMINAL))
 }
 
-pub(crate) fn origin_for(text: &str) -> Value {
+pub fn origin_for(text: &str) -> Value {
     lock(&PENDING).iter().find(|pending| pending.turn_text == text).map_or_else(|| json!({ "kind": "user" }), |pending| pending.origin.clone())
 }
 
-pub(crate) fn raised_by(text: &str) -> Option<(String, bool)> {
+pub fn raised_by(text: &str) -> Option<(String, bool)> {
     lock(&PENDING).iter().find(|pending| pending.turn_text == text).map(|pending| (pending.plugin.clone(), pending.by_person))
 }
 
-pub(crate) fn queued_under(text: &str) -> Option<String> {
+pub fn queued_under(text: &str) -> Option<String> {
     raised_by(text).map(|(plugin, _)| plugin)
 }
 
-pub(crate) fn settle(rt: &crate::tools::Runtime, answer: &str) {
+pub fn settle(rt: &crate::tools::Runtime, answer: &str) {
     let queued: Vec<String> = rt.inbound.lock().map(|queue| queue.iter().map(|item| item.uuid.clone()).collect()).unwrap_or_default();
     let waiting: Vec<String> = lock(&FOR_TERMINAL).iter().map(|item| item.uuid.clone()).collect();
     let taken: Vec<Pending> = {

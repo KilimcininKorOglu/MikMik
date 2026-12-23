@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
 
-pub(crate) use inbox::{read, reset, review_save, stop, user_turn, Inbox};
+pub use inbox::{read, reset, review_save, stop, user_turn, Inbox};
 pub(super) use inbox::Cursors;
 pub(super) use wire::Routes;
 
@@ -47,7 +47,7 @@ fn supports_events(model: &str) -> bool {
     crate::model::info(model).is_some_and(|info| info.family != "haiku")
 }
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     if !opted_in()
         || !crate::async_hooks::bound_runtime().is_some_and(|rt| rt.model.try_lock().is_ok_and(|model| supports_events(&model)))
         || !crate::tips::first_party_backend() || crate::managed_settings::gateway_login()
@@ -68,7 +68,7 @@ fn account() -> (Option<String>, Option<String>) {
     (field("accountUuid"), field("organizationUuid"))
 }
 
-pub(crate) fn definition() -> ToolDef {
+pub fn definition() -> ToolDef {
     ToolDef {
         name: "McpEvents".into(), defer_loading: true,
         description: "Some MCP servers can tell you when something happens: a build finishes, a message arrives, a ticket changes. This tool lists the event types they offer and subscribes to one. ReadNotifications reads the events that have arrived.\n\n**List**: call it with no `event`. Each entry gives the server, the event type's name and description, the JSON Schema of its subscription arguments (`inputSchema`) and of an event's data (`payloadSchema`). Pass `server` to list one server only.\n\n**Subscribe**: pass `server`, `event`, a `description`, and `arguments` that match the event type's `inputSchema`. List first: names and arguments are the server's own. List the same server again before you subscribe to it again, for its list can change, and ask the user before you take the event from another server instead. A person approves each subscription, so one is refused in a session where no person can, and in a mode that bypasses permissions. The result comes before the server has answered, so do not say that the server accepted it: a notice tells you if it refuses.\n\n**Read**: call ReadNotifications once a notice says that events wait. Stop with TaskStop and the task id. Only the main session can subscribe and read; a subagent can list.".into(),
@@ -131,7 +131,7 @@ fn available(rt: &Runtime) -> bool {
     enabled() && rt.model.lock().is_ok_and(|model| supports_events(&model))
 }
 
-pub(crate) async fn execute(rt: &Arc<Runtime>, input: &Value, tool_id: &str, person: Option<&mpsc::UnboundedSender<AgentEvent>>) -> ToolOutput {
+pub async fn execute(rt: &Arc<Runtime>, input: &Value, tool_id: &str, person: Option<&mpsc::UnboundedSender<AgentEvent>>) -> ToolOutput {
     if !available(rt) { return ToolOutput::err(OFF); }
     let wanted = input.str_at("server");
     let event = input.str_at("event");

@@ -8,14 +8,14 @@ use super::tls::Probe;
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum NamedBy {
+    pub enum NamedBy {
         Administrator = "administrator",
         Developer = "developer",
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Basis {
+pub enum Basis {
     Listed,
     Network(Option<String>),
     Vouched,
@@ -23,7 +23,7 @@ pub(crate) enum Basis {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Unresolved {
+pub enum Unresolved {
     Proxy,
     Gateway,
     Host,
@@ -31,7 +31,7 @@ pub(crate) enum Unresolved {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Refusal {
+pub enum Refusal {
     General(String),
     Unresolved(String, Unresolved),
     DeclaredNetwork(String),
@@ -46,13 +46,13 @@ impl Refusal {
     }
 }
 
-pub(crate) const VOUCHING: [&str; 2] = ["claude.fedstart.com", "claude.palantirfedstart.com"];
+pub const VOUCHING: [&str; 2] = ["claude.fedstart.com", "claude.palantirfedstart.com"];
 const VOUCH_TIMEOUT_MS: u64 = 5000;
 const HOST_CHECK_PATH: &str = "/gateway-api/gateway-hosts/check";
 const HOST_CHECK_LIMIT: usize = 8192;
 const NOT_RECOGNIZED: &str = "when asked, it did not name a recognized Claude gateway host that serves it";
 
-pub(crate) async fn judge(url: &str, internal_networks: &[String], named_by: NamedBy) -> Result<Basis, Refusal> {
+pub async fn judge(url: &str, internal_networks: &[String], named_by: NamedBy) -> Result<Basis, Refusal> {
     match check(url, internal_networks).await {
         Ok(basis) => Ok(basis),
         Err(refusal @ Refusal::PublicAddress(_)) if named_by == NamedBy::Administrator => match customer_allowlist(url).await {
@@ -334,7 +334,7 @@ const ALLOWLIST: [(&str, &str); 4] = [
 ];
 const BUILD_TIME_MS: i64 = 1_796_359_571_000;
 
-pub(crate) fn current_entries(now: i64) -> Vec<&'static str> {
+pub fn current_entries(now: i64) -> Vec<&'static str> {
     ALLOWLIST
         .iter()
         .filter(|(_, not_after)| {
@@ -349,7 +349,7 @@ fn fact_hash(fact: &str) -> String {
     ring::hmac::sign(&key, fact.as_bytes()).as_ref().iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-pub(crate) fn entry_id(facts: &[&str]) -> String {
+pub fn entry_id(facts: &[&str]) -> String {
     use sha2::Digest as _;
     let mut sorted: Vec<&str> = facts.to_vec();
     sorted.sort_unstable();
@@ -386,6 +386,6 @@ async fn customer_allowlist(url: &str) -> Option<(String, Probe)> {
     matched.map(|fact| (entry_id(&[fact]), judged))
 }
 
-pub(crate) fn current_entry_ids() -> Vec<String> {
+pub fn current_entry_ids() -> Vec<String> {
     current_entries(super::now_ms()).into_iter().map(|fact| entry_id(&[fact])).collect()
 }

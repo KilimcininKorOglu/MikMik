@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 
 use super::super::Runtime;
 
-pub(crate) const RECORD: &str = "artifact-comment-monitor";
+pub const RECORD: &str = "artifact-comment-monitor";
 const KEEP: usize = 64;
 const TITLE_MAX: usize = 256;
 const AGE_CAP_MS: i64 = 7_776_000_000;
@@ -597,7 +597,7 @@ fn holder_fields() -> Option<Map<String, Value>> {
     Some(holder)
 }
 
-pub(crate) fn armed(slug: &str, title: Option<&str>) {
+pub fn armed(slug: &str, title: Option<&str>) {
     if super::is_stopped(slug) {
         return;
     }
@@ -605,22 +605,22 @@ pub(crate) fn armed(slug: &str, title: Option<&str>) {
     with_store(&rt, |store, hooks| arm_in(store, hooks, slug, title, holder_fields()));
 }
 
-pub(crate) fn stopped(slug: &str) {
+pub fn stopped(slug: &str) {
     let Some(rt) = super::session_runtime() else { return };
     with_store(&rt, |store, hooks| stop_in(store, hooks, slug));
 }
 
-pub(crate) fn forget(slugs: &[String]) {
+pub fn forget(slugs: &[String]) {
     let Some(rt) = super::session_runtime() else { return };
     with_store(&rt, |store, hooks| forget_in(store, hooks, slugs));
 }
 
-pub(crate) fn recorded_state(slug: &str) -> Option<String> {
+pub fn recorded_state(slug: &str) -> Option<String> {
     let rt = super::session_runtime()?;
     with_store(&rt, |store, _| store.by_slug.get(slug).and_then(state_of).map(str::to_string))
 }
 
-pub(crate) fn left_conversation(rt: &Arc<Runtime>) {
+pub fn left_conversation(rt: &Arc<Runtime>) {
     super::note_runtime(rt);
     let (sid, _, _) = conversation(rt);
     let wired = |slug: &str| super::super::artifact_autoreact::is_wired(slug);
@@ -630,7 +630,7 @@ pub(crate) fn left_conversation(rt: &Arc<Runtime>) {
     with_store(rt, |store, hooks| save(store, hooks));
 }
 
-pub(crate) fn exit_restamp(sid: &str, on_file: bool) -> Option<Value> {
+pub fn exit_restamp(sid: &str, on_file: bool) -> Option<Value> {
     let wired = |slug: &str| super::super::artifact_autoreact::is_wired(slug);
     let mut nothing = |_: Value| false;
     let mut hooks = Hooks { wired: &wired, latched: &super::is_stopped, latch: &super::latch_restored_stop, write: &mut nothing };
@@ -1250,7 +1250,7 @@ pub(super) fn plan(resume: &Resume<'_>) -> Plan {
 
 static NOTICES: Mutex<Vec<(String, bool)>> = Mutex::new(Vec::new());
 
-pub(crate) fn take_notices() -> Vec<(String, bool)> {
+pub fn take_notices() -> Vec<(String, bool)> {
     std::mem::take(&mut *NOTICES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
 }
 
@@ -1294,7 +1294,7 @@ async fn rearm_one(rt: &Arc<Runtime>, slug: String, title: Option<String>, backg
     false
 }
 
-pub(crate) fn rearm_on_resume(rt: &Arc<Runtime>, tool: bool) {
+pub fn rearm_on_resume(rt: &Arc<Runtime>, tool: bool) {
     super::note_runtime(rt);
     let sid = crate::feedback::drafts::session_id(rt);
     let rows = rt.session.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map(|session| crate::session::shared_rows(&session.path)).unwrap_or_default();
@@ -1387,7 +1387,7 @@ fn takeover_slugs(records: &Map<String, Value>) -> Vec<String> {
     armed.into_iter().take(super::WATCH_CAP).map(|(slug, _)| slug.clone()).collect()
 }
 
-pub(crate) fn switched_to(rt: &Arc<Runtime>, rows: &[Value]) -> Vec<(String, bool)> {
+pub fn switched_to(rt: &Arc<Runtime>, rows: &[Value]) -> Vec<(String, bool)> {
     left_conversation(rt);
     let (sid, _, _) = conversation(rt);
     let (records, torn) = with_store(rt, |store, hooks| {

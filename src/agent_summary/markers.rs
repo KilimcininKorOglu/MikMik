@@ -6,11 +6,11 @@ use serde_json::{json, Value};
 use crate::api::{ContentBlock, Message};
 use crate::tools::Runtime;
 
-pub(crate) const DEVICE_REPORT: &str = "<remote-control-device-report/>";
-pub(crate) const AUTHORED_BY_OTHERS: &str = "<artifact-content-authored-by-others/>";
+pub const DEVICE_REPORT: &str = "<remote-control-device-report/>";
+pub const AUTHORED_BY_OTHERS: &str = "<artifact-content-authored-by-others/>";
 const ALL: [&str; 2] = [AUTHORED_BY_OTHERS, DEVICE_REPORT];
 
-pub(crate) fn holds(message: &Message, marker: &str) -> bool {
+pub fn holds(message: &Message, marker: &str) -> bool {
     serde_json::to_value(&message.content).is_ok_and(|content| within(&content, marker))
 }
 
@@ -23,17 +23,17 @@ fn within(value: &Value, marker: &str) -> bool {
     }
 }
 
-pub(crate) fn in_text(text: &str) -> Vec<&'static str> {
+pub fn in_text(text: &str) -> Vec<&'static str> {
     ALL.into_iter().filter(|marker| text.contains(marker)).collect()
 }
 
-pub(crate) fn strip_leading(text: &str) -> &str {
+pub fn strip_leading(text: &str) -> &str {
     ALL.into_iter().fold(text, |text, marker| {
         text.strip_prefix(marker).and_then(|rest| rest.strip_prefix('\n')).unwrap_or(text)
     })
 }
 
-pub(crate) fn held_by(messages: &[Message]) -> Vec<&'static str> {
+pub fn held_by(messages: &[Message]) -> Vec<&'static str> {
     ALL.into_iter().filter(|marker| messages.iter().any(|message| holds(message, marker))).collect()
 }
 
@@ -46,7 +46,7 @@ fn add(into: &mut Vec<&'static str>, markers: impl IntoIterator<Item = &'static 
 }
 
 #[derive(Default)]
-pub(crate) struct Tracker {
+pub struct Tracker {
     read: usize,
     held: Vec<&'static str>,
 }
@@ -115,12 +115,12 @@ impl Recorded {
     }
 }
 
-pub(crate) fn carry_into(agent: &str, parent_agent: Option<&str>, parent_held: &[&'static str], scripts: &[&'static str]) {
+pub fn carry_into(agent: &str, parent_agent: Option<&str>, parent_held: &[&'static str], scripts: &[&'static str]) {
     let mods_read = mods_read();
     RECORDED.lock().carry(agent, parent_agent, parent_held, scripts, &mods_read);
 }
 
-pub(crate) fn note_prior(agent: &str, transcript: &[Message], prompt: &str) {
+pub fn note_prior(agent: &str, transcript: &[Message], prompt: &str) {
     let mut found = held_by(transcript);
     add(&mut found, in_text(prompt));
     let mut recorded = RECORDED.lock();
@@ -130,19 +130,19 @@ pub(crate) fn note_prior(agent: &str, transcript: &[Message], prompt: &str) {
     }
 }
 
-pub(crate) fn carried(agent: &str) -> Vec<&'static str> {
+pub fn carried(agent: &str) -> Vec<&'static str> {
     let mods_read = mods_read();
     RECORDED.lock().ose(agent, &mods_read)
 }
 
-pub(crate) fn report_carried(agent: &str) -> Vec<&'static str> {
+pub fn report_carried(agent: &str) -> Vec<&'static str> {
     let recorded = RECORDED.lock();
     let mut out = recorded.prior.get(agent).cloned().unwrap_or_default();
     add(&mut out, recorded.from_scripts.get(agent).into_iter().flatten().copied());
     out
 }
 
-pub(crate) fn script_markers(rt: &Runtime) -> Vec<&'static str> {
+pub fn script_markers(rt: &Runtime) -> Vec<&'static str> {
     let recorded = RECORDED.lock();
     match rt.agent_task_id() {
         Some(agent) => recorded.from_scripts.get(agent).cloned().unwrap_or_default(),
@@ -155,7 +155,7 @@ pub(crate) fn script_markers(rt: &Runtime) -> Vec<&'static str> {
     }
 }
 
-pub(crate) fn in_script_call(content: &str, blocks: Option<&Value>, result: Option<&Value>, error: Option<&str>) -> Vec<&'static str> {
+pub fn in_script_call(content: &str, blocks: Option<&Value>, result: Option<&Value>, error: Option<&str>) -> Vec<&'static str> {
     let mut texts = vec![content.to_string()];
     for block in blocks.and_then(Value::as_array).into_iter().flatten() {
         texts.extend(block.get("text").and_then(Value::as_str).map(str::to_string));
@@ -169,7 +169,7 @@ pub(crate) fn in_script_call(content: &str, blocks: Option<&Value>, result: Opti
     in_text(&texts.join("\n"))
 }
 
-pub(crate) fn note_script_call(rt: &Runtime, found: &[&'static str]) {
+pub fn note_script_call(rt: &Runtime, found: &[&'static str]) {
     if found.is_empty() {
         return;
     }
@@ -183,7 +183,7 @@ pub(crate) fn note_script_call(rt: &Runtime, found: &[&'static str]) {
 
 static SCRIPT_CALLS: LazyLock<parking_lot::Mutex<HashMap<String, Vec<&'static str>>>> = LazyLock::new(Default::default);
 
-pub(crate) struct ScriptCall {
+pub struct ScriptCall {
     id: String,
     launches: bool,
 }
@@ -196,7 +196,7 @@ impl Drop for ScriptCall {
     }
 }
 
-pub(crate) fn script_call(rt: &Runtime, id: &str, tool: &str) -> Option<ScriptCall> {
+pub fn script_call(rt: &Runtime, id: &str, tool: &str) -> Option<ScriptCall> {
     let carried = script_markers(rt);
     if carried.is_empty() {
         return None;
@@ -205,22 +205,22 @@ pub(crate) fn script_call(rt: &Runtime, id: &str, tool: &str) -> Option<ScriptCa
     Some(ScriptCall { id: id.to_string(), launches: matches!(tool, "Agent" | "Task") })
 }
 
-pub(crate) fn take_script_call(id: &str) -> Vec<&'static str> {
+pub fn take_script_call(id: &str) -> Vec<&'static str> {
     SCRIPT_CALLS.lock().remove(id).unwrap_or_default()
 }
 
-pub(crate) fn mods_read() -> Vec<&'static str> {
+pub fn mods_read() -> Vec<&'static str> {
     MODS_READ.lock().clone()
 }
 
-pub(crate) fn note_mods_read(found: &[&'static str]) {
+pub fn note_mods_read(found: &[&'static str]) {
     if found.is_empty() {
         return;
     }
     add(&mut MODS_READ.lock(), found.iter().copied());
 }
 
-pub(crate) fn note_mods_read_named(names: &[String]) {
+pub fn note_mods_read_named(names: &[String]) {
     let found: Vec<&'static str> = ALL.into_iter().filter(|marker| names.iter().any(|name| name == marker)).collect();
     note_mods_read(&found);
 }
@@ -239,7 +239,7 @@ fn strings(value: &Value, out: &mut Vec<String>) {
     }
 }
 
-pub(crate) fn mods_read_in(value: &Value) {
+pub fn mods_read_in(value: &Value) {
     if MODS_READ.lock().len() == ALL.len() {
         return;
     }
@@ -261,7 +261,7 @@ fn read_in(value: &Value) -> Vec<&'static str> {
         .collect()
 }
 
-pub(crate) fn conversation_cleared(rt: &Runtime, background_running: bool) {
+pub fn conversation_cleared(rt: &Runtime, background_running: bool) {
     RECORDED.lock().main_scripts.remove(&main_key(rt));
     if !background_running {
         MODS_READ.lock().clear();
@@ -319,7 +319,7 @@ fn unshown(markers: Vec<&'static str>, messages: &[Message]) -> Vec<&'static str
     markers.into_iter().filter(|marker| !messages.iter().any(|message| message.role == "user" && holds(message, marker))).collect()
 }
 
-pub(crate) fn reminder(rt: &Runtime, agent: Option<&str>, messages: &[Message]) -> Option<(Value, String)> {
+pub fn reminder(rt: &Runtime, agent: Option<&str>, messages: &[Message]) -> Option<(Value, String)> {
     let markers = match agent {
         Some(agent) => carried(agent),
         None => {
@@ -365,13 +365,13 @@ fn result_strings<'a>(value: &'a Value, depth: usize, out: &mut Vec<&'a str>) {
     }
 }
 
-pub(crate) fn in_result(content: &Value) -> Vec<&'static str> {
+pub fn in_result(content: &Value) -> Vec<&'static str> {
     let mut texts = Vec::new();
     result_strings(content, 0, &mut texts);
     ALL.into_iter().filter(|marker| texts.iter().any(|text| text.contains(marker))).collect()
 }
 
-pub(crate) fn onto_result(content: &mut Value, markers: &[&'static str]) {
+pub fn onto_result(content: &mut Value, markers: &[&'static str]) {
     if markers.is_empty() || !crate::flags::on("tengu_drifting_crown") {
         return;
     }

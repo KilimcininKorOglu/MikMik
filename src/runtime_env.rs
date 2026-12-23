@@ -30,15 +30,15 @@ fn lookup(changes: &Changes, name: &OsStr) -> Option<OsString> {
     }
 }
 
-pub(crate) fn var_os(name: impl AsRef<OsStr>) -> Option<OsString> {
+pub fn var_os(name: impl AsRef<OsStr>) -> Option<OsString> {
     lookup(&CHANGES.read(), name.as_ref())
 }
 
-pub(crate) fn var(name: impl AsRef<OsStr>) -> Result<String, VarError> {
+pub fn var(name: impl AsRef<OsStr>) -> Result<String, VarError> {
     var_os(name).ok_or(VarError::NotPresent)?.into_string().map_err(VarError::NotUnicode)
 }
 
-pub(crate) fn temp_dir() -> std::path::PathBuf {
+pub fn temp_dir() -> std::path::PathBuf {
     #[cfg(unix)]
     if let Some(value) = CHANGES.read().get(OsStr::new("TMPDIR")) {
         return value.as_deref().unwrap_or(OsStr::new("/tmp")).into();
@@ -64,15 +64,15 @@ fn change(name: &OsStr, value: Option<&OsStr>) {
     CHANGES.write().insert(key(name).into_owned(), value.map(OsStr::to_owned));
 }
 
-pub(crate) fn set_var(name: impl AsRef<OsStr>, value: impl AsRef<OsStr>) {
+pub fn set_var(name: impl AsRef<OsStr>, value: impl AsRef<OsStr>) {
     change(name.as_ref(), Some(value.as_ref()));
 }
 
-pub(crate) fn remove_var(name: impl AsRef<OsStr>) {
+pub fn remove_var(name: impl AsRef<OsStr>) {
     change(name.as_ref(), None);
 }
 
-pub(crate) fn vars_os() -> impl Iterator<Item = (OsString, OsString)> {
+pub fn vars_os() -> impl Iterator<Item = (OsString, OsString)> {
     // Snapshot before returning: callers can themselves change the environment
     // during iteration. Preserve the order of existing keys.
     let mut changes = CHANGES.read().clone();
@@ -89,13 +89,13 @@ pub(crate) fn vars_os() -> impl Iterator<Item = (OsString, OsString)> {
     vars.into_iter()
 }
 
-pub(crate) fn vars() -> impl Iterator<Item = (String, String)> {
+pub fn vars() -> impl Iterator<Item = (String, String)> {
     vars_os().map(|(name, value)| (name.into_string().unwrap(), value.into_string().unwrap()))
 }
 
 /// Apply only the delta at construction. Explicit env, removals, and env_clear
 /// (especially for sandboxed children) must always take precedence.
-pub(crate) fn command(program: impl AsRef<OsStr>) -> Command {
+pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut command = Command::new(program);
     for (name, value) in CHANGES.read().iter() {
         match value {
@@ -136,7 +136,7 @@ fn proxies() -> Option<Proxies> {
     })
 }
 
-pub(crate) fn proxy_matcher() -> hyper_util::client::proxy::matcher::Matcher {
+pub fn proxy_matcher() -> hyper_util::client::proxy::matcher::Matcher {
     use hyper_util::client::proxy::matcher::Matcher;
     match proxies() {
         Some(p) => Matcher::builder().http(p.http).https(p.https).all(p.all).no(p.no).build(),
@@ -144,7 +144,7 @@ pub(crate) fn proxy_matcher() -> hyper_util::client::proxy::matcher::Matcher {
     }
 }
 
-pub(crate) fn http_builder() -> reqwest::ClientBuilder {
+pub fn http_builder() -> reqwest::ClientBuilder {
     let builder = reqwest::Client::builder();
     let Some(p) = proxies() else { return builder };
     let mut builder = builder.no_proxy();
@@ -159,7 +159,7 @@ pub(crate) fn http_builder() -> reqwest::ClientBuilder {
 /// the session environment. The process does not inherit the variables of a
 /// Claude Code session that started the test run.
 #[cfg(test)]
-pub(crate) fn alone(test: &str) -> bool {
+pub fn alone(test: &str) -> bool {
     const MARKER: &str = "MIKMIK_TEST_ALONE";
     const SESSION: [&str; 4] = ["CLAUDECODE", "CLAUDE_CODE_", "ENABLE_PROMPT_CACHING", "FORCE_PROMPT_CACHING"];
     if std::env::var(MARKER).is_ok_and(|name| name == test) {

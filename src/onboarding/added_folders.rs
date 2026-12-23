@@ -13,7 +13,7 @@ const SHORT_ROWS: u16 = 30;
 pub(super) const ARM_AFTER: std::time::Duration = std::time::Duration::from_millis(500);
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Folder {
+pub struct Folder {
     pub path: PathBuf,
     pub repository: Option<PathBuf>,
 }
@@ -54,7 +54,7 @@ fn split_add_dir(argv: &[String], leave: &[String]) -> (Vec<String>, Vec<String>
     (args, given)
 }
 
-pub(crate) fn set_launch(values: Vec<String>, cwd: PathBuf, prompt_given: bool) {
+pub fn set_launch(values: Vec<String>, cwd: PathBuf, prompt_given: bool) {
     let argv: Vec<String> = crate::argv::args().skip(1).collect();
     let set = |name: &str| crate::env_registry::process_env(name).is_some_and(|value| !value.trim().is_empty());
     let cannot_leave_out = prompt_given
@@ -78,16 +78,16 @@ pub(crate) fn set_launch(values: Vec<String>, cwd: PathBuf, prompt_given: bool) 
     let _ = LAUNCH.set(Launch { values, cwd, cannot_leave_out });
 }
 
-pub(crate) fn left_out() -> Option<String> {
+pub fn left_out() -> Option<String> {
     static LEFT_OUT: std::sync::LazyLock<Option<String>> = std::sync::LazyLock::new(|| crate::env_registry::env_raw(LEFT_OUT_ENV));
     LEFT_OUT.clone()
 }
 
-pub(crate) fn left_out_notice() -> Option<String> {
+pub fn left_out_notice() -> Option<String> {
     left_out().map(|folders| format!("Started without --add-dir {folders}"))
 }
 
-pub(crate) const LEFT_OUT_HINT: &str = "use /add-dir to add a directory";
+pub const LEFT_OUT_HINT: &str = "use /add-dir to add a directory";
 
 fn no_means_exit(onboarding_shown: bool) -> bool {
     onboarding_shown
@@ -161,7 +161,7 @@ fn queue() -> Vec<(String, Folder)> {
     out
 }
 
-pub(crate) fn bg_refusal(values: &[String], cwd: &Path) -> Option<String> {
+pub fn bg_refusal(values: &[String], cwd: &Path) -> Option<String> {
     let folder = values.iter().flat_map(|value| folders_for_flag(value, cwd, cwd)).next()?;
     let named = match &folder.repository {
         None => folder.path.display().to_string(),
@@ -180,7 +180,7 @@ fn exit_message(declined: &[String]) -> String {
     )
 }
 
-pub(crate) struct StartWithout {
+pub struct StartWithout {
     pub args: Vec<String>,
     pub left_out: String,
     pub note: String,
@@ -204,7 +204,7 @@ fn plan_start_without(declined: &[String]) {
     });
 }
 
-pub(crate) fn take_start_without() -> Option<StartWithout> {
+pub fn take_start_without() -> Option<StartWithout> {
     START_WITHOUT.lock().unwrap_or_else(|error| error.into_inner()).take()
 }
 

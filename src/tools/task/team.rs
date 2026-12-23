@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) struct Spec {
+pub struct Spec {
     pub name: String,
     pub task_id: String,
     pub description: String,
@@ -10,13 +10,13 @@ pub(crate) struct Spec {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Phase {
+pub enum Phase {
     Running,
     Idle,
     Gone,
 }
 
-pub(crate) fn phase(rt: &Runtime, task_id: &str) -> Phase {
+pub fn phase(rt: &Runtime, task_id: &str) -> Phase {
     let sessions = rt.agent_sessions.lock().unwrap_or_else(|error| error.into_inner());
     match sessions.get(task_id).map(|session| &session.state) {
         Some(AgentState::Idle { .. }) => Phase::Idle,
@@ -25,7 +25,7 @@ pub(crate) fn phase(rt: &Runtime, task_id: &str) -> Phase {
     }
 }
 
-pub(crate) fn teammate_model(rt: &Runtime, custom_agent: Option<&crate::agents::AgentDef>, model: Option<&str>) -> String {
+pub fn teammate_model(rt: &Runtime, custom_agent: Option<&crate::agents::AgentDef>, model: Option<&str>) -> String {
     let leader = rt.model.lock().unwrap_or_else(|error| error.into_inner()).clone();
     teammate_model_for(custom_agent, model, leader)
 }
@@ -34,14 +34,14 @@ fn teammate_model_for(custom_agent: Option<&crate::agents::AgentDef>, model: Opt
     agent_model_override(model, custom_agent).unwrap_or(leader)
 }
 
-pub(crate) fn teammate_definition(rt: &Runtime, subagent_type: &str) -> Option<crate::agents::AgentDef> {
+pub fn teammate_definition(rt: &Runtime, subagent_type: &str) -> Option<crate::agents::AgentDef> {
     crate::agents::discover(&rt.cwd()).into_iter().find(|agent| {
         agent.agent_type == subagent_type
             && (agent.source != crate::agents::AgentSource::BuiltIn || crate::builtin_agents::runs_as_defined(agent))
     })
 }
 
-pub(crate) fn launch(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, tool_use_id: &str, spec: Spec) -> Result<(PathBuf, Arc<tokio::sync::Notify>), String> {
+pub fn launch(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, tool_use_id: &str, spec: Spec) -> Result<(PathBuf, Arc<tokio::sync::Notify>), String> {
     let scope = rt.api.request_scope().map_err(|error| format!("Could not obtain conversation ID: {error}"))?;
     let session_id = scope.session_id().to_string();
     let subagent_type = crate::agents::resolve_launch_type(spec.subagent_type.as_deref(), &rt.cwd())?;
@@ -122,7 +122,7 @@ pub(crate) fn launch(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, tool_u
     Ok((output_path, gate))
 }
 
-pub(crate) fn resume(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, task_id: &str, text: String) -> bool {
+pub fn resume(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, task_id: &str, text: String) -> bool {
     let mut sessions = rt.agent_sessions.lock().unwrap_or_else(|error| error.into_inner());
     let Some(session) = sessions.get_mut(task_id) else { return false };
     let scope = match &session.state {
@@ -184,7 +184,7 @@ pub(crate) fn resume(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, task_i
     true
 }
 
-pub(crate) fn conversation(rt: &Runtime, task_id: &str) -> Option<(Vec<crate::api::Message>, String)> {
+pub fn conversation(rt: &Runtime, task_id: &str) -> Option<(Vec<crate::api::Message>, String)> {
     let sessions = rt.agent_sessions.lock().unwrap_or_else(|error| error.into_inner());
     let session = sessions.get(task_id)?;
     let prompt = session.meta.prompt.clone();
@@ -196,7 +196,7 @@ pub(crate) fn conversation(rt: &Runtime, task_id: &str) -> Option<(Vec<crate::ap
     Some((messages, prompt))
 }
 
-pub(crate) fn tell(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, task_id: &str, text: String) -> bool {
+pub fn tell(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, task_id: &str, text: String) -> bool {
     if phase(rt, task_id) == Phase::Idle {
         return resume(rt, tx, task_id, text);
     }
@@ -209,7 +209,7 @@ pub(crate) fn tell(rt: &Arc<Runtime>, tx: &UnboundedSender<AgentEvent>, task_id:
     }
 }
 
-pub(crate) fn end(rt: &Runtime, task_id: &str) {
+pub fn end(rt: &Runtime, task_id: &str) {
     let _ = halt(rt, task_id);
 }
 

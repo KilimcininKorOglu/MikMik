@@ -44,7 +44,7 @@ fn poll_body<'a>(events: impl Iterator<Item = &'a str>, remaining: usize) -> Opt
     Some(text)
 }
 
-pub(crate) fn poll_events(notes: &[crate::tools::TaskNotification]) -> Option<Reminder> {
+pub fn poll_events(notes: &[crate::tools::TaskNotification]) -> Option<Reminder> {
     let mut pending = notes.iter().filter(|note| crate::code_mode::bridge::is_poll_event(note)
         && note.origin.get("deliveredVia").is_none());
     let first = pending.next()?;
@@ -174,7 +174,7 @@ struct Watchdog {
 
 static WATCHDOG: std::sync::OnceLock<Watchdog> = std::sync::OnceLock::new();
 
-pub(crate) fn start_watchdog(cwd: &Path) {
+pub fn start_watchdog(cwd: &Path) {
     let threshold = |name| (crate::env_registry::env_int(name).unwrap_or(0) as u64).saturating_mul(1 << 30);
     let disk = threshold("CLAUDE_CODE_WARN_DISK_FREE_GIB");
     let memory = threshold("CLAUDE_CODE_WARN_MEMORY_FREE_GIB");
@@ -258,7 +258,7 @@ fn companion(prior: &[Message], human: bool, stop_enabled: bool, ask_enabled: bo
     Some(if previous.role == "assistant" { STOP_DURING } else { STOP_BEFORE })
 }
 
-pub(crate) fn turn_companion(rt: &Runtime, prior: &[Message], human: bool) -> Option<&'static str> {
+pub fn turn_companion(rt: &Runtime, prior: &[Message], human: bool) -> Option<&'static str> {
     if prior.is_empty() {
         return None;
     }
@@ -283,7 +283,7 @@ fn pause_note(idle_ms: u128, eligible: usize, web: bool, already_sent: bool) -> 
     })
 }
 
-pub(crate) fn pause(messages: &[Message], model: &str, session: &str) -> Option<Reminder> {
+pub fn pause(messages: &[Message], model: &str, session: &str) -> Option<Reminder> {
     if crate::config::growthbook_feature("tengu_humble_tide") != Some(Value::Bool(true))
         || crate::config::growthbook_feature("tengu_jiggly_blossom").as_ref().and_then(Value::as_str) != Some("on")
         || !crate::model::supports_mid_conv_system(model) || !crate::model::supports_context_management(model) {
@@ -329,7 +329,7 @@ fn text_reminder(kind: &str, text: String) -> Reminder {
     Reminder { attachment: json!({"type": kind, "text": text}), text }
 }
 
-pub(crate) fn budget(limit: Option<f64>, used: f64) -> Option<Reminder> {
+pub fn budget(limit: Option<f64>, used: f64) -> Option<Reminder> {
     let total = limit?;
     let remaining = total - used;
     let attachment = json!({"type":"budget_usd", "used":used, "total":total, "remaining":remaining});
@@ -338,14 +338,14 @@ pub(crate) fn budget(limit: Option<f64>, used: f64) -> Option<Reminder> {
     Some(Reminder { attachment, text })
 }
 
-pub(crate) fn elapsed(enabled: bool, duration: Duration) -> Option<Reminder> {
+pub fn elapsed(enabled: bool, duration: Duration) -> Option<Reminder> {
     enabled.then(|| {
         let seconds = duration.as_secs();
         text_reminder("elapsed_time_reminder", format!("Elapsed time so far: {}m {:02}s", seconds / 60, seconds % 60))
     })
 }
 
-pub(crate) fn bash_audience(model: &str, interactive: bool, stdout: &str, id: &str) -> Option<Reminder> {
+pub fn bash_audience(model: &str, interactive: bool, stdout: &str, id: &str) -> Option<Reminder> {
     audience_note(interactive, stdout, id, || {
         crate::env_registry::env_tri("CLAUDE_CODE_BASH_OUTPUT_AUDIENCE_NOTE").unwrap_or_else(|| {
             crate::model::has_capability(model, "bash_output_audience_note") == Some(true)
@@ -361,7 +361,7 @@ fn audience_note(interactive: bool, stdout: &str, id: &str, enabled: impl FnOnce
     })
 }
 
-pub(crate) fn paste_notice(messages: &[Message], session: &str, in_prompt: bool) -> Option<Reminder> {
+pub fn paste_notice(messages: &[Message], session: &str, in_prompt: bool) -> Option<Reminder> {
     if in_prompt {
         return None;
     }
@@ -401,7 +401,7 @@ fn day_in_line(line: &str) -> Option<&str> {
     (day.len() == 10 && day.as_bytes()[4] == b'-' && day.as_bytes()[7] == b'-').then_some(day)
 }
 
-pub(crate) fn last_day(messages: &[Message]) -> Option<&str> {
+pub fn last_day(messages: &[Message]) -> Option<&str> {
     messages.iter().rev().find_map(|message| {
         message.content.iter().rev().find_map(|block| match block {
             ContentBlock::Text { text, .. } if message.role == "system" || is_reminder_block(text) =>
@@ -411,7 +411,7 @@ pub(crate) fn last_day(messages: &[Message]) -> Option<&str> {
     })
 }
 
-pub(crate) fn date_record(text: &str) -> Value {
+pub fn date_record(text: &str) -> Value {
     let mut record = crate::transcript::attach_date(day_in_line(text).expect("rendered date"));
     if text.starts_with(CHANGED_DAY) || text.starts_with("The UTC date is now ") {
         record["changed"] = json!(true);
@@ -446,7 +446,7 @@ fn token_label(value: &Value) -> Option<String> {
     Some(out)
 }
 
-pub(crate) fn output_limit_note<'a>(attachment: &'a Value, model: &str) -> Option<&'a str> {
+pub fn output_limit_note<'a>(attachment: &'a Value, model: &str) -> Option<&'a str> {
     let recorded = attachment.get("model")?.as_str()?;
     if !crate::model::supports_mid_conv_system(model) || !crate::model::same_model(recorded, model) {
         return None;
@@ -454,7 +454,7 @@ pub(crate) fn output_limit_note<'a>(attachment: &'a Value, model: &str) -> Optio
     attachment.get("text")?.as_str()
 }
 
-pub(crate) fn replay_text(attachment: &Value) -> Option<String> {
+pub fn replay_text(attachment: &Value) -> Option<String> {
     match attachment.get("type")?.as_str()? {
         "date_change" => legacy_date(attachment),
         "bash_cheaper_tools_reminder" => Some("The workspace has two CPU cores and no GPU, so for a job that will run more than about 20 seconds, pick the cheaper tool for the same result, with the same size, length, detail and sample counts you would have used anyway. Hot loops (simulation, search, per-pixel or per-particle math) go in C (gcc -O3 -march=native; for graphics, floats and -ffast-math), not Python or numpy. Full-size frames and photos stay uint8 and go through OpenCV (add, addWeighted, LUT, warpAffine, remap), not numpy floats or scipy.ndimage; layers that don't change are drawn once, and wide blurs and glows are done at quarter size. Shapes are drawn antialiased with cairo (pip install cairocffi), not supersampled in Pillow. PNGs are saved without optimize=True. A page is filmed by stepping its clock and taking JPEG frames (canvas.toDataURL for a canvas); a 3D page is tested with its draw loop stopped, rendering only the frames to be looked at. Edits to a video are checked on a few stills (-ss before -i) and then encoded once.".to_owned()),
@@ -511,7 +511,7 @@ fn assumed_utc() -> bool {
         && crate::runtime_env::var("TZ").map_or(true, |zone| matches!(zone.as_str(), "UTC" | "Etc/UTC"))
 }
 
-pub(crate) fn today(previous: Option<&str>) -> Option<String> {
+pub fn today(previous: Option<&str>) -> Option<String> {
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     if previous == Some(day.as_str()) {
         return None;
@@ -549,7 +549,7 @@ fn routine_note(text: &str, enabled: bool, zone: &crate::tui::Zone, assumed: boo
     Some(format!("<system-reminder>\n{note}\n</system-reminder>"))
 }
 
-pub(crate) fn routine_fire(origin: Option<&str>, content: &Value) -> Option<String> {
+pub fn routine_fire(origin: Option<&str>, content: &Value) -> Option<String> {
     if origin != Some("trigger_fire") {
         return None;
     }
@@ -562,7 +562,7 @@ pub(crate) fn routine_fire(origin: Option<&str>, content: &Value) -> Option<Stri
 }
 
 #[derive(Default)]
-pub(crate) struct Silence {
+pub struct Silence {
     rounds: u32,
     notices: u32,
     since: Duration,
@@ -675,7 +675,7 @@ fn boundary_text<'a>(clean: bool, batch: bool, env: Option<&'a str>, data: Optio
     (!text.is_empty()).then_some(text)
 }
 
-pub(crate) fn boundary(messages: &[Message], model: &str, conversation: &str, mut clean: bool) -> Vec<Reminder> {
+pub fn boundary(messages: &[Message], model: &str, conversation: &str, mut clean: bool) -> Vec<Reminder> {
     let Some(last) = messages.iter().rev().find(|message| message.role != "system") else { return Vec::new() };
     if last.role != "user" || !last.content.iter().any(|b| matches!(b, ContentBlock::ToolResult { .. }))
         || last.content.iter().any(|b| matches!(b, ContentBlock::Text { text, .. } if text.starts_with("<fork-boilerplate>"))) {
@@ -953,7 +953,7 @@ fn changes_snippet(old: &str, new: &str) -> String {
     format!("{kept}\n\n... [{remaining} lines truncated] ...")
 }
 
-pub(crate) fn read_denied(rt: &Runtime, path: &Path) -> bool {
+pub fn read_denied(rt: &Runtime, path: &Path) -> bool {
     let input = json!({ "file_path": path.to_string_lossy() });
     let Ok(policy) = rt.policy.lock() else { return false };
     matches!(policy.judge_at(&rt.cwd(), "Read", &input), crate::permissions::Verdict::Deny(_))

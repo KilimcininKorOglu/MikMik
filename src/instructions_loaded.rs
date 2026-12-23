@@ -8,7 +8,7 @@ use crate::tools::Runtime;
 static NEXT: Mutex<Option<&'static str>> = Mutex::new(Some("session_start"));
 static REPORTS: std::sync::LazyLock<tokio_util::task::TaskTracker> = std::sync::LazyLock::new(tokio_util::task::TaskTracker::new);
 
-pub(crate) async fn finish_print_reports() {
+pub async fn finish_print_reports() {
     REPORTS.close();
     let _ = tokio::time::timeout(std::time::Duration::from_secs(1), REPORTS.wait()).await;
 }

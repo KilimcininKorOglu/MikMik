@@ -379,13 +379,13 @@ struct TurnTargets {
 
 static TURN_TARGETS: LazyLock<Mutex<TurnTargets>> = LazyLock::new(Default::default);
 
-pub(super) fn stop_turn_target(aim: &[Uuid]) -> (Option<bool>, bool) {
+pub fn stop_turn_target(aim: &[Uuid]) -> (Option<bool>, bool) {
     let targets = locked(&TURN_TARGETS);
     let matches = (!targets.latest.is_empty()).then(|| aim.iter().any(|id| targets.latest.contains(id)));
     (matches, targets.answers_client)
 }
 
-pub(super) fn begin_unaddressed_turn() {
+pub fn begin_unaddressed_turn() {
     locked(&TURN_TARGETS).answers_client = false;
 }
 

@@ -21,7 +21,7 @@ const RULE_SOURCES: [&str; 11] = [
 
 const AUTO_MODE_SOURCES: [&str; 3] = ["userSettings", "flagSettings", "policySettings"];
 
-pub(crate) fn for_query(rt: &Runtime, messages: &[Message]) -> Option<Value> {
+pub fn for_query(rt: &Runtime, messages: &[Message]) -> Option<Value> {
     let judges = rt.policy.lock().unwrap().classifier_judges();
     (judges && crate::classifier::server::role(&rt.api) != crate::classifier::server::Role::Off)
         .then(|| json!([{"type": "dangerous_tool_use", "classifier_context": classifier_context(rt, messages)}]))

@@ -10,14 +10,14 @@ use super::format::{dedupe, js_number, regex_escape};
 use super::schema::{reviewer_findings, Config, Finding, LineValue, Rules};
 use super::signal::Signal;
 
-pub(crate) const NAME: &str = "code-review";
+pub const NAME: &str = "code-review";
 const REVIEW_TIMEOUT_MS: u64 = 2_700_000;
 const AGENTS_FAILED: &str = "Some of the review's agents failed, and it found nothing.";
 const SECTION: &str = "## REVIEW.md";
 const FOLLOWED: &str = "Followed REVIEW.md from the default branch at";
 const NOT_FOLLOWED: &str = "REVIEW.md wasn't followed";
 
-pub(crate) struct ReviewRequest<'a> {
+pub struct ReviewRequest<'a> {
     pub(crate) checkout: &'a Checkout,
     pub(crate) config: &'a Config,
     pub(crate) model: &'a str,
@@ -26,7 +26,7 @@ pub(crate) struct ReviewRequest<'a> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Reviewed {
+pub struct Reviewed {
     pub(crate) findings: Vec<Finding>,
     pub(crate) rules: Option<Rules>,
     pub(crate) notes: Vec<String>,
@@ -144,7 +144,7 @@ fn in_clone(file: String, checkout: &Checkout) -> String {
     file
 }
 
-pub(crate) fn review(request: &ReviewRequest<'_>, run: &mut dyn FnMut(ChildRequest) -> Result<ChildOutput, ReviewFailure>) -> Result<Reviewed, ReviewFailure> {
+pub fn review(request: &ReviewRequest<'_>, run: &mut dyn FnMut(ChildRequest) -> Result<ChildOutput, ReviewFailure>) -> Result<Reviewed, ReviewFailure> {
     let level = request.config.level.clone();
     let out = run(ChildRequest {
         cwd: request.checkout.dir.clone(),

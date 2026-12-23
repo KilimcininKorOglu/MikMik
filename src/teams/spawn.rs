@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use tokio::sync::mpsc::UnboundedSender;
 
-pub(crate) const NAME_MESSAGE: &str = "name must start with a letter or digit and contain only letters, digits, underscores, or hyphens (max 64 chars)";
+pub const NAME_MESSAGE: &str = "name must start with a letter or digit and contain only letters, digits, underscores, or hyphens (max 64 chars)";
 const MAIN_RESERVED: &str = "\"main\" is reserved \u{2014} SendMessage routes it to the main conversation";
 const NAME_RESERVED: &str = "name must not be a reserved name (\"main\", \"team-lead\", \"user\" or \"system\", in any spelling) or have the shape of an agent id or a session id \u{2014} those already address a recipient directly";
 const NESTED: &str = "Teammates cannot spawn other teammates \u{2014} the team roster is flat. To spawn a subagent instead, omit the `name` parameter.";
@@ -20,7 +20,7 @@ fn well_formed(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-pub(crate) fn reserved_name(name: &str) -> bool {
+pub fn reserved_name(name: &str) -> bool {
     let folded: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
     if matches!(folded.as_str(), "main" | "teamlead" | "user" | "system") {
         return true;
@@ -62,7 +62,7 @@ pub fn nested(rt: &Runtime, input: &Value) -> Option<ToolOutput> {
         .then(|| ToolOutput::err(NESTED))
 }
 
-pub(crate) fn roster_model(rt: &Runtime, definition: Option<&crate::agents::AgentDef>, requested: Option<&str>) -> String {
+pub fn roster_model(rt: &Runtime, definition: Option<&crate::agents::AgentDef>, requested: Option<&str>) -> String {
     crate::tools::task::agent_model_override(requested, definition).unwrap_or_else(|| {
         let configured = rt.configured_model.lock().unwrap_or_else(|error| error.into_inner()).clone();
         configured.unwrap_or_else(|| rt.model.lock().unwrap_or_else(|error| error.into_inner()).clone())

@@ -2,7 +2,7 @@ use crate::util::string_enum;
 use std::path::PathBuf;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Focus {
+pub enum Focus {
     Trace,
     LastMessage,
     Files,
@@ -11,26 +11,26 @@ pub(crate) enum Focus {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum GraderArm {
+pub enum GraderArm {
     WithOnly,
     Both,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ToolMatch {
+pub struct ToolMatch {
     pub(crate) tool: String,
     pub(crate) input_match: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RegexMatch {
+pub enum RegexMatch {
     Contains,
     NotContains,
     Count(u64),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum GraderKind {
+pub enum GraderKind {
     Regex { target: Focus, pattern: String, flags: String, match_: RegexMatch },
     ToolOrder { before: ToolMatch, after: ToolMatch },
     ToolUsed { tool: String, input_match: Option<String>, min: Option<u64>, max: Option<u64> },
@@ -40,7 +40,7 @@ pub(crate) enum GraderKind {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Grader {
+pub struct Grader {
     pub(crate) name: String,
     pub(crate) weight: f64,
     pub(crate) arm: Option<GraderArm>,
@@ -48,7 +48,7 @@ pub(crate) struct Grader {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum OverrideValue {
+pub enum OverrideValue {
     Bool(bool),
     String(String),
     Number(f64),
@@ -56,7 +56,7 @@ pub(crate) enum OverrideValue {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Execution {
+pub struct Execution {
     pub(crate) prompt: String,
     pub(crate) max_turns: u32,
     pub(crate) timeout_seconds: u32,
@@ -70,7 +70,7 @@ pub(crate) struct Execution {
 }
 
 #[derive(Clone, Debug, PartialEq, Default)]
-pub(crate) struct Context {
+pub struct Context {
     pub(crate) scaffold_script: Option<String>,
     pub(crate) history_file: Option<String>,
     pub(crate) add_dirs: Vec<String>,
@@ -78,7 +78,7 @@ pub(crate) struct Context {
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum CaseSource {
+    pub enum CaseSource {
         CaseYaml = "case_yaml",
         Prose = "prose",
         Mixed = "mixed",
@@ -86,7 +86,7 @@ string_enum! {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct CaseDef {
+pub struct CaseDef {
     pub(crate) schema_version: String,
     pub(crate) name: String,
     pub(crate) description: Option<String>,
@@ -100,7 +100,7 @@ pub(crate) struct CaseDef {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Case {
+pub struct Case {
     pub(crate) schema_version: String,
     pub(crate) name: String,
     pub(crate) description: Option<String>,
@@ -120,7 +120,7 @@ pub(crate) struct Case {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct LoadError {
+pub struct LoadError {
     pub(crate) file: PathBuf,
     pub(crate) error: String,
 }
@@ -131,13 +131,13 @@ use serde_json::{Map, Value};
 
 use super::Refusal;
 
-pub(crate) const TEMPLATE_PROMPT: &str = "TODO: describe what the agent should do";
-pub(crate) const TEMPLATE_CRITERIA: &str = "TODO: describe what a successful response looks like";
+pub const TEMPLATE_PROMPT: &str = "TODO: describe what the agent should do";
+pub const TEMPLATE_CRITERIA: &str = "TODO: describe what a successful response looks like";
 
 const SCHEMA_MAJOR: i64 = 1;
 const PROSE_SCHEMA_VERSION: &str = "1.1";
-pub(crate) const PROSE_CAP: u64 = 1_048_576;
-pub(crate) const CASE_YAML_CAP: u64 = 1_048_576;
+pub const PROSE_CAP: u64 = 1_048_576;
+pub const CASE_YAML_CAP: u64 = 1_048_576;
 const GRADER_FILE_CAP: usize = 256;
 
 const TOP_KEYS: [&str; 7] = ["schema_version", "name", "description", "tags", "plugins", "runs", "expected_outcome"];
@@ -157,11 +157,11 @@ fn base_name(path: &Path) -> String {
     path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-pub(crate) fn is_dangling_link(path: &Path) -> bool {
+pub fn is_dangling_link(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
-pub(crate) fn read_capped(path: &Path, cap: u64, label: &str) -> Result<Option<Vec<u8>>, Refusal> {
+pub fn read_capped(path: &Path, cap: u64, label: &str) -> Result<Option<Vec<u8>>, Refusal> {
     use std::io::Read;
     use crate::platform::OpenOptionsExt;
     let dir = path.parent().unwrap_or(Path::new("/"));
@@ -213,22 +213,22 @@ pub(crate) fn read_capped(path: &Path, cap: u64, label: &str) -> Result<Option<V
     Ok(Some(buf))
 }
 
-pub(crate) fn read_capped_text(path: &Path, cap: u64, label: &str) -> Result<Option<String>, Refusal> {
+pub fn read_capped_text(path: &Path, cap: u64, label: &str) -> Result<Option<String>, Refusal> {
     Ok(read_capped(path, cap, label)?.map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-pub(crate) fn parse_yaml(text: &str) -> Result<Value, String> {
+pub fn parse_yaml(text: &str) -> Result<Value, String> {
     crate::agent_import::yaml::parse(text).map_err(|error| format!("SyntaxError: YAML Parse error: {error}"))
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Frontmatter {
+pub struct Frontmatter {
     pub(crate) fm: Map<String, Value>,
     pub(crate) body: String,
     pub(crate) had_frontmatter: bool,
 }
 
-pub(crate) fn split_frontmatter(text: &str, path: &Path) -> Result<Frontmatter, Refusal> {
+pub fn split_frontmatter(text: &str, path: &Path) -> Result<Frontmatter, Refusal> {
     static OPEN: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"^---\s*\n").expect("frontmatter opener"));
     static BLOCK: std::sync::LazyLock<regex::Regex> =
@@ -307,7 +307,7 @@ fn grader_files(dir: &Path) -> Result<Vec<std::path::PathBuf>, Refusal> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EntryKind {
+pub enum EntryKind {
     Dir,
     Symlink,
     File,
@@ -315,7 +315,7 @@ pub(crate) enum EntryKind {
     Unknown,
 }
 
-pub(crate) fn entry_kind(entry: &std::fs::DirEntry, path: &Path, fallback: EntryKind) -> EntryKind {
+pub fn entry_kind(entry: &std::fs::DirEntry, path: &Path, fallback: EntryKind) -> EntryKind {
     let classify = |kind: std::fs::FileType| {
         if kind.is_dir() {
             Some(EntryKind::Dir)
@@ -339,14 +339,14 @@ pub(crate) fn entry_kind(entry: &std::fs::DirEntry, path: &Path, fallback: Entry
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Prose {
+pub struct Prose {
     top: Map<String, Value>,
     execution: Map<String, Value>,
     graders: Vec<Value>,
     prompt: Option<String>,
 }
 
-pub(crate) fn read_prose(dir: &Path) -> Result<Option<Prose>, Refusal> {
+pub fn read_prose(dir: &Path) -> Result<Option<Prose>, Refusal> {
     let prompt_path = dir.join("prompt.md");
     let graders_dir = dir.join("graders");
     let prompt = read_capped_text(&prompt_path, PROSE_CAP, "prose .md");
@@ -434,7 +434,7 @@ fn grader_from_prose(name: &str, fm: Map<String, Value>, body: &str) -> Value {
     Value::Object(grader)
 }
 
-pub(crate) fn merge_prose(case_yaml: Option<Map<String, Value>>, prose: Prose, dir: &Path) -> Map<String, Value> {
+pub fn merge_prose(case_yaml: Option<Map<String, Value>>, prose: Prose, dir: &Path) -> Map<String, Value> {
     let base = case_yaml.unwrap_or_else(|| {
         let mut base = Map::new();
         base.insert("schema_version".into(), Value::String(PROSE_SCHEMA_VERSION.into()));
@@ -485,7 +485,7 @@ pub(crate) fn merge_prose(case_yaml: Option<Map<String, Value>>, prose: Prose, d
     merged
 }
 
-pub(crate) fn read_case_yaml(path: &Path) -> Result<Option<Map<String, Value>>, Refusal> {
+pub fn read_case_yaml(path: &Path) -> Result<Option<Map<String, Value>>, Refusal> {
     let Some(text) = read_capped_text(path, CASE_YAML_CAP, "case.yaml")? else { return Ok(None) };
     let parsed = parse_yaml(&text)
         .map_err(|error| Refusal::new(format!("YAML parse failed: {error}"), "case.yaml: YAML parse failed"))?;
@@ -511,7 +511,7 @@ fn parse_int(text: &str) -> Option<i64> {
     Some(if negative { -value } else { value })
 }
 
-pub(crate) fn validate(case: &Map<String, Value>) -> Result<CaseDef, String> {
+pub fn validate(case: &Map<String, Value>) -> Result<CaseDef, String> {
     let Some(version) = case.get("schema_version").and_then(Value::as_str) else {
         return Err("missing required field schema_version (e.g. \"1.0\")".into());
     };
@@ -568,7 +568,7 @@ pub(crate) fn validate(case: &Map<String, Value>) -> Result<CaseDef, String> {
 }
 
 #[derive(Default)]
-pub(crate) struct Issues {
+pub struct Issues {
     path: Vec<String>,
     list: Vec<(Vec<String>, String)>,
 }

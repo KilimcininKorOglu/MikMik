@@ -10,12 +10,12 @@ pub(super) const DOWNLOAD_TIMEOUT_MS: u64 = 300_000;
 const DOWNLOAD_LIMIT: usize = 268_435_456;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Credentials {
+pub struct Credentials {
     pub token: String,
     pub org: String,
 }
 
-pub(crate) struct Client {
+pub struct Client {
     pub base_url: String,
     pub interactive: bool,
     pub entrypoint: Option<String>,
@@ -153,7 +153,7 @@ impl Client {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ListError {
+pub struct ListError {
     pub kind: &'static str,
     pub error: String,
     pub status: Option<u16>,

@@ -165,19 +165,19 @@ After merging this PR, let's try mentioning @claude in a comment on any PR to ge
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Output {
+pub struct Output {
     pub code: i32,
     pub stdout: String,
     pub stderr: String,
 }
 
-pub(crate) trait Runner: Send + Sync {
+pub trait Runner: Send + Sync {
     fn run(&self, program: &str, args: &[&str]) -> Output;
     fn shell(&self, command: &str) -> Output;
     fn open(&self, url: &str) -> bool;
 }
 
-pub(crate) struct System {
+pub struct System {
     pub cwd: PathBuf,
 }
 
@@ -854,7 +854,7 @@ pub(super) mod tests {
     use std::sync::Mutex;
 
     #[derive(Default)]
-    pub(crate) struct Fake {
+    pub struct Fake {
         pub answers: Vec<(String, Output)>,
         pub calls: Mutex<Vec<String>>,
     }

@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use super::{platform, which, Platform};
 
 /// Parse an editor command into argv, without passing either it or the file to a shell.
-pub(crate) fn editor_words(command: &str) -> Vec<String> {
+pub fn editor_words(command: &str) -> Vec<String> {
     #[cfg(unix)]
     if command.contains(['\'', '"', '\\']) {
         return shlex::split(command).filter(|words| !words.is_empty()).unwrap_or_else(|| vec![command.to_owned()]);
@@ -13,23 +13,23 @@ pub(crate) fn editor_words(command: &str) -> Vec<String> {
     command.split_whitespace().map(str::to_owned).collect()
 }
 
-pub(crate) const NO_SHELL: &str = "MikMik on Windows requires either Git for Windows (for bash) or PowerShell. Install one of:\n  - Git for Windows: https://git-scm.com/downloads/win\n  - PowerShell 7: https://aka.ms/powershell\nOr set CLAUDE_CODE_GIT_BASH_PATH to your bash.exe location.";
+pub const NO_SHELL: &str = "MikMik on Windows requires either Git for Windows (for bash) or PowerShell. Install one of:\n  - Git for Windows: https://git-scm.com/downloads/win\n  - PowerShell 7: https://aka.ms/powershell\nOr set CLAUDE_CODE_GIT_BASH_PATH to your bash.exe location.";
 
-pub(crate) const NO_SHELL_TOOL: &str = "Claude Code on Windows requires a shell tool. Git Bash was not found and the PowerShell tool is disabled (CLAUDE_CODE_USE_POWERSHELL_TOOL=0).\n  - Install Git for Windows: https://git-scm.com/downloads/win, or\n  - Remove CLAUDE_CODE_USE_POWERSHELL_TOOL from your environment or settings.";
+pub const NO_SHELL_TOOL: &str = "Claude Code on Windows requires a shell tool. Git Bash was not found and the PowerShell tool is disabled (CLAUDE_CODE_USE_POWERSHELL_TOOL=0).\n  - Install Git for Windows: https://git-scm.com/downloads/win, or\n  - Remove CLAUDE_CODE_USE_POWERSHELL_TOOL from your environment or settings.";
 
-pub(crate) const INSTALL_GIT: &str = "Install Git for Windows (https://git-scm.com/downloads/win)";
+pub const INSTALL_GIT: &str = "Install Git for Windows (https://git-scm.com/downloads/win)";
 
-pub(crate) const PUT_PROGRAM_IN_COMMAND: &str = "put the program in \"command\" and its arguments in \"args\", or set \"shell\" to \"powershell\" on a command written for PowerShell";
+pub const PUT_PROGRAM_IN_COMMAND: &str = "put the program in \"command\" and its arguments in \"args\", or set \"shell\" to \"powershell\" on a command written for PowerShell";
 
 /// 2.1.341 (346 pool @84,930,362): the refusal for a Bash command whose
 /// backslashes a `PreToolUse` hook doubled. Since 2.1.340 the command reaches
 /// Git Bash as written, so the doubled form names other paths.
-pub(crate) const HOOK_DOUBLED_BACKSLASHES: &str = "This didn't run, because a hook doubles backslashes. Ask the user to remove that workaround. Claude Code no longer needs it, and the doubled command could change or delete the wrong files. Commands without backslashes still run.";
+pub const HOOK_DOUBLED_BACKSLASHES: &str = "This didn't run, because a hook doubles backslashes. Ask the user to remove that workaround. Claude Code no longer needs it, and the doubled command could change or delete the wrong files. Commands without backslashes still run.";
 
 /// Whether a hook's rewrite of a Bash `command` is the model's command with
 /// every backslash doubled. Only Git Bash on Windows reads it so; elsewhere,
 /// and for a command with no backslash, nothing changes.
-pub(crate) fn hook_doubled_backslashes(on: Platform, original: &str, rewritten: &str) -> bool {
+pub fn hook_doubled_backslashes(on: Platform, original: &str, rewritten: &str) -> bool {
     if on != Platform::Windows || rewritten.len() <= original.len() {
         return false;
     }
@@ -40,21 +40,21 @@ pub(crate) fn hook_doubled_backslashes(on: Platform, original: &str, rewritten: 
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum ShellKind {
+    pub enum ShellKind {
         Bash = "bash",
         PowerShell = "powershell",
     }
 }
 
-pub(crate) fn default_shell() -> ShellKind {
+pub fn default_shell() -> ShellKind {
     if platform() != Platform::Windows || git_bash().is_some() { ShellKind::Bash } else { ShellKind::PowerShell }
 }
 
-pub(crate) fn bash_tool_available() -> bool {
+pub fn bash_tool_available() -> bool {
     platform() != Platform::Windows || git_bash().is_some()
 }
 
-pub(crate) fn powershell_tool_enabled() -> bool {
+pub fn powershell_tool_enabled() -> bool {
     let set = crate::config::env_flag("CLAUDE_CODE_USE_POWERSHELL_TOOL");
     if platform() != Platform::Windows {
         return set == Some(true);
@@ -68,7 +68,7 @@ pub(crate) fn powershell_tool_enabled() -> bool {
     matches!(crate::config::growthbook_feature("tengu_cobalt_ridge"), Some(serde_json::Value::Bool(true)))
 }
 
-pub(crate) fn startup_check() -> Result<(), &'static str> {
+pub fn startup_check() -> Result<(), &'static str> {
     if platform() != Platform::Windows {
         return Ok(());
     }
@@ -91,7 +91,7 @@ pub(crate) fn startup_check() -> Result<(), &'static str> {
     }
 }
 
-pub(crate) fn git_bash() -> Option<&'static Path> {
+pub fn git_bash() -> Option<&'static Path> {
     static BASH: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
         if platform() != Platform::Windows {
             return None;
@@ -129,7 +129,7 @@ fn git_bash_path(configured: Option<&str>, exists: &dyn Fn(&str) -> bool, git_on
     exists(&candidate).then_some(candidate)
 }
 
-pub(crate) fn win32_is_absolute(path: impl AsRef<[u8]>) -> bool {
+pub fn win32_is_absolute(path: impl AsRef<[u8]>) -> bool {
     let bytes = path.as_ref();
     match bytes.first() {
         Some(b'\\' | b'/') => true,
@@ -138,16 +138,16 @@ pub(crate) fn win32_is_absolute(path: impl AsRef<[u8]>) -> bool {
     }
 }
 
-pub(crate) fn drive_rooted(path: &str) -> bool {
+pub fn drive_rooted(path: &str) -> bool {
     let bytes = path.as_bytes();
     bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && matches!(bytes[2], b'\\' | b'/') && !matches!(bytes.get(3), Some(b'\\' | b'/'))
 }
 
-pub(crate) fn system_root() -> String {
+pub fn system_root() -> String {
     crate::runtime_env::var("SYSTEMROOT").ok().filter(|root| drive_rooted(root)).unwrap_or_else(|| "C:\\Windows".to_string())
 }
 
-pub(crate) fn powershell_args() -> Vec<&'static str> {
+pub fn powershell_args() -> Vec<&'static str> {
     let mut args = vec!["-NoProfile", "-NonInteractive"];
     if crate::runtime_env::var_os("CLAUDE_CODE_POWERSHELL_RESPECT_EXECUTION_POLICY").is_none_or(|value| value.is_empty()) {
         args.extend(["-ExecutionPolicy", "Bypass"]);
@@ -155,7 +155,7 @@ pub(crate) fn powershell_args() -> Vec<&'static str> {
     args
 }
 
-pub(crate) fn powershell() -> Option<&'static Path> {
+pub fn powershell() -> Option<&'static Path> {
     static POWERSHELL: LazyLock<Option<PathBuf>> = LazyLock::new(find_powershell);
     POWERSHELL.as_deref()
 }
@@ -231,7 +231,7 @@ fn read_link(path: &Path) -> Option<PathBuf> {
     std::fs::read_link(path).ok()
 }
 
-pub(crate) fn node_shell(command: &str) -> std::process::Command {
+pub fn node_shell(command: &str) -> std::process::Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -252,7 +252,7 @@ pub(crate) fn node_shell(command: &str) -> std::process::Command {
     }
 }
 
-pub(crate) fn node_shell_async(command: &str) -> tokio::process::Command {
+pub fn node_shell_async(command: &str) -> tokio::process::Command {
     tokio::process::Command::from(node_shell(command))
 }
 
@@ -262,7 +262,7 @@ fn is_cmd(shell: &str) -> bool {
     base == "cmd" || base == "cmd.exe"
 }
 
-pub(crate) fn node_shell_program() -> String {
+pub fn node_shell_program() -> String {
     if cfg!(windows) {
         crate::runtime_env::var("ComSpec").ok().filter(|value| !value.is_empty()).unwrap_or_else(|| "cmd.exe".to_string())
     } else {
@@ -270,7 +270,7 @@ pub(crate) fn node_shell_program() -> String {
     }
 }
 
-pub(crate) fn bash_hook_shell(command: &str) -> Result<std::process::Command, BashMissing> {
+pub fn bash_hook_shell(command: &str) -> Result<std::process::Command, BashMissing> {
     if platform() != Platform::Windows {
         return Ok(node_shell(command));
     }
@@ -290,9 +290,9 @@ pub(crate) fn bash_hook_shell(command: &str) -> Result<std::process::Command, Ba
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct BashMissing;
+pub struct BashMissing;
 
-pub(crate) fn display_command_shell(command: &str, env: &mut std::collections::HashMap<String, String>) -> Option<std::process::Command> {
+pub fn display_command_shell(command: &str, env: &mut std::collections::HashMap<String, String>) -> Option<std::process::Command> {
     if platform() != Platform::Windows {
         return Some(node_shell(command));
     }
@@ -318,7 +318,7 @@ pub(crate) fn display_command_shell(command: &str, env: &mut std::collections::H
     Some(child)
 }
 
-pub(crate) fn run_sh_scripts_with_bash(command: &str) -> String {
+pub fn run_sh_scripts_with_bash(command: &str) -> String {
     let trimmed = command.trim();
     let chars: Vec<char> = trimmed.chars().collect();
     let mut first = String::new();
@@ -349,7 +349,7 @@ pub(crate) fn run_sh_scripts_with_bash(command: &str) -> String {
     if first.ends_with(".sh") { format!("bash {command}") } else { command.to_string() }
 }
 
-pub(crate) fn to_posix_path(path: &str) -> String {
+pub fn to_posix_path(path: &str) -> String {
     if path.starts_with("\\\\") {
         return path.replace('\\', "/");
     }
@@ -360,7 +360,7 @@ pub(crate) fn to_posix_path(path: &str) -> String {
     path.replace('\\', "/")
 }
 
-pub(crate) fn from_posix_path(path: &str) -> String {
+pub fn from_posix_path(path: &str) -> String {
     if path.starts_with("//") {
         return path.replace('/', "\\");
     }

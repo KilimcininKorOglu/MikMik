@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::ServerConfig;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Negotiation {
+pub enum Negotiation {
     Legacy,
     Auto { probe: Duration },
 }
@@ -21,7 +21,7 @@ fn toolport_path(path: &str) -> bool {
     !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
 }
 
-pub(crate) fn transport_kind(server: &str, config: &ServerConfig) -> &'static str {
+pub fn transport_kind(server: &str, config: &ServerConfig) -> &'static str {
     let url = config.url.as_deref();
     match config.transport_name().as_str() {
         "stdio" if crate::chrome::runs_in_process(server) => "in-process",
@@ -73,11 +73,11 @@ fn upstream_host(url: &str) -> Option<String> {
     matches!(upstream.scheme(), "http" | "https" | "ws" | "wss").then(|| upstream.host_str().unwrap_or_default().to_lowercase())
 }
 
-pub(crate) fn denylisted(config: &ServerConfig) -> bool {
+pub fn denylisted(config: &ServerConfig) -> bool {
     super::schema_norm::gate("tengu_mcp_negotiation_server_denylist", Some(config), false)
 }
 
-pub(crate) fn decide(kind: &str, config: Option<&ServerConfig>, denylisted_now: Option<bool>) -> Negotiation {
+pub fn decide(kind: &str, config: Option<&ServerConfig>, denylisted_now: Option<bool>) -> Negotiation {
     let choice = env_choice();
     if choice == Some("legacy") || v1_compat() {
         return Negotiation::Legacy;
@@ -146,7 +146,7 @@ static V1_SELECTED: LazyLock<bool> = LazyLock::new(|| {
     v1
 });
 
-pub(crate) fn v1_compat() -> bool {
+pub fn v1_compat() -> bool {
     *V1_SELECTED
 }
 

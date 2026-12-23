@@ -136,7 +136,7 @@ pub(super) fn never_persisted(name: &str) -> bool {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Source {
+pub enum Source {
     Payload,
     Override,
     Disk,
@@ -145,23 +145,23 @@ pub(crate) enum Source {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Read {
+pub struct Read {
     pub value: Option<Value>,
     pub source: Source,
 }
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct ReadOpts {
+pub struct ReadOpts {
     pub own_answer_only: bool,
     pub ignores_copy_saved_without_plan: bool,
 }
 
-pub(crate) fn kill_switch_bool(read: &Read, safe: bool, default_host: bool) -> bool {
+pub fn kill_switch_bool(read: &Read, safe: bool, default_host: bool) -> bool {
     let served = read.value.as_ref().map(|value| value == &Value::Bool(!safe)).unwrap_or(false);
     if served && read.source == Source::Payload && default_host { !safe } else { safe }
 }
 
-pub(crate) fn kill_switch_one_of<'a>(read: &Read, safe: &'a str, others: &[&'a str], default_host: bool) -> &'a str {
+pub fn kill_switch_one_of<'a>(read: &Read, safe: &'a str, others: &[&'a str], default_host: bool) -> &'a str {
     let served = read.value.as_ref().and_then(Value::as_str).and_then(|value| others.iter().copied().find(|other| *other == value));
     match served {
         Some(value) if read.source == Source::Payload && default_host => value,

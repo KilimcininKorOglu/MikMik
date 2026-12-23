@@ -243,7 +243,7 @@ fn audience_note(share: Option<&Share>) -> String {
 
 const ISOLATED_READ: &str = "as an isolated summary, or in full wrapped as untrusted content where full reads of shared artifacts are enabled or it was published in your Slack channel";
 
-pub(crate) fn read_rule_ask_message(slug: &str, web_fetch: bool, url_rule: bool) -> String {
+pub fn read_rule_ask_message(slug: &str, web_fetch: bool, url_rule: bool) -> String {
     let probed = share(slug).filter(|share| !share.probe_failed);
     let role = probed.as_ref().and_then(|share| share.role.as_deref());
     let url = artifact_url(slug);
@@ -668,7 +668,7 @@ pub fn replaced_turn_start(rows: &[Value]) -> ReplacedTurnStart {
     ReplacedTurnStart { by_scheduled_trigger, by_outsider, joined_by_plugin: joined_by_plugin(rows) }
 }
 
-pub(crate) fn replaced_start(row: &Value) -> Option<ReplacedTurnStart> {
+pub fn replaced_start(row: &Value) -> Option<ReplacedTurnStart> {
     if row.get("isCompactSummary") != Some(&Value::Bool(true)) {
         return None;
     }
@@ -859,7 +859,7 @@ fn write_ruling(share: Option<&Share>) -> Option<Ruling> {
 
 const NOTHING_TO_REMOVE: &str = "A `null` entry in `files` removes a file from an existing artifact, and this publish would create a new artifact, which has nothing to remove. Drop the `null` entries, or, to update an existing artifact, pass its `url`.";
 
-pub(crate) fn file_guard(rt: &super::Runtime, name: &str, input: &Value) -> Option<super::ToolOutput> {
+pub fn file_guard(rt: &super::Runtime, name: &str, input: &Value) -> Option<super::ToolOutput> {
     if name != super::artifact::NAME || action(input) != "publish" { return None; }
     let files = input.get("files")?;
     let cwd = rt.cwd();

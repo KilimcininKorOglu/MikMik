@@ -9,7 +9,7 @@ use sha2::{Digest, Sha256};
 
 use super::{modern, policy, resources, RpcError, SharedClient};
 
-pub(crate) const EXTENSION: &str = "io.modelcontextprotocol/skills";
+pub const EXTENSION: &str = "io.modelcontextprotocol/skills";
 
 const MAX_SKILLS: usize = 100;
 const MAX_PAGES: usize = 20;
@@ -25,12 +25,12 @@ const MAX_HEADER: usize = 65_536;
 const MAX_DISPLAY_NAME: usize = 512;
 const SYNCED_NAMESPACE: &str = "anthropic-skills";
 
-pub(crate) const OFF_FOR_CONNECTORS: &str = "The skills of connectors are turned off for now.";
-pub(crate) const OFF_BY_MANAGED_KEY: &str = "Managed settings turn off the skills of MCP servers that this app connects to directly. Only an administrator can change that.";
-pub(crate) const OFF_BY_PLAN: &str = "On the Team and Enterprise plans, this app uses the skills of an MCP server that it connects to directly only if managed settings turn them on. Only an administrator can change that.";
-pub(crate) const OFF_BY_COMPLIANCE: &str = "The organization's policy does not allow the skills of MCP servers that this app connects to directly.";
-pub(crate) const OFF_WITHOUT_POLICY: &str = "This app has not received the organization's policy, so it uses no skill of an MCP server that it connects to directly.";
-pub(crate) const OFF_BY_LOCK: &str = "Managed settings allow the skills of an MCP server only if a plugin or the organization provides the server. Only an administrator can change that.";
+pub const OFF_FOR_CONNECTORS: &str = "The skills of connectors are turned off for now.";
+pub const OFF_BY_MANAGED_KEY: &str = "Managed settings turn off the skills of MCP servers that this app connects to directly. Only an administrator can change that.";
+pub const OFF_BY_PLAN: &str = "On the Team and Enterprise plans, this app uses the skills of an MCP server that it connects to directly only if managed settings turn them on. Only an administrator can change that.";
+pub const OFF_BY_COMPLIANCE: &str = "The organization's policy does not allow the skills of MCP servers that this app connects to directly.";
+pub const OFF_WITHOUT_POLICY: &str = "This app has not received the organization's policy, so it uses no skill of an MCP server that it connects to directly.";
+pub const OFF_BY_LOCK: &str = "Managed settings allow the skills of an MCP server only if a plugin or the organization provides the server. Only an administrator can change that.";
 
 const RECONNECT_TO_REFRESH: &str = "Reconnect the server from /mcp to refresh its skills.";
 const TRY_AGAIN: &str = "Try invoking it again, or reconnect the server from /mcp.";
@@ -202,7 +202,7 @@ fn refusal(server: &str) -> Option<&'static str> {
     refusal_from(Placement::of(server), &Facts::current())
 }
 
-pub(crate) fn allowed(server: &str) -> bool {
+pub fn allowed(server: &str) -> bool {
     feature_on_for(server) && refusal(server).is_none()
 }
 

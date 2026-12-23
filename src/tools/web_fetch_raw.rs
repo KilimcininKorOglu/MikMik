@@ -11,7 +11,7 @@ const RESULT_CAP: usize = 50_000;
 const RAW_BUDGET: usize = RESULT_CAP - 2_000;
 const SUMMARY_ROOM: usize = 8_000;
 const SUMMARY_INPUT: usize = 100_000;
-pub(crate) const REPORTING_RULES: &str = " - Enforce a strict 125-character maximum for quotes from any source document. Open Source Software is ok as long as we respect the license.\n - Use quotation marks for exact language from articles; any language outside of the quotation should never be word-for-word the same.\n - You are not a lawyer and never comment on the legality of your own prompts and responses.\n - Never produce or reproduce exact song lyrics.";
+pub const REPORTING_RULES: &str = " - Enforce a strict 125-character maximum for quotes from any source document. Open Source Software is ok as long as we respect the license.\n - Use quotation marks for exact language from articles; any language outside of the quotation should never be word-for-word the same.\n - You are not a lawyer and never comment on the legality of your own prompts and responses.\n - Never produce or reproduce exact song lyrics.";
 const HARNESS_NOTE: &str = "[Harness note, not part of the agent's report: ";
 fn agent_result_cap() -> usize {
     crate::config::growthbook_feature("tengu_velvet_ibis")
@@ -53,11 +53,11 @@ pub fn in_agent(rt: &Runtime) -> bool {
     rt.agent_task_id().is_some_and(|id| RUNS.lock().contains_key(id))
 }
 
-pub(crate) fn len16(text: &str) -> usize {
+pub fn len16(text: &str) -> usize {
     text.encode_utf16().count()
 }
 
-pub(crate) fn head16(text: &str, n: usize) -> &str {
+pub fn head16(text: &str, n: usize) -> &str {
     let mut units = 0;
     for (at, ch) in text.char_indices() {
         if units + ch.len_utf16() > n {
@@ -68,7 +68,7 @@ pub(crate) fn head16(text: &str, n: usize) -> &str {
     text
 }
 
-pub(crate) fn tail16(text: &str, n: usize) -> &str {
+pub fn tail16(text: &str, n: usize) -> &str {
     let total = len16(text);
     if n >= total {
         return text;
@@ -84,7 +84,7 @@ pub(crate) fn tail16(text: &str, n: usize) -> &str {
     ""
 }
 
-pub(crate) fn preapproved_location(host: &str, path: &str) -> bool {
+pub fn preapproved_location(host: &str, path: &str) -> bool {
     let mut prefixes = Vec::new();
     for entry in PREAPPROVED {
         match entry.split_once('/') {
@@ -133,7 +133,7 @@ fn main_branch_path(host: &str, path: &str) -> bool {
     }
 }
 
-pub(crate) fn preapproved(url: &str) -> bool {
+pub fn preapproved(url: &str) -> bool {
     reqwest::Url::parse(url)
         .ok()
         .and_then(|url| url.host_str().map(|host| preapproved_location(host, url.path())))

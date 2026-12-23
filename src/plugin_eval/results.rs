@@ -8,7 +8,7 @@ use super::graders::{Aborted, GraderResult};
 use super::{one_line, Refusal};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PartialReason {
+pub enum PartialReason {
     CostCeiling,
     Interrupted,
     AuthFailed,
@@ -33,19 +33,19 @@ impl PartialReason {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Advisory {
+pub struct Advisory {
     pub grader: String,
     pub text: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct HookApprovals {
+pub struct HookApprovals {
     pub approved: Vec<String>,
     pub refused: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct RunResult {
+pub struct RunResult {
     pub score: f64,
     pub turns: u64,
     pub cost_usd: f64,
@@ -66,7 +66,7 @@ pub(crate) struct RunResult {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct CaseReport {
+pub struct CaseReport {
     pub name: String,
     pub dir: String,
     pub source: String,
@@ -81,7 +81,7 @@ pub(crate) struct CaseReport {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PluginProblem {
+pub enum PluginProblem {
     ManifestInvalid,
     DisabledByDefault,
     IdentityUnverified,
@@ -102,7 +102,7 @@ impl PluginProblem {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct PluginUnderTest {
+pub struct PluginUnderTest {
     pub name: String,
     pub version: Option<String>,
     pub path: String,
@@ -110,7 +110,7 @@ pub(crate) struct PluginUnderTest {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct SuiteReport {
+pub struct SuiteReport {
     pub claude_version: String,
     pub started_at: String,
     pub duration_seconds: f64,
@@ -122,7 +122,7 @@ pub(crate) struct SuiteReport {
     pub cases: Vec<CaseReport>,
 }
 
-pub(crate) fn run_score(graders: &[GraderResult]) -> f64 {
+pub fn run_score(graders: &[GraderResult]) -> f64 {
     let (mut passed, mut total) = (0.0, 0.0);
     for grader in graders.iter().filter(|grader| !grader.with_only) {
         total += grader.weight;
@@ -137,7 +137,7 @@ pub(crate) fn run_score(graders: &[GraderResult]) -> f64 {
     }
 }
 
-pub(crate) fn score_and_pass_rate(runs: &[RunResult]) -> (f64, f64) {
+pub fn score_and_pass_rate(runs: &[RunResult]) -> (f64, f64) {
     if runs.is_empty() {
         return (0.0, 0.0);
     }
@@ -147,7 +147,7 @@ pub(crate) fn score_and_pass_rate(runs: &[RunResult]) -> (f64, f64) {
     (score, passing / count)
 }
 
-pub(crate) fn mean(values: &[f64]) -> f64 {
+pub fn mean(values: &[f64]) -> f64 {
     if values.is_empty() {
         0.0
     } else {
@@ -155,7 +155,7 @@ pub(crate) fn mean(values: &[f64]) -> f64 {
     }
 }
 
-pub(crate) fn case_report(
+pub fn case_report(
     name: &str,
     dir: &str,
     source: &str,
@@ -191,7 +191,7 @@ pub(crate) fn case_report(
     report
 }
 
-pub(crate) fn case_line(report: &CaseReport, threshold: f64) -> String {
+pub fn case_line(report: &CaseReport, threshold: f64) -> String {
     let mark = if report.score >= threshold { "\u{2713}" } else { "\u{2717}" };
     let runs = report.runs.len() + report.runs_without.as_ref().map_or(0, Vec::len);
     let cost = case_cost(report);
@@ -242,7 +242,7 @@ fn case_cost(report: &CaseReport) -> f64 {
         + report.runs_without.as_ref().map_or(0.0, |runs| runs.iter().map(|run| run.cost_usd).sum())
 }
 
-pub(crate) fn suite_report(
+pub fn suite_report(
     cases: Vec<CaseReport>,
     started_at: chrono::DateTime<chrono::Utc>,
     partial_reason: Option<PartialReason>,
@@ -265,7 +265,7 @@ pub(crate) fn suite_report(
     }
 }
 
-pub(crate) fn plugin_hook_lines(approved: &[String], refused: &[String]) -> Vec<String> {
+pub fn plugin_hook_lines(approved: &[String], refused: &[String]) -> Vec<String> {
     let mut lines = Vec::new();
     if !refused.is_empty() {
         lines.push(format!(
@@ -304,7 +304,7 @@ fn tally(tools: &[String]) -> String {
 
 use crate::util::plural;
 
-pub(crate) fn suite_outcome(report: &SuiteReport, load_errors: usize, harness_failures: usize, threshold: f64) -> (i32, Vec<String>) {
+pub fn suite_outcome(report: &SuiteReport, load_errors: usize, harness_failures: usize, threshold: f64) -> (i32, Vec<String>) {
     let mut notices = Vec::new();
     let all_pass = report.cases.iter().all(|case| case.score >= threshold);
     if harness_failures > 0 {
@@ -354,7 +354,7 @@ pub(crate) fn suite_outcome(report: &SuiteReport, load_errors: usize, harness_fa
     (code, notices)
 }
 
-pub(crate) fn summary_table(report: &SuiteReport) -> String {
+pub fn summary_table(report: &SuiteReport) -> String {
     let mut lines = Vec::new();
     let names: Vec<String> = report.cases.iter().map(|case| one_line(&case.name)).collect();
     let width = names.iter().map(|name| bun_width::width(name)).max().unwrap_or(0).max(4);
@@ -463,7 +463,7 @@ fn printable(text: &str) -> String {
         .collect()
 }
 
-pub(crate) fn summary_output(report: &SuiteReport, load_errors: usize, threshold: f64, keep_temp: bool) -> String {
+pub fn summary_output(report: &SuiteReport, load_errors: usize, threshold: f64, keep_temp: bool) -> String {
     let mut out = format!("\n{}\n", printable(&summary_table(report)));
     if load_errors > 0 {
         out.push_str(&format!("\nCouldn't load {load_errors} case {} \u{2014} see above.\n", plural(load_errors, "file", "files")));
@@ -476,7 +476,7 @@ pub(crate) fn summary_output(report: &SuiteReport, load_errors: usize, threshold
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Js {
+pub enum Js {
     Null,
     Bool(bool),
     Num(f64),
@@ -532,7 +532,7 @@ impl ObjBuilder {
     }
 }
 
-pub(crate) struct ResultInputs<'a> {
+pub struct ResultInputs<'a> {
     pub aggregate: &'a SuiteReport,
     pub resolved_cases: &'a [(&'a Case, &'a CaseReport)],
     pub root: &'a str,
@@ -547,7 +547,7 @@ pub(crate) struct ResultInputs<'a> {
 
 const RESULT_SCHEMA_VERSION: f64 = 1.0;
 
-pub(crate) fn build_result(inputs: &ResultInputs<'_>) -> Js {
+pub fn build_result(inputs: &ResultInputs<'_>) -> Js {
     let aggregate = inputs.aggregate;
     let cases: Vec<Js> = inputs.resolved_cases.iter().map(|(case_, report)| case_json(case_, report)).collect();
     let reports: Vec<&CaseReport> = inputs.resolved_cases.iter().map(|(_, report)| *report).collect();
@@ -779,7 +779,7 @@ fn run_json(run: &RunResult) -> Js {
         .done()
 }
 
-pub(crate) fn validate_result(result: &Js) -> Result<(), String> {
+pub fn validate_result(result: &Js) -> Result<(), String> {
     fn walk(value: &Js, path: &mut Vec<String>) -> Result<(), String> {
         match value {
             Js::Num(number) if !number.is_finite() => {
@@ -829,12 +829,12 @@ fn issue_path(path: &[String]) -> String {
     }
 }
 
-pub(crate) struct CheckedResult {
+pub struct CheckedResult {
     pub result: Js,
     pub valid: bool,
 }
 
-pub(crate) fn check_result(inputs: &ResultInputs<'_>, err: &mut dyn Write) -> CheckedResult {
+pub fn check_result(inputs: &ResultInputs<'_>, err: &mut dyn Write) -> CheckedResult {
     let result = build_result(inputs);
     let valid = match validate_result(&result) {
         Ok(()) => true,
@@ -846,17 +846,17 @@ pub(crate) fn check_result(inputs: &ResultInputs<'_>, err: &mut dyn Write) -> Ch
     CheckedResult { result, valid }
 }
 
-pub(crate) fn result_json_text(result: &Value) -> String {
+pub fn result_json_text(result: &Value) -> String {
     escape_invisible(&js_json_pretty(result))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum JsonTarget {
+pub enum JsonTarget {
     Stdout,
     File(String),
 }
 
-pub(crate) fn emit_json(
+pub fn emit_json(
     target: &JsonTarget,
     checked: &CheckedResult,
     text: Option<&str>,
@@ -891,20 +891,20 @@ pub(crate) fn emit_json(
     }
 }
 
-pub(crate) const AGGREGATE_FILE: &str = "aggregate-result.json";
+pub const AGGREGATE_FILE: &str = "aggregate-result.json";
 
-pub(crate) fn results_stamp(started_at: &str) -> String {
+pub fn results_stamp(started_at: &str) -> String {
     started_at.replace([':', '.'], "-")
 }
 
-pub(crate) fn results_segments(eval_dir_segments: &[String], under_eval_root: bool, started_at: &str) -> Vec<String> {
+pub fn results_segments(eval_dir_segments: &[String], under_eval_root: bool, started_at: &str) -> Vec<String> {
     let mut segments = if under_eval_root { Vec::new() } else { eval_dir_segments.to_vec() };
     segments.push("results".into());
     segments.push(results_stamp(started_at));
     segments
 }
 
-pub(crate) fn write_output(path: &Path, text: &str, exclusive: bool) -> Result<(), Refusal> {
+pub fn write_output(path: &Path, text: &str, exclusive: bool) -> Result<(), Refusal> {
     let opened = open_output(path, exclusive, "output file")?;
     let written = write_all(&opened.file, text.as_bytes(), exclusive);
     if let Err(error) = written {
@@ -1058,11 +1058,11 @@ fn remove_if_same(path: &Path, identity: (u64, u64)) {
 #[cfg(not(unix))]
 fn remove_if_same(_path: &Path, _identity: (u64, u64)) {}
 
-pub(crate) fn js_round(value: f64) -> f64 {
+pub fn js_round(value: f64) -> f64 {
     (value + 0.5).floor()
 }
 
-pub(crate) fn js_number(value: f64) -> String {
+pub fn js_number(value: f64) -> String {
     if value.is_nan() {
         return "NaN".into();
     }
@@ -1082,7 +1082,7 @@ pub(crate) fn js_number(value: f64) -> String {
     }
 }
 
-pub(crate) fn to_fixed(value: f64, digits: usize) -> String {
+pub fn to_fixed(value: f64, digits: usize) -> String {
     if !value.is_finite() || value.abs() >= 1e21 {
         return js_number(value);
     }
@@ -1129,13 +1129,13 @@ fn number_value(value: f64) -> Value {
     serde_json::Number::from_f64(value).map(Value::Number).unwrap_or(Value::Null)
 }
 
-pub(crate) fn js_json(value: &Value) -> String {
+pub fn js_json(value: &Value) -> String {
     let mut out = String::new();
     write_json(value, None, 0, &mut out);
     out
 }
 
-pub(crate) fn js_json_pretty(value: &Value) -> String {
+pub fn js_json_pretty(value: &Value) -> String {
     let mut out = String::new();
     write_json(value, Some(2), 0, &mut out);
     out
@@ -1197,7 +1197,7 @@ fn write_json(value: &Value, indent: Option<usize>, depth: usize, out: &mut Stri
     }
 }
 
-pub(crate) fn escape_invisible(text: &str) -> String {
+pub fn escape_invisible(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         if escaped_char(c) {

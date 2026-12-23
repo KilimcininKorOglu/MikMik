@@ -41,7 +41,7 @@ impl State {
     }
 }
 
-pub(crate) fn uuid(value: &str) -> Option<String> {
+pub fn uuid(value: &str) -> Option<String> {
     let groups: Vec<&str> = value.split('-').collect();
     let shape = [8usize, 4, 4, 4, 12];
     (groups.len() == shape.len()
@@ -68,7 +68,7 @@ fn stored_hybrid_organization() -> Option<String> {
     uuid(sign_in.get("organizationUuid")?.as_str()?)
 }
 
-pub(crate) fn oauth_environment_suffix() -> &'static str {
+pub fn oauth_environment_suffix() -> &'static str {
     if crate::config::env_set("CLAUDE_CODE_CUSTOM_OAUTH_URL") { "-custom-oauth" } else { "" }
 }
 
@@ -76,17 +76,17 @@ fn live_hybrid_organization() -> Option<String> {
     host_hybrid_organization().or_else(stored_hybrid_organization)
 }
 
-pub(crate) fn note_live_hybrid_organization() {
+pub fn note_live_hybrid_organization() {
     if let Some(id) = stored_hybrid_organization() {
         STATE.lock().unwrap().hybrid_process.insert(id);
     }
 }
 
-pub(crate) fn restore(records: &[Value]) {
+pub fn restore(records: &[Value]) {
     STATE.lock().unwrap().restore(records);
 }
 
-pub(crate) fn live_hybrid_organizations() -> Vec<String> {
+pub fn live_hybrid_organizations() -> Vec<String> {
     #[cfg(test)]
     if let Some(org) = TEST_LIVE_HYBRID.with(|org| org.borrow().clone()) {
         return vec![org];
@@ -101,25 +101,25 @@ thread_local! {
 }
 
 #[cfg(test)]
-pub(crate) fn set_live_hybrid_for_test(org: Option<&str>) {
+pub fn set_live_hybrid_for_test(org: Option<&str>) {
     TEST_LIVE_HYBRID.with(|live| *live.borrow_mut() = org.map(str::to_owned));
 }
 
-pub(crate) fn note_session_hybrid_organization(id: &str) {
+pub fn note_session_hybrid_organization(id: &str) {
     if !id.is_empty() { STATE.lock().unwrap().hybrid_session.insert(id.to_lowercase()); }
 }
 
-pub(crate) fn note_credential_org(id: &str) {
+pub fn note_credential_org(id: &str) {
     if !id.is_empty() { STATE.lock().unwrap().history.insert(id.to_lowercase()); }
 }
 
-pub(crate) struct OrgRecord<'a> {
+pub struct OrgRecord<'a> {
     pub last: Option<&'a str>,
     pub named: &'a [String],
     pub unproven_start: bool,
 }
 
-pub(crate) fn claude_ai_auth() -> bool {
+pub fn claude_ai_auth() -> bool {
     crate::tips::claude_ai_signed_in()
         || (crate::tips::provider() == "firstParty"
             && crate::config::env_set("CLAUDE_CODE_OAUTH_TOKEN")
@@ -139,7 +139,7 @@ fn residency_current_org() -> Option<String> {
         .or_else(|| crate::runtime_env::var("CLAUDE_CODE_ORGANIZATION_UUID").ok().map(|id| id.to_lowercase()))
 }
 
-pub(crate) fn current_credential_org() -> Option<String> {
+pub fn current_credential_org() -> Option<String> {
     if !claude_ai_auth() {
         return None;
     }
@@ -156,7 +156,7 @@ pub(crate) fn current_credential_org() -> Option<String> {
     residency_current_org().or_else(|| org.filter(|org| !crate::policy_limits::residency_evidence(org).1))
 }
 
-pub(crate) fn credential_org_marks(record: &OrgRecord<'_>) -> Vec<String> {
+pub fn credential_org_marks(record: &OrgRecord<'_>) -> Vec<String> {
     for org in record.named { note_credential_org(org); }
     if residency_restricted() {
         if !residency_seen() { return Vec::new(); }
@@ -176,12 +176,12 @@ fn org_change(last: Option<&str>, current: Option<String>) -> Vec<String> {
     current.filter(|current| last != Some(current.as_str())).into_iter().collect()
 }
 
-pub(crate) fn hybrid_organization() -> bool {
+pub fn hybrid_organization() -> bool {
     STATE.lock().unwrap().hybrid() || live_hybrid_organization().is_some()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum HybridSide {
+pub enum HybridSide {
     SignIn,
     EarlierSignIn,
 }
@@ -217,15 +217,15 @@ impl HybridSide {
     }
 }
 
-pub(crate) fn remote_control_hybrid_reason() -> Option<&'static str> {
+pub fn remote_control_hybrid_reason() -> Option<&'static str> {
     hybrid_side().map(HybridSide::start_refusal)
 }
 
-pub(crate) fn connected_bridge_hybrid_refusal() -> Option<&'static str> {
+pub fn connected_bridge_hybrid_refusal() -> Option<&'static str> {
     hybrid_side().map(HybridSide::turned_off)
 }
 
-pub(crate) fn residency_restricted() -> bool {
+pub fn residency_restricted() -> bool {
     if matches!(crate::tips::provider(), "bedrock" | "vertex" | "foundry" | "mantle")
         || !crate::config::growthbook_safe_gate("tengu_humble_pond", true) {
         return false;

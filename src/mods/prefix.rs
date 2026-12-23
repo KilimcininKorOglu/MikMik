@@ -35,7 +35,7 @@ fn agents() -> std::sync::MutexGuard<'static, Vec<Kept>> {
 
 /// An agent sent `request`: it is what a `from: { agentId }` call reads,
 /// while a mod that makes such calls is loaded.
-pub(crate) fn keep_agent_request(agent: &str, request: &Arc<MessagesRequest>) {
+pub fn keep_agent_request(agent: &str, request: &Arc<MessagesRequest>) {
     let mut kept = agents();
     let at = kept.iter().position(|entry| entry.agent == agent);
     if !super::makes_model_calls() {
@@ -59,7 +59,7 @@ pub(crate) fn keep_agent_request(agent: &str, request: &Arc<MessagesRequest>) {
 }
 
 /// An agent's reply: it moves to the end, the one that answered last.
-pub(crate) fn keep_agent_reply(agent: &str, reply: &Message) {
+pub fn keep_agent_reply(agent: &str, reply: &Message) {
     let mut kept = agents();
     let Some(at) = kept.iter().position(|entry| entry.agent == agent) else { return };
     if !super::makes_model_calls() {
@@ -72,7 +72,7 @@ pub(crate) fn keep_agent_reply(agent: &str, reply: &Message) {
 }
 
 /// An agent compacted: until it sends again there is nothing to continue.
-pub(crate) fn forget_agent(agent: &str) {
+pub fn forget_agent(agent: &str) {
     agents().retain(|entry| entry.agent != agent);
 }
 

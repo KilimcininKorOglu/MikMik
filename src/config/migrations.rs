@@ -316,7 +316,7 @@ pub(super) fn run() {
     RUNNING.store(false, Ordering::SeqCst);
 }
 
-pub(crate) fn model_migrated_since(global: &Value, process_start_ms: i64) -> bool {
+pub fn model_migrated_since(global: &Value, process_start_ms: i64) -> bool {
     MODEL_STAMPS.iter().any(|key| global.get(*key).and_then(Value::as_f64).is_some_and(|stamp| stamp >= (process_start_ms - 3000) as f64))
 }
 
@@ -402,7 +402,7 @@ fn org_pick_step(fetched: bool) -> OrgPick {
     }
 }
 
-pub(crate) fn move_org_fable_pick(fetched: bool) {
+pub fn move_org_fable_pick(fetched: bool) {
     let global = super::read_global_root();
     let now = chrono::Utc::now().timestamp_millis();
     if global.get("fable51OrgPickMoveDone") == Some(&Value::Bool(true))

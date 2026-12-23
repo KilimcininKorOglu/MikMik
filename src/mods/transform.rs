@@ -17,14 +17,14 @@ use oxc_span::{GetSpan, SourceType, Span};
 use oxc_syntax::scope::ScopeFlags;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Loader {
+pub enum Loader {
     Ts,
     Tsx,
     Jsx,
     Js,
 }
 
-pub(crate) fn loader_for(path: &Path) -> Loader {
+pub fn loader_for(path: &Path) -> Loader {
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
     for (suffix, loader) in [
         (".ts", Loader::Ts),
@@ -43,7 +43,7 @@ pub(crate) fn loader_for(path: &Path) -> Loader {
     Loader::Js
 }
 
-pub(crate) fn compile(path: &Path, source: &str) -> Result<String, String> {
+pub fn compile(path: &Path, source: &str) -> Result<String, String> {
     let loader = loader_for(path);
     if loader == Loader::Js {
         return Ok(source.to_string());
@@ -59,7 +59,7 @@ pub(crate) fn compile(path: &Path, source: &str) -> Result<String, String> {
     reprint(&stripped).map_err(|(message, at)| bun_error(&stripped, &message, at))
 }
 
-pub(crate) fn js_parse_error(source: &str) -> Option<String> {
+pub fn js_parse_error(source: &str) -> Option<String> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
     let diagnostic = (&parsed.diagnostics).into_iter().next()?;
@@ -935,7 +935,7 @@ fn join_lines(text: &str) -> String {
     out
 }
 
-pub(crate) const CLAUDE_CODE_MODULE: &str = "export {};\n";
+pub const CLAUDE_CODE_MODULE: &str = "export {};\n";
 
 #[allow(dead_code)]
 fn export_name(name: &ModuleExportName<'_>) -> String {

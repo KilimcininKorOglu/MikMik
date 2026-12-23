@@ -84,7 +84,7 @@ impl Landing {
     }
 }
 
-pub(crate) fn trusted_spelling(path: &str) -> String {
+pub fn trusted_spelling(path: &str) -> String {
     static EQUIVALENCES: std::sync::LazyLock<Vec<(&'static str, &'static str)>> = std::sync::LazyLock::new(|| {
         [("/private/tmp", "/tmp"), ("/private/var", "/var"), ("/private/etc", "/etc"), ("/usr/bin", "/bin"), ("/usr/lib", "/lib"), ("/usr/sbin", "/sbin")]
             .into_iter()

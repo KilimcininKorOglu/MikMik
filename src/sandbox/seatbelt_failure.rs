@@ -91,7 +91,7 @@ fn remember(profile: &str, answer: Option<Diagnosis>) {
     memo.insert(profile.to_string(), answer);
 }
 
-pub(crate) async fn replacement(profile: &str, output: &str, deny_paths: &[PathBuf], tiers: &[(String, Value)]) -> Option<String> {
+pub async fn replacement(profile: &str, output: &str, deny_paths: &[PathBuf], tiers: &[(String, Value)]) -> Option<String> {
     if !REFUSAL.is_match(output) {
         return None;
     }

@@ -25,11 +25,11 @@ impl AgentPrompt {
     }
 }
 
-pub(crate) fn env_bool(name: &str) -> bool {
+pub fn env_bool(name: &str) -> bool {
     env_tribool(name) == Some(true)
 }
 
-pub(crate) fn env_tribool(name: &str) -> Option<bool> {
+pub fn env_tribool(name: &str) -> Option<bool> {
     let value = crate::runtime_env::var(name).ok()?;
     match value.trim().to_ascii_lowercase().as_str() {
         "1" | "true" | "yes" | "on" => Some(true),

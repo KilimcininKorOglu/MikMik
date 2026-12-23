@@ -46,7 +46,7 @@ fn root_in_command(plan: &Plan) -> String {
     crate::chrome::shell_quote(&[plan.git_root.display().to_string()])
 }
 
-pub(crate) fn panel_text(path: &Path, push: bool, dry_run: bool, force: bool) -> String {
+pub fn panel_text(path: &Path, push: bool, dry_run: bool, force: bool) -> String {
     let cwd = std::env::current_dir().unwrap_or_default();
     let mut lines = Vec::new();
     let plan = match plan(path, &cwd, force, &mut lines) {
@@ -86,7 +86,7 @@ fn tag_message(plan: &Plan, message: Option<&str>) -> String {
     }
 }
 
-pub(crate) fn run_cli(args: &[String]) -> i32 {
+pub fn run_cli(args: &[String]) -> i32 {
     let mut path: Option<&str> = None;
     let (mut push, mut dry_run, mut force) = (false, false, false);
     let mut message: Option<String> = None;

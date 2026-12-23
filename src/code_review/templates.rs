@@ -1,5 +1,5 @@
 const AGENT: &str = "Agent";
-pub(crate) const REPORT_FINDINGS: &str = "ReportFindings";
+pub const REPORT_FINDINGS: &str = "ReportFindings";
 
 macro_rules! asset {
     ($name:literal) => {
@@ -23,8 +23,8 @@ const INLINE_LEAD: &str = asset!("inline-lead.md");
 const INLINE_SUMMARY: &str = asset!("inline-summary.md");
 const SEVERITY_WORDS_COMMENT: &str = asset!("severity-words-comment.md");
 const RE_REPORT: &str = asset!("re-report.md");
-pub(crate) const FIXED_LATER: &str = asset!("fixed-later.md");
-pub(crate) const OUTCOME_LINES: &str = asset!("outcome-lines.md");
+pub const FIXED_LATER: &str = asset!("fixed-later.md");
+pub const OUTCOME_LINES: &str = asset!("outcome-lines.md");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cap {
@@ -32,7 +32,7 @@ pub enum Cap {
     All,
 }
 
-pub(crate) fn noun(count: u64, one: &str) -> String {
+pub fn noun(count: u64, one: &str) -> String {
     if count == 1 { one.to_string() } else { format!("{one}s") }
 }
 

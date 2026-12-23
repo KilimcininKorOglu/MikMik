@@ -17,7 +17,7 @@ const FOLLOWED: usize = 8;
 const LISTED_NAMES: usize = 512;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Read {
+pub enum Read {
     Unread,
     Str(String),
     Num(f64),
@@ -30,14 +30,14 @@ pub(crate) enum Read {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Hook {
+pub struct Hook {
     pub pattern: String,
     pub matcher: Option<Read>,
     pub has_catch: bool,
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ModuleScan {
+pub struct ModuleScan {
     pub hooks: Vec<Hook>,
     pub calls: BTreeSet<String>,
     pub registers: BTreeMap<String, BTreeSet<String>>,
@@ -72,11 +72,11 @@ pub(super) fn host_of(url: &str) -> Option<String> {
     })
 }
 
-pub(crate) fn is_registered_name(name: &str) -> bool {
+pub fn is_registered_name(name: &str) -> bool {
     (1..=64).contains(&name.len()) && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-')
 }
 
-pub(crate) fn scan_files(plugin: &str, files: &[std::path::PathBuf]) -> Result<ModuleScan, String> {
+pub fn scan_files(plugin: &str, files: &[std::path::PathBuf]) -> Result<ModuleScan, String> {
     let mut scan = ModuleScan::default();
     for path in files {
         let source = std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;

@@ -49,7 +49,7 @@ fn give_up(done: &watch::Receiver<bool>) {
     }
 }
 
-pub(crate) async fn track_session_fetch(fetch: impl Future<Output = bool>) -> bool {
+pub async fn track_session_fetch(fetch: impl Future<Output = bool>) -> bool {
     let key = crate::config::client_data_key(None);
     let (sent, done) = watch::channel(false);
     let held = register(&key, &done);
@@ -61,7 +61,7 @@ pub(crate) async fn track_session_fetch(fetch: impl Future<Output = bool>) -> bo
     fetched
 }
 
-pub(crate) async fn wait_for_model(model: &str, single_shot: bool) {
+pub async fn wait_for_model(model: &str, single_shot: bool) {
     if !fetches_client_data() {
         return;
     }
@@ -91,7 +91,7 @@ pub(crate) async fn wait_for_model(model: &str, single_shot: bool) {
     }
 }
 
-pub(crate) async fn wait_with_session_fetch<T>(model: &str, single_shot: bool, fetch: impl Future<Output = T>) {
+pub async fn wait_with_session_fetch<T>(model: &str, single_shot: bool, fetch: impl Future<Output = T>) {
     let key = crate::config::client_data_key(Some(model));
     if !fetches_client_data() || crate::config::client_data_slot_state(&key).0 || matches!(fetches().get(&key), Some(Fetch::Over)) {
         return;

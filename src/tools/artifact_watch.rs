@@ -266,7 +266,7 @@ fn live<T>(f: impl FnOnce(&mut Live) -> T) -> T {
 
 static PASSIVE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-pub(crate) fn take_passive_notices() -> Vec<String> {
+pub fn take_passive_notices() -> Vec<String> {
     std::mem::take(&mut *PASSIVE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
 }
 
@@ -274,7 +274,7 @@ pub(super) fn passive_notice(text: String) {
     PASSIVE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push(text);
 }
 
-pub(crate) fn pause_auto_replies(chord: bool) -> usize {
+pub fn pause_auto_replies(chord: bool) -> usize {
     let paused = super::artifact_autoreact::pause_on_interrupt();
     pause_receipt(session_runtime().as_deref(), super::artifact_autoreact::paused_notice(paused, chord, true));
     paused
@@ -292,11 +292,11 @@ pub(super) fn pause_receipt(rt: Option<&Runtime>, notice: Option<(String, bool)>
     }
 }
 
-pub(crate) fn auto_replies_running() -> bool {
+pub fn auto_replies_running() -> bool {
     super::artifact_autoreact::replies_running()
 }
 
-pub(crate) fn user_turn() {
+pub fn user_turn() {
     super::artifact_autoreact::human_turn();
 }
 
@@ -316,7 +316,7 @@ pub(super) fn resume_replies_in_place(slug: &str) -> Value {
     super::artifact_autoreact::resume_in_place(&rt, slug, &url, &name, watch.map(|(open, _)| open)).map_or(Value::Null, |outcome| json!(outcome))
 }
 
-pub(crate) fn teardown_for_handoff() {
+pub fn teardown_for_handoff() {
     super::artifact_autoreact::ledger::retire();
     live(|state| {
         let slugs: Vec<String> = state.supervisors.keys().cloned().collect();
@@ -328,7 +328,7 @@ pub(crate) fn teardown_for_handoff() {
     });
 }
 
-pub(crate) fn ambient(task_id: &str) -> bool {
+pub fn ambient(task_id: &str) -> bool {
     live(|state| state.supervisors.values().any(|sup| sup.task_id == task_id))
 }
 
@@ -707,7 +707,7 @@ pub(super) fn unwatch(slug: &str) -> bool {
     was
 }
 
-pub(crate) fn exit_ledger(sid: &str) -> Option<Value> {
+pub fn exit_ledger(sid: &str) -> Option<Value> {
     super::artifact_autoreact::ledger::at_exit(sid)
 }
 
@@ -729,7 +729,7 @@ pub(super) fn take_task_stops() -> Vec<String> {
     live(|state| std::mem::take(&mut state.task_stops))
 }
 
-pub(crate) fn stop_task(task_id: &str) -> Option<String> {
+pub fn stop_task(task_id: &str) -> Option<String> {
     let stopped = live(|state| {
         let slug = state.supervisors.iter().find(|(_, sup)| sup.task_id == task_id && sup.socket != Socket::Waiting).map(|(slug, _)| slug.clone())?;
         let sup = retire(state, &slug)?;
@@ -1810,10 +1810,10 @@ pub(super) fn publish_line(state: &str) -> String {
 }
 
 #[path = "artifact_monitor.rs"]
-pub(crate) mod monitor;
+pub mod monitor;
 
 #[path = "artifact_yield.rs"]
-pub(crate) mod reply_yield;
+pub mod reply_yield;
 
 #[cfg(test)]
 #[path = "artifact_watch_tests.rs"]

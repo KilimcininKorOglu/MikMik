@@ -1,7 +1,7 @@
 use super::{storage, tls, GatewayAuth, STORAGE_KEY};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Restored {
+pub struct Restored {
     pub restored_from_store: bool,
     pub saved_sign_in_found: bool,
     pub store_off_limits: bool,
@@ -9,11 +9,11 @@ pub(crate) struct Restored {
 
 super::state!(LAST: Restored = Restored { restored_from_store: false, saved_sign_in_found: false, store_off_limits: false });
 
-pub(crate) fn last() -> Restored {
+pub fn last() -> Restored {
     LAST.with(|last| *last)
 }
 
-pub(crate) fn store_off_limits() -> bool {
+pub fn store_off_limits() -> bool {
     if crate::config::env_flag("CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST") == Some(true) {
         return true;
     }
@@ -29,7 +29,7 @@ pub(crate) fn store_off_limits() -> bool {
     }
 }
 
-pub(crate) fn from_environment() -> Result<bool, String> {
+pub fn from_environment() -> Result<bool, String> {
     if crate::config::env_flag("CLAUDE_CODE_USE_GATEWAY") != Some(true) {
         return Ok(false);
     }
@@ -65,7 +65,7 @@ pub(crate) fn from_environment() -> Result<bool, String> {
     Ok(true)
 }
 
-pub(crate) async fn checked(record: &serde_json::Value, tell: bool, strict: bool) -> Option<GatewayAuth> {
+pub async fn checked(record: &serde_json::Value, tell: bool, strict: bool) -> Option<GatewayAuth> {
     let auth = record.get(STORAGE_KEY).and_then(GatewayAuth::from_json)?;
     let host = super::address::hostname(&auth.url);
     let say = |text: &str| {
@@ -115,7 +115,7 @@ pub(crate) async fn checked(record: &serde_json::Value, tell: bool, strict: bool
     Some(auth)
 }
 
-pub(crate) async fn at_startup(tell: bool) -> Result<Restored, String> {
+pub async fn at_startup(tell: bool) -> Result<Restored, String> {
     LAST.with(|last| *last = Restored::default());
     if from_environment()? {
         return Ok(last());
@@ -135,7 +135,7 @@ pub(crate) async fn at_startup(tell: bool) -> Result<Restored, String> {
     Ok(last())
 }
 
-pub(crate) async fn adopt_renewal(expired: &std::sync::Arc<GatewayAuth>) {
+pub async fn adopt_renewal(expired: &std::sync::Arc<GatewayAuth>) {
     if store_off_limits() {
         return;
     }

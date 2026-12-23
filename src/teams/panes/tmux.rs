@@ -24,7 +24,7 @@ fn words(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|part| part.to_string()).collect()
 }
 
-pub(crate) fn bash_or_zsh(path: &str) -> bool {
+pub fn bash_or_zsh(path: &str) -> bool {
     path.starts_with('/') && (path.ends_with("/bash") || path.ends_with("/zsh"))
 }
 

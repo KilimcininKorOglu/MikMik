@@ -136,7 +136,7 @@ fn plain_extension(ext: &str) -> bool {
         })
 }
 
-pub(crate) const READ_MAX_BYTES: u64 = 262_144;
+pub const READ_MAX_BYTES: u64 = 262_144;
 const READ_MAX_TOKENS: i64 = 25_000;
 const READ_STREAM_THRESHOLD: u64 = 10 * 1024 * 1024;
 const READ_HARD_CAP: u64 = 134_217_728;
@@ -268,7 +268,7 @@ pub async fn read(rt: Arc<Runtime>, input: Value) -> ToolOutput {
     read_with_pdf_artifacts(rt, input, true, None).await
 }
 
-pub(crate) async fn read_script(rt: Arc<Runtime>, input: Value) -> ToolOutput {
+pub async fn read_script(rt: Arc<Runtime>, input: Value) -> ToolOutput {
     let Some(raw) = input.get("file_path").and_then(Value::as_str) else {
         return ToolOutput::err("file_path is required");
     };
@@ -288,7 +288,7 @@ pub async fn read_without_pdf_artifacts(rt: Arc<Runtime>, input: Value) -> ToolO
     read_with_pdf_artifacts(rt, input, false, None).await
 }
 
-pub(crate) async fn read_for_mention(rt: Arc<Runtime>, input: Value) -> (ToolOutput, Option<SavedReadFraming>) {
+pub async fn read_for_mention(rt: Arc<Runtime>, input: Value) -> (ToolOutput, Option<SavedReadFraming>) {
     let mut framing = None;
     let output = read_with_pdf_artifacts(rt, input, true, Some(&mut framing)).await;
     (output, framing)
@@ -501,7 +501,7 @@ async fn read_with_pdf_artifacts(
 
 // Only a successful whole read still present on the selected branch can
 // establish a baseline. Compare the actual rendered result, not just mtime.
-pub(crate) fn restore_reads(rt: &Runtime, messages: &[crate::api::Message]) {
+pub fn restore_reads(rt: &Runtime, messages: &[crate::api::Message]) {
     use crate::api::ContentBlock;
     let mut results = std::collections::HashMap::new();
     let mut seen = std::collections::HashSet::new();
@@ -549,7 +549,7 @@ pub(crate) fn restore_reads(rt: &Runtime, messages: &[crate::api::Message]) {
     }
 }
 
-pub(crate) fn reread_whole_text(path: &Path) -> Option<String> {
+pub fn reread_whole_text(path: &Path) -> Option<String> {
     let extension = path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase());
     if image_media_type(path).is_some() || super::pdf_read::is_pdf(path) || extension.as_deref() == Some("ipynb") {
         return None;
@@ -562,7 +562,7 @@ pub(crate) fn reread_whole_text(path: &Path) -> Option<String> {
     (!read.truncated).then_some(read.content)
 }
 
-pub(crate) enum MentionRead {
+pub enum MentionRead {
     File(Value, Option<String>, Option<SavedReadFraming>, bool),
     Directory(String),
     TooLarge(u64),
@@ -570,7 +570,7 @@ pub(crate) enum MentionRead {
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-pub(crate) fn read_mention(
+pub fn read_mention(
     rt: &Runtime,
     path: &Path,
     expected: &Path,
@@ -774,7 +774,7 @@ fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-pub(crate) fn read_landed_file(path: &Path, expected: &Path) -> Option<Vec<u8>> {
+pub fn read_landed_file(path: &Path, expected: &Path) -> Option<Vec<u8>> {
     use std::io::Read;
     use crate::platform::OpenOptionsExt;
 
@@ -960,7 +960,7 @@ fn render_text(content: &str, start: i64, lines: i64, total: i64) -> String {
 }
 
 /// Render validated plugin data without opening any plugin-supplied path.
-pub(crate) fn render_read_result(value: Value) -> ToolOutput {
+pub fn render_read_result(value: Value) -> ToolOutput {
     let file = &value["file"];
     let path = file["filePath"].as_str().unwrap_or_default();
     let size = || human_bytes(file["originalSize"].as_u64().unwrap_or_default());
@@ -1384,7 +1384,7 @@ fn utf16_prefix(text: &str, take: i64) -> String {
     String::from_utf16_lossy(&units)
 }
 
-pub(crate) fn human_bytes(bytes: u64) -> String {
+pub fn human_bytes(bytes: u64) -> String {
     let kib = bytes as f64 / 1024.0;
     if kib < 1.0 {
         return format!("{bytes} bytes");
@@ -2060,11 +2060,11 @@ pub use super::file_edit::{edit, edit_guard, mark_start_only, notebook_edit, wri
 const AMPERSAND_TOKEN: &str = "<<:AMPERSAND_TOKEN:>>";
 const DOLLAR_TOKEN: &str = "<<:DOLLAR_TOKEN:>>";
 
-pub(crate) fn structured_patch(old: &str, new: &str) -> Vec<Value> {
+pub fn structured_patch(old: &str, new: &str) -> Vec<Value> {
     patch_with(old, new, crate::jsdiff::Search::default())
 }
 
-pub(crate) fn tool_result_patch(old: &str, new: &str) -> Vec<Value> {
+pub fn tool_result_patch(old: &str, new: &str) -> Vec<Value> {
     patch_with(old, new, crate::jsdiff::TOOL_RESULT_SEARCH)
 }
 

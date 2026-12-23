@@ -30,7 +30,7 @@ mod tasks;
 mod teleport;
 mod web_setup;
 
-pub(crate) use plugin::{listing_cost, skill_stats, Owner};
+pub use plugin::{listing_cost, skill_stats, Owner};
 pub(super) use auto_mode::{notice_lines, request_lines};
 
 pub(super) enum MiscPanel {
@@ -1148,7 +1148,7 @@ mod footer_pill_tests {
     }
 }
 
-pub(crate) fn auto_mode_setup_blocked(bare: bool) -> Option<&'static str> {
+pub fn auto_mode_setup_blocked(bare: bool) -> Option<&'static str> {
     const NOT_SIGNED_IN: &str = "Auto-mode setup needs a signed-in account to scan your environment, and this session isn\u{2019}t signed in. Run /login, then re-run /auto-mode-setup.";
     const LOGIN_EXPIRED: &str = "Auto-mode setup needs a signed-in account to scan your environment, and this session\u{2019}s login has expired and couldn\u{2019}t be renewed. Run /login to sign in again, then re-run /auto-mode-setup.";
     let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
@@ -1515,7 +1515,7 @@ pub(super) fn wrap(text: &str, width: usize) -> Vec<String> {
     wrap_ansi(text, width, true)
 }
 
-pub(crate) fn wrap_ansi(text: &str, width: usize, trim: bool) -> Vec<String> {
+pub fn wrap_ansi(text: &str, width: usize, trim: bool) -> Vec<String> {
     let mut rows = wrap_with_separators(text, width, trim);
     for row in rows.iter_mut().skip(1) {
         if row.starts_with(' ') {

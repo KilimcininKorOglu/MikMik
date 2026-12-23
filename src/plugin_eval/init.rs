@@ -15,14 +15,14 @@ const DELEGATED_TRUST: &str = "TRUST: this plugin directory is not yet trusted f
 const MOCK_STUB: &str = "TODO: replace with the canned result this tool should return";
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct InitOptions {
+pub struct InitOptions {
     pub bare: bool,
     pub force_interactive: bool,
     pub eval_dir: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct InitTerminal {
+pub struct InitTerminal {
     pub tty: bool,
     pub delegated: bool,
     pub child_session: bool,
@@ -90,23 +90,23 @@ fn child_marker_probe() -> MarkerProbe {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct InterviewLaunch {
+pub struct InterviewLaunch {
     pub program: PathBuf,
     pub args: Vec<String>,
     pub cwd: PathBuf,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ChildExit {
+pub enum ChildExit {
     Code(i32),
     Signal(i32),
 }
 
-pub(crate) trait InterviewLauncher {
+pub trait InterviewLauncher {
     fn run(&self, launch: &InterviewLaunch) -> std::io::Result<ChildExit>;
 }
 
-pub(crate) struct ProcessLauncher;
+pub struct ProcessLauncher;
 
 extern "C" fn ignore_signal(_: libc::c_int) {}
 
@@ -253,7 +253,7 @@ enum Plan<'a> {
     Bare(&'a str),
 }
 
-pub(crate) fn init(
+pub fn init(
     name: Option<&str>,
     options: &InitOptions,
     terminal: InitTerminal,

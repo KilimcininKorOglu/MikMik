@@ -797,10 +797,10 @@ fn expand(e: &str, base: &str, home: &str) -> String {
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+pub mod tests {
     use super::*;
 
-    pub(crate) struct Tmp(PathBuf);
+    pub struct Tmp(PathBuf);
 
     impl Tmp {
         pub(crate) fn new() -> Tmp {
@@ -821,7 +821,7 @@ pub(crate) mod tests {
         }
     }
 
-    pub(crate) fn fixture() -> (Tmp, String, String) {
+    pub fn fixture() -> (Tmp, String, String) {
         let dir = Tmp::new();
         let main = dir.path().join("main");
         std::fs::create_dir_all(main.join(".git/worktrees/wt")).unwrap();

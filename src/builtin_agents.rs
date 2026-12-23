@@ -23,7 +23,7 @@ pub fn print_mode() -> bool {
     PRINT_MODE.load(Ordering::Relaxed)
 }
 
-pub(crate) fn sdk_entrypoint() -> bool {
+pub fn sdk_entrypoint() -> bool {
     let print = PRINT_MODE.load(Ordering::Relaxed);
     match crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").ok().filter(|value| !value.is_empty()).as_deref() {
         None | Some("cli") => print,
@@ -63,7 +63,7 @@ pub fn runs_as_defined(agent: &AgentDef) -> bool {
     agent.source == AgentSource::BuiltIn && matches!(agent.agent_type.as_str(), GUIDE | WEB_FETCH | "statusline-setup" | crate::coordinator::WORKER)
 }
 
-pub(crate) fn available(agent: &AgentDef, rt: &crate::tools::Runtime) -> bool {
+pub fn available(agent: &AgentDef, rt: &crate::tools::Runtime) -> bool {
     if agent.source != AgentSource::BuiltIn {
         return true;
     }
@@ -158,11 +158,11 @@ fn feedback_line() -> &'static str {
     }
 }
 
-pub(crate) fn plugin_eval_available() -> bool {
+pub fn plugin_eval_available() -> bool {
     crate::config::growthbook_feature("tengu_sharded_snowflake") != Some(serde_json::Value::Bool(true))
 }
 
-pub(crate) fn plugin_eval_status() -> &'static str {
+pub fn plugin_eval_status() -> &'static str {
     if plugin_eval_available() {
         "`claude plugin eval` is available in this session (generally available; no enablement setting is needed on any client, including Bedrock/Vertex/Foundry, LLM gateways, telemetry-disabled clients and CI runners)."
     } else {
@@ -170,7 +170,7 @@ pub(crate) fn plugin_eval_status() -> &'static str {
     }
 }
 
-pub(crate) fn settings_keys() -> Vec<String> {
+pub fn settings_keys() -> Vec<String> {
     let mut keys: Vec<String> = crate::config::settings_sources().iter()
         .filter_map(|(_, settings)| settings.as_object())
         .flat_map(|settings| settings.keys().cloned())

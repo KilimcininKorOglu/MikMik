@@ -21,18 +21,18 @@ const WORKFLOWS: [(&str, &str, &str); 2] = [
     ("claude-review", "Claude Code Review", "Automated code review on new PRs"),
 ];
 
-pub(crate) enum Opened {
+pub enum Opened {
     System(String),
     Wizard(Box<Wizard>),
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Stay,
     Done(String),
 }
 
-pub(crate) fn open(cwd: &Path, existing_api_key: Option<String>) -> Opened {
+pub fn open(cwd: &Path, existing_api_key: Option<String>) -> Opened {
     let runner: Arc<dyn Runner> = Arc::new(github::System { cwd: cwd.to_path_buf() });
     open_with(runner, cwd, existing_api_key, crate::bg_rv::unattended())
 }
@@ -564,7 +564,7 @@ fn select_rows(group: &mut Group, rows: &[Row], focus: usize, indexes: bool, the
     }
 }
 
-pub(crate) struct Wizard {
+pub struct Wizard {
     runner: Arc<dyn Runner>,
     cwd: std::path::PathBuf,
     existing_api_key: Option<String>,

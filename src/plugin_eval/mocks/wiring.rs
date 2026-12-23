@@ -10,23 +10,23 @@ use super::relay::{AgentRun, AgentService, AgentSpec, ReplayTally, RelaySpec};
 use super::{js, name_segment, server_prefix, tool_full_name, MockError, MockErrorKind, ResponderKind, Unenumerable, UnenumerableReason, MOCK_CONFIG_FILE, STAND_IN_FLAG};
 use crate::plugin_eval::{is_within, one_line, vet_repo_path};
 
-pub(crate) const BUDGET_PER_TURN: u32 = 4;
+pub const BUDGET_PER_TURN: u32 = 4;
 const MCP_KNOBS: [&str; 4] = ["MAX_MCP_OUTPUT_TOKENS", "MCP_TOOL_TIMEOUT", "MCP_TIMEOUT", "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT"];
 
-pub(crate) fn call_budget(max_turns: u32) -> u32 {
+pub fn call_budget(max_turns: u32) -> u32 {
     BUDGET_PER_TURN * max_turns
 }
 
 string_enum! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub(crate) enum ServerKind {
+    pub enum ServerKind {
         Shadow = "shadow",
         Standalone = "standalone",
     }
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct MockServer {
+pub struct MockServer {
     pub(crate) kind: ServerKind,
     pub(crate) withheld: bool,
     pub(crate) registered_name: String,
@@ -35,7 +35,7 @@ pub(crate) struct MockServer {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Declared {
+pub struct Declared {
     pub(crate) plugin_name: String,
     pub(crate) server_name: String,
 }
@@ -43,7 +43,7 @@ pub(crate) struct Declared {
 type DeclaredSet = (IndexMap<String, Declared>, Vec<Unenumerable>);
 
 #[derive(Default)]
-pub(crate) struct PrepareCtx {
+pub struct PrepareCtx {
     declared: HashMap<String, Result<DeclaredSet, MockError>>,
     layers: LayerCache,
 }
@@ -55,7 +55,7 @@ impl PrepareCtx {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Prepared {
+pub struct Prepared {
     pub(crate) servers: Vec<MockServer>,
     pub(crate) notes: Vec<String>,
 }
@@ -171,7 +171,7 @@ fn quoted_list(names: &[String], separator: &str) -> String {
     names.iter().map(|name| format!("\"{name}\"")).collect::<Vec<_>>().join(separator)
 }
 
-pub(crate) fn match_servers(loaded: LoadedMocks, declared: &IndexMap<String, Declared>, allow_real_servers: bool, unenumerable: &[Unenumerable]) -> Result<Prepared, MockError> {
+pub fn match_servers(loaded: LoadedMocks, declared: &IndexMap<String, Declared>, allow_real_servers: bool, unenumerable: &[Unenumerable]) -> Result<Prepared, MockError> {
     let mut by_segment: IndexMap<String, String> = IndexMap::new();
     let mut by_server: IndexMap<String, Vec<String>> = IndexMap::new();
     for (registered, entry) in declared {
@@ -355,7 +355,7 @@ fn layer_dirs(case_dir: &Path, top: &Path) -> Vec<PathBuf> {
     dirs
 }
 
-pub(crate) fn prepare_case(case_dir: &Path, plugin_dirs: &[PathBuf], root: &Path, eval_dir_segments: &[String], ctx: &mut PrepareCtx, allow_real_servers: bool) -> Result<Prepared, MockError> {
+pub fn prepare_case(case_dir: &Path, plugin_dirs: &[PathBuf], root: &Path, eval_dir_segments: &[String], ctx: &mut PrepareCtx, allow_real_servers: bool) -> Result<Prepared, MockError> {
     let dirs = layer_dirs(case_dir, &layer_top(case_dir, root, eval_dir_segments));
     let loaded = load::load_layers(&dirs, &mut ctx.layers)?;
     let key = format!(
@@ -392,7 +392,7 @@ pub(crate) fn prepare_case(case_dir: &Path, plugin_dirs: &[PathBuf], root: &Path
     Ok(Prepared { servers: matched.servers, notes })
 }
 
-pub(crate) fn summary(servers: &[MockServer]) -> String {
+pub fn summary(servers: &[MockServer]) -> String {
     servers
         .iter()
         .map(|server| {
@@ -412,28 +412,28 @@ pub(crate) fn summary(servers: &[MockServer]) -> String {
         .join(", ")
 }
 
-pub(crate) fn has_agent(servers: &[MockServer]) -> bool {
+pub fn has_agent(servers: &[MockServer]) -> bool {
     servers.iter().any(|server| server.loaded.tools.values().any(|responder| responder.kind == ResponderKind::Agent))
 }
 
-pub(crate) fn mocked_tool_names(servers: &[MockServer]) -> Vec<String> {
+pub fn mocked_tool_names(servers: &[MockServer]) -> Vec<String> {
     servers.iter().flat_map(|server| server.loaded.tools.keys().map(|tool| tool_full_name(&server.registered_name, tool))).collect()
 }
 
-pub(crate) fn withheld_segments(servers: &[MockServer]) -> Vec<String> {
+pub fn withheld_segments(servers: &[MockServer]) -> Vec<String> {
     servers.iter().filter(|server| server.withheld).map(|server| server.segment.clone()).collect()
 }
 
-pub(crate) fn for_arm(servers: &[MockServer], without: bool) -> Vec<MockServer> {
+pub fn for_arm(servers: &[MockServer], without: bool) -> Vec<MockServer> {
     servers.iter().filter(|server| !without || server.kind == ServerKind::Standalone).cloned().collect()
 }
 
-pub(crate) fn with_only(servers: &[MockServer]) -> bool {
+pub fn with_only(servers: &[MockServer]) -> bool {
     let served: Vec<&MockServer> = servers.iter().filter(|server| !server.withheld).collect();
     !served.is_empty() && served.iter().all(|server| server.kind != ServerKind::Standalone)
 }
 
-pub(crate) fn listing_warnings(servers: &[MockServer]) -> Vec<String> {
+pub fn listing_warnings(servers: &[MockServer]) -> Vec<String> {
     servers
         .iter()
         .filter_map(|server| {
@@ -449,19 +449,19 @@ pub(crate) fn listing_warnings(servers: &[MockServer]) -> Vec<String> {
         .collect()
 }
 
-pub(crate) struct RunMockOptions<'a> {
+pub struct RunMockOptions<'a> {
     pub(crate) max_turns: u32,
     pub(crate) model: Option<String>,
     pub(crate) service: Option<&'a AgentService>,
     pub(crate) self_command: Vec<String>,
 }
 
-pub(crate) fn self_command() -> Vec<String> {
+pub fn self_command() -> Vec<String> {
     vec![std::env::current_exe().map(|path| path.to_string_lossy().into_owned()).unwrap_or_else(|_| "claude".into())]
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct RunServer {
+pub struct RunServer {
     pub(crate) dir_name: String,
     pub(crate) registered_name: String,
     pub(crate) segment: String,
@@ -474,7 +474,7 @@ pub(crate) struct RunServer {
     pub(crate) expects: BTreeMap<String, Option<Map<String, Value>>>,
 }
 
-pub(crate) struct RunMocks {
+pub struct RunMocks {
     pub(crate) config_path: PathBuf,
     pub(crate) call_log_path: PathBuf,
     pub(crate) nonce: String,
@@ -564,13 +564,13 @@ fn enterprise_exclusive_error(dirs: &[String]) -> MockError {
     )
 }
 
-pub(crate) trait McpPolicy {
+pub trait McpPolicy {
     fn exclusive(&self) -> bool;
     fn blocks(&self, name: &str, config: &Value) -> bool;
     fn managed_env_keys(&self) -> Vec<String>;
 }
 
-pub(crate) struct SessionPolicy;
+pub struct SessionPolicy;
 
 impl McpPolicy for SessionPolicy {
     fn exclusive(&self) -> bool {
@@ -621,11 +621,11 @@ fn spec_responder(responder: &Responder, server: &LoadedServer) -> (Value, Optio
     }
 }
 
-pub(crate) fn write_run_mocks(servers: &[MockServer], without: bool, out_dir: &Path, options: RunMockOptions<'_>) -> Result<Option<RunMocks>, MockError> {
+pub fn write_run_mocks(servers: &[MockServer], without: bool, out_dir: &Path, options: RunMockOptions<'_>) -> Result<Option<RunMocks>, MockError> {
     write_run_mocks_under(servers, without, out_dir, options, &SessionPolicy)
 }
 
-pub(crate) fn write_run_mocks_under(servers: &[MockServer], without: bool, out_dir: &Path, options: RunMockOptions<'_>, policy: &dyn McpPolicy) -> Result<Option<RunMocks>, MockError> {
+pub fn write_run_mocks_under(servers: &[MockServer], without: bool, out_dir: &Path, options: RunMockOptions<'_>, policy: &dyn McpPolicy) -> Result<Option<RunMocks>, MockError> {
     let arm = for_arm(servers, without);
     let exclusive = policy.exclusive();
     let served: Vec<MockServer> = if exclusive { arm.iter().filter(|server| !server.withheld).cloned().collect() } else { arm.clone() };

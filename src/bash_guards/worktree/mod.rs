@@ -16,7 +16,7 @@ thread_local! {
     pub(crate) static FORCED: std::cell::RefCell<Option<HashSet<String>>> = const { std::cell::RefCell::new(None) };
 }
 
-pub(crate) fn gate(name: &str) -> bool {
+pub fn gate(name: &str) -> bool {
     #[cfg(test)]
     if let Some(forced) = FORCED.with(|f| f.borrow().clone()) {
         return forced.contains(name);

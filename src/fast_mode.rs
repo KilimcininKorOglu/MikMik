@@ -436,7 +436,7 @@ pub fn promotion(current: &str) -> Option<Option<String>> {
 
 /// The model a new session starts on. With fast mode on, a session that asks for
 /// no version of Opus starts on the newest one that has fast mode.
-pub(crate) fn starting_model(model: String, requested: Option<&str>, print: bool) -> String {
+pub fn starting_model(model: String, requested: Option<&str>, print: bool) -> String {
     store().print = print;
     seed();
     let by_name = requested.is_none_or(|name| matches!(name.trim().to_ascii_lowercase().trim_end_matches("[1m]"), "opus" | "default"));
@@ -480,7 +480,7 @@ fn effective_mode(wanted: bool, permitted: bool, rejected: bool) -> bool {
     wanted && permitted && !rejected
 }
 
-pub(crate) fn active(model: &str) -> bool {
+pub fn active(model: &str) -> bool {
     effective_mode(session_on(), allowed() && model_supports(model), rejected(model))
 }
 
@@ -724,7 +724,7 @@ pub fn rejected(model: &str) -> bool {
     store().rejected.contains(&model_key(model))
 }
 
-pub(crate) fn ever_rejected(model: &str) -> bool {
+pub fn ever_rejected(model: &str) -> bool {
     let key = model_key(model);
     let store = store();
     store.rejected.contains(&key) || store.ever_rejected.contains(&key)
@@ -825,7 +825,7 @@ impl Attempts {
     }
 }
 
-pub(crate) fn refuses_speed(message: &str, model: &str) -> bool {
+pub fn refuses_speed(message: &str, model: &str) -> bool {
     let Some(start) = message.find('\'') else { return false };
     let rest = &message[start + 1..];
     let Some(end) = rest.find('\'') else { return false };

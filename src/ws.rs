@@ -3,7 +3,7 @@ use base64::Engine;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
 use tokio::net::TcpStream;
 
-pub(crate) trait Io: AsyncRead + AsyncWrite + Unpin + Send {}
+pub trait Io: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> Io for T {}
 
 const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -92,7 +92,7 @@ fn no_proxy_covers(host: &str, port: u16, no_proxy: &str) -> bool {
     })
 }
 
-pub(crate) fn proxy_for(host: &str, port: u16, get: &dyn Fn(&str) -> Option<String>) -> Option<reqwest::Url> {
+pub fn proxy_for(host: &str, port: u16, get: &dyn Fn(&str) -> Option<String>) -> Option<reqwest::Url> {
     if loopback(host) {
         return None;
     }
@@ -144,7 +144,7 @@ async fn tcp(host: &str, port: u16) -> Result<Box<dyn Io>> {
     Ok(Box::new(stream))
 }
 
-pub(crate) async fn open(host: &str, port: u16, proxy: Option<&reqwest::Url>) -> Result<Box<dyn Io>> {
+pub async fn open(host: &str, port: u16, proxy: Option<&reqwest::Url>) -> Result<Box<dyn Io>> {
     let Some(proxy) = proxy else {
         return tcp(host, port).await;
     };

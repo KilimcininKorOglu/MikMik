@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 
-pub(crate) mod sensitive_paths;
+pub mod sensitive_paths;
 mod state_guard;
 mod file_rules;
 mod ignore;
@@ -11,18 +11,18 @@ mod js_regex;
 mod write_guard;
 mod bash_suggest;
 mod bash_flow;
-pub(crate) mod removal_timeout;
-pub(crate) mod fence;
-pub(crate) mod updates;
-pub(crate) mod local_hosts;
+pub mod removal_timeout;
+pub mod fence;
+pub mod updates;
+pub mod local_hosts;
 mod inline_code;
-pub(crate) mod hook_approvals;
+pub mod hook_approvals;
 mod network_read;
 mod bash_clamp;
-pub(crate) mod mod_check;
+pub mod mod_check;
 mod skill_rules;
-pub(crate) use skill_rules::{rule_allows_command, rule_names_command};
-pub(crate) use write_guard::trusted_spelling;
+pub use skill_rules::{rule_allows_command, rule_names_command};
+pub use write_guard::trusted_spelling;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -135,7 +135,7 @@ impl Mode {
 
 /// Session facts that can refuse a subagent's declared permission mode.
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct SubagentModeGuards {
+pub struct SubagentModeGuards {
     /// `CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG` is on.
     pub restrict_personal: bool,
     /// The session is held to auto mode.
@@ -166,7 +166,7 @@ impl SubagentModeGuards {
 
 /// The outcome of a subagent's declared permission mode against its caller's.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct SubagentMode {
+pub struct SubagentMode {
     /// The mode the subagent runs in; `None` keeps the caller's.
     pub mode: Option<Mode>,
     /// The warning to log when the declaration was refused.
@@ -177,7 +177,7 @@ pub(crate) struct SubagentMode {
 /// caller in bypass, accept-edits, auto, or plan mode keeps its own mode. A
 /// declared bypass mode is never granted to a caller that is not itself in
 /// bypass mode, and the session guards keep the caller's mode when they apply.
-pub(crate) fn subagent_declared_mode(
+pub fn subagent_declared_mode(
     declared: Mode,
     parent: Mode,
     agent_type: &str,
@@ -469,7 +469,7 @@ fn param_rule(content: &str) -> Option<(&str, &str)> {
     (!key.is_empty() && !value.is_empty()).then_some((key, value))
 }
 
-pub(crate) fn rule_content_field(tool: &str) -> Option<&'static str> {
+pub fn rule_content_field(tool: &str) -> Option<&'static str> {
     match tool {
         "Read" | "Write" | "Edit" => Some("file_path"),
         "Glob" | "Grep" => Some("path"),
@@ -673,9 +673,9 @@ fn wildcard_match(pattern: &str, text: &str) -> bool {
     true
 }
 
-pub(crate) const DENIED_DIRECTORY: &str = "File is in a directory that is denied by your permission settings.";
+pub const DENIED_DIRECTORY: &str = "File is in a directory that is denied by your permission settings.";
 
-pub(crate) const INPUT_RULE_KIND: &str = "input-check-rule";
+pub const INPUT_RULE_KIND: &str = "input-check-rule";
 
 #[derive(Debug, Clone)]
 pub struct Denial {
@@ -3112,7 +3112,7 @@ impl PermissionPolicy {
     }
 }
 
-pub(crate) fn rule_code(source: &str) -> &'static str {
+pub fn rule_code(source: &str) -> &'static str {
     match source {
         "userSettings" => "rule:userSettings",
         "projectSettings" => "rule:projectSettings",
@@ -3123,7 +3123,7 @@ pub(crate) fn rule_code(source: &str) -> &'static str {
     }
 }
 
-pub(crate) fn source_display(source: &str) -> &'static str {
+pub fn source_display(source: &str) -> &'static str {
     match source {
         "userSettings" => "user settings",
         "projectSettings" => "shared project settings",
@@ -3255,7 +3255,7 @@ const FUNCTION_MSG: &str =
 const SHELL_OPS_MSG: &str =
     "This command uses shell operators that require approval for safety";
 const BACKGROUND_MSG: &str = "This command uses the `&` background operator, which defers execution past approval-time safety checks. Approve only if you trust it.";
-pub(crate) const UNFINISHED_CHECK_MSG: &str = "The permission check for this command did not finish, so its safety checks did not run.";
+pub const UNFINISHED_CHECK_MSG: &str = "The permission check for this command did not finish, so its safety checks did not run.";
 const HEREDOC_MSG: &str = "A file redirect in this command can't be checked before it runs";
 const HEREDOC_EXPANSION_MSG: &str =
     "Heredoc with unquoted delimiter undergoes shell expansion";
@@ -3316,17 +3316,17 @@ fn write_target_reason(message: &str) -> Option<String> {
     )?;
     Some(format!("{cmd} path argument is runtime-determined"))
 }
-pub(crate) const TCP_MSG: &str = "Redirect involving /dev/tcp or /dev/udp opens a network connection";
-pub(crate) const CD_ARGS_MSG: &str = "cd with two or more directory arguments requires manual approval. zsh's \"cd OLD NEW\" form substitutes OLD\u{2192}NEW in $PWD, producing a target path that cannot be statically validated.";
-pub(crate) const CD_ARGS_REASON: &str = "cd with two or more directory arguments";
-pub(crate) const CD_REDIRECT_MSG: &str = "Commands that change directories and write via output redirection require explicit approval to ensure paths are evaluated correctly. For security, Claude Code cannot automatically determine the final working directory when 'cd' is used in compound commands.";
-pub(crate) const CD_REDIRECT_REASON: &str = "Compound command contains cd with output redirection - manual approval required to prevent path resolution bypass";
+pub const TCP_MSG: &str = "Redirect involving /dev/tcp or /dev/udp opens a network connection";
+pub const CD_ARGS_MSG: &str = "cd with two or more directory arguments requires manual approval. zsh's \"cd OLD NEW\" form substitutes OLD\u{2192}NEW in $PWD, producing a target path that cannot be statically validated.";
+pub const CD_ARGS_REASON: &str = "cd with two or more directory arguments";
+pub const CD_REDIRECT_MSG: &str = "Commands that change directories and write via output redirection require explicit approval to ensure paths are evaluated correctly. For security, Claude Code cannot automatically determine the final working directory when 'cd' is used in compound commands.";
+pub const CD_REDIRECT_REASON: &str = "Compound command contains cd with output redirection - manual approval required to prevent path resolution bypass";
 
-pub(crate) fn flags_msg(cmd: &str) -> String {
+pub fn flags_msg(cmd: &str) -> String {
     format!("{cmd} with flags requires manual approval to ensure path safety. For security, Claude Code cannot automatically validate {cmd} commands that use flags, as some flags like --target-directory=PATH can bypass path validation.")
 }
 
-pub(crate) fn flags_reason(cmd: &str) -> String {
+pub fn flags_reason(cmd: &str) -> String {
     format!("{cmd} command with flags requires manual approval")
 }
 
@@ -10026,7 +10026,7 @@ fn target_is_dir(input: &Value, cwd: &Path) -> bool {
         .unwrap_or(false)
 }
 
-pub(crate) fn resolve(cwd: &Path, raw: &str) -> PathBuf {
+pub fn resolve(cwd: &Path, raw: &str) -> PathBuf {
     let home = || crate::platform::home_dir().unwrap_or_else(|| PathBuf::from("~"));
     let path = if raw == "~" {
         home()
@@ -10266,7 +10266,7 @@ fn sets_aside_in_auto(tool: &str, content: Option<&str>) -> bool {
         || crate::sdk_control::initialize::code_running_mcp_tool(tool)
 }
 
-pub(crate) fn allow_rule_unused_in(tool: &str, content: Option<&str>, mode: &str) -> bool {
+pub fn allow_rule_unused_in(tool: &str, content: Option<&str>, mode: &str) -> bool {
     if tool == "Bash" && mode != "auto" {
         return false;
     }

@@ -13,6 +13,6 @@ fn convert(value: &Value) -> Yaml {
     }
 }
 
-pub(crate) fn stringify(value: &Value) -> String {
+pub fn stringify(value: &Value) -> String {
     stringify_any(&convert(value))
 }

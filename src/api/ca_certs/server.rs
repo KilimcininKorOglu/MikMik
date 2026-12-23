@@ -42,7 +42,7 @@ pub(super) fn serves(parsed: &Parsed<'_>) -> bool {
 
 /// The CA list a connection trusts: webpki's anchors and the same certificates
 /// as read for the checks webpki does not make.
-pub(crate) struct Trust {
+pub struct Trust {
     roots: Arc<rustls::RootCertStore>,
     trusted: Vec<Arc<Cert>>,
 }
@@ -67,7 +67,7 @@ fn invalid(error: CertificateError) -> Error {
 /// carries the variant's name, which `api::tls_certificate_code` reads back as
 /// the reference's code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Unanchored {
+pub enum Unanchored {
     /// `X509_V_ERR_DEPTH_ZERO_SELF_SIGNED_CERT`: a leaf naming itself as its
     /// issuer that the CA list does not hold.
     DepthZeroSelfSignedCert,

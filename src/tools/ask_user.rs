@@ -169,7 +169,7 @@ fn result_text(
     }
 }
 
-pub(crate) fn join_labels(values: &[&str]) -> String {
+pub fn join_labels(values: &[&str]) -> String {
     values
         .iter()
         .map(|v| {

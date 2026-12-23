@@ -197,7 +197,7 @@ fn wait_for_reload(_: &mut State) {
     super::app_state::mark_needs_refresh(super::app_state::Refresh::NotLoaded);
 }
 
-pub(crate) fn start(cwd: &Path, interactive: bool) {
+pub fn start(cwd: &Path, interactive: bool) {
     if !gate_on() || with(|state| std::mem::replace(&mut state.on, true)) {
         return;
     }
@@ -217,7 +217,7 @@ pub(crate) fn start(cwd: &Path, interactive: bool) {
     }
 }
 
-pub(crate) fn held(id: &str, record: &Value) -> bool {
+pub fn held(id: &str, record: &Value) -> bool {
     let origin = time_origin_ms();
     with(|state| {
         state.on
@@ -226,7 +226,7 @@ pub(crate) fn held(id: &str, record: &Value) -> bool {
     })
 }
 
-pub(crate) fn note_loaded<'a>(plugins: impl Iterator<Item = (&'a str, &'a Path)>, records: Option<&Value>) {
+pub fn note_loaded<'a>(plugins: impl Iterator<Item = (&'a str, &'a Path)>, records: Option<&Value>) {
     with(|state| {
         if !state.on || state.loaded.is_some() {
             return;
@@ -237,11 +237,11 @@ pub(crate) fn note_loaded<'a>(plugins: impl Iterator<Item = (&'a str, &'a Path)>
     });
 }
 
-pub(crate) fn reloaded() {
+pub fn reloaded() {
     with(|state| state.loaded = None);
 }
 
-pub(crate) fn installed_here(id: &str, record: &Value) {
+pub fn installed_here(id: &str, record: &Value) {
     let key = key_of(id, record);
     with(|state| {
         state.settled.insert(key.clone());
@@ -249,7 +249,7 @@ pub(crate) fn installed_here(id: &str, record: &Value) {
     });
 }
 
-pub(crate) fn ahead_of_turn() {
+pub fn ahead_of_turn() {
     let pending = with(|state| {
         state.past_start |= open_to_sandbox();
         if !state.on || state.past_start {

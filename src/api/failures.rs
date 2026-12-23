@@ -78,7 +78,7 @@ fn status_name(status: u16) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn sdk_message(status: u16, body: &str) -> String {
+pub fn sdk_message(status: u16, body: &str) -> String {
     let parsed = serde_json::from_str::<Value>(body).ok().filter(|value| !value.is_null());
     let text = match &parsed {
         Some(value) => match value.get("message").filter(|message| !message.is_null() && message.as_str() != Some("")) {
@@ -113,7 +113,7 @@ pub(super) fn envelope_message(body: &str) -> Option<String> {
     usable(parsed.pointer("/error/message").and_then(Value::as_str)).or_else(|| usable(parsed.get("message").and_then(Value::as_str)))
 }
 
-pub(crate) fn summarize(status: u16, body: &str) -> String {
+pub fn summarize(status: u16, body: &str) -> String {
     let message = sdk_message(status, body);
     let line = if message.contains("{\"") {
         envelope_message(body).map(|inner| if status != 0 { format!("{status} {inner}") } else { inner })
@@ -150,12 +150,12 @@ pub(crate) fn summarize(status: u16, body: &str) -> String {
     cleaned.trim_end().to_string()
 }
 
-pub(crate) fn summarize_message(status: u16, body: &str) -> String {
+pub fn summarize_message(status: u16, body: &str) -> String {
     let line = summarize(status, body);
     line.strip_prefix(&format!("{status} ")).map(str::to_string).unwrap_or(line)
 }
 
-pub(crate) fn local_spend_reset(message: &str, reset: f64) -> Option<String> {
+pub fn local_spend_reset(message: &str, reset: f64) -> Option<String> {
     use chrono::Datelike;
     let at = chrono::DateTime::from_timestamp_millis((reset * 1000.0) as i64).filter(|at| at.timestamp_millis() > 0)?;
     let mut parts: Vec<String> = message.split(" \u{b7} ").map(str::to_string).collect();
@@ -168,13 +168,13 @@ pub(crate) fn local_spend_reset(message: &str, reset: f64) -> Option<String> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Edge {
+pub enum Edge {
     Origin,
     Cloudflare,
     Other,
 }
 
-pub(crate) fn edge_of(headers: &HeaderMap) -> Edge {
+pub fn edge_of(headers: &HeaderMap) -> Edge {
     let get = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
     if get("request-id").is_some_and(|id| super::errors::anthropic_request_id(id.trim())) {
         return Edge::Origin;
@@ -184,7 +184,7 @@ pub(crate) fn edge_of(headers: &HeaderMap) -> Edge {
     if ray || cloudflare { Edge::Cloudflare } else { Edge::Other }
 }
 
-pub(crate) struct Failure<'a> {
+pub struct Failure<'a> {
     pub status: u16,
     pub body: &'a str,
     pub error_type: Option<&'a str>,
@@ -254,7 +254,7 @@ fn pdf_invalid(non_interactive: bool) -> &'static str {
     }
 }
 
-pub(crate) fn image_too_large(non_interactive: bool) -> &'static str {
+pub fn image_too_large(non_interactive: bool) -> &'static str {
     if non_interactive {
         "Image was too large. Try resizing the image or using a different approach."
     } else {
@@ -309,7 +309,7 @@ const DOCUMENT_SHAPES: [&str; 7] = [
     "does not support pdfs",
 ];
 
-pub(crate) fn is_media_error(message: &str) -> bool {
+pub fn is_media_error(message: &str) -> bool {
     media_kind(message).is_some()
 }
 
@@ -415,7 +415,7 @@ pub(super) fn provider_context_overflow(lower: &str, error_type: Option<&str>) -
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Override {
+pub struct Override {
     pub text: String,
     pub kind: &'static str,
     pub names: ApiNames,
@@ -447,7 +447,7 @@ fn media_removed_names(kind: &str, message: &str, unsupported: bool) -> ApiNames
     ApiNames::named("media_removed").with_params(params)
 }
 
-pub(crate) fn override_text(failure: &Failure) -> Option<Override> {
+pub fn override_text(failure: &Failure) -> Option<Override> {
     let sdk = sdk_message(failure.status, failure.body);
     let lower = sdk.to_lowercase();
     let quiet = failure.non_interactive;
@@ -592,7 +592,7 @@ pub(super) fn login_refusal(status: u16, body: &str, would_prompt: bool, direct:
         .then(|| Override::new(format!("API Error: {}", summarize(status, body)), "authentication_failed"))
 }
 
-pub(crate) fn sign_in_cannot_help(body: &str) -> bool {
+pub fn sign_in_cannot_help(body: &str) -> bool {
     let parsed = serde_json::from_str::<Value>(body).ok();
     refusal_precludes_login(401, parsed.as_ref(), body)
 }
@@ -617,7 +617,7 @@ fn refusal_precludes_login(status: u16, parsed: Option<&Value>, body: &str) -> b
 const BILLING_URL: &str = "https://platform.claude.com/settings/billing";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Provider {
+pub enum Provider {
     Bedrock,
     AnthropicAws,
     Mantle,
@@ -628,7 +628,7 @@ pub(crate) enum Provider {
 }
 
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct ProviderContext<'a> {
+pub struct ProviderContext<'a> {
     pub auth_skipped: bool,
     pub refresh_command: Option<&'a str>,
     pub host_managed: bool,
@@ -637,7 +637,7 @@ pub(crate) struct ProviderContext<'a> {
 
 const HOST_MANAGED: &str = " \u{b7} credentials are managed by this environment \u{2014} retry, or contact your administrator";
 
-pub(crate) fn provider_auth_failure(provider: Provider, status: u16, line: &str, picker: Option<&str>, context: ProviderContext) -> Option<Override> {
+pub fn provider_auth_failure(provider: Provider, status: u16, line: &str, picker: Option<&str>, context: ProviderContext) -> Option<Override> {
     if !matches!(status, 401 | 403) {
         return None;
     }
@@ -724,7 +724,7 @@ pub(crate) fn provider_auth_failure(provider: Provider, status: u16, line: &str,
     )
 }
 
-pub(crate) struct BedrockContext<'a> {
+pub struct BedrockContext<'a> {
     pub wire: &'a dyn Fn(&str) -> String,
     pub session_model: Option<&'a str>,
     pub main_thread: bool,
@@ -734,7 +734,7 @@ pub(crate) struct BedrockContext<'a> {
     pub suggestion: Option<String>,
 }
 
-pub(crate) fn bedrock_model_failure(status: u16, line: &str, model: &str, picker: Option<&str>, context: &BedrockContext<'_>) -> Option<Override> {
+pub fn bedrock_model_failure(status: u16, line: &str, model: &str, picker: Option<&str>, context: &BedrockContext<'_>) -> Option<Override> {
     let refused = access_verdict("bedrock", status, line, None) == Verdict::Refused;
     if !line.to_lowercase().contains("model id") && !refused {
         return None;
@@ -853,7 +853,7 @@ fn unconfirmed_profile_text(found: &Unconfirmed, id: &str, failed: &str, choose:
     format!("MikMik couldn't confirm that your account has this {prefix}.* profile.{global}{allow}{tail}")
 }
 
-pub(crate) fn suggested_replacement(model: &str, id_for: &dyn Fn(&crate::model_catalog::Entry) -> String, retired: &dyn Fn(&str) -> bool) -> Option<String> {
+pub fn suggested_replacement(model: &str, id_for: &dyn Fn(&crate::model_catalog::Entry) -> String, retired: &dyn Fn(&str) -> bool) -> Option<String> {
     use crate::model_catalog::{Entry, ENTRIES};
     const RANKS: [&str; 3] = ["fable", "opus", "sonnet"];
     let rank = |family: &str| RANKS.iter().position(|known| *known == family).unwrap_or(RANKS.len());
@@ -895,7 +895,7 @@ pub(crate) fn suggested_replacement(model: &str, id_for: &dyn Fn(&crate::model_c
     fallback.map(id_for).filter(|id| !retired(id))
 }
 
-pub(crate) fn bedrock_region_prefix(region: &str) -> String {
+pub fn bedrock_region_prefix(region: &str) -> String {
     if region.starts_with("us-gov-") {
         return "us-gov".to_string();
     }
@@ -910,7 +910,7 @@ pub(crate) fn bedrock_region_prefix(region: &str) -> String {
     })
 }
 
-pub(crate) fn bedrock_catalog_id(entry: &crate::model_catalog::Entry, profiles: Option<&[String]>, region_prefix: &str) -> String {
+pub fn bedrock_catalog_id(entry: &crate::model_catalog::Entry, profiles: Option<&[String]>, region_prefix: &str) -> String {
     let overridden = crate::config::merged_setting("modelOverrides")
         .and_then(|overrides| overrides.get(entry.first_party).and_then(Value::as_str).filter(|id| !id.is_empty()).map(str::to_string));
     if let Some(id) = overridden {
@@ -924,14 +924,14 @@ pub(crate) fn bedrock_catalog_id(entry: &crate::model_catalog::Entry, profiles: 
     }
 }
 
-pub(crate) fn retired_id(id: &str) -> bool {
+pub fn retired_id(id: &str) -> bool {
     crate::model::deprecation(id).is_some_and(|deprecation| deprecation.remapped_to.is_some() || deprecation.past)
 }
 
 const EDGE_BLOCKED: &str = "API Error: Request blocked before it reached Anthropic's API (HTTP 403) \u{b7} the network this request came from isn't allowed: usually an unsupported region, or a VPN, proxy or hosting network \u{b7} signing in again won't change this \u{b7} check your VPN or network and retry \u{b7} supported regions: https://anthropic.com/supported-countries";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Verdict {
+pub enum Verdict {
     Credential,
     Outdated,
     Refused,
@@ -956,7 +956,7 @@ fn aws_credential_failure(error_type: Option<&str>, message: &str) -> bool {
     CREDENTIAL.is_match(&text)
 }
 
-pub(crate) fn access_verdict(provider: &str, status: u16, message: &str, error_type: Option<&str>) -> Verdict {
+pub fn access_verdict(provider: &str, status: u16, message: &str, error_type: Option<&str>) -> Verdict {
     let credential = aws_credential_failure(error_type, message)
         || AWS_CREDENTIAL_ERRORS.iter().any(|name| message.contains(name) || error_type.is_some_and(|kind| kind.contains(name)));
     if matches!(provider, "bedrock" | "mantle") && credential {
@@ -1017,7 +1017,7 @@ fn foundry_deployment_missing(body_or_message: &str) -> bool {
         .unwrap_or(false)
 }
 
-pub(crate) fn access_refusal_is_final(provider: &str, status: u16, message: &str) -> bool {
+pub fn access_refusal_is_final(provider: &str, status: u16, message: &str) -> bool {
     matches!(access_verdict(provider, status, message, None), Verdict::Refused | Verdict::Denied)
 }
 
@@ -1030,7 +1030,7 @@ const CONNECTION_CODES: [&str; 18] = [
 /// The typed kind of a TLS failure's API error (2.1.337 @338503999
 /// [337-flow]): the untrusted-authority codes, a failed certificate signature,
 /// then any other certificate code; a handshake failure has none.
-pub(crate) fn tls_failure_names(code: Option<&str>) -> ApiNames {
+pub fn tls_failure_names(code: Option<&str>) -> ApiNames {
     match code {
         Some(
             "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
@@ -1045,7 +1045,7 @@ pub(crate) fn tls_failure_names(code: Option<&str>) -> ApiNames {
     }
 }
 
-pub(crate) fn transport_failure(code: Option<&str>, line: &str) -> (String, ApiNames) {
+pub fn transport_failure(code: Option<&str>, line: &str) -> (String, ApiNames) {
     let names = match code {
         Some(code) if CONNECTION_CODES.contains(&code) => ApiNames::named("connection_failed"),
         _ => ApiNames::default(),

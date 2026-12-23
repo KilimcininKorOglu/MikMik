@@ -913,7 +913,7 @@ fn settings_file(source: &str, cwd: &Path) -> Option<String> {
     Some(path.display().to_string())
 }
 
-pub(crate) fn claude_ai_auth_possible(helper: bool) -> bool {
+pub fn claude_ai_auth_possible(helper: bool) -> bool {
     let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.trim().is_empty());
     if crate::tips::provider() != "firstParty" {
         return false;
@@ -975,7 +975,7 @@ fn shown(text: &str) -> String {
         .collect()
 }
 
-pub(crate) fn registry_unreadable(dir: &Path) -> bool {
+pub fn registry_unreadable(dir: &Path) -> bool {
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(error) => return error.kind() != std::io::ErrorKind::NotFound,

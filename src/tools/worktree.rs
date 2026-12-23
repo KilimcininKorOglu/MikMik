@@ -189,11 +189,11 @@ fn bounded_git(command: &mut Command, timeout: std::time::Duration) -> std::io::
     Ok(run.output)
 }
 
-pub(crate) fn git_output(command: &mut Command) -> std::io::Result<std::process::Output> {
+pub fn git_output(command: &mut Command) -> std::io::Result<std::process::Output> {
     bounded_git(command, std::time::Duration::from_secs(30))
 }
 
-pub(crate) fn git(cwd: &Path, args: &[&str]) -> Result<String, String> {
+pub fn git(cwd: &Path, args: &[&str]) -> Result<String, String> {
     let output = git_output(crate::platform::command("git")
         .arg("-C")
         .arg(cwd)
@@ -212,10 +212,10 @@ fn toplevel(cwd: &Path) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-pub(crate) fn root_of(dir: &Path) -> Option<PathBuf> {
+pub fn root_of(dir: &Path) -> Option<PathBuf> {
     toplevel(dir).map(|root| crate::platform::canonicalize(&root).unwrap_or(root))
 }
-pub(crate) fn create_agent_worktree(cwd: &Path, name: &str) -> anyhow::Result<PathBuf> {
+pub fn create_agent_worktree(cwd: &Path, name: &str) -> anyhow::Result<PathBuf> {
     let root_output = git_output(agent_git(cwd).args(["rev-parse", "--show-toplevel"]))?;
     anyhow::ensure!(root_output.status.success(), "Cannot create isolated worktree: {}", String::from_utf8_lossy(&root_output.stderr).trim());
     let root = crate::platform::canonicalize(String::from_utf8_lossy(&root_output.stdout).trim())?;
@@ -273,7 +273,7 @@ fn agent_git(cwd: &Path) -> Command {
     command
 }
 
-pub(crate) fn remove_agent_worktree_if_unchanged(path: &Path) -> anyhow::Result<bool> {
+pub fn remove_agent_worktree_if_unchanged(path: &Path) -> anyhow::Result<bool> {
     if !holds_no_connector_downloads(path) || crate::tools::bash::running_shell_in(path).is_some() {
         return Ok(false);
     }
@@ -358,7 +358,7 @@ pub fn short_word_slug() -> String {
     format!("{}-{}", random_word(ADJECTIVES), random_word(GERUNDS))
 }
 
-pub(crate) fn name_error(name: &str) -> Option<String> {
+pub fn name_error(name: &str) -> Option<String> {
     let length = name.encode_utf16().count();
     if length > MAX_NAME {
         return Some(format!("Invalid worktree name: must be {MAX_NAME} characters or fewer (got {length})"));
@@ -995,12 +995,12 @@ fn work_summary(state: &WorktreeSession, read_heads: bool) -> Option<(usize, AtS
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) enum Downloads {
+pub enum Downloads {
     Count(usize),
     Unknown,
 }
 
-pub(crate) fn connector_downloads_name(name: &str) -> bool {
+pub fn connector_downloads_name(name: &str) -> bool {
     let folded: String = name.to_lowercase().replace('\u{17f}', "s").chars().filter(|c| !matches!(c, '\u{200c}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{206a}'..='\u{206f}' | '\u{feff}')).collect();
     folded.strip_prefix(CONNECTOR_DOWNLOADS).is_some_and(|rest| {
         let rest = rest.trim_start_matches(['.', ' ']);
@@ -1008,7 +1008,7 @@ pub(crate) fn connector_downloads_name(name: &str) -> bool {
     })
 }
 
-pub(crate) fn connector_downloads(worktree: &Path) -> Downloads {
+pub fn connector_downloads(worktree: &Path) -> Downloads {
     let entries = match std::fs::read_dir(worktree) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Downloads::Count(0),
@@ -1043,7 +1043,7 @@ pub(crate) fn connector_downloads(worktree: &Path) -> Downloads {
     Downloads::Count(total)
 }
 
-pub(crate) fn holds_no_connector_downloads(worktree: &Path) -> bool {
+pub fn holds_no_connector_downloads(worktree: &Path) -> bool {
     connector_downloads(worktree) == Downloads::Count(0)
 }
 
@@ -1102,12 +1102,12 @@ fn discard_refusal(state: &WorktreeSession, read_heads: bool, running: &str) -> 
     (!running.is_empty()).then(|| format!("{} {WAIT_FOR_TASK}", running.trim_start()))
 }
 
-pub(crate) enum ExitCheck {
+pub enum ExitCheck {
     Left(&'static str),
     Ask(String),
 }
 
-pub(crate) fn exit_check(rt: &Runtime, input: &Value, auto_mode: bool) -> Option<ExitCheck> {
+pub fn exit_check(rt: &Runtime, input: &Value, auto_mode: bool) -> Option<ExitCheck> {
     let discard = input.get("discard_changes").and_then(Value::as_bool) == Some(true);
     let Some(state) = rt.worktree_session() else {
         return discard.then_some(ExitCheck::Left("The session left its worktree before this call ran."));

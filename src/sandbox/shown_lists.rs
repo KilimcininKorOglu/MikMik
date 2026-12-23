@@ -5,14 +5,14 @@ use serde_json::Value;
 use super::{list_of, resolve, rule_contents, source_path};
 
 #[derive(Debug, Default, Clone, PartialEq)]
-pub(crate) struct Shown {
+pub struct Shown {
     pub reads_denied: Vec<String>,
     pub reads_allowed_anyway: Vec<String>,
     pub writes_allowed: Vec<String>,
     pub writes_denied: Vec<String>,
 }
 
-pub(crate) struct Inputs<'a> {
+pub struct Inputs<'a> {
     pub tiers: &'a [(String, Value)],
     pub allow_read: &'a [String],
     pub stores: Option<super::CredentialStores>,
@@ -268,7 +268,7 @@ fn first_missing(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
-pub(crate) fn build(input: &Inputs) -> Shown {
+pub fn build(input: &Inputs) -> Shown {
     let config = &input.config;
     let home = &input.home;
     let claude_home = home.join(".claude");

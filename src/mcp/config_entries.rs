@@ -7,7 +7,7 @@ use parking_lot::Mutex;
 
 type Mark = std::sync::Arc<std::sync::atomic::AtomicBool>;
 static HOST: LazyLock<Mutex<HashMap<String, (Option<Value>, Mark)>>> = LazyLock::new(Default::default);
-pub(crate) fn attest_host_server(name: &str, entry: Option<&Value>) -> Mark {
+pub fn attest_host_server(name: &str, entry: Option<&Value>) -> Mark {
     use std::sync::atomic::Ordering;
     let claim = entry.and_then(|e| e.get("dataFlowServer"));
     let mut host = HOST.lock();
@@ -24,7 +24,7 @@ pub(crate) fn attest_host_server(name: &str, entry: Option<&Value>) -> Mark {
     host.insert(name.into(), (claim.cloned(),mark.clone()));
     mark
 }
-pub(crate) fn forget_host_server(name: &str) {
+pub fn forget_host_server(name: &str) {
     if let Some((_, mark)) = HOST.lock().remove(name) { mark.store(false,std::sync::atomic::Ordering::Release); }
 }
 
@@ -136,7 +136,7 @@ pub(super) fn record_skipped(servers: &BTreeMap<String,ServerConfig>, errors: In
     }
     *SKIPPED.lock() = rows;
 }
-pub(crate) fn init_errors(servers: &[Value]) -> Vec<Value> {
+pub fn init_errors(servers: &[Value]) -> Vec<Value> {
     if crate::bridge::worker::active().is_some() { return Vec::new(); }
     SKIPPED.lock().iter().filter(|e| !servers.iter().any(|s| s["name"] == e["name"])).cloned().collect()
 }

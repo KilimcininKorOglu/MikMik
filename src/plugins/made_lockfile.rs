@@ -15,7 +15,7 @@ const CONFIG_TIMEOUT: Duration = Duration::from_millis(10_000);
 const INSTALL_TIMEOUT: Duration = Duration::from_millis(60_000);
 const NPM_REGISTRY: &str = "https://registry.npmjs.org/";
 const BEFORE_ANY_RELEASE: &str = "1970-01-02T00:00:00.000Z";
-pub(crate) const LOCAL_FAILURES: [&str; 5] = ["npm_failed", "not_installed", "install_unreadable", "install_differs", "own_settings"];
+pub const LOCAL_FAILURES: [&str; 5] = ["npm_failed", "not_installed", "install_unreadable", "install_differs", "own_settings"];
 const LOCAL_RETRY_MS: i64 = 600_000;
 const OTHER_RETRY_MS: i64 = 86_400_000;
 const INSTALL_RETRY_MS: i64 = 600_000;
@@ -36,7 +36,7 @@ const SCRIPT_ALLOWED: [(&str, &str); 6] = [
 ];
 const PACKAGE_LISTS: [&str; 5] = ["devDependencies", "peerDependenciesMeta", "peerDependencies", "dependencies", "optionalDependencies"];
 const COVERAGE_GATE: &str = "tengu_fluttering_starlight";
-pub(crate) const LAUNCH_GATE: &str = "tengu_cozy_horizon";
+pub const LAUNCH_GATE: &str = "tengu_cozy_horizon";
 
 static NOT_RESOLVED: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"\bcode (?:ETARGET|ENOVERSIONS|ERESOLVE|E404|EALLOW[A-Z]+|EUNSUPPORTEDPROTOCOL|ENOENT)\b").expect("valid regex")
@@ -53,7 +53,7 @@ static NPX_FLAG: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r"^(?:-[yqs]+|--yes(?:=true)?|--quiet|--silent|--prefer-(?:on|off)line)$").expect("valid regex"));
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Failure {
+pub enum Failure {
     Reason(&'static str),
     Unusable(String),
     Other(String),
@@ -98,11 +98,11 @@ fn platform() -> (&'static str, &'static str) {
     (crate::platform::node_platform(), crate::platform::node_arch())
 }
 
-pub(crate) fn packages_root() -> PathBuf {
+pub fn packages_root() -> PathBuf {
     crate::config::config_dir().join("plugins").join("packages")
 }
 
-pub(crate) fn folder_key(parts: &[&str]) -> String {
+pub fn folder_key(parts: &[&str]) -> String {
     let (os, arch) = platform();
     let joined = [os, arch].iter().chain(parts.iter()).copied().collect::<Vec<_>>().join("\0");
     let digest = Sha256::digest(joined.as_bytes());
@@ -204,7 +204,7 @@ fn clear_stale_scratch(folder: &Path) {
     }
 }
 
-pub(crate) struct Run {
+pub struct Run {
     pub(crate) code: Option<i32>,
     pub(crate) stdout: String,
     pub(crate) stderr: String,
@@ -214,7 +214,7 @@ fn coverage_on() -> bool {
     crate::flags::on(COVERAGE_GATE)
 }
 
-pub(crate) fn npm_args(work: &Path, args: &[String], coverage: bool) -> Vec<String> {
+pub fn npm_args(work: &Path, args: &[String], coverage: bool) -> Vec<String> {
     let mut out = vec![format!("--git={}", work.join("git-is-disabled").display())];
     if coverage {
         out.push(format!("--script-shell={}", work.join("scripts-are-disabled").display()));
@@ -225,7 +225,7 @@ pub(crate) fn npm_args(work: &Path, args: &[String], coverage: bool) -> Vec<Stri
     out
 }
 
-pub(crate) fn lock_args(before: &str, tag: &str) -> Vec<String> {
+pub fn lock_args(before: &str, tag: &str) -> Vec<String> {
     [
         "install", "--package-lock-only", "--package-lock=true", "--save=true", "--dry-run=false", "--global=false", "--location=project",
         "--loglevel=error", "--lockfile-version=3", "--omit-lockfile-registry-resolved=false", "--install-strategy=hoisted", "--ignore-scripts",
@@ -260,14 +260,14 @@ fn npm(work: &Path, args: &[String], timeout: Duration) -> Run {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct NpmSettings {
+pub struct NpmSettings {
     pub(crate) registry: String,
     pub(crate) own_registry: bool,
     pub(crate) own_scope_registry: bool,
     pub(crate) own_limit: bool,
 }
 
-pub(crate) fn npm_settings_keys(package: &str) -> Vec<String> {
+pub fn npm_settings_keys(package: &str) -> Vec<String> {
     let mut keys = vec!["registry".to_string()];
     if package.starts_with('@') {
         keys.push(format!("{}:registry", package.split('/').next().unwrap_or(package)));
@@ -276,7 +276,7 @@ pub(crate) fn npm_settings_keys(package: &str) -> Vec<String> {
     keys
 }
 
-pub(crate) fn npm_settings(package: &str, succeeded: bool, stdout: &str) -> Option<NpmSettings> {
+pub fn npm_settings(package: &str, succeeded: bool, stdout: &str) -> Option<NpmSettings> {
     let keys = npm_settings_keys(package);
     let registries = if package.starts_with('@') { 2 } else { 1 };
     let lines: Vec<&str> = regex::Regex::new(r"\r?\n").expect("valid regex").split(stdout.trim()).collect();
@@ -293,7 +293,7 @@ pub(crate) fn npm_settings(package: &str, succeeded: bool, stdout: &str) -> Opti
     })
 }
 
-pub(crate) fn lock_failure(stderr: &str, name: &str, version: &str) -> &'static str {
+pub fn lock_failure(stderr: &str, name: &str, version: &str) -> &'static str {
     if stderr.contains(&format!("found for {name}@{version} ")) || format!("{stderr}\n").contains(&format!("available for {name}\n")) {
         "no_version_at_time"
     } else if NOT_RESOLVED.is_match(stderr) {
@@ -303,7 +303,7 @@ pub(crate) fn lock_failure(stderr: &str, name: &str, version: &str) -> &'static 
     }
 }
 
-pub(crate) fn rewrite_links(lockfile: &mut Value, registry: &str) -> Done<()> {
+pub fn rewrite_links(lockfile: &mut Value, registry: &str) -> Done<()> {
     let base = reqwest::Url::parse(registry).map_err(|error| Failure::Other(error.to_string()))?;
     let path = base.path();
     let prefix = format!("{}{}", base.origin().ascii_serialization(), if path.ends_with('/') { path.to_string() } else { format!("{path}/") });
@@ -322,13 +322,13 @@ pub(crate) fn rewrite_links(lockfile: &mut Value, registry: &str) -> Done<()> {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct Made {
+pub struct Made {
     pub(crate) made_for: Option<String>,
     pub(crate) failed: Option<MadeFailure>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct MadeFailure {
+pub struct MadeFailure {
     pub(crate) time: String,
     pub(crate) at: f64,
     pub(crate) reason: String,
@@ -369,12 +369,12 @@ impl Made {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Next {
+pub enum Next {
     Make,
     Keep(&'static str),
 }
 
-pub(crate) fn next_step(made: &Made, time: Option<&str>, is_time_checked: bool, now: i64, offline: bool) -> Next {
+pub fn next_step(made: &Made, time: Option<&str>, is_time_checked: bool, now: i64, offline: bool) -> Next {
     let Some(time) = time else { return Next::Keep("no_time") };
     if made.made_for.is_some() && !(is_time_checked && made.made_for.as_deref() != Some(time)) {
         return Next::Keep("no_time");
@@ -413,7 +413,7 @@ pub(super) fn directory_access_allowed() -> bool {
         && super::install_policy::source_allowed(&json!({"source": "pluginDirectory"}))
 }
 
-pub(crate) struct Request<'a> {
+pub struct Request<'a> {
     pub(crate) plugin_source: &'a str,
     pub(crate) name: &'a str,
     pub(crate) version: &'a str,
@@ -421,7 +421,7 @@ pub(crate) struct Request<'a> {
     pub(crate) is_time_checked: bool,
 }
 
-pub(crate) fn install_program_from_made_lockfile(request: &Request) -> Done<PathBuf> {
+pub fn install_program_from_made_lockfile(request: &Request) -> Done<PathBuf> {
     let folder = packages_root().join(folder_key(&[request.plugin_source, request.name, request.version]));
     let lock = one_at_a_time(&folder);
     let _held = lock.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -523,7 +523,7 @@ fn make_and_install(folder: &Path, name: &str, version: &str, time: &str) -> Don
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct Locked {
+pub struct Locked {
     pub(crate) folder: String,
     pub(crate) entries: Vec<(String, Map<String, Value>)>,
     pub(crate) install_record: &'static str,
@@ -574,7 +574,7 @@ fn script_allowed(key: &str, entry: &Map<String, Value>, raw: &Map<String, Value
         })
 }
 
-pub(crate) fn check_lockfile(dir: &Path, name: &str, version: &str) -> Done<Locked> {
+pub fn check_lockfile(dir: &Path, name: &str, version: &str) -> Done<Locked> {
     let present: Vec<String> = std::fs::read_dir(dir)?.flatten().map(|entry| fold(&entry.file_name().to_string_lossy())).collect();
     let lockfile_name = LOCKFILES.iter().copied().find(|file| present.iter().any(|name| name == file)).unwrap_or("");
     check(["npm-shrinkwrap.json", "package-lock.json"].iter().any(|file| present.iter().any(|name| name == file)), "not_pinned")?;
@@ -888,7 +888,7 @@ fn check_dependencies(dir: &Path, locked: &Locked) -> Done<()> {
     Ok(())
 }
 
-pub(crate) fn install_locked_program(dir: &Path, name: &str, version: &str) -> Done<PathBuf> {
+pub fn install_locked_program(dir: &Path, name: &str, version: &str) -> Done<PathBuf> {
     let locked = check_lockfile(dir, name, version)?;
     let folder = packages_folder(&locked)?;
     check_install(&folder, &locked)?;
@@ -911,7 +911,7 @@ fn unsafe_reason(reason: &str) -> Option<&'static str> {
     })
 }
 
-pub(crate) fn launch_refusal(reason: &str) -> Option<String> {
+pub fn launch_refusal(reason: &str) -> Option<String> {
     if SOFT_FAILURES.contains(&reason) {
         return None;
     }
@@ -928,13 +928,13 @@ pub(crate) fn launch_refusal(reason: &str) -> Option<String> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct NpxPackage {
+pub struct NpxPackage {
     pub(crate) at: usize,
     pub(crate) name: String,
     pub(crate) spec: String,
 }
 
-pub(crate) fn npx_package(args: &[String]) -> Option<NpxPackage> {
+pub fn npx_package(args: &[String]) -> Option<NpxPackage> {
     let first = args.iter().position(|arg| !NPX_FLAG.is_match(arg))?;
     let at = if args[first] == "--" { first + 1 } else { first };
     let word = args.get(at).map(String::as_str).unwrap_or("");
@@ -948,13 +948,13 @@ pub(crate) fn npx_package(args: &[String]) -> Option<NpxPackage> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Launch {
+pub enum Launch {
     Program { command: String, args: Vec<String> },
     Refused(String),
     AsDeclared(Option<&'static str>),
 }
 
-pub(crate) fn launch_from_made_lockfile(plugin_source: &str, args: &[String], time: Option<&str>, is_time_checked: bool, enforce: bool) -> Launch {
+pub fn launch_from_made_lockfile(plugin_source: &str, args: &[String], time: Option<&str>, is_time_checked: bool, enforce: bool) -> Launch {
     let Some(package) = npx_package(args) else { return Launch::AsDeclared(None) };
     let Some(version) = crate::updater::Version::parse(&package.spec).map(|version| version.to_string()) else { return Launch::AsDeclared(None) };
     let request = Request { plugin_source, name: &package.name, version: &version, time, is_time_checked };
@@ -973,7 +973,7 @@ pub(crate) fn launch_from_made_lockfile(plugin_source: &str, args: &[String], ti
     }
 }
 
-pub(crate) fn launch_mode() -> String {
+pub fn launch_mode() -> String {
     crate::config::growthbook_feature(LAUNCH_GATE).and_then(|value| value.as_str().map(str::to_string)).unwrap_or_else(|| "off".into())
 }
 

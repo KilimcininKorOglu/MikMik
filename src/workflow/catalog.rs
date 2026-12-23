@@ -6,19 +6,19 @@ use serde_json::Value;
 use super::save::{self, Scope};
 use crate::commands::{CommandScope, CustomCommand};
 
-pub(crate) const MAX_SCRIPT_BYTES: u64 = 524_288;
+pub const MAX_SCRIPT_BYTES: u64 = 524_288;
 
-pub(crate) const DEEP_RESEARCH: &str = include_str!("../../assets/deep-research.js");
+pub const DEEP_RESEARCH: &str = include_str!("../../assets/deep-research.js");
 
 #[derive(Clone, Debug)]
-pub(crate) struct Workflow {
+pub struct Workflow {
     pub name: String,
     pub path: Option<PathBuf>,
     pub script: String,
     metadata: Option<(Scope, Value)>,
 }
 
-pub(crate) fn read_script(path: &Path) -> Option<String> {
+pub fn read_script(path: &Path) -> Option<String> {
     let metadata = std::fs::metadata(path).ok()?;
     if !metadata.is_file() || metadata.len() > MAX_SCRIPT_BYTES {
         return None;
@@ -126,7 +126,7 @@ fn custom(cwd: &Path, guarded: bool) -> Vec<Workflow> {
     list
 }
 
-pub(crate) fn built_in() -> Vec<Workflow> {
+pub fn built_in() -> Vec<Workflow> {
     vec![Workflow { name: "deep-research".into(), path: None, script: DEEP_RESEARCH.to_string(), metadata: None }]
 }
 
@@ -177,7 +177,7 @@ fn plugin_workflows(cwd: &Path) -> Vec<Workflow> {
     found
 }
 
-pub(crate) fn all(cwd: &Path) -> Vec<Workflow> {
+pub fn all(cwd: &Path) -> Vec<Workflow> {
     if crate::config::safe_mode() {
         return built_in();
     }
@@ -240,13 +240,13 @@ fn slash_command(workflow: Workflow) -> Option<CustomCommand> {
     })
 }
 
-pub(crate) fn invocable_name(name: &str) -> bool {
+pub fn invocable_name(name: &str) -> bool {
     !name.is_empty() && !name.starts_with('/') && !name.chars().any(|ch| {
         crate::session_title::js_space(ch) || ch.is_control() || matches!(ch, '@' | '\u{061c}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}')
     })
 }
 
-pub(crate) fn not_found(name: &str, list: &[Workflow]) -> String {
+pub fn not_found(name: &str, list: &[Workflow]) -> String {
     let names: Vec<&str> = list.iter().map(|workflow| workflow.name.as_str()).collect();
     let available = if names.is_empty() { "(none)".to_string() } else { names.join(", ") };
     format!("Workflow \"{name}\" not found. Available: {available}")

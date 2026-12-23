@@ -2953,7 +2953,7 @@ fn strict_run(doc: &Doc, kept_at: &[(&'static str, Vec<usize>)]) -> Vec<Issue> {
     out
 }
 
-pub(crate) const MANAGED_ONLY: [&str; 5] = ["managedMcpServers", "isolation", "attributionProjectPolicy", "deniedModels", "availableModelsMatch"];
+pub const MANAGED_ONLY: [&str; 5] = ["managedMcpServers", "isolation", "attributionProjectPolicy", "deniedModels", "availableModelsMatch"];
 
 fn managed_servers_anywhere() -> bool {
     matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop-3p" | "local-agent"))
@@ -2969,7 +2969,7 @@ fn server_name_lists(doc: &mut Doc) {
     }
 }
 
-pub(crate) fn entries_a_write_would_drop(raw: &Doc) -> Vec<String> {
+pub fn entries_a_write_would_drop(raw: &Doc) -> Vec<String> {
     MANAGED_ONLY
         .iter()
         .filter(|key| raw.contains_key(**key))
@@ -2977,7 +2977,7 @@ pub(crate) fn entries_a_write_would_drop(raw: &Doc) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn settings_for_write(mut raw: Doc) -> Doc {
+pub fn settings_for_write(mut raw: Doc) -> Doc {
     fold_aliases(&mut raw, "", &mut Vec::new());
     server_name_lists(&mut raw);
     if MANAGED_ONLY.iter().any(|key| raw.contains_key(*key) && !(*key == "managedMcpServers" && managed_servers_anywhere())) {

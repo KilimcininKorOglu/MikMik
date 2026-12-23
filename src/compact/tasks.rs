@@ -670,7 +670,7 @@ fn replay(rows: &[Value], fate: &Fate) -> Rebuilt {
     }
 }
 
-pub(crate) fn is_resume_row(row: &Value) -> bool {
+pub fn is_resume_row(row: &Value) -> bool {
     match row.get("type").and_then(Value::as_str) {
         Some("user") => row.get("toolUseResult").is_some_and(|value| !value.is_null()),
         _ => !is_boundary(row) || row.pointer("/compactMetadata/durationMs").is_some_and(|value| !value.is_null()),
@@ -687,13 +687,13 @@ pub fn rebuild(rows: &[Value]) -> Rebuilt {
     Rebuilt { highest_id: again.highest_id.max(first.highest_id), carried: Carried::DroppedOnRestart, ..again }
 }
 
-pub(crate) struct RestorePlan {
+pub struct RestorePlan {
     pub list: Rebuilt,
     pub restore_empty: bool,
     pub reserve_existing_ids: bool,
 }
 
-pub(crate) fn restore_plan(mut rows: Vec<Value>, worker: &Value, self_hosted: bool, rollout: bool) -> Option<RestorePlan> {
+pub fn restore_plan(mut rows: Vec<Value>, worker: &Value, self_hosted: bool, rollout: bool) -> Option<RestorePlan> {
     if !worker.is_object() || worker.get("readFailed") == Some(&Value::Bool(true)) {
         return None;
     }

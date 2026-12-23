@@ -115,7 +115,7 @@ The user cannot receive your response until the team is completely shut down.
 Shut down your team and prepare your final response for the user.")
 }
 
-pub(crate) fn print_shutdown_prompt(input_open: bool, sent: &mut bool) -> Option<&'static str> {
+pub fn print_shutdown_prompt(input_open: bool, sent: &mut bool) -> Option<&'static str> {
     let active = state(|state| state.as_ref().is_some_and(|team| !team.members.is_empty()));
     shutdown_prompt(input_open, active, sent)
 }
@@ -157,7 +157,7 @@ pub fn lead_color() -> &'static str {
     PALETTE[0]
 }
 
-pub(crate) fn add_member(member: Member) {
+pub fn add_member(member: Member) {
     state(|state| {
         if let Some(state) = state {
             state.members.retain(|existing| existing.agent_id != member.agent_id);
@@ -166,7 +166,7 @@ pub(crate) fn add_member(member: Member) {
     })
 }
 
-pub(crate) fn remove_member(name: &str) -> Option<Member> {
+pub fn remove_member(name: &str) -> Option<Member> {
     state(|state| {
         let state = state.as_mut()?;
         let at = state.members.iter().position(|member| member.name == name)?;

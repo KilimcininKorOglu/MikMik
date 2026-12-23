@@ -11,7 +11,7 @@ const IMDS: &str = "http://169.254.169.254";
 const IMDS_V6: &str = "http://[fd00:ec2::254]";
 const ROLE_PATH: &str = "/latest/meta-data/iam/security-credentials/";
 
-pub(crate) static AWS_SOURCE_WARNING: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+pub static AWS_SOURCE_WARNING: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 pub(super) fn warn_conflicting_sources() {
     if ["AWS_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"].iter().all(|name| crate::runtime_env::var_os(name).is_some_and(|v| !v.is_empty())) {

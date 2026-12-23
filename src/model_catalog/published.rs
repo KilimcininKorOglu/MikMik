@@ -5,12 +5,12 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
 
-pub(crate) const HOSTED_URL: &str = "https://downloads.claude.ai/model-catalog/v1/catalog.json";
+pub const HOSTED_URL: &str = "https://downloads.claude.ai/model-catalog/v1/catalog.json";
 const SIDECAR_SUFFIX: &str = ".raw-sig.json";
-pub(crate) const SIGNING_CONTEXT: &[u8] = b"claude-code-model-catalog-v1\0";
+pub const SIGNING_CONTEXT: &[u8] = b"claude-code-model-catalog-v1\0";
 const RELEASE_ROOT_ID: &str = "claude-code-release-signing-key";
 const RELEASE_ROOT_SPKI: &str = "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAp28rSV5I8HmK8CK9GixBUZR/gtJxeOCsRXO4EJiej40jzBmQA3cWXGosVO82ZfFsRKVTtMC5iB/HH9sxjncrmYNWGroJNbx29m/FgYQBgkCXT4AfFl6rnnXqRGLZOerj/4AqE4yQ1GZbhBgR55Z7ro0ieKK8RHYUspBKAFHyWRhCCz6THW6YRbf0p/hG/08TOY6Sj3cJ7/AEoTRf9ZmVNX1k0KvbUSiVGpGY9OIHWgxRJUF2pArU4o/hk+sqGAgEUh8Bjvjwvz6+quLXPg+y0Y8Ugb1Fg6BUppam/zydYY/Q/+yNjnuF154gD1jEeeir8R5czs6zUHSbo2yXUpAsIdWYo5End8vGsluVmFExnUWm/fTVMGoM5Wm3v1VRepMydEnJ+atz4oQdmPQcKNAip5GJO2uyk++xFr9CpKvlR5jral92toYV/m+mur3va8ydamWBo/qG7/wt0sdS81IwH6lcu0SQ39rgKD+bdoPLv05EqVMYTFRI2QZEsWGYTMs0DOrfCIJFH50qyD0x4sWw1gEWeG3jDgY8cj2StZz+zjqzUd05CibcCzEAGm1EQg5y9D40tIsAU1OI7bpgQ9V0lC8lrqE7zJY66UK9Z1daA8jrdDi6migNjHFrXfT3V4QvMthCIO05q05SS3x2G3ZpIgmI+CePUPB1pDf+lhPkU1MCAwEAAQ==";
-pub(crate) const MANAGED_ROOT_ID: &str = "managed-model-catalog-public-key";
+pub const MANAGED_ROOT_ID: &str = "managed-model-catalog-public-key";
 const MANAGED_KEY_MIN_BITS: usize = 2048;
 const DOCUMENT_MAX: usize = 2_097_152;
 const SIDECAR_MAX: usize = 16_384;
@@ -55,7 +55,7 @@ pub fn flush_log() {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Kind {
+pub enum Kind {
     Hosted,
     CustomUrl,
     File,
@@ -81,13 +81,13 @@ impl Kind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Root {
+pub struct Root {
     pub id: String,
     pub spki: Vec<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Trust {
+pub enum Trust {
     CompiledRoots(Vec<Root>),
     ManagedKey(Vec<Root>),
     Untrusted(&'static str),
@@ -103,19 +103,19 @@ impl Trust {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Source {
+pub struct Source {
     pub kind: Kind,
     pub url: String,
     pub trust: Trust,
     pub cache_key: String,
 }
 
-pub(crate) fn compiled_roots() -> Vec<Root> {
+pub fn compiled_roots() -> Vec<Root> {
     let spki = base64::engine::general_purpose::STANDARD.decode(RELEASE_ROOT_SPKI).unwrap_or_default();
     vec![Root { id: RELEASE_ROOT_ID.into(), spki }]
 }
 
-pub(crate) fn root_kind(root_id: Option<&str>) -> Option<&'static str> {
+pub fn root_kind(root_id: Option<&str>) -> Option<&'static str> {
     root_id.map(|id| if id == MANAGED_ROOT_ID { "managed_key" } else { "compiled_roots" })
 }
 
@@ -156,7 +156,7 @@ fn admin_source_settings() -> SourceSettings {
     settings
 }
 
-pub(crate) fn unconfirmed_remote_source() -> bool {
+pub fn unconfirmed_remote_source() -> bool {
     policy_source_settings() != SourceSettings::default()
         && crate::managed_settings::policy_origin() == Some("remote")
         && !crate::managed_settings::remote_verified()
@@ -210,7 +210,7 @@ fn kind_of(url: &reqwest::Url) -> Option<Kind> {
     }
 }
 
-pub(crate) fn cache_key(url: &str) -> String {
+pub fn cache_key(url: &str) -> String {
     hex(&Sha256::digest(url.as_bytes()))[..32].to_string()
 }
 
@@ -233,7 +233,7 @@ fn spki_pem(text: &str) -> Option<Vec<u8>> {
     (!der.is_empty() && base64::engine::general_purpose::STANDARD.encode(&der) == compact).then_some(der)
 }
 
-pub(crate) fn managed_key(pem: &str) -> Result<Vec<u8>, &'static str> {
+pub fn managed_key(pem: &str) -> Result<Vec<u8>, &'static str> {
     let der = spki_pem(pem).ok_or("not_spki_pem")?;
     let key = crate::gateway::pem::spki(&der).ok_or("not_spki_pem")?;
     if key.kind != "rsa" {
@@ -268,7 +268,7 @@ fn trust_for(kind: Kind, settings: &SourceSettings) -> Trust {
     }
 }
 
-pub(crate) fn resolve_source(ignore_env_url: bool) -> Result<Source, &'static str> {
+pub fn resolve_source(ignore_env_url: bool) -> Result<Source, &'static str> {
     let settings = admin_source_settings();
     let url = if ignore_env_url { settings.url.clone() } else { settings.url.clone().or_else(env_url) }.unwrap_or_else(|| HOSTED_URL.to_string());
     let Ok(parsed) = reqwest::Url::parse(&url) else {
@@ -288,7 +288,7 @@ pub(crate) fn resolve_source(ignore_env_url: bool) -> Result<Source, &'static st
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Fetched {
+pub enum Fetched {
     Ok { document: Vec<u8>, sidecar: Value, has_sidecar: bool, etag: Option<String> },
     NotModified,
     Error { reason: &'static str },
@@ -505,14 +505,14 @@ fn fetch_file(source: &Source) -> Fetched {
     Fetched::Ok { document, sidecar, has_sidecar, etag: None }
 }
 
-pub(crate) fn fetch(source: &Source, etag: Option<&str>) -> Fetched {
+pub fn fetch(source: &Source, etag: Option<&str>) -> Fetched {
     match source.kind {
         Kind::File => fetch_file(source),
         Kind::Hosted | Kind::CustomUrl => fetch_http(source, etag),
     }
 }
 
-pub(crate) fn verify(document: &[u8], sidecar: &Value, roots: &[Root], context: &[u8]) -> Result<String, &'static str> {
+pub fn verify(document: &[u8], sidecar: &Value, roots: &[Root], context: &[u8]) -> Result<String, &'static str> {
     let fields = sidecar.as_object().ok_or("sidecar_invalid")?;
     let signature = fields.get("signature").and_then(Value::as_str).filter(|text| !text.is_empty());
     let key_hash = fields.get("publicKeySha256").and_then(Value::as_str).filter(|hash| hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)));
@@ -788,7 +788,7 @@ static DOCUMENT: LazyLock<Rule> = LazyLock::new(document_rule);
 
 const DROPPED_KEEP: usize = 64;
 
-pub(crate) fn id_key(id: &str) -> String {
+pub fn id_key(id: &str) -> String {
     let mut out = String::with_capacity(id.len());
     let mut rest = id;
     while let Some(at) = rest.to_ascii_lowercase().find("[1m]").or_else(|| rest.to_ascii_lowercase().find("[2m]")) {
@@ -902,7 +902,7 @@ fn document_rule() -> Rule {
     ])
 }
 
-pub(crate) fn parse_document(value: &Value) -> Option<Value> {
+pub fn parse_document(value: &Value) -> Option<Value> {
     check(&DOCUMENT, Some(value)).ok().flatten()
 }
 
@@ -910,7 +910,7 @@ fn schema_version(value: &Value) -> Option<f64> {
     value.as_object()?.get("schema_version")?.as_f64()
 }
 
-pub(crate) fn instant(text: Option<&str>) -> Option<f64> {
+pub fn instant(text: Option<&str>) -> Option<f64> {
     let text = text?;
     let bytes = text.as_bytes();
     let shaped = bytes.len() >= 20 && {
@@ -939,11 +939,11 @@ pub(crate) fn instant(text: Option<&str>) -> Option<f64> {
     chrono::DateTime::parse_from_rfc3339(&normalized).ok().map(|time| time.timestamp_millis() as f64)
 }
 
-pub(crate) fn expired(document: &Value, now: f64) -> bool {
+pub fn expired(document: &Value, now: f64) -> bool {
     instant(document.get("expires_at").and_then(Value::as_str)).is_some_and(|at| now >= at)
 }
 
-pub(crate) fn held(document: &Value, provider: &str) -> bool {
+pub fn held(document: &Value, provider: &str) -> bool {
     document.get("hold").and_then(Value::as_array).is_some_and(|hold| {
         hold.iter().filter_map(Value::as_str).any(|entry| {
             let entry = entry.trim().to_lowercase();
@@ -953,7 +953,7 @@ pub(crate) fn held(document: &Value, provider: &str) -> bool {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Catalog {
+pub struct Catalog {
     pub surface: String,
     pub config: Map<String, Value>,
     pub state: Option<Map<String, Value>>,
@@ -965,7 +965,7 @@ impl Catalog {
     }
 }
 
-pub(crate) fn surface_catalog(document: &Value, surface: &str) -> Option<Catalog> {
+pub fn surface_catalog(document: &Value, surface: &str) -> Option<Catalog> {
     let surfaces = document.get("surfaces")?.as_object()?;
     for name in [surface, "cc"] {
         let Some(entry) = surfaces.get(name) else { continue };
@@ -1095,7 +1095,7 @@ fn with_floor<T>(read: impl FnOnce(&mut HashMap<String, Mark>) -> T) -> T {
     read(guard.floor.as_mut().expect("floor read"))
 }
 
-pub(crate) fn floor_version(key: &str) -> f64 {
+pub fn floor_version(key: &str) -> f64 {
     with_floor(|marks| marks.get(key).map_or(0.0, |mark| mark.version))
 }
 
@@ -1158,7 +1158,7 @@ fn entry_rule() -> Rule {
     ])
 }
 
-pub(crate) fn read_cache(key: &str) -> Option<Value> {
+pub fn read_cache(key: &str) -> Option<Value> {
     if let Some(held) = state().cache.get(key) {
         return held.clone();
     }
@@ -1228,7 +1228,7 @@ fn number(entry: &Value, key: &str) -> f64 {
     entry.get(key).and_then(Value::as_f64).unwrap_or(0.0)
 }
 
-pub(crate) fn stale(entry: &Value, now: f64) -> bool {
+pub fn stale(entry: &Value, now: f64) -> bool {
     let fetched_at = number(entry, "fetchedAt");
     let stale_at = number(entry, "staleAt");
     now < fetched_at || now >= stale_at || stale_at > fetched_at + STALE_MS * (1.0 + STALE_JITTER) || entry.get("document").is_some_and(|document| expired(document, now))
@@ -1404,7 +1404,7 @@ fn settle_marker(cache: &std::path::Path, outcome: &Outcome) {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Outcome {
+pub struct Outcome {
     pub status: &'static str,
     pub reason: Option<&'static str>,
     pub fetch_ms: Option<u64>,
@@ -1418,7 +1418,7 @@ impl Outcome {
     }
 }
 
-pub(crate) fn refresh(allow_network: bool) -> Outcome {
+pub fn refresh(allow_network: bool) -> Outcome {
     if off_reason().is_some() {
         return Outcome::new("off", None, None);
     }
@@ -1513,7 +1513,7 @@ fn cloud_platform(provider: &str) -> bool {
 
 const RELEASED_FOR: [&str; 4] = ["bedrock", "vertex", "foundry", "mantle"];
 
-pub(crate) fn hosts_own_catalog() -> bool {
+pub fn hosts_own_catalog() -> bool {
     match provider() {
         "gateway" => true,
         "firstParty" => !first_party_api(),
@@ -1521,7 +1521,7 @@ pub(crate) fn hosts_own_catalog() -> bool {
     }
 }
 
-pub(crate) fn facts_only() -> bool {
+pub fn facts_only() -> bool {
     hosts_own_catalog() && managed_url_off_anthropic()
 }
 
@@ -1561,7 +1561,7 @@ fn base_off_reason(skip_essential_traffic: bool) -> Option<&'static str> {
     None
 }
 
-pub(crate) fn off_reason() -> Option<&'static str> {
+pub fn off_reason() -> Option<&'static str> {
     let mut reason = base_off_reason(false);
     if reason == Some("essential_traffic") && file_source() {
         reason = base_off_reason(true);
@@ -1623,7 +1623,7 @@ fn configured_mode() -> &'static str {
     }
 }
 
-pub(crate) fn mode() -> &'static str {
+pub fn mode() -> &'static str {
     if off_reason().is_some() {
         "off"
     } else {
@@ -1642,18 +1642,18 @@ fn surface() -> &'static str {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Active {
+pub struct Active {
     pub catalog: Option<Arc<Catalog>>,
     pub facts_only: bool,
 }
 
 static ACTIVE: Mutex<Option<Arc<Active>>> = Mutex::new(None);
 
-pub(crate) fn active() -> Option<Arc<Active>> {
+pub fn active() -> Option<Arc<Active>> {
     ACTIVE.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
-pub(crate) fn install(catalog: Option<Catalog>, facts_only: bool) {
+pub fn install(catalog: Option<Catalog>, facts_only: bool) {
     let active = Active { facts_only: facts_only && catalog.is_some(), catalog: catalog.map(Arc::new) };
     *ACTIVE.lock().unwrap_or_else(|error| error.into_inner()) = Some(Arc::new(active));
 }

@@ -27,7 +27,7 @@ type Result<T, E = &'static str> = std::result::Result<T, E>;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind { Google, Workforce, Entra }
 
-pub(crate) struct SignIn {
+pub struct SignIn {
     kind: Kind,
     org: String,
     binding: String,
@@ -40,7 +40,7 @@ pub(crate) struct SignIn {
 super::state!(ACTIVE: Option<Arc<SignIn>> = None);
 static RENEW: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-pub(crate) fn active() -> Option<Arc<SignIn>> {
+pub fn active() -> Option<Arc<SignIn>> {
     ACTIVE.with(|active| active.clone())
 }
 
@@ -301,7 +301,7 @@ fn configured() -> Option<SignIn> {
     Some(route)
 }
 
-pub(crate) fn restore() {
+pub fn restore() {
     let route = configured().map(Arc::new);
     ACTIVE.with(|active| *active = route);
 }

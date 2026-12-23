@@ -239,8 +239,8 @@ struct Report {
     manifest: Option<Value>,
 }
 
-pub(crate) const PLUGIN_AGENT_DEPRECATED: &str = "A plugin's `agent` setting is deprecated and will stop applying in a future release.";
-pub(crate) const SUBAGENT_STATUS_LINE_DEPRECATED: &str = "subagentStatusLine is deprecated in favor of mods and will stop working in a future release";
+pub const PLUGIN_AGENT_DEPRECATED: &str = "A plugin's `agent` setting is deprecated and will stop applying in a future release.";
+pub const SUBAGENT_STATUS_LINE_DEPRECATED: &str = "subagentStatusLine is deprecated in favor of mods and will stop working in a future release";
 
 fn deprecated_setting_notes(settings: Option<&Value>) -> Vec<String> {
     let Some(settings) = settings.and_then(Value::as_object) else { return Vec::new() };
@@ -449,7 +449,7 @@ fn fold_confusables(text: &str) -> String {
     crate::unicode_norm::nfkc(&stripped).chars().map(map).collect()
 }
 
-pub(crate) fn reserved_plugin_name(name: &str) -> Option<(bool, String)> {
+pub fn reserved_plugin_name(name: &str) -> Option<(bool, String)> {
     let unprintable = name.chars().any(|c| !(' '..='~').contains(&c));
     let read = if unprintable { fold_confusables(name) } else { name.to_string() }.to_lowercase();
     let shown = if unprintable { format!("\"{name}\" (read as \"{read}\")") } else { format!("\"{name}\"") };
@@ -596,7 +596,7 @@ fn check_plugin_named(value: &Value, errors: &mut Vec<Issue>, warnings: &mut Vec
 const MAX_COMPONENT_FILES: usize = 200;
 const MAX_SCAN_ENTRIES: usize = 8192;
 
-pub(crate) fn read_bounded(path: &Path, limit: u64) -> std::io::Result<Vec<u8>> {
+pub fn read_bounded(path: &Path, limit: u64) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let metadata = std::fs::metadata(path)?;
     if !metadata.is_file() {
@@ -679,7 +679,7 @@ fn validate_plugin_file_as(path: &Path, names: NameCheck) -> Report {
     report
 }
 
-pub(crate) enum MarketplaceSourceIssue {
+pub enum MarketplaceSourceIssue {
     Unsupported,
     PathType(&'static str),
     ArchiveUrl,
@@ -706,7 +706,7 @@ impl MarketplaceSourceIssue {
 
 const ARCHIVE_URL_MESSAGE: &str = "Archive URLs must use https:// and must not point at a loopback, link-local, or cloud-metadata host";
 
-pub(crate) fn archive_address_allowed(address: std::net::IpAddr) -> bool {
+pub fn archive_address_allowed(address: std::net::IpAddr) -> bool {
     match address {
         std::net::IpAddr::V4(ip) => !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified(),
         std::net::IpAddr::V6(ip) => {
@@ -716,12 +716,12 @@ pub(crate) fn archive_address_allowed(address: std::net::IpAddr) -> bool {
     }
 }
 
-pub(crate) fn archive_url_allowed(url: &str) -> bool {
+pub fn archive_url_allowed(url: &str) -> bool {
     let Ok(url) = reqwest::Url::parse(url) else { return false };
     url.scheme() == "https" && url.host_str().is_some_and(|host| !crate::permissions::local_hosts::loopback_or_metadata(host))
 }
 
-pub(crate) fn check_marketplace_source(source: &Value) -> std::result::Result<(), MarketplaceSourceIssue> {
+pub fn check_marketplace_source(source: &Value) -> std::result::Result<(), MarketplaceSourceIssue> {
     match source.get("source").and_then(Value::as_str) {
         Some("git") => Err(MarketplaceSourceIssue::Unsupported),
         Some("git-subdir") if !source.get("path").is_some_and(Value::is_string) => {
@@ -2664,7 +2664,7 @@ fn render_matcher_problem(matcher: &crate::mods::scan::Read) -> Option<String> {
     (!lines.is_empty()).then(|| format!("{}{}", lines.join("; "), if never_raised { ", so it never runs" } else { "" }))
 }
 
-pub(crate) fn noun_shown(name: &str) -> String {
+pub fn noun_shown(name: &str) -> String {
     let plain = name.chars().next().is_some_and(|first| first.is_ascii_alphabetic() || first == '_' || first == '$')
         && name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '$')
         && name != "nothing" && name != "everything";
@@ -4574,7 +4574,7 @@ pub fn validate(args: &[String]) -> Result<i32> {
     Ok(if success { 0 } else { 1 })
 }
 
-pub(crate) fn panel_text(cwd: &Path, path: Option<&str>) -> String {
+pub fn panel_text(cwd: &Path, path: Option<&str>) -> String {
     let Some(path) = path else { return PANEL_USAGE.to_string() };
     let Checked { report, contents, folder, findings, advice, has_errors, components, .. } = check(normalize(&cwd.join(path)), None);
     let mut out = if components {
@@ -4620,13 +4620,13 @@ pub(crate) fn panel_text(cwd: &Path, path: Option<&str>) -> String {
     out
 }
 
-pub(crate) struct TagCheck {
+pub struct TagCheck {
     pub file: PathBuf,
     pub errors: Vec<(String, String)>,
     pub warnings: Vec<(String, String)>,
 }
 
-pub(crate) fn tag_checks(manifest: &Path) -> Vec<TagCheck> {
+pub fn tag_checks(manifest: &Path) -> Vec<TagCheck> {
     let pairs = |issues: &[Issue]| issues.iter().map(|issue| (issue.path.clone(), issue.message.clone())).collect::<Vec<_>>();
     let mut report = validate_plugin_file(manifest);
     let mut out = vec![TagCheck { file: report.file.clone(), errors: pairs(&report.errors), warnings: pairs(&report.warnings) }];
@@ -5127,7 +5127,7 @@ fn run_test_files(root: &Path, files: &[PathBuf], run_file: &(dyn Fn(&Path) -> F
     i32::from(failed != 0)
 }
 
-pub(crate) fn hooks_modules_offered() -> bool {
+pub fn hooks_modules_offered() -> bool {
     config::growthbook_feature("tengu_plugin_hooks_modules") != Some(Value::Bool(false)) && !hooks_kept_out()
 }
 

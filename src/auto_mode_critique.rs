@@ -43,7 +43,7 @@ fn section(name: &str, custom: &[String], shipped: &[Value]) -> String {
     )
 }
 
-pub(crate) fn wrap_at(text: &str, columns: usize) -> String {
+pub fn wrap_at(text: &str, columns: usize) -> String {
     let mut rows = Vec::new();
     for line in text.split('\n') {
         let mut row = String::new();

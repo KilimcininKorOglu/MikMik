@@ -12,7 +12,7 @@ const MAX_SNAPSHOT_BYTES: u64 = 1024 * 1024;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Snapshot {
+pub struct Snapshot {
     pub run_id: String,
     pub task_id: String,
     pub workflow_name: Option<String>,
@@ -52,12 +52,12 @@ pub(super) fn publish(dir: &Path, row: &Snapshot) -> Result<()> {
     written
 }
 
-pub(crate) fn directory(rt: &Runtime, session: &str) -> Option<std::path::PathBuf> {
+pub fn directory(rt: &Runtime, session: &str) -> Option<std::path::PathBuf> {
     uuid::Uuid::parse_str(session).ok()?;
     Some(crate::config::project_dir(&rt.cwd()).join(session).join("workflows"))
 }
 
-pub(crate) fn read_directory(dir: &Path) -> Vec<Snapshot> {
+pub fn read_directory(dir: &Path) -> Vec<Snapshot> {
     if !std::fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
         return Vec::new();
     }

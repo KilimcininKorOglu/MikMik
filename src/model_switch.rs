@@ -8,25 +8,25 @@ use crate::hooks::{HookAttachment, HookEvent, HookRunner};
 use crate::permissions::Mode;
 use crate::tools::Runtime;
 
-pub(crate) enum Decision {
+pub enum Decision {
     Proceed,
     Block(String),
     Ask(Option<String>),
 }
 
-pub(crate) struct Verdict {
+pub struct Verdict {
     pub decision: Decision,
     pub messages: Vec<String>,
     pub skip_confirm: bool,
 }
 
-pub(crate) type Ask = (Value, Option<String>);
+pub type Ask = (Value, Option<String>);
 
-pub(crate) fn mode_model(setting: Option<&str>, base: &str, mode: Mode) -> String {
+pub fn mode_model(setting: Option<&str>, base: &str, mode: Mode) -> String {
     crate::plan_model::resolve_with(setting, mode, base)
 }
 
-pub(crate) fn asks(
+pub fn asks(
     rt: &Runtime,
     mode: Mode,
     session: (Option<&str>, &str),
@@ -52,7 +52,7 @@ pub(crate) fn asks(
         .collect()
 }
 
-pub(crate) fn asked(rt: &Runtime) -> bool {
+pub fn asked(rt: &Runtime) -> bool {
     rt.hooks.has(HookEvent::PreModelSwitch)
 }
 
@@ -105,7 +105,7 @@ fn without_window(model: &str) -> String {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Rates {
+pub struct Rates {
     pub input: f64,
     pub output: f64,
     pub cache_read: f64,
@@ -114,7 +114,7 @@ pub(crate) struct Rates {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct PriceRow {
+pub struct PriceRow {
     base: Rates,
     long_prompt: Option<(f64, Rates)>,
 }
@@ -153,7 +153,7 @@ impl PriceRow {
     }
 }
 
-pub(crate) struct OrgPricing {
+pub struct OrgPricing {
     pub multiplier: f64,
     exact: std::collections::HashMap<String, PriceRow>,
     builtin: std::collections::HashMap<String, PriceRow>,
@@ -209,7 +209,7 @@ impl OrgPricing {
     }
 }
 
-pub(crate) fn write_cost(model: &str, tokens: u64, ttl: &str) -> (f64, &'static str) {
+pub fn write_cost(model: &str, tokens: u64, ttl: &str) -> (f64, &'static str) {
     write_cost_with(OrgPricing::load().as_ref(), model, tokens, ttl)
 }
 
@@ -226,7 +226,7 @@ fn write_cost_with(org: Option<&OrgPricing>, model: &str, tokens: u64, ttl: &str
     }
 }
 
-pub(crate) fn caching_disabled_variables() -> Vec<&'static str> {
+pub fn caching_disabled_variables() -> Vec<&'static str> {
     [
         "DISABLE_PROMPT_CACHING",
         "DISABLE_PROMPT_CACHING_HAIKU",
@@ -239,7 +239,7 @@ pub(crate) fn caching_disabled_variables() -> Vec<&'static str> {
     .collect()
 }
 
-pub(crate) fn caching(model: &str) -> bool {
+pub fn caching(model: &str) -> bool {
     use crate::env_registry::env_bool;
     let same_id = |a: &str, b: &str| crate::model::canonical(a) == crate::model::canonical(b);
     if env_bool("DISABLE_PROMPT_CACHING") {
@@ -302,7 +302,7 @@ fn cache_warm(rt: &Runtime, reply: Option<&Reply>) -> bool {
 
 static CACHE_MISS_ACKED: Mutex<Option<u64>> = parking_lot::const_mutex(None);
 
-pub(crate) fn ack_cache_miss(rt: &Runtime) {
+pub fn ack_cache_miss(rt: &Runtime) {
     *CACHE_MISS_ACKED.lock() = Some(crate::goal::output_tokens(rt));
 }
 
@@ -313,7 +313,7 @@ fn spent_since_ack(rt: &Runtime) -> bool {
 
 static SERVED: LazyLock<Mutex<std::collections::HashMap<String, std::collections::HashSet<String>>>> = LazyLock::new(Default::default);
 
-pub(crate) fn note_served(requested: &str, served: &str) {
+pub fn note_served(requested: &str, served: &str) {
     let requested = without_window(requested);
     if served.is_empty() || requested == served {
         return;
@@ -325,7 +325,7 @@ fn served_in_place(requested: &str, served: &str) -> bool {
     SERVED.lock().get(requested).is_some_and(|models| models.contains(served))
 }
 
-pub(crate) fn cache_miss_ahead(rt: &Runtime, target: &str, current: &str) -> bool {
+pub fn cache_miss_ahead(rt: &Runtime, target: &str, current: &str) -> bool {
     let reply = last_reply(rt);
     if !cache_warm(rt, reply.as_ref()) || !spent_since_ack(rt) {
         return false;
@@ -339,7 +339,7 @@ pub(crate) fn cache_miss_ahead(rt: &Runtime, target: &str, current: &str) -> boo
     !answered.is_some_and(|reply| reply.model == target || served_in_place(&target, &reply.model))
 }
 
-pub(crate) fn effort_miss_ahead(rt: &Runtime, picked: &str, current: &str, target: &str) -> bool {
+pub fn effort_miss_ahead(rt: &Runtime, picked: &str, current: &str, target: &str) -> bool {
     if !cache_warm(rt, last_reply(rt).as_ref()) || !spent_since_ack(rt) || !crate::model::supports_effort(target) {
         return false;
     }
@@ -352,7 +352,7 @@ pub(crate) fn effort_miss_ahead(rt: &Runtime, picked: &str, current: &str, targe
     crate::model::clamp_effort(target, picked) != crate::model::clamp_effort(target, current)
 }
 
-pub(crate) async fn ask(hooks: Arc<HookRunner>, asks: Vec<Ask>) -> Verdict {
+pub async fn ask(hooks: Arc<HookRunner>, asks: Vec<Ask>) -> Verdict {
     let mut messages = Vec::new();
     let mut asked = false;
     let mut ask_reason = None;
@@ -397,7 +397,7 @@ pub(crate) async fn ask(hooks: Arc<HookRunner>, asks: Vec<Ask>) -> Verdict {
     Verdict { decision, messages, skip_confirm }
 }
 
-pub(crate) fn display_name(value: Option<&str>, resolved: &str) -> String {
+pub fn display_name(value: Option<&str>, resolved: &str) -> String {
     if let Some(pair) = value.and_then(crate::plan_model::pair) {
         let label = crate::model::family_label;
         return format!("{} in plan mode, else {}", label(pair.plan), label(pair.run));
@@ -408,7 +408,7 @@ pub(crate) fn display_name(value: Option<&str>, resolved: &str) -> String {
     }
 }
 
-pub(crate) fn blocked_text(value: Option<&str>, resolved: &str, reason: &str, messages: &[String]) -> String {
+pub fn blocked_text(value: Option<&str>, resolved: &str, reason: &str, messages: &[String]) -> String {
     let name = display_name(value, resolved);
     let mut lines = vec![if reason.is_empty() {
         format!("Model switch to {name} was blocked by a PreModelSwitch hook")
@@ -421,7 +421,7 @@ pub(crate) fn blocked_text(value: Option<&str>, resolved: &str, reason: &str, me
 
 const TEXT_LIMIT: usize = 2000;
 
-pub(crate) fn hook_text(text: &str) -> String {
+pub fn hook_text(text: &str) -> String {
     let text = text.trim_end_matches(|ch: char| ch.is_whitespace() || ch == '\u{feff}');
     let mut cut = String::new();
     let mut units = 0;
@@ -440,7 +440,7 @@ pub(crate) fn hook_text(text: &str) -> String {
     drawable(&cut).chars().map(|ch| if matches!(ch, '\n' | '\r' | '\u{2028}' | '\u{2029}') { '\u{fffd}' } else { ch }).collect()
 }
 
-pub(crate) fn hook_lines(text: &str) -> String {
+pub fn hook_lines(text: &str) -> String {
     let mut cut = String::new();
     let mut units = 0;
     for ch in text.chars() {
@@ -590,7 +590,7 @@ fn settle(line: &str) -> String {
     bun_width::graphemes::graphemes(&text).map(|_| '\u{fffd}').collect()
 }
 
-pub(crate) fn default_label() -> String {
+pub fn default_label() -> String {
     let tier = crate::agent::tier_default_model();
     let (setting, source) = crate::model::access::default_setting(tier);
     if source != crate::model::access::DefaultSource::Tier {
@@ -623,42 +623,42 @@ fn opus_tier() -> bool {
     }
 }
 
-pub(crate) fn sonnet_only() -> bool {
+pub fn sonnet_only() -> bool {
     let set = |name: &str| crate::runtime_env::var_os(name).is_some();
     set("ANTHROPIC_DEFAULT_SONNET_MODEL") && !set("ANTHROPIC_DEFAULT_OPUS_MODEL") && !crate::model::access::restricted()
 }
 
 static PINNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn pin_model() {
+pub fn pin_model() {
     PINNED.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
-pub(crate) fn pinned() -> bool {
+pub fn pinned() -> bool {
     PINNED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-pub(crate) fn unpin_model() {
+pub fn unpin_model() {
     PINNED.store(false, std::sync::atomic::Ordering::Relaxed);
 }
 
 static INITIAL: Mutex<Option<String>> = parking_lot::const_mutex(None);
 
-pub(crate) fn note_initial_model(setting: Option<&str>) {
+pub fn note_initial_model(setting: Option<&str>) {
     *INITIAL.lock() = setting.map(str::to_string);
 }
 
 static RESUME_WARNING: Mutex<Option<String>> = parking_lot::const_mutex(None);
 
-pub(crate) fn note_resume_warning(text: String) {
+pub fn note_resume_warning(text: String) {
     *RESUME_WARNING.lock() = Some(text);
 }
 
-pub(crate) fn take_resume_warning() -> Option<String> {
+pub fn take_resume_warning() -> Option<String> {
     RESUME_WARNING.lock().take()
 }
 
-pub(crate) fn model_pinned() -> bool {
+pub fn model_pinned() -> bool {
     let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
     PINNED.load(std::sync::atomic::Ordering::Relaxed)
         || [
@@ -698,7 +698,7 @@ fn asks_1m(model: &str) -> bool {
     crate::config::env_flag("CLAUDE_CODE_DISABLE_1M_CONTEXT") != Some(true) && model.to_ascii_lowercase().contains("[1m]")
 }
 
-pub(crate) fn reply_model(record: &Value, custom_endpoint: bool) -> Option<&str> {
+pub fn reply_model(record: &Value, custom_endpoint: bool) -> Option<&str> {
     if record["type"] != "assistant" || record["isMeta"] == true || record["isSidechain"] == true {
         return None;
     }
@@ -772,7 +772,7 @@ fn last_reply_model(records: &[Value], setting: Option<&str>) -> Found {
     Found::Model(format!("{model}{window}"))
 }
 
-pub(crate) async fn restore_on_resume(api: &crate::api::ApiClient, records: &[Value], setting: Option<&str>, fork: bool) -> (Option<String>, Option<String>) {
+pub async fn restore_on_resume(api: &crate::api::ApiClient, records: &[Value], setting: Option<&str>, fork: bool) -> (Option<String>, Option<String>) {
     if model_pinned() {
         return (None, None);
     }
@@ -838,13 +838,13 @@ struct Post {
 static POST: LazyLock<Mutex<Post>> = LazyLock::new(|| Mutex::new(Post::default()));
 static LANDED: LazyLock<tokio::sync::Notify> = LazyLock::new(tokio::sync::Notify::new);
 
-pub(crate) fn note_source(moves: bool, source: &'static str, requested: Option<&str>) {
+pub fn note_source(moves: bool, source: &'static str, requested: Option<&str>) {
     if moves {
         POST.lock().next = Some((source, requested.map(str::to_string)));
     }
 }
 
-pub(crate) fn switched(rt: &Arc<Runtime>, from: String, to: String, context_tokens: u64) {
+pub fn switched(rt: &Arc<Runtime>, from: String, to: String, context_tokens: u64) {
     let (source, requested) = POST.lock().next.take().unwrap_or(("auto", None));
     let session_id = session_of(rt);
     {
@@ -936,7 +936,7 @@ fn session_of(rt: &Runtime) -> String {
     crate::notify::session_fields(rt).get("session_id").and_then(Value::as_str).unwrap_or_default().to_string()
 }
 
-pub(crate) async fn take_landed(rt: &Runtime) -> Vec<HookAttachment> {
+pub async fn take_landed(rt: &Runtime) -> Vec<HookAttachment> {
     let session_id = session_of(rt);
     let session_id = session_id.as_str();
     let ours = |post: &Post| post.landed_on.as_ref().is_some_and(|(session, _)| session == session_id);

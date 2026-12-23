@@ -2,11 +2,11 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-pub(crate) const ITERM2_KEYS: (&str, &str) = ("iterm2SetupInProgress", "iterm2BackupPath");
-pub(crate) const APPLE_TERMINAL_KEYS: (&str, &str) = ("appleTerminalSetupInProgress", "appleTerminalBackupPath");
+pub const ITERM2_KEYS: (&str, &str) = ("iterm2SetupInProgress", "iterm2BackupPath");
+pub const APPLE_TERMINAL_KEYS: (&str, &str) = ("appleTerminalSetupInProgress", "appleTerminalBackupPath");
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct Progress {
+pub struct Progress {
     pub(crate) in_progress: bool,
     pub(crate) backup: Option<PathBuf>,
 }
@@ -25,20 +25,20 @@ impl Progress {
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum Backup {
+pub enum Backup {
     Missing,
     Unsafe,
     Present,
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum Outcome {
+pub enum Outcome {
     NoBackup,
     Restored,
     Failed(PathBuf),
 }
 
-pub(crate) fn restore(
+pub fn restore(
     progress: &Progress,
     backup: impl FnOnce(&Path) -> Backup,
     import: impl FnOnce(&Path) -> bool,
@@ -66,25 +66,25 @@ pub(crate) fn restore(
     Outcome::Restored
 }
 
-pub(crate) struct Restored {
+pub struct Restored {
     pub(crate) app: &'static str,
     pub(crate) domain: &'static str,
     pub(crate) outcome: Outcome,
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) enum Stream {
+pub enum Stream {
     Stdout,
     Stderr,
 }
 
 #[derive(Debug, PartialEq)]
-pub(crate) struct Notice {
+pub struct Notice {
     pub(crate) stream: Stream,
     pub(crate) text: String,
 }
 
-pub(crate) fn notice(app: &str, domain: &str, outcome: &Outcome, color: bool) -> Option<Notice> {
+pub fn notice(app: &str, domain: &str, outcome: &Outcome, color: bool) -> Option<Notice> {
     let paint = |code: &str, text: String| if color { format!("\x1b[{code}m{text}\x1b[39m") } else { text };
     match outcome {
         Outcome::NoBackup => None,

@@ -9,37 +9,37 @@ use std::time::{Duration, Instant};
 use crate::config::{self, Settings};
 use crate::model;
 
-pub(crate) mod allowed_providers;
-pub(crate) mod attribution_project;
-pub(crate) mod ca_certs;
-pub(crate) mod bedrock_profiles;
+pub mod allowed_providers;
+pub mod attribution_project;
+pub mod ca_certs;
+pub mod bedrock_profiles;
 mod plugin_counts;
-pub(crate) mod custom_headers_helper;
-pub(crate) mod lane;
+pub mod custom_headers_helper;
+pub mod lane;
 mod sdk_log;
 mod errors;
 mod error_class;
 mod extra_body;
-pub(crate) mod eventstream;
+pub mod eventstream;
 mod failures;
-pub(crate) use failures::is_media_error;
-pub(crate) use failures::{access_verdict, Verdict as AccessVerdict};
-pub(crate) use failures::{edge_of, Edge};
+pub use failures::is_media_error;
+pub use failures::{access_verdict, Verdict as AccessVerdict};
+pub use failures::{edge_of, Edge};
 mod oversized_images;
 mod repair;
 mod stream_guard;
-pub(crate) mod transport;
+pub mod transport;
 mod wire;
-pub(crate) mod wire_json;
+pub mod wire_json;
 
-pub(crate) use lane::Lane;
+pub use lane::Lane;
 pub use repair::strip_thinking;
-pub(crate) use errors::anthropic_request_id;
-pub(crate) use repair::{disabled_thinking_refused, temperature_refused};
+pub use errors::anthropic_request_id;
+pub use repair::{disabled_thinking_refused, temperature_refused};
 pub use wire::{agent_cache_ttl_1h, cache_ttl_1h, cache_ttl_1h_ignoring_overage, first_party_extras, global_cache_scope, kept_reminders, source_ttl_1h, CCH_PLACEHOLDER};
 
 #[derive(Clone)]
-pub(crate) struct ContextAuthority {
+pub struct ContextAuthority {
     pub(crate) snapshot: crate::mcp::ContextSchemaSnapshot,
     policy: std::sync::Arc<std::sync::Mutex<crate::permissions::PermissionPolicy>>,
     revision: u64,
@@ -450,7 +450,7 @@ const DANGEROUS_TOOL_USE: &str = "dangerous-tool-use-2026-09-03";
 
 const TASK_BUDGETS: &str = "task-budgets-2026-03-13";
 
-pub(crate) fn server_classifier_supported() -> bool {
+pub fn server_classifier_supported() -> bool {
     gateway_server_override()
         || !matches!(crate::tips::provider(), "firstParty" | "anthropicAws" | "anthropicGoogleCloud")
         || wire::first_party_betas()
@@ -510,7 +510,7 @@ fn unprojected_switch(sources: &[(String, Value)], current: impl FnOnce() -> Opt
     }
 }
 
-pub(crate) fn auto_mode_server_switch() -> Option<bool> {
+pub fn auto_mode_server_switch() -> Option<bool> {
     if unprojected_switch(&config::settings_sources(), || None) == Some(false) {
         return Some(false);
     }
@@ -565,11 +565,11 @@ fn server_check_refusal_applies(delegated: bool, third_party: bool, refused: boo
     delegated && !third_party && refused
 }
 
-pub(crate) fn experimental_betas_off() -> bool {
+pub fn experimental_betas_off() -> bool {
     config::env_flag("CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS").unwrap_or(false) || crate::policy_limits::tainted("hipaa")
 }
 
-pub(crate) fn structured_outputs_allowed(model: &str) -> bool {
+pub fn structured_outputs_allowed(model: &str) -> bool {
     repair::structured_outputs_allowed(model) && !repair::structured_outputs_unsupported(model)
 }
 
@@ -593,7 +593,7 @@ fn thinking_display_allowed() -> bool {
     wire::first_party_betas()
 }
 
-pub(crate) const LOGIN_CHANGED_SINCE_REPLY: &str =
+pub const LOGIN_CHANGED_SINCE_REPLY: &str =
     "Your login changed or ended since the last reply, so MikMik stopped its automatic recap or compaction.";
 
 tokio::task_local! {
@@ -608,7 +608,7 @@ pub async fn send_on_noted_login<F: Future>(noted: Option<String>, run: F) -> F:
 }
 
 #[derive(Clone, Default)]
-pub(crate) struct RetryBounds {
+pub struct RetryBounds {
     pub max: Option<u32>,
     pub until: Option<tokio::time::Instant>,
     pub refused: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -618,7 +618,7 @@ tokio::task_local! {
     static RETRY_BOUNDS: RetryBounds;
 }
 
-pub(crate) async fn with_retry_bounds<F: Future>(bounds: RetryBounds, run: F) -> F::Output {
+pub async fn with_retry_bounds<F: Future>(bounds: RetryBounds, run: F) -> F::Output {
     RETRY_BOUNDS.scope(bounds, run).await
 }
 
@@ -641,7 +641,7 @@ fn retry_within_bounds(attempt: u32, delay: Duration, renewable: bool) -> bool {
 static THIRD_PARTY_CLASSIFIER_REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static CLASSIFIER_FALLBACK_ANNOUNCED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub(crate) fn third_party_classifier_refused() -> bool {
+pub fn third_party_classifier_refused() -> bool {
     THIRD_PARTY_CLASSIFIER_REFUSED.load(Ordering::SeqCst)
 }
 
@@ -661,7 +661,7 @@ static INLINE_TOOLS_REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::
 
 static ANSWERING_ORGANIZATION: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-pub(crate) fn answering_organization() -> Option<String> {
+pub fn answering_organization() -> Option<String> {
     ANSWERING_ORGANIZATION.lock().unwrap_or_else(|error| error.into_inner()).clone()
 }
 
@@ -678,12 +678,12 @@ fn bedrock_service_tier(lane: &Lane, tier: Option<String>) -> Option<String> {
 
 const CLOSED_SOCKET_CODES: [&str; 6] = ["ECONNRESET", "EPIPE", "ConnectionClosed", "ERR_SOCKET_CLOSED", "UND_ERR_SOCKET", "Malformed_HTTP_Response"];
 
-pub(crate) enum RouteFailure<'a> {
+pub enum RouteFailure<'a> {
     Socket(Option<&'a str>),
     Status(&'a ApiStatusError),
 }
 
-pub(crate) fn gateway_check_hint(failure: RouteFailure<'_>, carried: bool) -> Option<String> {
+pub fn gateway_check_hint(failure: RouteFailure<'_>, carried: bool) -> Option<String> {
     route_check_hint(
         &failure,
         carried && betas_off_check_kept() && !SERVER_CHECK_ANSWERED.load(Ordering::SeqCst),
@@ -810,7 +810,7 @@ fn classifier_gateway_host() -> Option<String> {
     classifier_host(&base)
 }
 
-pub(crate) fn classifier_host(base: &str) -> Option<String> {
+pub fn classifier_host(base: &str) -> Option<String> {
     let url = reqwest::Url::parse(base).ok()?;
     let hostname = url.host_str().filter(|hostname| !hostname.is_empty())?;
     if hostname == "api.anthropic.com" || hostname.ends_with(".anthropic.com") {
@@ -1302,7 +1302,7 @@ impl ContentBlock {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum BillingOrigin {
+pub enum BillingOrigin {
     Meta,
     Unknown,
     User(Option<usize>),
@@ -1484,7 +1484,7 @@ impl SystemBlock {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(untagged)]
-pub(crate) enum ContextHint {
+pub enum ContextHint {
     BetaOnly,
     Body(Value),
 }
@@ -1683,7 +1683,7 @@ fn native_one_million(model: &str) -> bool {
     model::info(&model::canonical(&wire_model_id(model))).is_some_and(|row| row.context_window >= 1_000_000)
 }
 
-pub(crate) fn needs_context_beta(model: &str) -> bool {
+pub fn needs_context_beta(model: &str) -> bool {
     model.ends_with("[1m]") && !context_1m_refused(model) && !native_one_million(model)
 }
 
@@ -1932,7 +1932,7 @@ impl ApiFailure {
     }
 }
 
-pub(crate) const CREDENTIAL_READ_FAILED: &str = "The credential store could not be read. If your Mac's keychain is locked, unlock it, then try again.";
+pub const CREDENTIAL_READ_FAILED: &str = "The credential store could not be read. If your Mac's keychain is locked, unlock it, then try again.";
 pub const NOT_LOGGED_IN: &str = "Not logged in · Please run /login";
 pub const NOT_LOGGED_IN_HINT: &str = "Not logged in · run /login";
 
@@ -1940,7 +1940,7 @@ fn max_retries() -> u32 {
     transport::max_retries()
 }
 const OVERLOADED_LIMIT: u32 = 3;
-pub(crate) const OVERLOADED_MESSAGE: &str = "Repeated 529 Overloaded errors";
+pub const OVERLOADED_MESSAGE: &str = "Repeated 529 Overloaded errors";
 const NO_RESPONSE_RETRIES: u32 = 1;
 const CALL_CREDENTIAL_RENEWALS: u32 = 2;
 const NON_STREAMING_MAX_TOKENS: u32 = 64_000;
@@ -1984,7 +1984,7 @@ pub struct ApiNames {
     pub frame_kind: Option<&'static str>,
 }
 
-pub(crate) fn api_identifier(text: &str) -> Option<String> {
+pub fn api_identifier(text: &str) -> Option<String> {
     let mut chars = text.chars();
     let first = chars.next()?;
     (first.is_ascii_lowercase() && text.len() <= 64 && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')).then(|| text.to_string())
@@ -2141,29 +2141,29 @@ fn gateway_content_type_error(content_type: &str, attempt: u32, request_id: Opti
     })
 }
 
-pub(crate) const CUT_RECOVERIES: u32 = stream_guard::CUT_RECOVERIES;
-pub(crate) use stream_guard::{CutWait, ServerCut};
+pub const CUT_RECOVERIES: u32 = stream_guard::CUT_RECOVERIES;
+pub use stream_guard::{CutWait, ServerCut};
 
 /// `cut_retry`: the wait before the try after `spent` server-error cuts of
 /// this turn, or `None` once the retry limit is spent.
-pub(crate) fn server_cut_wait(spent: u32, cut: &ServerCut) -> Option<CutWait> {
+pub fn server_cut_wait(spent: u32, cut: &ServerCut) -> Option<CutWait> {
     stream_guard::plan_server_cut(spent, max_retries(), cut.overloaded, &|attempt, overloaded| {
         retry_delay_within(attempt, None, transport::backoff(overloaded))
     })
 }
 
-pub(crate) fn cut_nudge(subagent: bool) -> &'static str {
+pub fn cut_nudge(subagent: bool) -> &'static str {
     if subagent { stream_guard::CUT_NUDGE_SUBAGENT } else { stream_guard::CUT_NUDGE }
 }
 
-pub(crate) fn cut_error(text: String, api_error: Option<&'static str>) -> anyhow::Error {
+pub fn cut_error(text: String, api_error: Option<&'static str>) -> anyhow::Error {
     let mut error = stream_guard_error(text, None, 1, None);
     error.error_type = Some("server_error".to_string());
     error.names.api_error = api_error.map(str::to_string);
     error.into()
 }
 
-pub(crate) fn not_logged_in_error() -> anyhow::Error {
+pub fn not_logged_in_error() -> anyhow::Error {
     anyhow::Error::new(ApiStatusError {
         status: 0,
         text: NOT_LOGGED_IN.to_string(),
@@ -2177,7 +2177,7 @@ pub(crate) fn not_logged_in_error() -> anyhow::Error {
     })
 }
 
-pub(crate) fn login_ended_error(interactive: bool, time_limit: bool, desktop_host: bool) -> anyhow::Error {
+pub fn login_ended_error(interactive: bool, time_limit: bool, desktop_host: bool) -> anyhow::Error {
     let text = match (interactive, time_limit) {
         (true, true) => "Login reached its time limit \u{b7} Please run /login",
         (true, false) => "Login expired \u{b7} Please run /login",
@@ -2198,7 +2198,7 @@ pub(crate) fn login_ended_error(interactive: bool, time_limit: bool, desktop_hos
     })
 }
 
-pub(crate) fn account_on_hold_error(url: &str) -> anyhow::Error {
+pub fn account_on_hold_error(url: &str) -> anyhow::Error {
     let text = format!("Your account is on hold and can't use MikMik. View details or appeal: {url}");
     anyhow::Error::new(ApiStatusError {
         status: 0,
@@ -2213,7 +2213,7 @@ pub(crate) fn account_on_hold_error(url: &str) -> anyhow::Error {
     })
 }
 
-pub(crate) fn store_refused_error(interactive: bool) -> anyhow::Error {
+pub fn store_refused_error(interactive: bool) -> anyhow::Error {
     let text = if interactive {
         "Could not refresh your login: can't save to the Keychain \u{b7} If locked, run security unlock-keychain \u{b7} In a sandbox, run mikmik outside it \u{b7} Otherwise, retry, then /login"
     } else {
@@ -2286,34 +2286,34 @@ fn custom_header_credential(custom: &[(String, String)]) -> bool {
     })
 }
 
-pub(crate) fn max_output_error_text(max_tokens: u32) -> String {
+pub fn max_output_error_text(max_tokens: u32) -> String {
     format!(
         "API Error: MikMik's response exceeded the {max_tokens} output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
     )
 }
 
-pub(crate) fn max_output_error(max_tokens: u32) -> anyhow::Error {
+pub fn max_output_error(max_tokens: u32) -> anyhow::Error {
     output_cut_error("max_tokens", max_tokens, false)
 }
 
-pub(crate) const CONTEXT_WINDOW_CUT: &str = "model_context_window_exceeded";
+pub const CONTEXT_WINDOW_CUT: &str = "model_context_window_exceeded";
 
 /// Whether a stop reason ends the reply short of what the model meant to
 /// write: the output limit or the context window.
-pub(crate) fn output_cut_reason(stop_reason: &str) -> bool {
+pub fn output_cut_reason(stop_reason: &str) -> bool {
     matches!(stop_reason, "max_tokens" | CONTEXT_WINDOW_CUT)
 }
 
 /// Whether a reply that came back without streaming carries a cut-short
 /// error at all.
-pub(crate) fn non_streaming_cut_errors() -> bool {
+pub fn non_streaming_cut_errors() -> bool {
     !matches!(config::growthbook_feature("tengu_vast_sunset"), Some(Value::Bool(false)))
 }
 
 /// The text of the error a cut-short reply ends on once its recoveries are
 /// spent. A reply that came back without streaming was capped at the
 /// non-streaming limit.
-pub(crate) fn output_cut_error_text(stop_reason: &str, max_tokens: u32, non_streaming: bool) -> String {
+pub fn output_cut_error_text(stop_reason: &str, max_tokens: u32, non_streaming: bool) -> String {
     if stop_reason == CONTEXT_WINDOW_CUT {
         return "API Error: The model has reached its context window limit.".to_string();
     }
@@ -2325,7 +2325,7 @@ pub(crate) fn output_cut_error_text(stop_reason: &str, max_tokens: u32, non_stre
     max_output_error_text(max_tokens)
 }
 
-pub(crate) fn output_cut_error(stop_reason: &str, max_tokens: u32, non_streaming: bool) -> anyhow::Error {
+pub fn output_cut_error(stop_reason: &str, max_tokens: u32, non_streaming: bool) -> anyhow::Error {
     let text = output_cut_error_text(stop_reason, max_tokens, non_streaming);
     let cut = if stop_reason == CONTEXT_WINDOW_CUT { "context_window" } else { "output_limit" };
     anyhow::Error::new(ApiStatusError {
@@ -2341,10 +2341,10 @@ pub(crate) fn output_cut_error(stop_reason: &str, max_tokens: u32, non_streaming
     })
 }
 
-pub(crate) const MALFORMED_TOOL_USE_RETRY: &str = "The previous response failed to produce a valid tool call. Please retry the tool call now.";
-pub(crate) const MALFORMED_TOOL_USE_RETRIES: u8 = 2;
+pub const MALFORMED_TOOL_USE_RETRY: &str = "The previous response failed to produce a valid tool call. Please retry the tool call now.";
+pub const MALFORMED_TOOL_USE_RETRIES: u8 = 2;
 
-pub(crate) fn malformed_tool_use_error() -> anyhow::Error {
+pub fn malformed_tool_use_error() -> anyhow::Error {
     let text = "The model's tool call could not be parsed (retry also failed).".to_string();
     anyhow::Error::new(ApiStatusError {
         status: 0,
@@ -2394,7 +2394,7 @@ fn retry_kind(status: u16, body: &str) -> &'static str {
 }
 
 #[derive(Debug)]
-pub(crate) enum SendError {
+pub enum SendError {
     Http(reqwest::Error),
     Helper(&'static str),
     TimedOut,
@@ -2524,7 +2524,7 @@ fn helper_http_client() -> Result<&'static reqwest::Client, SendError> {
     slot.as_ref().map_err(|_| SendError::Helper("Failed to build a no-redirect HTTP client for customHeadersHelper"))
 }
 
-pub(crate) fn connection_code(error: &reqwest::Error) -> Option<&'static str> {
+pub fn connection_code(error: &reqwest::Error) -> Option<&'static str> {
     let mut current: Option<&(dyn std::error::Error + 'static)> = Some(error);
     let mut code = None;
     let mut lookup_failed = false;
@@ -2556,7 +2556,7 @@ pub(crate) fn connection_code(error: &reqwest::Error) -> Option<&'static str> {
     }
 }
 
-pub(crate) fn undecodable_code(error: &reqwest::Error, content_encoding: Option<&str>) -> Option<&'static str> {
+pub fn undecodable_code(error: &reqwest::Error, content_encoding: Option<&str>) -> Option<&'static str> {
     if !error.is_decode() || connection_code(error).is_some() {
         return None;
     }
@@ -2570,7 +2570,7 @@ pub(crate) fn undecodable_code(error: &reqwest::Error, content_encoding: Option<
     }
 }
 
-pub(crate) fn connection_failure_text(error: &reqwest::Error) -> String {
+pub fn connection_failure_text(error: &reqwest::Error) -> String {
     if let Some(code) = tls_certificate_code(error) {
         if !is_certificate_code(code) {
             return format!("Unable to connect to API ({code})");
@@ -2622,11 +2622,11 @@ const CERTIFICATE_CODES: [&str; 19] = [
     "UNSUPPORTED_CONSTRAINT_TYPE",
 ];
 
-pub(crate) fn is_certificate_code(code: &str) -> bool {
+pub fn is_certificate_code(code: &str) -> bool {
     CERTIFICATE_CODES.contains(&code)
 }
 
-pub(crate) fn tls_certificate_code(error: &(dyn std::error::Error + 'static)) -> Option<&'static str> {
+pub fn tls_certificate_code(error: &(dyn std::error::Error + 'static)) -> Option<&'static str> {
     let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error);
     let mut text = String::new();
     while let Some(current) = source {
@@ -2665,7 +2665,7 @@ pub(crate) fn tls_certificate_code(error: &(dyn std::error::Error + 'static)) ->
     })
 }
 
-pub(crate) fn desktop_entrypoint() -> bool {
+pub fn desktop_entrypoint() -> bool {
     matches!(crate::runtime_env::var("CLAUDE_CODE_ENTRYPOINT").as_deref(), Ok("claude-desktop" | "claude-desktop-3p" | "local-agent"))
 }
 
@@ -2898,7 +2898,7 @@ impl RequestScope {
     }
 }
 
-pub(crate) struct SessionIdentityGuard<'a>(
+pub struct SessionIdentityGuard<'a>(
     std::sync::MutexGuard<'a, Recovery>,
     std::sync::Weak<std::sync::Mutex<Recovery>>,
 );
@@ -2989,7 +2989,7 @@ impl std::error::Error for ThinkingRefused {}
 
 #[derive(Debug, thiserror::Error)]
 #[error("context hint refused")]
-pub(crate) struct ContextHintResend {
+pub struct ContextHintResend {
     pub microcompact: bool,
 }
 
@@ -7251,7 +7251,7 @@ impl ApiClient {
     }
 }
 
-pub(crate) fn text_request(model: &str, system: Option<&str>, prompt: &str, max_tokens: u32, scope: Option<&RequestScope>, effort: Option<&str>) -> MessagesRequest {
+pub fn text_request(model: &str, system: Option<&str>, prompt: &str, max_tokens: u32, scope: Option<&RequestScope>, effort: Option<&str>) -> MessagesRequest {
     MessagesRequest {
         model: model.to_string(),
         max_tokens,
@@ -7295,7 +7295,7 @@ fn fallback_rungs(default: &str, tier: &str, provider: &str) -> Vec<(&'static st
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct TierFallback {
+pub struct TierFallback {
     tier: &'static str,
     env: &'static str,
     default_name: &'static str,
@@ -7348,15 +7348,15 @@ mod tier_fallback_tests {
 
 static STARTUP_MODEL_NOTICES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
-pub(crate) fn take_startup_model_notices() -> Vec<String> {
+pub fn take_startup_model_notices() -> Vec<String> {
     std::mem::take(&mut *STARTUP_MODEL_NOTICES.lock().unwrap_or_else(|error| error.into_inner()))
 }
 
-pub(crate) fn request_body(request: &MessagesRequest) -> (Value, bool) {
+pub fn request_body(request: &MessagesRequest) -> (Value, bool) {
     prepared_body(request, 0)
 }
 
-pub(crate) fn prepared_body(request: &MessagesRequest, appended_turns: usize) -> (Value, bool) {
+pub fn prepared_body(request: &MessagesRequest, appended_turns: usize) -> (Value, bool) {
     let mut value = serde_json::to_value(request).unwrap_or_else(|_| json!({}));
     if eager_input_streaming(&request.model) {
         stamp_eager_input_streaming(&mut value, &request.model);
@@ -7550,7 +7550,7 @@ fn coalesce_user_turns(value: &mut Value) {
     messages.truncate(written);
 }
 
-pub(crate) const TOOL_RESULT_MISSING: &str = "[Tool result missing due to internal error]";
+pub const TOOL_RESULT_MISSING: &str = "[Tool result missing due to internal error]";
 const ORPHANED_TOOL_RESULT: &str = "[Orphaned tool result removed due to conversation resume]";
 const TOOL_USE_REMOVED: &str = "[Tool use removed]";
 const TOOL_USE_INTERRUPTED: &str = "[Tool use interrupted]";
@@ -7573,7 +7573,7 @@ fn text_block(text: &str) -> Value {
 /// out. An unanswered call gets a placeholder error result; results with no
 /// call, repeated results, and calls whose id was already used are dropped;
 /// server tool calls with no result in their own turn are removed.
-pub(crate) fn repair_tool_pairing(messages: &mut Vec<Value>) {
+pub fn repair_tool_pairing(messages: &mut Vec<Value>) {
     let original_len = messages.len();
     let input = std::mem::take(messages);
     let mut out: Vec<Value> = Vec::with_capacity(input.len() + 1);
@@ -7868,11 +7868,11 @@ const EXTENDED_CACHE_TTL: &str = "extended-cache-ttl-2025-04-11";
 /// A side query's own prompt-cache lane: when its source takes the hour,
 /// every cache marker that names no TTL takes `1h`, and a first-party lane
 /// needs the extended-TTL beta.
-pub(crate) fn side_query_cache_ttl(source: &str, subscriber: bool, body: &mut Value) -> Option<&'static str> {
+pub fn side_query_cache_ttl(source: &str, subscriber: bool, body: &mut Value) -> Option<&'static str> {
     hour_cache_lane(wire::source_ttl_1h(source, subscriber, None), wire::first_party_betas(), body)
 }
 
-pub(crate) fn hour_cache_lane(ttl_1h: bool, first_party_betas: bool, body: &mut Value) -> Option<&'static str> {
+pub fn hour_cache_lane(ttl_1h: bool, first_party_betas: bool, body: &mut Value) -> Option<&'static str> {
     if !ttl_1h {
         return None;
     }

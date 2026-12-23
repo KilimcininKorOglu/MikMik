@@ -8,10 +8,10 @@ use crate::config::HookCommand;
 use crate::hooks::HookEvent;
 use crate::tools::Runtime;
 
-pub(crate) const PROMPT_TIMEOUT: Duration = Duration::from_secs(30);
-pub(crate) const AGENT_TIMEOUT: Duration = Duration::from_secs(60);
+pub const PROMPT_TIMEOUT: Duration = Duration::from_secs(30);
+pub const AGENT_TIMEOUT: Duration = Duration::from_secs(60);
 
-pub(crate) fn identity(hook: &HookCommand) -> String {
+pub fn identity(hook: &HookCommand) -> String {
     match hook.kind.as_str() {
         "prompt" | "agent" => hook.prompt.clone(),
         "http" => hook.url.clone(),
@@ -21,11 +21,11 @@ pub(crate) fn identity(hook: &HookCommand) -> String {
     }
 }
 
-pub(crate) fn label(hook: &HookCommand) -> String {
+pub fn label(hook: &HookCommand) -> String {
     hook.status_message.clone().filter(|message| !message.is_empty()).unwrap_or_else(|| identity(hook))
 }
 
-pub(crate) fn runnable(hook: &HookCommand) -> bool {
+pub fn runnable(hook: &HookCommand) -> bool {
     match hook.kind.as_str() {
         "command" => !hook.command.trim().is_empty(),
         "prompt" | "agent" => !hook.prompt.trim().is_empty(),
@@ -40,7 +40,7 @@ const ESCAPED: char = '\u{FFFF}';
 const QUOTED: char = '\u{FFFE}';
 const FILLED_LIMIT: usize = 4_000_000;
 
-pub(crate) fn split_arguments(text: &str) -> Vec<String> {
+pub fn split_arguments(text: &str) -> Vec<String> {
     if text.trim().is_empty() {
         return Vec::new();
     }
@@ -89,7 +89,7 @@ pub(crate) fn split_arguments(text: &str) -> Vec<String> {
     words
 }
 
-pub(crate) fn fill_arguments(text: &str, arguments: &str) -> Result<String, String> {
+pub fn fill_arguments(text: &str, arguments: &str) -> Result<String, String> {
     let scrub = |value: &str| value.replace([ESCAPED, QUOTED], "\u{FFFD}");
     let mut length = text.chars().count();
     let mut quote = |value: &str| -> Result<String, String> {
@@ -186,17 +186,17 @@ fn action_system() -> String {
 const SDK_PREFIX: &str = "You are a Claude agent, built on Anthropic's Claude Agent SDK.";
 const CLI_PREFIX: &str = "You are Claude Code, Anthropic's official CLI for Claude.";
 
-pub(crate) struct HookTurn<'a> {
+pub struct HookTurn<'a> {
     pub rt: &'a Arc<Runtime>,
     pub agent_id: Option<&'a str>,
     pub messages: &'a [Message],
 }
 
-pub(crate) const INTERRUPTED_POST_TOOL_GRACE: Duration = Duration::from_secs(10);
+pub const INTERRUPTED_POST_TOOL_GRACE: Duration = Duration::from_secs(10);
 
 const ABORT_POLL: Duration = Duration::from_millis(25);
 
-pub(crate) struct HookAbort {
+pub struct HookAbort {
     abort: Arc<std::sync::atomic::AtomicBool>,
     holds: bool,
     seen: std::sync::OnceLock<(tokio::time::Instant, bool)>,
@@ -237,10 +237,10 @@ impl HookAbort {
     }
 }
 
-pub(crate) const HOOK_AGENT_PREFIX: &str = "hook-agent-";
+pub const HOOK_AGENT_PREFIX: &str = "hook-agent-";
 
 #[derive(Debug, Clone)]
-pub(crate) enum Judgement {
+pub enum Judgement {
     Met { reason: Option<String> },
     Unmet { reason: Option<String>, command: String },
     Impossible { reason: Option<String> },
@@ -738,7 +738,7 @@ mod evaluator_chain_tests {
     }
 }
 
-pub(crate) async fn judge_prompt(turn: &HookTurn<'_>, hook: &HookCommand, event: HookEvent, input: &str, timeout: Duration) -> Judgement {
+pub async fn judge_prompt(turn: &HookTurn<'_>, hook: &HookCommand, event: HookEvent, input: &str, timeout: Duration) -> Judgement {
     let turn_end = matches!(event, HookEvent::Stop | HookEvent::SubagentStop);
     let failed = |stderr: String, stdout: String| Judgement::Failed { stderr, stdout };
     let question = if turn_end {
@@ -899,7 +899,7 @@ pub(crate) async fn judge_prompt(turn: &HookTurn<'_>, hook: &HookCommand, event:
     Judgement::Unmet { reason, command }
 }
 
-pub(crate) fn judge_agent<'a>(turn: &'a HookTurn<'a>, hook: &'a HookCommand, event: HookEvent, input: &'a str, timeout: Duration) -> futures_util::future::BoxFuture<'a, Judgement> {
+pub fn judge_agent<'a>(turn: &'a HookTurn<'a>, hook: &'a HookCommand, event: HookEvent, input: &'a str, timeout: Duration) -> futures_util::future::BoxFuture<'a, Judgement> {
     Box::pin(agent_verdict(turn, hook, event, input, timeout))
 }
 
@@ -990,7 +990,7 @@ async fn agent_verdict(turn: &HookTurn<'_>, hook: &HookCommand, event: HookEvent
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct Reply {
+pub struct Reply {
     pub ok: bool,
     pub status: Option<u16>,
     pub body: String,
@@ -1079,7 +1079,7 @@ fn proxy_address(raw: &str) -> Option<(String, u16)> {
     Some((proxy_host, port))
 }
 
-pub(crate) fn no_proxy_matches(host: &str, no_proxy: &str) -> bool {
+pub fn no_proxy_matches(host: &str, no_proxy: &str) -> bool {
     let bare = host.trim_matches(['[', ']']).to_ascii_lowercase();
     no_proxy
         .split(|c: char| c == ',' || c.is_whitespace())
@@ -1112,7 +1112,7 @@ fn check_hook_destination(policy: &crate::sandbox::Policy, url: &reqwest::Url) -
     Ok(())
 }
 
-pub(crate) async fn post(hook: &HookCommand, body: &str, timeout: Duration) -> Reply {
+pub async fn post(hook: &HookCommand, body: &str, timeout: Duration) -> Reply {
     if let Some(patterns) = hook_list(hook, "allowedHttpHookUrls") {
         if !patterns.iter().any(|pattern| crate::mcp::policy::url_matches(&hook.url, pattern)) {
             let message = format!("HTTP hook blocked: {} does not match any pattern in allowedHttpHookUrls", hook.url);
@@ -1269,7 +1269,7 @@ fn waits_for_servers(event: HookEvent) -> bool {
     )
 }
 
-pub(crate) fn call_tool<'a>(hook: &'a HookCommand, event: HookEvent, input: Value, timeout: Duration) -> futures_util::future::BoxFuture<'a, Reply> {
+pub fn call_tool<'a>(hook: &'a HookCommand, event: HookEvent, input: Value, timeout: Duration) -> futures_util::future::BoxFuture<'a, Reply> {
     Box::pin(call_tool_impl(hook, event, input, timeout))
 }
 
@@ -1335,7 +1335,7 @@ async fn call_tool_impl(hook: &HookCommand, event: HookEvent, input: Value, time
     }
 }
 
-pub(crate) fn read_http_body(body: &str) -> Result<Value, String> {
+pub fn read_http_body(body: &str) -> Result<Value, String> {
     let trimmed = body.trim();
     if trimmed.is_empty() {
         return Ok(json!({}));
@@ -1347,7 +1347,7 @@ pub(crate) fn read_http_body(body: &str) -> Result<Value, String> {
     serde_json::from_str::<Value>(trimmed).map_err(|error| format!("HTTP hook must return valid JSON, but parsing failed: {error}"))
 }
 
-pub(crate) fn read_tool_body(body: &str) -> Result<Option<Value>, String> {
+pub fn read_tool_body(body: &str) -> Result<Option<Value>, String> {
     let trimmed = body.trim();
     if !trimmed.starts_with('{') {
         return Ok(None);

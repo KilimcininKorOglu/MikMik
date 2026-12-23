@@ -8,7 +8,7 @@ use futures_util::{stream, StreamExt};
 use crate::config::{self, VERSION};
 use crate::skills::{debug_log_at, debug_log_line};
 
-pub(super) fn session_token() -> Option<String> {
+pub fn session_token() -> Option<String> {
     crate::runtime_env::var("CLAUDE_CODE_SESSION_ACCESS_TOKEN").ok().filter(|v| !v.is_empty())
         .or_else(crate::mcp::policy::session_ingress_token)
 }
@@ -93,7 +93,7 @@ struct Batch {
     print: bool,
 }
 
-pub(super) fn start(args: &[String], token: String, cwd: &Path, fresh_id: &str, print: bool) -> Option<tokio::task::JoinHandle<Option<String>>> {
+pub fn start(args: &[String], token: String, cwd: &Path, fresh_id: &str, print: bool) -> Option<tokio::task::JoinHandle<Option<String>>> {
     let files = specs(args);
     let total = files.len();
     if total == 0 {

@@ -34,7 +34,7 @@ fn capture() -> MutexGuard<'static, Capture> {
     CAPTURE.lock().unwrap_or_else(|error| error.into_inner())
 }
 
-pub(crate) fn wanted(args: &[String]) -> bool {
+pub fn wanted(args: &[String]) -> bool {
     let first = args.first().map(String::as_str).unwrap_or("");
     if ["update", "upgrade", "doctor", "forward-home-settings"].contains(&first)
         || args.len() == 1 && matches!(first, "--update" | "--upgrade")
@@ -51,7 +51,7 @@ pub(crate) fn wanted(args: &[String]) -> bool {
 }
 
 #[cfg(unix)]
-pub(crate) fn start() {
+pub fn start() {
     use std::io::IsTerminal;
     if !std::io::stdin().is_terminal() || crate::argv::args().skip(1).any(|arg| arg == "-p" || arg == "--print") {
         return;
@@ -441,7 +441,7 @@ fn pop_grapheme(buffer: &mut String) {
     buffer.truncate(buffer.len() - bun_width::graphemes::last(buffer).len());
 }
 
-pub(crate) fn stop() {
+pub fn stop() {
     let reader = {
         let mut state = capture();
         if !state.capturing {
@@ -459,7 +459,7 @@ pub(crate) fn stop() {
     let _ = reader.thread.join();
 }
 
-pub(crate) fn consume() -> String {
+pub fn consume() -> String {
     stop();
     let mut state = capture();
     let text = state.buffer.trim_matches(js_space).to_string();
@@ -475,7 +475,7 @@ fn js_space(c: char) -> bool {
     )
 }
 
-pub(crate) fn hand_over() {
+pub fn hand_over() {
     stop();
     #[cfg(unix)]
     hand_back_terminal();
@@ -483,7 +483,7 @@ pub(crate) fn hand_over() {
     console::hand_back_terminal();
 }
 
-pub(crate) fn seed(text: &str) {
+pub fn seed(text: &str) {
     capture().buffer = text.to_string();
 }
 

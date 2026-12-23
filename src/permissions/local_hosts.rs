@@ -161,7 +161,7 @@ fn resolves_local(host: &str) -> bool {
         || ip_like(&host)
 }
 
-pub(crate) fn not_public(host: &str) -> bool {
+pub fn not_public(host: &str) -> bool {
     let dotted = format!(".{}", canonical(host));
     local_address(host)
         || resolves_local(host)
@@ -221,7 +221,7 @@ fn embedded_v4(bytes: &[u8; 16]) -> Vec<[u8; 4]> {
     found
 }
 
-pub(crate) fn loopback_or_metadata(host: &str) -> bool {
+pub fn loopback_or_metadata(host: &str) -> bool {
     let lower = host.to_lowercase();
     let unbracketed = lower.strip_prefix('[').unwrap_or(&lower);
     let unbracketed = unbracketed.strip_suffix(']').unwrap_or(unbracketed);

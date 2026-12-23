@@ -17,14 +17,14 @@ thread_local! {
     static LOCAL_CHANGES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
-pub(crate) fn changed() {
+pub fn changed() {
     CHANGES.fetch_add(1, Ordering::SeqCst);
     #[cfg(test)]
     LOCAL_CHANGES.with(|changes| changes.set(changes.get() + 1));
     interrupt();
 }
 
-pub(crate) fn wake() {
+pub fn wake() {
     WOKEN.store(true, Ordering::SeqCst);
     interrupt();
 }
@@ -72,7 +72,7 @@ pub(super) fn local_revision() -> u64 {
     LOCAL_CHANGES.with(std::cell::Cell::get)
 }
 
-pub(crate) fn pass_at(at: Instant) {
+pub fn pass_at(at: Instant) {
     PASS_DUE.with(|due| {
         if due.get().is_none_or(|due| at < due) {
             due.set(Some(at));
@@ -84,7 +84,7 @@ pub(super) fn take_pass_due() -> Option<Instant> {
     PASS_DUE.with(std::cell::Cell::take)
 }
 
-pub(crate) fn redraw_at(at: Instant) {
+pub fn redraw_at(at: Instant) {
     DUE.with(|due| {
         if due.get().is_none_or(|due| at < due) {
             due.set(Some(at));
@@ -92,11 +92,11 @@ pub(crate) fn redraw_at(at: Instant) {
     });
 }
 
-pub(crate) fn live() {
+pub fn live() {
     redraw_at(Instant::now());
 }
 
-pub(crate) fn within(at: Instant, span: Duration) -> bool {
+pub fn within(at: Instant, span: Duration) -> bool {
     let shown = at.elapsed() < span;
     if shown {
         redraw_at(at + span);

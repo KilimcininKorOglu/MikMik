@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 const ADVICE: &str = "Set CLAUDE_CODE_TMPDIR to a directory you control, or ask an administrator to remove it.";
 
-pub(crate) fn base() -> PathBuf {
+pub fn base() -> PathBuf {
     crate::platform::temp_base()
 }
 
@@ -24,7 +24,7 @@ fn owned_by_another(dir: &str, owner: u32) -> String {
 }
 
 #[cfg(unix)]
-pub(crate) fn verify(dir: &Path) -> Result<(), String> {
+pub fn verify(dir: &Path) -> Result<(), String> {
     let shown = dir.display().to_string();
     let trimmed = PathBuf::from(shown.trim_end_matches('/'));
     let trimmed = if trimmed.as_os_str().is_empty() { dir.to_path_buf() } else { trimmed };
@@ -64,13 +64,13 @@ pub(crate) fn verify(_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn root_path() -> PathBuf {
+pub fn root_path() -> PathBuf {
     base().join(format!("claude-{}", uid()))
 }
 
 static ENSURED: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
-pub(crate) fn ensure() -> Result<PathBuf, String> {
+pub fn ensure() -> Result<PathBuf, String> {
     let base = base();
     let root = root_path();
     if ENSURED.lock().ok().is_some_and(|held| held.as_deref() == Some(root.as_path())) {
@@ -104,7 +104,7 @@ pub(crate) fn ensure() -> Result<PathBuf, String> {
     Ok(root)
 }
 
-pub(crate) fn plugin_tool_staging() -> Result<PathBuf, String> {
+pub fn plugin_tool_staging() -> Result<PathBuf, String> {
     let root = ensure()?;
     fs::DirBuilder::new().recursive(true).mode(0o700).create(&root).map_err(|error| error.to_string())?;
     verify(&root)?;
@@ -114,7 +114,7 @@ pub(crate) fn plugin_tool_staging() -> Result<PathBuf, String> {
     Ok(staging)
 }
 
-pub(crate) fn host_root() -> Result<PathBuf, String> {
+pub fn host_root() -> Result<PathBuf, String> {
     let root = ensure()?;
     let real = crate::platform::canonicalize(&root).unwrap_or(root);
     let parent = real.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("/"));
@@ -137,7 +137,7 @@ fn create_host_root(path: &Path) -> Result<Option<&'static str>, std::io::Error>
     }
 }
 
-pub(crate) fn usable_host_root() -> Result<PathBuf, String> {
+pub fn usable_host_root() -> Result<PathBuf, String> {
     if !crate::config::growthbook_gate("bot_protected_tengu_tidy_meteor") {
         return Ok(base());
     }

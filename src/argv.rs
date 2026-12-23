@@ -8,13 +8,13 @@ use std::sync::OnceLock;
 
 /// Carries the claimed arguments, as a JSON list of strings, from the spare
 /// that took the claim to the image it re-executes into.
-pub(crate) const CLAIMED_ARGV: &str = "CLAUDE_BG_SPARE_CLAIMED_ARGV";
+pub const CLAIMED_ARGV: &str = "CLAUDE_BG_SPARE_CLAIMED_ARGV";
 
 static CLAIMED: OnceLock<Vec<OsString>> = OnceLock::new();
 
 /// Takes the claimed arguments out of the environment. Runs first in `main`,
 /// while the process has one thread, so nothing it starts inherits them.
-pub(crate) fn take_claimed() {
+pub fn take_claimed() {
     let Some(value) = std::env::var_os(CLAIMED_ARGV) else { return };
     std::env::remove_var(CLAIMED_ARGV);
     let Some(claimed) = value.to_str().and_then(|text| serde_json::from_str::<Vec<String>>(text).ok()) else { return };
@@ -22,12 +22,12 @@ pub(crate) fn take_claimed() {
     let _ = CLAIMED.set(std::iter::once(program).chain(claimed.into_iter().map(OsString::from)).collect());
 }
 
-pub(crate) fn args_os() -> impl DoubleEndedIterator<Item = OsString> {
+pub fn args_os() -> impl DoubleEndedIterator<Item = OsString> {
     let claimed = CLAIMED.get();
     let own = claimed.is_none().then(std::env::args_os);
     claimed.into_iter().flatten().cloned().chain(own.into_iter().flatten())
 }
 
-pub(crate) fn args() -> impl DoubleEndedIterator<Item = String> {
+pub fn args() -> impl DoubleEndedIterator<Item = String> {
     args_os().map(|arg| arg.into_string().unwrap_or_else(|arg| panic!("argument is not valid Unicode: {arg:?}")))
 }

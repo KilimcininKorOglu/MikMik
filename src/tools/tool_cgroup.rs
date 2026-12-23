@@ -1,7 +1,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub(crate) fn place_shell(argv: Vec<OsString>) -> (Vec<OsString>, Option<PathBuf>) {
+pub fn place_shell(argv: Vec<OsString>) -> (Vec<OsString>, Option<PathBuf>) {
     #[cfg(target_os = "linux")]
     if let Some((dir, v2)) = cap::shell_cap() {
         if v2 {
@@ -12,7 +12,7 @@ pub(crate) fn place_shell(argv: Vec<OsString>) -> (Vec<OsString>, Option<PathBuf
     (argv, None)
 }
 
-pub(crate) fn after_command() {
+pub fn after_command() {
     #[cfg(target_os = "linux")]
     cap::after_command();
 }

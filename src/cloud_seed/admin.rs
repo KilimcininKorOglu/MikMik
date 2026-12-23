@@ -190,7 +190,7 @@ pub(super) fn root_unmoved(checked: &Checked, held_root: Option<&str>) -> bool {
     held == tree
 }
 
-pub(crate) struct Refusal {
+pub struct Refusal {
     pub why: String,
     pub cause: String,
 }
@@ -236,7 +236,7 @@ fn open_plain(path: &Path, shown: &str, kind: &str, cap: u64) -> Result<Option<(
     Ok(Some((file, meta)))
 }
 
-pub(crate) fn copy_plain(from: &Path, to: &Path, left: &mut i128, shown: &str, kind: &str, cap: u64) -> Result<Result<(), Refusal>, io::Error> {
+pub fn copy_plain(from: &Path, to: &Path, left: &mut i128, shown: &str, kind: &str, cap: u64) -> Result<Result<(), Refusal>, io::Error> {
     let (mut source, meta) = match open_plain(from, shown, kind, cap) {
         Ok(Some(found)) => found,
         Ok(None) => return Ok(Ok(())),
@@ -385,7 +385,7 @@ fn home_errno(err: &io::Error, writes: bool) -> bool {
     layout::code(err).is_some_and(|code| codes.contains(&code))
 }
 
-pub(crate) enum Placement {
+pub enum Placement {
     Placement(String),
     Home { home: PathBuf, detail: String, errno: Option<&'static str> },
     Other { detail: String, errno: Option<&'static str> },
@@ -393,7 +393,7 @@ pub(crate) enum Placement {
 
 const SETTINGS_HOME: [&str; 6] = ["CLAUDE_CONFIG_DIR", "HOME", "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "CLAUDE_CODE_USE_COWORK_PLUGINS"];
 
-pub(crate) fn private_dir(config_home: &Path, work_tree: &Path, git_dir: &Path, enclosing: &Path) -> Result<(PathBuf, PathBuf), Placement> {
+pub fn private_dir(config_home: &Path, work_tree: &Path, git_dir: &Path, enclosing: &Path) -> Result<(PathBuf, PathBuf), Placement> {
     let config_home = config_home.to_path_buf();
     if !config_home.is_absolute() {
         return Err(Placement::Placement("the configuration home (CLAUDE_CONFIG_DIR) is not an absolute path".into()));

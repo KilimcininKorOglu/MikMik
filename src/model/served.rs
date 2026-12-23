@@ -42,7 +42,7 @@ fn names_aliases() -> bool {
     !matches!(provider(), "mantle" | "foundry")
 }
 
-pub(crate) fn catalog() -> Option<Arc<Catalog>> {
+pub fn catalog() -> Option<Arc<Catalog>> {
     let active = published::active()?;
     if active.facts_only || published::hosts_own_catalog() {
         return None;
@@ -130,7 +130,7 @@ fn base_window(model: &str) -> u64 {
     }
 }
 
-pub(crate) fn window(model: &str) -> Option<u64> {
+pub fn window(model: &str) -> Option<u64> {
     let catalog = facts_catalog()?;
     let row = facts_row(&catalog, model)?;
     let declared = bounded(row.get("runtime").and_then(|runtime| runtime.get("max_input_tokens")).or_else(|| row.get("context_window")), WINDOW)?;
@@ -138,20 +138,20 @@ pub(crate) fn window(model: &str) -> Option<u64> {
     Some(if crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_1M_CONTEXT") { held.min(CAPPED_WINDOW) } else { held })
 }
 
-pub(crate) fn output_ceiling(model: &str) -> Option<u32> {
+pub fn output_ceiling(model: &str) -> Option<u32> {
     bounded(runtime(model)?.get("max_output_tokens"), OUTPUT).map(|tokens| tokens as u32)
 }
 
-pub(crate) fn default_output(model: &str) -> Option<u32> {
+pub fn default_output(model: &str) -> Option<u32> {
     bounded(runtime(model)?.get("default_output_tokens"), OUTPUT).map(|tokens| tokens as u32)
 }
 
-pub(crate) fn effort_levels(model: &str) -> Option<Vec<String>> {
+pub fn effort_levels(model: &str) -> Option<Vec<String>> {
     let levels = runtime(model)?.get("effort_levels")?.as_array()?.clone();
     Some(levels.iter().filter_map(Value::as_str).map(|level| level.trim().to_lowercase()).collect())
 }
 
-pub(crate) fn default_effort(model: &str) -> Option<&'static str> {
+pub fn default_effort(model: &str) -> Option<&'static str> {
     let level = runtime(model)?.get("default_effort")?.as_str()?.trim().to_lowercase();
     LEVELS.iter().copied().find(|known| *known == level)
 }
@@ -166,7 +166,7 @@ fn listed_capability(model: &str, capability: &str) -> Option<bool> {
     }
 }
 
-pub(crate) fn capability(model: &str, capability: &str) -> Option<bool> {
+pub fn capability(model: &str, capability: &str) -> Option<bool> {
     let successor = successor_row(model);
     if let Some((row, _)) = successor.as_ref().filter(|_| capability == "fast_mode") {
         // The row offers fast mode in a field of its own, so a missing field is
@@ -540,17 +540,17 @@ fn successor_row(model: &str) -> Option<(Value, &'static str)> {
 }
 
 /// The compiled model that `model`, a newer one from the catalog, builds on.
-pub(crate) fn predecessor(model: &str) -> Option<&'static str> {
+pub fn predecessor(model: &str) -> Option<&'static str> {
     successor_row(model).map(|(_, predecessor)| predecessor)
 }
 
 /// The catalog's name for a model newer than this build.
-pub(crate) fn successor_name(model: &str) -> Option<String> {
+pub fn successor_name(model: &str) -> Option<String> {
     let (row, _) = successor_row(model)?;
     text(&row, "name").map(super::access::label).filter(|name| !name.is_empty())
 }
 
-pub(crate) fn spelling_key(model: &str) -> String {
+pub fn spelling_key(model: &str) -> String {
     let mut lower = model.to_lowercase();
     for tag in ["[1m]", "[2m]"] {
         lower = lower.replace(tag, "");
@@ -627,7 +627,7 @@ fn status(catalog: &Catalog, model: &str) -> &'static str {
     knowledge(Some(catalog), super::behaves_as_picker().as_ref(), model).0
 }
 
-pub(crate) fn mapped_target(model: &str) -> Option<String> {
+pub fn mapped_target(model: &str) -> Option<String> {
     knowledge(facts_catalog().as_deref(), super::behaves_as_picker().as_ref(), model).1.or_else(|| predecessor(model).map(str::to_string))
 }
 
@@ -635,7 +635,7 @@ fn described_row(model: &str) -> bool {
     facts_catalog().is_some_and(|catalog| status(&catalog, model) == "described")
 }
 
-pub(crate) fn described(model: &str) -> bool {
+pub fn described(model: &str) -> bool {
     let canonical = super::canonical(model);
     described_row(model) || described_row(&canonical)
 }
@@ -650,7 +650,7 @@ fn runnable(catalog: &Catalog, row: &Value) -> bool {
     }
 }
 
-pub(crate) fn offered_rows(catalog: &Catalog) -> Vec<&Value> {
+pub fn offered_rows(catalog: &Catalog) -> Vec<&Value> {
     catalog.rows().iter().filter(|row| offers(catalog, row)).collect()
 }
 
@@ -767,7 +767,7 @@ fn entry_row(catalog: &Catalog, entry: &PickerEntry) -> Option<super::PickerRow>
     Some(super::PickerRow { value, label, desc, disabled: false, overflow: false })
 }
 
-pub(crate) fn catalog_refusal(catalog: &Catalog, typed: &str, target: &str, keys: [&str; 2]) -> Option<String> {
+pub fn catalog_refusal(catalog: &Catalog, typed: &str, target: &str, keys: [&str; 2]) -> Option<String> {
     let key = |id: &str| super::canonical(without_1m(&id.trim().to_lowercase()).trim());
     let found = row_in(catalog, &[typed, target, keys[0], keys[1]])
         .or_else(|| catalog.rows().iter().find(|row| !selectable(row) && keys.contains(&key(id_of(row)).as_str())));
@@ -797,7 +797,7 @@ pub(crate) fn catalog_refusal(catalog: &Catalog, typed: &str, target: &str, keys
     (first_party_api() && !runnable(catalog, row)).then(|| unsupported_notice(catalog, row))
 }
 
-pub(crate) fn third_party_picker_rows(rows: Vec<super::PickerRow>) -> Vec<super::PickerRow> {
+pub fn third_party_picker_rows(rows: Vec<super::PickerRow>) -> Vec<super::PickerRow> {
     match catalog() {
         Some(catalog) if cloud_platform() => third_party_rows_in(&catalog, rows),
         _ => rows,
@@ -867,7 +867,7 @@ fn third_party_rows_in(catalog: &Catalog, rows: Vec<super::PickerRow>) -> Vec<su
     out
 }
 
-pub(crate) fn published_picker_rows(rows: &mut Vec<super::PickerRow>) {
+pub fn published_picker_rows(rows: &mut Vec<super::PickerRow>) {
     if let Some(catalog) = catalog().filter(|_| first_party_api()) {
         published_rows_in(&catalog, rows);
     }
@@ -1034,7 +1034,7 @@ fn overrides_keep_compiled(catalog: &Catalog, family: &str, target: &str) -> boo
     order(served.key) < order(compiled.key) && !overridden(&overrides, served.first_party) && !withheld
 }
 
-pub(crate) fn family_alias(family: &str) -> Option<String> {
+pub fn family_alias(family: &str) -> Option<String> {
     if !NAMED_FAMILIES.contains(&family) {
         return None;
     }
@@ -1051,7 +1051,7 @@ pub(crate) fn family_alias(family: &str) -> Option<String> {
     session_id(&row, None)
 }
 
-pub(crate) fn seed_stale(catalog: &Catalog) -> Option<(String, String, String)> {
+pub fn seed_stale(catalog: &Catalog) -> Option<(String, String, String)> {
     let ids: Vec<String> = catalog.rows().iter().map(|row| undated(id_of(row))).collect();
     let heads = family_heads(catalog.rows().iter().filter(|row| selectable(row)));
     for family in FAMILIES {
@@ -1071,7 +1071,7 @@ fn tagged_1m(id: &str) -> bool {
     id.to_ascii_lowercase().contains("[1m]")
 }
 
-pub(crate) fn seed_moves_model(catalog: &Catalog) -> Option<(String, String, Option<String>)> {
+pub fn seed_moves_model(catalog: &Catalog) -> Option<(String, String, Option<String>)> {
     for family in ["opus", "sonnet", "haiku", "fable"] {
         let Some(seed) = family_target_in(catalog, family) else { continue };
         let compiled = crate::model_catalog::alias_default(family, catalog_provider());
@@ -1094,7 +1094,7 @@ fn described_model_row(model: &str) -> Option<Value> {
     row_in(&catalog, &[bare, bare]).cloned()
 }
 
-pub(crate) fn knowledge_cutoff(model: &str) -> Option<String> {
+pub fn knowledge_cutoff(model: &str) -> Option<String> {
     const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     let row = described_model_row(model)?;
     let cutoff = row.get("runtime")?.get("knowledge_cutoff")?.as_str()?.trim().to_string();
@@ -1102,7 +1102,7 @@ pub(crate) fn knowledge_cutoff(model: &str) -> Option<String> {
     (MONTHS.contains(&month) && year.len() == 4 && year.bytes().all(|byte| byte.is_ascii_digit())).then_some(cutoff)
 }
 
-pub(crate) fn eager_input_streaming(model: &str) -> Option<(Option<bool>, Option<bool>)> {
+pub fn eager_input_streaming(model: &str) -> Option<(Option<bool>, Option<bool>)> {
     if !described(model) {
         return None;
     }
@@ -1118,7 +1118,7 @@ fn switchable(catalog: &Catalog, model: &str) -> bool {
     })
 }
 
-pub(crate) fn refusal_routes(model: &str, compiled: &[(&'static str, &'static str)]) -> Option<Vec<(&'static str, Option<String>)>> {
+pub fn refusal_routes(model: &str, compiled: &[(&'static str, &'static str)]) -> Option<Vec<(&'static str, Option<String>)>> {
     let catalog = catalog()?;
     let row = described_model_row(model)?;
     let served = row.get("safeguard_fallback_by_category")?.as_object()?.clone();

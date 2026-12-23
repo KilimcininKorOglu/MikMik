@@ -20,11 +20,11 @@ use super::scores::{baseline, complete, compared, differences, estimate, last_wh
 use super::signal::{Clock, Controller, Signal, WallClock};
 use super::{refused, Fault, Gate, Outcome};
 
-pub(crate) const AT_ONCE: usize = 4;
+pub const AT_ONCE: usize = 4;
 const IN_A_ROW: usize = 3;
 const JUDGE_EFFORT: &str = "medium";
 
-pub(crate) struct Plan {
+pub struct Plan {
     pub(crate) model: String,
     pub(crate) repo_dir: PathBuf,
     pub(crate) eval_dir: PathBuf,
@@ -40,13 +40,13 @@ pub(crate) struct Plan {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Spent {
+pub struct Spent {
     pub(crate) spent_usd: f64,
     pub(crate) is_known: bool,
     pub(crate) limit_usd: f64,
 }
 
-pub(crate) struct Progress<'a> {
+pub struct Progress<'a> {
     pub(crate) status: &'static str,
     pub(crate) finished: usize,
     pub(crate) total: usize,
@@ -55,7 +55,7 @@ pub(crate) struct Progress<'a> {
 
 type Prepare<'a> = &'a (dyn Fn(&CheckoutRequest<'_>) -> Result<Checkout, Fault> + Sync);
 
-pub(crate) struct Deps<'a> {
+pub struct Deps<'a> {
     pub(crate) prepare: Prepare<'a>,
     pub(crate) child: &'a dyn ChildRunner,
     pub(crate) clock: &'a dyn Clock,
@@ -64,7 +64,7 @@ pub(crate) struct Deps<'a> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Evaluated {
+pub struct Evaluated {
     pub(crate) cases: Vec<CaseRun>,
     pub(crate) unscored: Vec<(String, String)>,
     pub(crate) stopped: Option<String>,
@@ -403,7 +403,7 @@ fn save_failed_tries(plan: &Plan, case: &Case, rep: usize, tries: &[String]) {
     }
 }
 
-pub(crate) fn run_eval(plan: &Plan, deps: &Deps<'_>) -> Evaluated {
+pub fn run_eval(plan: &Plan, deps: &Deps<'_>) -> Evaluated {
     let stop = Controller::new();
     let engine = Engine {
         plan,
@@ -445,7 +445,7 @@ pub(crate) fn run_eval(plan: &Plan, deps: &Deps<'_>) -> Evaluated {
     Evaluated { cases, unscored, stopped, at_cost_limit: state.at_cost_limit }
 }
 
-pub(crate) struct RunEnv<'a> {
+pub struct RunEnv<'a> {
     pub(crate) now: &'a (dyn Fn() -> DateTime<Utc> + Sync),
     pub(crate) random: &'a mut dyn FnMut() -> f64,
     pub(crate) version: &'a str,
@@ -467,7 +467,7 @@ pub(crate) struct RunEnv<'a> {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct RunArgs {
+pub struct RunArgs {
     pub(crate) sample: Option<String>,
     pub(crate) go_on: bool,
     pub(crate) max_cost: Option<String>,
@@ -510,7 +510,7 @@ fn merged(sample: &[Case], kept: &[CaseRun], fresh: &[CaseRun]) -> Vec<CaseRun> 
         .collect()
 }
 
-pub(crate) fn run(place: &Place, args: &RunArgs, env: &mut RunEnv<'_>) -> Outcome {
+pub fn run(place: &Place, args: &RunArgs, env: &mut RunEnv<'_>) -> Outcome {
     static SAMPLE: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^(?:[6-9]|[1-9][0-9]+)$").expect("sample"));
     if args.sample.as_deref().is_some_and(|sample| !SAMPLE.is_match(sample)) {
         return not_started("bad_usage", "--sample takes a whole number of 6 or more.");
@@ -938,7 +938,7 @@ fn real_deny_rules(repo: &Path) -> Result<Vec<String>, Fault> {
     super::child::deny_rules(repo, &real)
 }
 
-pub(crate) fn handle(cwd: &Path, eval_dir: Option<&str>, opts: &Opts, gate: Gate, trusted: &dyn Fn(&Path) -> bool) -> i32 {
+pub fn handle(cwd: &Path, eval_dir: Option<&str>, opts: &Opts, gate: Gate, trusted: &dyn Fn(&Path) -> bool) -> i32 {
     let stops = Arc::new(Stops { controller: Controller::new(), judging: Controller::new(), exit_code: AtomicI32::new(0) });
     let watcher = watch_signals(stops.clone());
     let interactive = std::io::stdin().is_terminal() && std::io::stderr().is_terminal();

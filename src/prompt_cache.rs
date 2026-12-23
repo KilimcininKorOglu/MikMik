@@ -583,7 +583,7 @@ impl PromptState {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Attribution {
+pub struct Attribution {
     pub causes: Vec<&'static str>,
     pub tools: Option<(u64, u64)>,
     pub system_char_delta: Option<i64>,
@@ -750,7 +750,7 @@ impl Tracker {
 }
 
 #[derive(Debug)]
-pub(crate) struct Summary {
+pub struct Summary {
     pub warm: bool,
     pub caching_observed: bool,
     pub ttl: &'static str,
@@ -768,15 +768,15 @@ pub(crate) struct Summary {
     pub recache_tokens_if_cold: Option<u64>,
 }
 
-pub(crate) fn summary(session: &str, now: u128) -> Option<Summary> {
+pub fn summary(session: &str, now: u128) -> Option<Summary> {
     read_session(session, |tracked| tracked.tracker.summary(now)).flatten()
 }
 
-pub(crate) fn last_request_at(session: &str) -> Option<u128> {
+pub fn last_request_at(session: &str) -> Option<u128> {
     read_session(session, |tracked| tracked.request_at).flatten()
 }
 
-pub(crate) fn compacted(session: &str, now: u128) {
+pub fn compacted(session: &str, now: u128) {
     with_session(session, |tracked| {
         tracked.tracker.drop_expected_at = Some(now);
         if let Some(state) = tracked.state.as_mut() {
@@ -798,7 +798,7 @@ enum Role {
     Other,
 }
 
-pub(crate) struct Probe {
+pub struct Probe {
     role: Role,
     session: String,
     ttl_1h: bool,
@@ -1058,7 +1058,7 @@ fn cause_text(attribution: Option<&Attribution>) -> String {
     format!(" \u{2014} likely cause: {}", named.join(", "))
 }
 
-pub(crate) fn cost_value(session: &str, now: u128) -> Option<String> {
+pub fn cost_value(session: &str, now: u128) -> Option<String> {
     let summary = summary(session, now)?;
     let plural = |count: u64, one: &str, many: &str| format!("{count} {}", if count == 1 { one } else { many });
     let mut parts = vec![plural(summary.requests, "request", "requests")];
@@ -1097,11 +1097,11 @@ pub(crate) fn cost_value(session: &str, now: u128) -> Option<String> {
     Some(parts.join(" \u{b7} "))
 }
 
-pub(crate) fn cost_line(session: &str, now: u128) -> Option<String> {
+pub fn cost_line(session: &str, now: u128) -> Option<String> {
     cost_value(session, now).map(|value| format!("Prompt cache (main):   {value}"))
 }
 
-pub(crate) fn cause_json(summary: &Summary) -> (Value, Value) {
+pub fn cause_json(summary: &Summary) -> (Value, Value) {
     let last = summary.last_miss_cause.as_ref().map_or(Value::Null, |attribution| {
         let mut map = Map::new();
         map.insert("causes".into(), serde_json::json!(attribution.causes));

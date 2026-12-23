@@ -7,10 +7,10 @@ use super::{be, ejr, is_dash, jp, lda, n_we, o_re, q4, strip_continuations};
 use crate::bash_ast::jsre::re;
 use crate::bash_ast::perm::{self, Env};
 
-pub(crate) const TOOL: &str = "PowerShell";
+pub const TOOL: &str = "PowerShell";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Behavior {
+pub enum Behavior {
     Allow,
     Ask,
     Deny,
@@ -18,14 +18,14 @@ pub(crate) enum Behavior {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct RuleRef {
+pub struct RuleRef {
     pub content: String,
     pub behavior: &'static str,
     pub source: &'static str,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Why {
+pub enum Why {
     Rule(RuleRef),
     Other { reason: String, stands_for_deny_rules: bool, miss: Option<&'static str> },
     Safety { reason: String, approvable: bool, breaker: Option<&'static str>, also: Vec<&'static str> },
@@ -34,7 +34,7 @@ pub(crate) enum Why {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Decision {
+pub struct Decision {
     pub behavior: Behavior,
     pub message: String,
     pub why: Option<Why>,
@@ -103,7 +103,7 @@ fn unanalyzable(e: &str) -> Decision {
     Decision::safety_ask(o).with_suggestions(vec![])
 }
 
-pub(crate) struct Ctx<'a> {
+pub struct Ctx<'a> {
     pub env: &'a Env<'a>,
     pub deny: Vec<RuleRef>,
     pub ask: Vec<RuleRef>,
@@ -120,7 +120,7 @@ pub(crate) struct Ctx<'a> {
 }
 
 #[derive(Default)]
-pub(crate) struct Flags {
+pub struct Flags {
     pub sub_expressions: bool,
     pub script_blocks: bool,
     pub splatting: bool,
@@ -130,7 +130,7 @@ pub(crate) struct Flags {
     pub stop_parsing: bool,
 }
 
-pub(crate) fn sbe(e: &Parsed) -> Flags {
+pub fn sbe(e: &Parsed) -> Flags {
     let mut o = Flags { stop_parsing: e.has_stop_parsing, ..Flags::default() };
     let mut see = |h: &Element| {
         for g in h.element_types.iter().flatten() {
@@ -170,7 +170,7 @@ fn q5(e: &Parsed) -> Vec<&Element> {
     e.statements.iter().flat_map(|s| s.commands.iter().chain(s.nested_commands.iter().flatten())).collect()
 }
 
-pub(crate) fn is_null_target(e: &str) -> bool {
+pub fn is_null_target(e: &str) -> bool {
     let o = e.trim().to_lowercase();
     o == "$null" || o == "${null}"
 }
@@ -504,11 +504,11 @@ fn security(e: &Parsed) -> Option<SnAsk> {
     None
 }
 
-pub(crate) fn unc(e: &str) -> bool {
+pub fn unc(e: &str) -> bool {
     re(r"^[\\/]{2}", "").is_match(e)
 }
 
-pub(crate) fn names_network_path(e: &str, o: bool) -> bool {
+pub fn names_network_path(e: &str, o: bool) -> bool {
     if !cfg!(windows) {
         return false;
     }
@@ -545,7 +545,7 @@ pub(crate) fn names_network_path(e: &str, o: bool) -> bool {
         || re(r"^//(\[[\da-fA-F:]+\])[\\/]", "").is_match(e)
 }
 
-pub(crate) fn suggestions(e: &str) -> Vec<Value> {
+pub fn suggestions(e: &str) -> Vec<Value> {
     if e.contains('\n') || e.contains('*') {
         return vec![];
     }
@@ -711,7 +711,7 @@ fn converts_to_device(e: &str, dash_folded: bool) -> bool {
     [q(&h, true), q(&m, true), q(&c, false), q(&c, false)].iter().any(|b| pattern.is_match(&if dash_folded { b.replace('-', "?") } else { b.clone() }))
 }
 
-pub(crate) fn check(command: &str, ctx: &Ctx, allowed_subs: &mut Vec<String>) -> Decision {
+pub fn check(command: &str, ctx: &Ctx, allowed_subs: &mut Vec<String>) -> Decision {
     let before = allowed_subs.len();
     crate::bash_ast::jsre::checked(|| check_inner(command, ctx, allowed_subs)).unwrap_or_else(|_| {
         allowed_subs.truncate(before);
@@ -1174,7 +1174,7 @@ fn comma_parts(e: &str) -> Vec<String> {
     std::iter::once(e.to_string()).chain(e.split(',').map(str::to_string)).collect()
 }
 
-pub(crate) fn makes_link(e: &Element) -> bool {
+pub fn makes_link(e: &Element) -> bool {
     if tt(&e.name) != "new-item" {
         return false;
     }

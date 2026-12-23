@@ -1,6 +1,6 @@
 #[cfg(unix)]
-pub(crate) mod admin;
-pub(crate) mod credential;
+pub mod admin;
+pub mod credential;
 #[cfg(unix)]
 mod git;
 #[cfg(unix)]
@@ -29,14 +29,14 @@ const COMMIT_CHANGED: &str = "Commit the files that you changed by name (git add
 const TIP_CAP: usize = 32;
 const CONNECT_GITHUB: &str = "https://claude.ai/connect-github";
 
-pub(crate) fn enabled(cwd: &Path) -> bool {
+pub fn enabled(cwd: &Path) -> bool {
     crate::config::is_git_repo(cwd)
         && (crate::tools::agent_prompt::env_bool("CCR_ENABLE_BUNDLE")
             || crate::config::growthbook_feature("tengu_ccr_bundle_seed_enabled").and_then(|value| value.as_bool()) == Some(true))
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum Why {
+pub enum Why {
     NoRemote,
     NoSharedHistory,
     GithubNotConnected,
@@ -72,7 +72,7 @@ fn github_not_connected() -> String {
     format!("GitHub isn't connected to your Claude account, so this repository can't be cloned in the cloud. {how}")
 }
 
-pub(crate) async fn github_preflight(token: &str, org: &str, repo: &str) -> Option<Why> {
+pub async fn github_preflight(token: &str, org: &str, repo: &str) -> Option<Why> {
     let (owner, name) = repo.split_once('/')?;
     let check = ultrareview::github_app_check("claude_code_cli", token, org, owner, name, true).await;
     if check.installed {
@@ -206,13 +206,13 @@ fn seed_refs() -> (String, String) {
     (format!("refs/seed/{stamp}/stash"), format!("refs/seed/{stamp}/root"))
 }
 
-pub(crate) struct Seeded {
+pub struct Seeded {
     pub bundle: Vec<u8>,
     pub left_out: Vec<String>,
     pub deleted_here: Vec<String>,
 }
 
-pub(crate) struct Uploaded {
+pub struct Uploaded {
     pub file_id: String,
     pub notices: Vec<String>,
 }
@@ -366,7 +366,7 @@ fn build(cwd: &Path) -> Result<Seeded, Failure> {
     seeded
 }
 
-pub(crate) async fn upload(cwd: &Path, token: &str, why: Why) -> Result<Uploaded, String> {
+pub async fn upload(cwd: &Path, token: &str, why: Why) -> Result<Uploaded, String> {
     if crate::policy_limits::tainted("hipaa") {
         return Err(HIPAA_REFUSED.into());
     }
@@ -402,6 +402,6 @@ pub(crate) async fn upload(cwd: &Path, token: &str, why: Why) -> Result<Uploaded
     Ok(Uploaded { file_id, notices })
 }
 
-pub(crate) async fn discard(token: &str, file_id: &str) {
+pub async fn discard(token: &str, file_id: &str) {
     ultrareview::delete_file(token, file_id).await;
 }

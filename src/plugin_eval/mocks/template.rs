@@ -6,8 +6,8 @@ use serde_json::Value;
 
 use super::js;
 
-pub(crate) const FIXTURE_LIMIT: u64 = 1_048_576;
-pub(crate) const PROMPT_INPUT_LIMIT: usize = 16384;
+pub const FIXTURE_LIMIT: u64 = 1_048_576;
+pub const PROMPT_INPUT_LIMIT: usize = 16384;
 
 static PLACEHOLDER: LazyLock<regex::Regex> = LazyLock::new(|| {
     regex::Regex::new(r"\{\{\s*(input\.[A-Za-z0-9_.-]+|file:(?:[^{}]|\{input\.[A-Za-z0-9_.-]+\})+?)\s*\}\}").unwrap()
@@ -30,7 +30,7 @@ fn inside(base: &Path, target: &Path) -> bool {
     !text.is_empty() && !text.starts_with("..")
 }
 
-pub(crate) fn render(body: &str, input: &Value, base_dir: &Path, read_fixture: &dyn Fn(&Path) -> Result<String, String>, limit: Option<usize>) -> Result<String, String> {
+pub fn render(body: &str, input: &Value, base_dir: &Path, read_fixture: &dyn Fn(&Path) -> Result<String, String>, limit: Option<usize>) -> Result<String, String> {
     enum Part {
         Text(String),
         File { name: String, path: PathBuf },
@@ -99,7 +99,7 @@ pub(crate) fn render(body: &str, input: &Value, base_dir: &Path, read_fixture: &
     }
 }
 
-pub(crate) fn read_fixture(path: &Path) -> Result<String, String> {
+pub fn read_fixture(path: &Path) -> Result<String, String> {
     let parent = path.parent().unwrap_or(Path::new("/"));
     let name = path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
     if let Err(refusal) = super::super::vet_repo_path(parent, &name, "mock fixture", &[]) {

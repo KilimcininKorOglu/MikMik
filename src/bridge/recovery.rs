@@ -2,27 +2,27 @@ use std::time::{Duration, Instant};
 
 const HOURLY: usize = 3;
 const HOUR: Duration = Duration::from_secs(3600);
-pub(crate) const DAILY: usize = 24 * HOURLY;
+pub const DAILY: usize = 24 * HOURLY;
 const DAY: Duration = Duration::from_secs(24 * 3600);
 const HEALTHY_AFTER: Duration = Duration::from_secs(600);
 const RECOVERY_ATTEMPTS: u32 = 3;
 const REMINT_BASE_MS: u64 = 30_000;
 const REMINT_CAP_MS: u64 = 300_000;
 const REMINT_FLOOR_MS: u64 = 5_000;
-pub(crate) const REMINT_ATTEMPTS: u32 = 14;
+pub const REMINT_ATTEMPTS: u32 = 14;
 
-pub(crate) const UNREACHABLE_FOR_30_MINUTES: &str = "could not reach the Remote Control server for about 30 minutes";
-pub(crate) const KEPT_DROPPING: &str = "the connection to the Remote Control server kept dropping after each reconnect";
+pub const UNREACHABLE_FOR_30_MINUTES: &str = "could not reach the Remote Control server for about 30 minutes";
+pub const KEPT_DROPPING: &str = "the connection to the Remote Control server kept dropping after each reconnect";
 
-pub(crate) fn dropped_daily() -> String {
+pub fn dropped_daily() -> String {
     format!("the connection to the Remote Control server dropped more than {DAILY} times in 24 hours")
 }
 
-pub(crate) fn patience() -> bool {
+pub fn patience() -> bool {
     crate::flags::on("tengu_bridge_recovery_patience")
 }
 
-pub(crate) fn recoverable(code: u16) -> bool {
+pub fn recoverable(code: u16) -> bool {
     match code {
         4094 => crate::flags::on("tengu_bridge_auth_revive"),
         401 | 4091 | 4093 => true,
@@ -30,23 +30,23 @@ pub(crate) fn recoverable(code: u16) -> bool {
     }
 }
 
-pub(crate) fn needs_oauth_refresh(code: u16) -> bool {
+pub fn needs_oauth_refresh(code: u16) -> bool {
     matches!(code, 401 | 4094)
 }
 
-pub(crate) fn remint_cap(code: u16, patience: bool) -> Option<u32> {
+pub fn remint_cap(code: u16, patience: bool) -> Option<u32> {
     (code == 4093 && patience).then_some(REMINT_ATTEMPTS)
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Charge {
+pub enum Charge {
     Charged,
     HourlyExhausted,
     DailyExhausted,
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct Budget {
+pub struct Budget {
     charges: Vec<Instant>,
     healthy_since: Option<Instant>,
 }
@@ -78,14 +78,14 @@ impl Budget {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Close {
+pub enum Close {
     Recover,
     Exhausted { detail: String, auth: bool },
     Terminal,
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct Recovery {
+pub struct Recovery {
     attempts: u32,
     credential_failures: u32,
     pub(crate) refused_again: u32,
@@ -136,17 +136,17 @@ impl Recovery {
     }
 }
 
-pub(crate) fn remint_delay(attempt: u32, random: f64) -> Duration {
+pub fn remint_delay(attempt: u32, random: f64) -> Duration {
     let step = REMINT_BASE_MS.saturating_mul(1u64 << attempt.saturating_sub(1).min(16)).min(REMINT_CAP_MS);
     Duration::from_millis(((random * step as f64) as u64).max(REMINT_FLOOR_MS))
 }
 
-pub(crate) fn jittered(attempt: u32, base_ms: u64, cap_ms: u64, random: f64) -> Duration {
+pub fn jittered(attempt: u32, base_ms: u64, cap_ms: u64, random: f64) -> Duration {
     let step = base_ms.saturating_mul(1u64 << attempt.saturating_sub(1).min(16)).min(cap_ms) as f64;
     Duration::from_millis((step + step * 0.25 * (2.0 * random - 1.0)).max(0.0) as u64)
 }
 
-pub(crate) fn random() -> f64 {
+pub fn random() -> f64 {
     let bytes = *uuid::Uuid::new_v4().as_bytes();
     u64::from_be_bytes([0, 0, bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]]) as f64 / (1u64 << 48) as f64
 }

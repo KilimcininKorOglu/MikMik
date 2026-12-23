@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Default)]
-pub(crate) struct Signal {
+pub struct Signal {
     flags: Vec<Arc<AtomicBool>>,
 }
 
@@ -14,7 +14,7 @@ impl std::fmt::Debug for Signal {
 }
 
 #[derive(Clone, Default, Debug)]
-pub(crate) struct Controller {
+pub struct Controller {
     flag: Arc<AtomicBool>,
 }
 
@@ -48,12 +48,12 @@ impl Signal {
     }
 }
 
-pub(crate) trait Clock: Send + Sync {
+pub trait Clock: Send + Sync {
     fn sleep(&self, ms: u64, signal: &Signal);
     fn monotonic_ms(&self) -> u64;
 }
 
-pub(crate) struct WallClock {
+pub struct WallClock {
     start: Instant,
 }
 

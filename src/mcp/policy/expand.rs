@@ -326,7 +326,7 @@ fn hipaa_vars() -> Vec<String> {
     HIPAA_VARS.iter().flat_map(|name| [name.to_string(), format!("INPUT_{name}")]).collect()
 }
 
-pub(crate) fn hipaa_withheld_env() -> Vec<std::ffi::OsString> {
+pub fn hipaa_withheld_env() -> Vec<std::ffi::OsString> {
     let withheld = hipaa_vars();
     if withheld.is_empty() {
         return Vec::new();
@@ -369,7 +369,7 @@ fn host_managed(vars: &[(String, String)]) -> Vec<String> {
     out
 }
 
-pub(crate) fn withheld_env_names() -> Vec<String> {
+pub fn withheld_env_names() -> Vec<String> {
     withheld()
 }
 
@@ -401,7 +401,7 @@ fn withheld() -> Vec<String> {
     out
 }
 
-pub(crate) struct BlankList {
+pub struct BlankList {
     plain: HashSet<String>,
     remote_sink: HashSet<String>,
 }
@@ -414,12 +414,12 @@ impl BlankList {
     }
 }
 
-pub(crate) fn helper_withholds(blank: &BlankList, name:&str, value:&str) -> bool {
+pub fn helper_withholds(blank: &BlankList, name:&str, value:&str) -> bool {
     let upper=name.to_ascii_uppercase();
     blank.remote_sink.contains(&upper) || remote_secret(&upper) || endpoint_secret(&upper,Some(value)) || judged_secret(name,Some(value))
 }
 
-pub(crate) fn http_header_withholds(name: &str, value: Option<&str>, policy_allowed: bool) -> bool {
+pub fn http_header_withholds(name: &str, value: Option<&str>, policy_allowed: bool) -> bool {
     let upper = name.to_uppercase();
     let own = ["CLAUDE_CODE_OAUTH_TOKEN"].iter().chain(&DESCRIPTOR_VARS).chain(&OWN_TOKENS)
         .any(|own| *own == upper || format!("INPUT_{own}") == upper);
@@ -435,7 +435,7 @@ pub(crate) fn http_header_withholds(name: &str, value: Option<&str>, policy_allo
 
 type Overlay = Vec<(String, String)>;
 
-pub(crate) struct Env {
+pub struct Env {
     overlay: std::cell::LazyCell<Overlay, Box<dyn FnOnce() -> Overlay>>,
     launch: bool,
 }
@@ -474,15 +474,15 @@ fn tier_env() -> Vec<(String, String)> {
     out
 }
 
-pub(crate) fn policy_env() -> Env {
+pub fn policy_env() -> Env {
     Env::new(tier_env, true)
 }
 
-pub(crate) fn allow_env() -> Env {
+pub fn allow_env() -> Env {
     Env::new(tier_env, !truthy(env("CLAUDE_CODE_EVAL_CONFINED").as_deref()))
 }
 
-pub(crate) fn fallback_env() -> Env {
+pub fn fallback_env() -> Env {
     Env::new(
         || {
             let mut layers = vec![string_values(super::super::read_json(&crate::config::global_config_path()).as_ref().and_then(|config| config.get("env")))];
@@ -503,13 +503,13 @@ pub(crate) fn fallback_env() -> Env {
 }
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct Options<'a> {
+pub struct Options<'a> {
     pub(crate) remote_sink: bool,
     pub(crate) blank_as_live: bool,
     pub(crate) blank_list: Option<&'a BlankList>,
 }
 
-pub(crate) struct Expansion {
+pub struct Expansion {
     pub(crate) expanded: String,
     pub(crate) missing: Vec<String>,
     pub(crate) wildcard: Vec<String>,
@@ -518,7 +518,7 @@ pub(crate) struct Expansion {
 
 type Lookup<'a> = &'a dyn Fn(&str) -> Option<String>;
 
-pub(crate) fn fq(text: &str, env: Option<Lookup>, fallback: Option<Lookup>, options: Options) -> Expansion {
+pub fn fq(text: &str, env: Option<Lookup>, fallback: Option<Lookup>, options: Options) -> Expansion {
     static REFERENCE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}").expect("static regex"));
     let live = env.is_none() || options.blank_as_live;
@@ -589,7 +589,7 @@ pub(crate) fn fq(text: &str, env: Option<Lookup>, fallback: Option<Lookup>, opti
     Expansion { expanded, missing, wildcard, blanked }
 }
 
-pub(crate) fn eoe(text: &str, blank: &BlankList, remote_sink: bool) -> String {
+pub fn eoe(text: &str, blank: &BlankList, remote_sink: bool) -> String {
     fq(text, None, None, Options { remote_sink, blank_as_live: false, blank_list: Some(blank) }).expanded
 }
 
@@ -611,7 +611,7 @@ fn note_missing(missing: &[String]) {
     }
 }
 
-pub(crate) fn yat(text: &str, env: &Env, blank: &BlankList, fallback: Option<&Env>) -> String {
+pub fn yat(text: &str, env: &Env, blank: &BlankList, fallback: Option<&Env>) -> String {
     let lookup = |name: &str| env.get(name);
     let fallback_lookup = |name: &str| fallback.and_then(|fallback| fallback.get(name));
     let found = fq(
@@ -760,12 +760,12 @@ fn dot_path(text: &str) -> bool {
     DOT_SEGMENT.is_match(path)
 }
 
-pub(crate) struct UrlExpansion {
+pub struct UrlExpansion {
     pub(crate) expanded: String,
     pub(crate) unsafe_expansion: bool,
 }
 
-pub(crate) fn kat(pattern: &str, env: &Env, blank: &BlankList, fallback: Option<&Env>, as_configured: bool) -> UrlExpansion {
+pub fn kat(pattern: &str, env: &Env, blank: &BlankList, fallback: Option<&Env>, as_configured: bool) -> UrlExpansion {
     let wildcard = ADMIN_WILDCARD.as_str();
     let plain: String = pattern.chars().filter(|c| !matches!(c, '\t' | '\n' | '\r')).collect();
     let text = plain.replace('*', wildcard);

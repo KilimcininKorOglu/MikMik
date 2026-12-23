@@ -97,7 +97,7 @@ pub fn cut_result(result: &str, reachable: bool) -> Option<String> {
     Some(format!("{head}\n{note}"))
 }
 
-pub(crate) const TEAMMATE_SECTION: &str = "# Agent Teammate Communication\n\nIMPORTANT: You are running as an agent in a team. To communicate with anyone on your team, use the SendMessage tool with `to: \"<name>\"` to send messages to specific teammates.\n\nJust writing a response in text is not visible to others on your team - you MUST use the SendMessage tool.\n\nThe user interacts primarily with the team lead. Your work is coordinated through the task system and teammate messaging.\n";
+pub const TEAMMATE_SECTION: &str = "# Agent Teammate Communication\n\nIMPORTANT: You are running as an agent in a team. To communicate with anyone on your team, use the SendMessage tool with `to: \"<name>\"` to send messages to specific teammates.\n\nJust writing a response in text is not visible to others on your team - you MUST use the SendMessage tool.\n\nThe user interacts primarily with the team lead. Your work is coordinated through the task system and teammate messaging.\n";
 
 /// The reminder on an in-process teammate's first turn: who it is, where the
 /// team's config and task list live, and who leads.

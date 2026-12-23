@@ -15,7 +15,7 @@ use crate::managed_settings::{json_text, script_digest, Dangerous, Entries, Scri
 type Doc = Map<String, Value>;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Answer {
+pub enum Answer {
     Approved,
     Rejected,
     Unanswered,
@@ -25,7 +25,7 @@ pub(crate) enum Answer {
 
 const NOT_APPROVED: &str = "Managed settings were not approved; exiting without applying them.";
 
-pub(crate) fn exit_rejected() -> ! {
+pub fn exit_rejected() -> ! {
     super::teardown_if_screen_up();
     use std::io::IsTerminal;
     if std::io::stderr().is_terminal() {
@@ -94,7 +94,7 @@ struct Diff {
     removed: usize,
 }
 
-pub(crate) struct Dialog {
+pub struct Dialog {
     settings: Doc,
     baseline: Option<Doc>,
     focus: usize,
@@ -736,7 +736,7 @@ impl Drop for SessionSurface {
     }
 }
 
-pub(crate) async fn ask(settings: &Doc, baseline: Option<&Doc>) -> Answer {
+pub async fn ask(settings: &Doc, baseline: Option<&Doc>) -> Answer {
     let dialog = Dialog::new(settings.clone(), baseline.cloned());
     crate::notify::until_keyboard_rests().await;
     if SESSION.load(Ordering::SeqCst) {
@@ -843,7 +843,7 @@ pub(super) fn finish_rejected() {
     SESSION_REJECTED.store(true, Ordering::SeqCst);
 }
 
-pub(crate) fn session_rejected() -> bool {
+pub fn session_rejected() -> bool {
     SESSION_REJECTED.load(Ordering::SeqCst)
 }
 

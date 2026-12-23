@@ -11,7 +11,7 @@ fn parse(text: &str) -> Result<Value, String> {
         .map_err(|_| crate::chrome::jsc_json::parse_error(text).unwrap_or_else(|| "JSON Parse error: Unable to parse JSON string".to_string()))
 }
 
-pub(crate) fn is_settings_file(path: &Path) -> bool {
+pub fn is_settings_file(path: &Path) -> bool {
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
     let parent = path.parent();
     if matches!(name, "settings.json" | "settings.local.json") {
@@ -24,7 +24,7 @@ pub(crate) fn is_settings_file(path: &Path) -> bool {
     path == managed.join("managed-settings.json") || (path.starts_with(managed.join("managed-settings.d")) && name.ends_with(".json"))
 }
 
-pub(crate) fn validate(text: &str) -> Result<(), String> {
+pub fn validate(text: &str) -> Result<(), String> {
     let value = parse(text).map_err(|message| format!("Invalid JSON: {message}"))?;
     let problems = crate::managed_settings::settings_edit_problems(&value);
     if problems.is_empty() {
@@ -33,7 +33,7 @@ pub(crate) fn validate(text: &str) -> Result<(), String> {
     Err(format!("Settings validation failed:\n{}", problems.join("\n")))
 }
 
-pub(crate) fn refused_edit(path: &Path, old: &str, new: &str) -> Option<String> {
+pub fn refused_edit(path: &Path, old: &str, new: &str) -> Option<String> {
     if !is_settings_file(path) || validate(old).is_err() {
         return None;
     }
@@ -95,7 +95,7 @@ fn prompt_schema() -> Value {
     schema
 }
 
-pub(crate) fn schema_files() -> Vec<(String, String)> {
+pub fn schema_files() -> Vec<(String, String)> {
     let schema = prompt_schema();
     let Some(Value::Object(properties)) = schema.get("properties") else { return Vec::new() };
     properties.iter().map(|(key, value)| (format!("schema/{key}.json"), stringify(value))).collect()
@@ -124,7 +124,7 @@ fn all_settings(schema: &Value) -> String {
     )
 }
 
-pub(crate) fn update_config_body(args: &str, listed: bool) -> String {
+pub fn update_config_body(args: &str, listed: bool) -> String {
     if let Some(task) = args.strip_prefix("[hooks-only]") {
         let task = task.trim_matches(crate::session_title::js_space);
         let hooks = INSTRUCTIONS.find("## Hooks Configuration").unwrap_or(0);

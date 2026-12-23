@@ -1,10 +1,10 @@
-pub(crate) mod computer_use;
-pub(crate) mod expand;
+pub mod computer_use;
+pub mod expand;
 mod held;
 mod ingress_token;
 
-pub(crate) use expand::{hipaa_withheld_env, http_header_withholds, withheld_env_names};
-pub(crate) use held::{could_write, holds};
+pub use expand::{hipaa_withheld_env, http_header_withholds, withheld_env_names};
+pub use held::{could_write, holds};
 
 use crate::util::ValueExt;
 use regex::Regex;
@@ -14,13 +14,13 @@ use std::sync::LazyLock;
 
 use super::ServerConfig;
 
-pub(crate) const BLOCKED: &str = "Blocked by enterprise managed policy";
-pub(crate) const CONNECTORS_DISABLED: &str = "Disabled by disableClaudeAiConnectors setting";
-pub(crate) const NOT_APPROVED: &str = "Not approved for this project - approve it via /mcp first";
-pub(crate) const RESERVED: &str = "Refused - Claude Code reserves this address for its own use";
+pub const BLOCKED: &str = "Blocked by enterprise managed policy";
+pub const CONNECTORS_DISABLED: &str = "Disabled by disableClaudeAiConnectors setting";
+pub const NOT_APPROVED: &str = "Not approved for this project - approve it via /mcp first";
+pub const RESERVED: &str = "Refused - Claude Code reserves this address for its own use";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Scope {
+pub enum Scope {
     Enterprise,
     Managed,
     Local,
@@ -61,7 +61,7 @@ impl Scope {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Refusal {
+pub enum Refusal {
     ManagedPolicy,
     ProjectApproval,
 }
@@ -94,7 +94,7 @@ impl Entry {
     }
 }
 
-pub(crate) struct Policy {
+pub struct Policy {
     denied: Option<Vec<Entry>>,
     allowed: Option<Vec<Entry>>,
     connectors_disabled: bool,
@@ -331,11 +331,11 @@ fn local_servers_limited(tiers: &[Map<String, Value>]) -> bool {
     tiers.iter().any(|tier| tier.get("disableLocalMcpServers") == Some(&Value::Bool(true)))
 }
 
-pub(crate) fn local_servers_disabled() -> bool {
+pub fn local_servers_disabled() -> bool {
     local_servers_limited(&crate::managed_settings::admin_tiers())
 }
 
-pub(crate) const LOCAL_SERVERS_BLOCKED: &str = "Your organization blocks MCP servers that run on this computer unless your admin allows them.";
+pub const LOCAL_SERVERS_BLOCKED: &str = "Your organization blocks MCP servers that run on this computer unless your admin allows them.";
 
 fn expanded_from_env(entry: &Value) -> bool {
     static REFERENCE: LazyLock<Regex> =
@@ -446,7 +446,7 @@ impl Policy {
     }
 }
 
-pub(crate) fn failure(refusal: Refusal, name: &str, config: &ServerConfig, scope: Scope) -> (&'static str, &'static str) {
+pub fn failure(refusal: Refusal, name: &str, config: &ServerConfig, scope: Scope) -> (&'static str, &'static str) {
     match refusal {
         Refusal::ProjectApproval => (NOT_APPROVED, "APPROVAL_REQUIRED"),
         Refusal::ManagedPolicy if reserved(name, config, scope) => (RESERVED, "POLICY_BLOCKED"),
@@ -454,12 +454,12 @@ pub(crate) fn failure(refusal: Refusal, name: &str, config: &ServerConfig, scope
     }
 }
 
-pub(crate) fn reserved_refusal(name: &str) -> String {
+pub fn reserved_refusal(name: &str) -> String {
     let quoted = crate::mcp_oauth::quoted_name(name);
     format!("Claude Code refuses MCP server \"{quoted}\" because it reserves that address for its own use. No administrator set this. Retrying won't help, only removing it or changing its address.")
 }
 
-pub(crate) fn reconnect_refusal(refusal: Refusal, name: &str, config: &ServerConfig, scope: Scope) -> String {
+pub fn reconnect_refusal(refusal: Refusal, name: &str, config: &ServerConfig, scope: Scope) -> String {
     let quoted = crate::mcp_oauth::quoted_name(name);
     match refusal {
         Refusal::ProjectApproval => format!("\"{quoted}\" is a project-scope MCP server (.mcp.json) that is not approved for this project \u{2014} approve it via /mcp first, then authenticate or reconnect it"),
@@ -468,7 +468,7 @@ pub(crate) fn reconnect_refusal(refusal: Refusal, name: &str, config: &ServerCon
     }
 }
 
-pub(crate) fn add_scope_refusal() -> Option<String> {
+pub fn add_scope_refusal() -> Option<String> {
     let policy = Policy::current();
     if policy.exclusive {
         let note = super::enterprise_note();
@@ -480,7 +480,7 @@ pub(crate) fn add_scope_refusal() -> Option<String> {
     policy.plugin_only.then(|| "Cannot add MCP server: your organization's managed settings allow only MCP servers that plugins provide. Install a plugin that provides this server, or ask your administrator to make it available.".to_string())
 }
 
-pub(crate) fn add_refusal(name: &str, entry: &Value) -> Option<String> {
+pub fn add_refusal(name: &str, entry: &Value) -> Option<String> {
     let policy = Policy::current();
     let config = serde_json::from_value::<ServerConfig>(entry.clone()).ok();
     if policy.denies(name, config.as_ref()) {
@@ -569,7 +569,7 @@ fn host(url: &Url) -> String {
     }
 }
 
-pub(crate) fn url_matches(url: &str, pattern: &str) -> bool {
+pub fn url_matches(url: &str, pattern: &str) -> bool {
     if pattern == "*" {
         return true;
     }
@@ -693,7 +693,7 @@ fn cloud_session() -> bool {
     ingress_token::present()
 }
 
-pub(crate) fn session_ingress_token() -> Option<String> {
+pub fn session_ingress_token() -> Option<String> {
     ingress_token::token()
 }
 
@@ -705,7 +705,7 @@ fn origin(url: &Url) -> String {
     }
 }
 
-pub(crate) fn on_ingress(url: &str) -> bool {
+pub fn on_ingress(url: &str) -> bool {
     let Some(base) = ingress_base() else { return false };
     let (Ok(url), Ok(base)) = (Url::parse(url), Url::parse(&base)) else { return false };
     origin(&url) == base.origin().ascii_serialization() && INGRESS_PATHS.iter().any(|path| url.path().contains(path))
@@ -713,7 +713,7 @@ pub(crate) fn on_ingress(url: &str) -> bool {
 
 const BRIDGE_SERVER: &str = "claude-code-remote";
 
-pub(crate) fn cloud_service_server(name: &str, config: &ServerConfig) -> bool {
+pub fn cloud_service_server(name: &str, config: &ServerConfig) -> bool {
     if !config.url.as_deref().is_some_and(on_ingress) {
         return false;
     }
@@ -742,7 +742,7 @@ static SERVICE_ROUTES: LazyLock<[Regex; 3]> = LazyLock::new(|| {
     .map(|pattern| Regex::new(pattern).expect("static regex"))
 });
 
-pub(crate) fn cloud_service_provided(url: &Url) -> bool {
+pub fn cloud_service_provided(url: &Url) -> bool {
     let path = url.path();
     if UNSAFE.is_match(path) || posix_normalize(path) != path {
         return false;
@@ -921,7 +921,7 @@ fn stray_memory_route(name: &str, config: &ServerConfig, scope: Scope) -> bool {
     memory_route(config) && !canonical_memory_entry(name, config, scope) && cloud_session()
 }
 
-pub(crate) fn reserved(name: &str, config: &ServerConfig, scope: Scope) -> bool {
+pub fn reserved(name: &str, config: &ServerConfig, scope: Scope) -> bool {
     stray_memory_route(name, config, scope) && !memory_route_lifted() && !Policy::current().blocks(name, config, scope, true)
 }
 
@@ -1228,7 +1228,7 @@ fn decode_lenient(text: &str) -> String {
     })
 }
 
-pub(crate) fn decode_uri_component(text: &str) -> Result<String, ()> {
+pub fn decode_uri_component(text: &str) -> Result<String, ()> {
     let bytes = text.as_bytes();
     let byte_at = |at: usize| -> Result<u8, ()> {
         if bytes.get(at) != Some(&b'%') {

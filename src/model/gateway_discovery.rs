@@ -13,7 +13,7 @@ fn env(name: &str) -> Option<String> {
     crate::runtime_env::var(name).ok().filter(|value| !value.is_empty())
 }
 
-pub(crate) fn enabled() -> bool {
+pub fn enabled() -> bool {
     crate::env_registry::env_bool("CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY")
         && crate::tips::provider() == "firstParty"
         && !crate::tips::first_party_base_url()
@@ -88,7 +88,7 @@ fn cut_at_word(text: &str, limit: usize) -> String {
     format!("{kept}\u{2026}")
 }
 
-pub(crate) fn rows() -> Vec<PickerRow> {
+pub fn rows() -> Vec<PickerRow> {
     if !enabled() {
         return Vec::new();
     }
@@ -111,7 +111,7 @@ fn row(model: &Model) -> PickerRow {
     }
 }
 
-pub(crate) fn named(row: PickerRow) -> PickerRow {
+pub fn named(row: PickerRow) -> PickerRow {
     if row.label != super::access::label(&row.value) {
         return row;
     }

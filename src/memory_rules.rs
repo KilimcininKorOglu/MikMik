@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::bash_ast::rules::js_trim;
 
-pub(crate) fn frontmatter_globs(raw: &str) -> Option<Vec<String>> {
+pub fn frontmatter_globs(raw: &str) -> Option<Vec<String>> {
     let parsed = crate::agent_import::frontmatter::parse(raw);
     if !parsed.matched {
         return None;
@@ -11,7 +11,7 @@ pub(crate) fn frontmatter_globs(raw: &str) -> Option<Vec<String>> {
     globs_of(parsed.frontmatter.get("paths")?)
 }
 
-pub(crate) fn globs_of(paths: &Value) -> Option<Vec<String>> {
+pub fn globs_of(paths: &Value) -> Option<Vec<String>> {
     let mut globs = Vec::new();
     let mut budget = Budget { results: BRACE_RESULTS, bytes: BRACE_BYTES };
     collect(paths, &mut budget, &mut globs);
@@ -150,7 +150,7 @@ struct Rule {
     regex: Regex,
 }
 
-pub(crate) struct Matcher {
+pub struct Matcher {
     rules: Vec<Rule>,
 }
 

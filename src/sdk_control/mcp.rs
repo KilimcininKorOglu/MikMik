@@ -450,7 +450,7 @@ async fn mcp_message(_ctx: Ctx, request: Request) -> HandlerResult {
 
 static OWNED: LazyLock<Mutex<Map<String, Value>>> = LazyLock::new(Default::default);
 
-pub(crate) fn seed_owned(configs: Map<String, Value>) {
+pub fn seed_owned(configs: Map<String, Value>) {
     OWNED.lock().extend(configs);
 }
 

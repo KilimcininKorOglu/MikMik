@@ -21,7 +21,7 @@ pub fn draws_interrupted_row(result: Option<&Value>) -> bool {
     })
 }
 
-pub(crate) fn host_hidden(name: &str) -> bool {
+pub fn host_hidden(name: &str) -> bool {
     matches!(name, NAME | ALIAS) && super::enabled()
 }
 

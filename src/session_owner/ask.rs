@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use super::hold::Hold;
 use super::{marked, resume_how, same, Owner, World, CURRENT_ACCOUNT, NOT_OPENED};
 
-pub(crate) const DISABLE_ENV: &str = "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG";
+pub const DISABLE_ENV: &str = "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG";
 
 const PRINT_ROLLOUT: &str = "tengu_joyful_melody";
 
@@ -15,16 +15,16 @@ fn asks_here() -> bool {
     !crate::env_registry::env_bool(DISABLE_ENV) && !crate::builtin_agents::print_mode() && !crate::bg_rv::background_session()
 }
 
-pub(crate) fn dialog_on() -> bool {
+pub fn dialog_on() -> bool {
     asks_here() && crate::config::growthbook_feature("tengu_serene_hammock").as_ref().is_some_and(crate::flags::truthy)
 }
 
-pub(crate) fn profile_dialog_on() -> bool {
+pub fn profile_dialog_on() -> bool {
     asks_here() && crate::flags::on("tengu_snuggly_meadow")
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Question {
+pub struct Question {
     pub(crate) started: Option<String>,
     pub(crate) now: String,
     pub(crate) differs_by: &'static str,
@@ -37,7 +37,7 @@ pub(crate) struct Question {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Check {
+pub enum Check {
     Clear,
     Open(Question),
     StillOpen,
@@ -162,7 +162,7 @@ impl World {
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Asker {
+pub struct Asker {
     flag: bool,
     seen_own: bool,
     asked: Option<Owner>,
@@ -170,13 +170,13 @@ pub(crate) struct Asker {
     open: Option<(Option<Owner>, Question)>,
 }
 
-pub(crate) enum CopyPlan {
+pub enum CopyPlan {
     Nothing,
     Recheck,
     Into { owner: Option<Owner>, now: String },
 }
 
-pub(crate) enum Remember {
+pub enum Remember {
     Nothing,
     Saved { now: String },
     Unsaved,
@@ -365,12 +365,12 @@ pub(super) fn holds(world: &World, owner: Option<&Owner>, require_marks: bool) -
     asker().holds(world, owner, require_marks)
 }
 
-pub(crate) struct Asked {
+pub struct Asked {
     pub(crate) check: Check,
     pub(crate) owner_row: Option<Value>,
 }
 
-pub(crate) fn check(session_id: &str, path: &std::path::Path) -> Asked {
+pub fn check(session_id: &str, path: &std::path::Path) -> Asked {
     let world = World::now();
     let mut asker = asker();
     let owner = super::current(session_id, path);
@@ -389,27 +389,27 @@ pub(crate) fn check(session_id: &str, path: &std::path::Path) -> Asked {
     Asked { check: asker.check(&world, owner.as_ref()), owner_row }
 }
 
-pub(crate) fn remember(session_id: &str, path: &std::path::Path, started: Option<&str>) -> Remember {
+pub fn remember(session_id: &str, path: &std::path::Path, started: Option<&str>) -> Remember {
     let world = World::now();
     let owner = super::current(session_id, path);
     asker().remember(&world, owner.as_ref(), started)
 }
 
-pub(crate) fn plan_copy(session_id: &str, path: &std::path::Path) -> CopyPlan {
+pub fn plan_copy(session_id: &str, path: &std::path::Path) -> CopyPlan {
     let world = World::now();
     let owner = super::current(session_id, path);
     asker().plan_copy(&world, owner.as_ref())
 }
 
-pub(crate) fn copied() {
+pub fn copied() {
     asker().close();
 }
 
-pub(crate) fn release() {
+pub fn release() {
     asker().open = None;
 }
 
-pub(crate) fn has_sign_in(session_id: &str, path: &std::path::Path) -> bool {
+pub fn has_sign_in(session_id: &str, path: &std::path::Path) -> bool {
     let world = World::now();
     let owner = super::current(session_id, path);
     let asker = asker();
@@ -417,7 +417,7 @@ pub(crate) fn has_sign_in(session_id: &str, path: &std::path::Path) -> bool {
     asker.now(&world, owner.as_ref(), marks).is_some() || world.profile_usable
 }
 
-pub(crate) fn print_refusal(session_id: &str, path: &std::path::Path, fork: bool, allow_switch: bool) -> Option<String> {
+pub fn print_refusal(session_id: &str, path: &std::path::Path, fork: bool, allow_switch: bool) -> Option<String> {
     let owner = super::current(session_id, path)?;
     let opted_in = allow_switch || crate::env_registry::env_bool(DISABLE_ENV);
     let rollout = crate::config::growthbook_feature(PRINT_ROLLOUT) == Some(Value::Bool(true));

@@ -164,11 +164,11 @@ fn pending_keys() -> Vec<KeyEvent> {
     keys
 }
 
-pub(crate) fn ctrl(key: &KeyEvent, c: char) -> bool {
+pub fn ctrl(key: &KeyEvent, c: char) -> bool {
     key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(c)
 }
 
-pub(crate) struct ListWindow {
+pub struct ListWindow {
     len: usize,
     pub(crate) focus: usize,
     from: usize,
@@ -247,7 +247,7 @@ const ORIGIN: &str = "Origin";
 const REMOTE_CONTROL: &str = "Remote Control";
 const GAP: &str = "  ";
 
-pub(crate) fn list_lines(
+pub fn list_lines(
     sessions: &[SessionSummary],
     window: &ListWindow,
     repo: Option<&str>,
@@ -335,7 +335,7 @@ fn spinner_row(start: Instant, message: &str, theme: &Theme) -> Line<'static> {
     ])
 }
 
-pub(crate) fn loading_lines(start: Instant, retrying: bool, theme: &Theme) -> Vec<Line<'static>> {
+pub fn loading_lines(start: Instant, retrying: bool, theme: &Theme) -> Vec<Line<'static>> {
     let subtitle = if retrying { "Retrying…" } else { "Fetching your MikMik sessions…" };
     vec![
         Line::default(),
@@ -345,7 +345,7 @@ pub(crate) fn loading_lines(start: Instant, retrying: bool, theme: &Theme) -> Ve
     ]
 }
 
-pub(crate) fn empty_lines(repo: Option<&str>, theme: &Theme) -> Vec<Line<'static>> {
+pub fn empty_lines(repo: Option<&str>, theme: &Theme) -> Vec<Line<'static>> {
     let dim = theme.dim_style();
     let mut found = "No MikMik sessions found".to_string();
     if let Some(repo) = repo {
@@ -393,7 +393,7 @@ fn failure_kind(failure: &ListFailure) -> FailureKind {
     }
 }
 
-pub(crate) fn failure_lines(failure: &ListFailure, columns: usize, theme: &Theme) -> Vec<Line<'static>> {
+pub fn failure_lines(failure: &ListFailure, columns: usize, theme: &Theme) -> Vec<Line<'static>> {
     let dim = theme.dim_style();
     let dim_bold = dim.add_modifier(Modifier::BOLD);
     let text_width = columns.saturating_sub(2);
@@ -438,7 +438,7 @@ pub(crate) fn failure_lines(failure: &ListFailure, columns: usize, theme: &Theme
     lines
 }
 
-pub(crate) fn resuming_lines(start: Instant, title: &str, theme: &Theme) -> Vec<Line<'static>> {
+pub fn resuming_lines(start: Instant, title: &str, theme: &Theme) -> Vec<Line<'static>> {
     vec![
         Line::default(),
         spinner_row(start, "Resuming session…", theme),
@@ -470,13 +470,13 @@ enum Phase {
     ResumeFailed(String),
 }
 
-pub(crate) enum ListAction {
+pub enum ListAction {
     Cancel,
     Choose(usize),
     None,
 }
 
-pub(crate) fn list_key(key: &KeyEvent, window: &mut ListWindow) -> ListAction {
+pub fn list_key(key: &KeyEvent, window: &mut ListWindow) -> ListAction {
     if window.len == 0 {
         return match key.code {
             KeyCode::Esc => ListAction::Cancel,
@@ -715,14 +715,14 @@ pub async fn direct(id: &str, cwd: &Path, theme: &Theme) -> Result<Option<Telepo
     teleported.map(Some)
 }
 
-pub(crate) enum StashPhase {
+pub enum StashPhase {
     Checking,
     Asking,
     Stashing,
     Failed(String),
 }
 
-pub(crate) struct StashDialog {
+pub struct StashDialog {
     pub phase: StashPhase,
     pub intro: Option<String>,
     files: Vec<String>,
@@ -731,7 +731,7 @@ pub(crate) struct StashDialog {
     start: Instant,
 }
 
-pub(crate) enum StashAction {
+pub enum StashAction {
     Stash,
     Cancel,
     None,

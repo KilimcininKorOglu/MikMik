@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use parking_lot::Mutex;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct LeftOut {
+pub struct LeftOut {
     pub source: String,
     pub held_by: String,
 }
@@ -37,7 +37,7 @@ fn name_of(source: &str) -> &str {
 }
 
 #[derive(Default)]
-pub(crate) struct Names {
+pub struct Names {
     claimed: HashMap<String, String>,
 }
 
@@ -54,14 +54,14 @@ impl Names {
 
 static LEFT_OUT: Mutex<Vec<LeftOut>> = Mutex::new(Vec::new());
 
-pub(crate) fn record(left_out: Vec<LeftOut>) {
+pub fn record(left_out: Vec<LeftOut>) {
     let mut held = LEFT_OUT.lock();
     if !left_out.is_empty() || !held.is_empty() {
         *held = left_out;
     }
 }
 
-pub(crate) fn left_out() -> Vec<LeftOut> {
+pub fn left_out() -> Vec<LeftOut> {
     LEFT_OUT.lock().clone()
 }
 

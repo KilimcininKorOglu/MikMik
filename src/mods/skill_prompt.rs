@@ -8,7 +8,7 @@ const NODES: usize = 20_000;
 const CHARS: usize = 100_000;
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct SkillFacts {
+pub struct SkillFacts {
     pub frontmatter: Option<Map<String, Value>>,
     pub source: String,
     pub plugin_name: Option<String>,
@@ -89,7 +89,7 @@ fn handed(skill: &str, frontmatter: Option<&Map<String, Value>>) -> (Value, Opti
     (json!({}), Some(problem))
 }
 
-pub(crate) fn input(skill: &str, text: &str, facts: &SkillFacts) -> Value {
+pub fn input(skill: &str, text: &str, facts: &SkillFacts) -> Value {
     let (frontmatter, problem) = handed(skill, facts.frontmatter.as_ref());
     let mut input = json!({ "skill": skill, "text": text, "frontmatter": frontmatter, "source": facts.source });
     if let Some(problem) = problem {
@@ -111,7 +111,7 @@ pub(super) async fn raise(engine: &super::Engine, input: Value) -> Option<Result
 
 const WAIT: Duration = Duration::from_secs(60);
 
-pub(crate) fn rewrite(skill: &str, text: String, facts: impl FnOnce() -> SkillFacts) -> String {
+pub fn rewrite(skill: &str, text: String, facts: impl FnOnce() -> SkillFacts) -> String {
     if !super::may_hear("skill.prompt") {
         return text;
     }
@@ -131,13 +131,13 @@ pub(crate) fn rewrite(skill: &str, text: String, facts: impl FnOnce() -> SkillFa
     }
 }
 
-pub(crate) fn facts_of_file(source: &str, plugin_name: Option<String>, path: &Path, file_text: &str) -> SkillFacts {
+pub fn facts_of_file(source: &str, plugin_name: Option<String>, path: &Path, file_text: &str) -> SkillFacts {
     let (values, _) = crate::skills::split_frontmatter_values(file_text);
     let frontmatter = values.iter().map(|(key, value)| (key.clone(), value.yaml())).collect();
     SkillFacts { frontmatter: Some(frontmatter), source: source.to_string(), plugin_name, path: Some(path.to_path_buf()) }
 }
 
-pub(crate) fn built_in() -> SkillFacts {
+pub fn built_in() -> SkillFacts {
     SkillFacts { frontmatter: None, source: "built-in".into(), plugin_name: None, path: None }
 }
 

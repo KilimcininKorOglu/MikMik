@@ -5,7 +5,7 @@ use unicode_width::UnicodeWidthStr;
 use super::format::js_len;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Command {
+pub enum Command {
     Init,
     Run,
     Show,
@@ -35,7 +35,7 @@ enum Given {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Opts(BTreeMap<String, Given>);
+pub struct Opts(BTreeMap<String, Given>);
 
 impl Opts {
     pub(crate) fn flag(&self, name: &str) -> bool {
@@ -60,20 +60,20 @@ impl Opts {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Action {
+pub struct Action {
     pub(crate) command: Command,
     pub(crate) args: Vec<String>,
     pub(crate) opts: Opts,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Parsed {
+pub enum Parsed {
     Exit { code: i32, stdout: String, stderr: String },
     Action(Action),
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Widths {
+pub struct Widths {
     pub(crate) stdout: Option<usize>,
     pub(crate) stderr: Option<usize>,
 }
@@ -454,7 +454,7 @@ fn did_you_mean(word: &str, candidates: &[String]) -> String {
     format!("\n(Did you mean {}{listed}?)", if close.len() > 1 { "one of " } else { "" })
 }
 
-pub(crate) fn parse(args: &[String], widths: &Widths) -> Parsed {
+pub fn parse(args: &[String], widths: &Widths) -> Parsed {
     let root = tree();
     let mut lineage: Vec<&Cmd> = vec![&root];
     let mut leading: Vec<String> = Vec::new();

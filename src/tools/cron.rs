@@ -47,7 +47,7 @@ fn max_age_ms(recorded: Option<i64>) -> i64 {
 /// `tengu_kairos_cron_config` sets it; anything that does not parse as a
 /// whole falls back to the defaults.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct CronConfig {
+pub struct CronConfig {
     pub recurring_frac: f64,
     pub recurring_cap_ms: f64,
     pub one_shot_max_ms: f64,
@@ -67,7 +67,7 @@ const CRON_DEFAULTS: CronConfig = CronConfig {
     cache_lead_ms: 15_000,
 };
 
-pub(crate) fn cron_config() -> CronConfig {
+pub fn cron_config() -> CronConfig {
     parse_cron_config(crate::config::growthbook_feature("tengu_kairos_cron_config").as_ref())
 }
 
@@ -1335,7 +1335,7 @@ const DAY_NAMES: [&str; 7] = [
     "Saturday",
 ];
 
-pub(crate) fn describe(expr: &str) -> String {
+pub fn describe(expr: &str) -> String {
     let parts: Vec<&str> = expr.split_whitespace().collect();
     if parts.len() != 5 {
         return expr.to_string();
@@ -1775,7 +1775,7 @@ fn install_resumed(jobs: &Mutex<Vec<Job>>, armed: &std::sync::atomic::AtomicBool
     count
 }
 
-pub(crate) fn restore_jobs(rt: &Runtime, source: Option<&str>, pending: Vec<Job>) -> usize {
+pub fn restore_jobs(rt: &Runtime, source: Option<&str>, pending: Vec<Job>) -> usize {
     if pending.is_empty() || !scheduling_enabled() {
         return 0;
     }
@@ -1801,7 +1801,7 @@ pub(crate) fn restore_jobs(rt: &Runtime, source: Option<&str>, pending: Vec<Job>
     0
 }
 
-pub(crate) fn resume_owner(records: &[Value]) -> Option<&str> {
+pub fn resume_owner(records: &[Value]) -> Option<&str> {
     records.iter().rev().find_map(|row| row.get("sessionId")?.as_str().filter(|id| !id.is_empty()))
 }
 

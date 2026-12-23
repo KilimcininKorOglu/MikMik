@@ -1,21 +1,21 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) const CODE_EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".jsx", ".js", ".mjs", ".cjs", ".mts", ".cts"];
-pub(crate) const CODE_EXTENSIONS_SPELLED: &str = ".ts, .tsx, .jsx, .js, .mjs, .cjs, .mts or .cts";
-pub(crate) const MAX_MODULE_FILE: u64 = 1_048_576;
-pub(crate) const MAX_MODULE_TOTAL: u64 = 8_388_608;
-pub(crate) const MAX_MODULE_FILES: usize = 512;
-pub(crate) const ALLOWED_PACKAGE: &str = "claude-code";
+pub const CODE_EXTENSIONS: [&str; 8] = [".ts", ".tsx", ".jsx", ".js", ".mjs", ".cjs", ".mts", ".cts"];
+pub const CODE_EXTENSIONS_SPELLED: &str = ".ts, .tsx, .jsx, .js, .mjs, .cjs, .mts or .cts";
+pub const MAX_MODULE_FILE: u64 = 1_048_576;
+pub const MAX_MODULE_TOTAL: u64 = 8_388_608;
+pub const MAX_MODULE_FILES: usize = 512;
+pub const ALLOWED_PACKAGE: &str = "claude-code";
 
 #[derive(Default, Debug)]
-pub(crate) struct Scanned {
+pub struct Scanned {
     pub files: Vec<PathBuf>,
     pub bytes: u64,
     pub specifiers: Vec<(String, String)>,
 }
 
-pub(crate) fn lexical(path: &Path) -> PathBuf {
+pub fn lexical(path: &Path) -> PathBuf {
     use std::path::Component;
     let mut prefix = None;
     let mut out: Vec<std::ffi::OsString> = Vec::new();
@@ -60,7 +60,7 @@ fn is_code(path: &Path) -> bool {
     CODE_EXTENSIONS.iter().any(|extension| name.ends_with(extension))
 }
 
-pub(crate) fn candidates(base: PathBuf) -> Vec<PathBuf> {
+pub fn candidates(base: PathBuf) -> Vec<PathBuf> {
     let mut out = vec![base.clone()];
     let text = base.to_string_lossy().to_string();
     if let Some(stem) = text.strip_suffix(".js") {
@@ -296,7 +296,7 @@ impl Walk<'_> {
     }
 }
 
-pub(crate) fn scan(plugin: &str, root: &Path, entry: &str) -> std::result::Result<Scanned, String> {
+pub fn scan(plugin: &str, root: &Path, entry: &str) -> std::result::Result<Scanned, String> {
     let real_root = crate::platform::canonicalize(root).ok();
     let mut walk = Walk {
         plugin,

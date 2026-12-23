@@ -67,7 +67,7 @@ pub fn enabled(rt: &Runtime) -> Vec<String> {
     names
 }
 
-pub(crate) fn web_fetch_available(rt: &Runtime) -> bool {
+pub fn web_fetch_available(rt: &Runtime) -> bool {
     if rt.bare || rt.subagent_excluded_tools.iter().any(|name| name == "WebFetch") {
         return false;
     }
@@ -315,7 +315,7 @@ mod web_fetch_tests {
 const RAISE_HOLD: Duration = Duration::from_millis(30_000);
 const SETTLE_WAIT: Duration = Duration::from_millis(10_000);
 const DESCRIPTION_LIMIT: usize = 300;
-pub(crate) const BUILT_IN_NAMES: [&str; 55] = [
+pub const BUILT_IN_NAMES: [&str; 55] = [
     crate::tools::read_app_message::NAME,
     "Agent", "Artifact", "AskUserQuestion", "Bash", "ClaudeDesign", "CronCreate", "CronDelete", "CronList", "Edit",
     "EndConversation", "EnterPlanMode", "EnterWorktree", "ExitPlanMode", "ExitWorktree", "Glob", "Grep", "ListAgents",
@@ -325,7 +325,7 @@ pub(crate) const BUILT_IN_NAMES: [&str; 55] = [
     "ShareOnboardingGuide", "ShowOnboardingRolePicker", "Skill", "SubagentHandback", "TaskCreate", "TaskGet", "TaskList",
     "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch", "WaitForMcpServers", "WebFetch", "WebSearch", "Workflow", "Write",
 ];
-pub(crate) const LEGACY_NAMES: [&str; 9] = [
+pub const LEGACY_NAMES: [&str; 9] = [
     "Task", "KillShell", "KillBash", "ListPeers", "Brief", "ListMcpResources", "ReadMcpResource", "ReadMcpResourceDir", "ProposeGoal",
 ];
 const KEPT_NAMES: [&str; 4] = ["StructuredOutput", "advisor", "DeferredToolPlaceholder", "tool_name_missing"];
