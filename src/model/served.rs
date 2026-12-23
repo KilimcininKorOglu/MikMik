@@ -402,53 +402,72 @@ fn session_id(row: &Value, described: Option<bool>) -> Option<String> {
 
 fn describes(row: &Value) -> bool {
     let Some(runtime) = row.get("runtime") else { return false };
-    if row.get("confidential") == Some(&Value::Bool(true)) || row.get("min_claude_code_version") == Some(&Value::Null) || text(row, "name").is_none_or(|name| name.trim().is_empty()) {
-        return false;
+    named_family(row, runtime).is_some()
+        && ceilings_fit(runtime)
+        && default_output_fits(runtime) == Some(true)
+        && efforts_fit(runtime) == Some(true)
+        && states_capabilities(runtime)
+        && served_here(row, runtime)
+}
+
+/// The family of a row that names one plain model of it, such as
+/// `claude-opus-5-6`, and that this build may show.
+fn named_family(row: &Value, runtime: &Value) -> Option<String> {
+    let hidden = row.get("confidential") == Some(&Value::Bool(true)) || row.get("min_claude_code_version") == Some(&Value::Null);
+    if hidden || text(row, "name").is_none_or(|name| name.trim().is_empty()) {
+        return None;
     }
     let id = id_of(row);
-    let Some(parsed) = parse_id(id).filter(|parsed| parsed.clean && !parsed.legacy_version_first && parsed.base == id) else { return false };
-    let family = text(runtime, "family").map(|family| family.trim().to_lowercase());
-    if !family.as_deref().is_some_and(|family| FAMILIES.contains(&family) || family == "fable") || family.as_deref() != Some(parsed.family.as_str()) {
-        return false;
-    }
-    let (Some(_), Some(ceiling), Some(default)) = (
-        bounded(runtime.get("max_input_tokens"), WINDOW),
-        bounded(runtime.get("max_output_tokens"), OUTPUT),
-        bounded(runtime.get("default_output_tokens"), OUTPUT),
-    ) else {
-        return false;
-    };
-    if default > ceiling {
-        return false;
-    }
-    let Some(levels) = runtime.get("effort_levels").and_then(Value::as_array) else { return false };
+    let parsed = parse_id(id).filter(|parsed| parsed.clean && !parsed.legacy_version_first && parsed.base == id)?;
+    let family = text(runtime, "family")?.trim().to_lowercase();
+    (NAMED_FAMILIES.contains(&family.as_str()) && family == parsed.family).then_some(family)
+}
+
+fn ceilings_fit(runtime: &Value) -> bool {
+    bounded(runtime.get("max_input_tokens"), WINDOW).is_some() && bounded(runtime.get("max_output_tokens"), OUTPUT).is_some()
+}
+
+/// Whether the default output size is valid, `None` when the row states none.
+fn default_output_fits(runtime: &Value) -> Option<bool> {
+    let stated = runtime.get("default_output_tokens").filter(|value| !value.is_null())?;
+    let limits = bounded(Some(stated), OUTPUT).zip(bounded(runtime.get("max_output_tokens"), OUTPUT));
+    Some(limits.is_some_and(|(default, ceiling)| default <= ceiling))
+}
+
+/// Whether the effort levels are valid, `None` when the row states none.
+fn efforts_fit(runtime: &Value) -> Option<bool> {
+    let levels = runtime.get("effort_levels").and_then(Value::as_array)?;
     let levels: Vec<String> = levels.iter().filter_map(Value::as_str).map(|level| level.trim().to_lowercase()).collect();
-    let default_effort = text(runtime, "default_effort").map(|level| level.trim().to_lowercase());
-    let efforts_ok = if levels.is_empty() {
-        default_effort.is_none()
-    } else {
-        default_effort.as_deref().is_some_and(|level| levels.iter().any(|listed| listed == level) && LEVELS.contains(&level))
-            && ["low", "medium", "high"].iter().all(|level| levels.iter().any(|listed| listed == level))
-    };
-    if !efforts_ok {
-        return false;
-    }
+    let default = text(runtime, "default_effort").map(|level| level.trim().to_lowercase());
+    let listed = |level: &str| levels.iter().any(|listed| listed == level);
+    Some(match default {
+        None => levels.is_empty(),
+        Some(level) => listed(&level) && LEVELS.contains(&level.as_str()) && ["low", "medium", "high"].into_iter().all(listed),
+    })
+}
+
+fn states_capabilities(runtime: &Value) -> bool {
     let capabilities: Vec<String> = runtime.get("capabilities").and_then(Value::as_array).map_or_else(Vec::new, |list| list.iter().filter_map(Value::as_str).map(|cap| cap.trim().to_lowercase()).collect());
-    if STATED.iter().any(|cap| capabilities.contains(&(*cap).to_string()) == capabilities.contains(&format!("-{cap}"))) {
-        return false;
-    }
+    STATED.iter().all(|cap| capabilities.contains(&(*cap).to_string()) != capabilities.contains(&format!("-{cap}")))
+}
+
+fn served_here(row: &Value, runtime: &Value) -> bool {
     if provider() == "firstParty" {
-        let first_party = row.get("provider_ids").and_then(|ids| ids.get("first_party")).and_then(Value::as_str).map(str::trim).unwrap_or("");
-        return first_party.is_empty() || first_party == id;
+        return first_party_id_fits(row);
     }
     let Some(served) = provider_id(row) else { return false };
     if !cloud_platform() || served.contains("-fast") || served.contains("-latest") || !served_id_shape(&served) {
         return false;
     }
-    if !parse_id(&served).is_some_and(|parsed| parsed.clean && parsed.base == id) {
+    if !parse_id(&served).is_some_and(|parsed| parsed.clean && parsed.base == id_of(row)) {
         return false;
     }
     !matches!(provider(), "bedrock" | "vertex") || runtime.get("eager_input_streaming").and_then(|eager| eager.get(provider())).is_some_and(Value::is_boolean)
+}
+
+fn first_party_id_fits(row: &Value) -> bool {
+    let first_party = row.get("provider_ids").and_then(|ids| ids.get("first_party")).and_then(Value::as_str).map(str::trim).unwrap_or("");
+    first_party.is_empty() || first_party == id_of(row)
 }
 
 fn served_id_shape(id: &str) -> bool {
@@ -473,11 +492,13 @@ fn served_id_shape(id: &str) -> bool {
 }
 
 fn describable(catalog: &Catalog, row: &Value) -> bool {
-    (first_party_api() || cloud_platform())
-        && selectable(row)
+    (first_party_api() || cloud_platform()) && offered_as_itself(catalog, row) && describes(row)
+}
+
+fn offered_as_itself(catalog: &Catalog, row: &Value) -> bool {
+    selectable(row)
         && !row.get("offered_on").is_none_or(Value::is_null)
         && offered(row, catalog)
-        && describes(row)
         && text(row, "behaves_as").is_none_or(|target| target.trim().is_empty())
         && super::settings_behaves_as(id_of(row)).is_none()
 }
