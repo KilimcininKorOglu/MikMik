@@ -120,3 +120,4 @@ cargo build --release --locked --bin claude
 - **No telemetry.** All Anthropic telemetry, analytics, and remote GrowthBook feature-flag fetches are stripped.
 - **Safer crash recovery.** Before any tool with side effects runs, MikMik writes a durable safety marker and audit entry so a crash leaves the call marked pending rather than letting `--resume` silently drop or rerun it. `~/.claude.json` uses `F_FULLFSYNC` on macOS.
 - **Stricter file deny rules.** `Write(...)` deny rules are enforced rather than advisory, `Edit(...)` deny rules follow symlinks to their real target, and bare `Edit` / `Edit(*)` denies also block Bash file redirections.
+- **Plugin downloads with Homebrew `git`.** The template folder that `git` itself reports may be behind a symlink, as it is with Homebrew. Rules found through that link never apply, and a template folder that you set yourself must still have no symlink in its path.

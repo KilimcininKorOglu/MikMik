@@ -448,10 +448,23 @@ fn configured_template(dir: &Path, ceiling: &Path) -> Option<Option<PathBuf>> {
     (config.status.code() == Some(1) && config.stderr.is_empty()).then_some(None)
 }
 
-/// The folder that git uses when the user names none.
+fn installed_templates(exec_path: &Path) -> Option<PathBuf> {
+    Some(exec_path.parent()?.parent()?.join("share/git-core/templates"))
+}
+
+/// The folder that git uses when the user names none. Homebrew git reports it
+/// through the link `opt/git`, so this one path may contain a symlink.
 fn default_template(exec_path: &Path) -> Option<Template> {
-    let path = exec_path.parent()?.parent()?.join("share/git-core/templates");
-    Some(Template { path, trusted: true })
+    let path = installed_templates(exec_path)?;
+    if !path.is_absolute() || super::network_shaped(path.to_str()?) {
+        return None;
+    }
+    match crate::platform::canonicalize(&path) {
+        // Nobody checks who owns a link, so rules found through one never apply.
+        Ok(real) => Some(Template { trusted: real == path, path: real }),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Some(Template { path: PathBuf::new(), trusted: false }),
+        Err(_) => None,
+    }
 }
 
 fn find_template(dir: &Path, ceiling: &Path) -> Option<Template> {
@@ -465,7 +478,12 @@ fn find_template(dir: &Path, ceiling: &Path) -> Option<Template> {
     if !exec.status.success() {
         return None;
     }
-    default_template(Path::new(std::str::from_utf8(&exec.stdout).ok()?.trim_end()))
+    let exec_path = Path::new(std::str::from_utf8(&exec.stdout).ok()?.trim_end());
+    // GIT_EXEC_PATH makes this folder the user's choice too.
+    if env_var("GIT_EXEC_PATH").is_some_and(|path| !path.is_empty()) {
+        return Some(Template { path: installed_templates(exec_path)?, trusted: true });
+    }
+    default_template(exec_path)
 }
 
 fn template_trusted(meta: &std::fs::Metadata) -> bool {
@@ -770,6 +788,10 @@ pub(crate) fn ls_remote(url: &str, flags: &[&str], patterns: &[&str], timeout: O
     }
     result
 }
+
+#[cfg(all(test, unix))]
+#[path = "git_env_tests.rs"]
+mod template_tests;
 
 #[cfg(test)]
 mod tests {
