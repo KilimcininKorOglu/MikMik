@@ -1711,7 +1711,7 @@ pub const MODEL_CATALOG: [ModelInfo; 24] = [
         max_output: 64000,
         max_output_upper: 128000,
         default_effort: Some("high"),
-        capabilities: &["effort","max_effort","xhigh_effort","adaptive_thinking","mid_conv_tool_change","context_management","fast_mode","lean_prompt","total_tokens_reminder","tool_loaded_text","send_user_file_input_whole"],
+        capabilities: &["effort","max_effort","xhigh_effort","adaptive_thinking","mid_conv_tool_change","context_management","lean_prompt","total_tokens_reminder","tool_loaded_text","send_user_file_input_whole"],
     },
     ModelInfo {
         id: "claude-opus-5",

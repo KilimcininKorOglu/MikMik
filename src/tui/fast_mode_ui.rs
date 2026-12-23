@@ -606,9 +606,9 @@ mod tests {
 
     #[test]
     fn fast_mode_labels_name_a_model_with_the_tier_and_else_the_fallback() {
-        assert!(fast_mode::model_supports("claude-opus-4-8"));
-        let named = crate::model::display("claude-opus-4-8").expect("a catalog name");
-        assert_eq!(fast_mode::label_for("claude-opus-4-8"), named);
+        assert!(fast_mode::model_supports("claude-opus-5"));
+        let named = crate::model::display("claude-opus-5").expect("a catalog name");
+        assert_eq!(fast_mode::label_for("claude-opus-5"), named);
         assert_ne!(named, fast_mode::model_display(), "the fallback is another model");
         assert!(!fast_mode::model_supports("claude-haiku-4-5"));
         assert_eq!(fast_mode::label_for("claude-haiku-4-5"), fast_mode::model_display());

@@ -334,7 +334,7 @@ pub fn model_supports(model: &str) -> bool {
         return capable;
     }
     let id = crate::model::canonical(model);
-    id.contains("opus-4-8") || id.contains("opus-5")
+    id.contains("opus-5")
 }
 
 pub fn model_display() -> String {
