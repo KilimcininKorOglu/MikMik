@@ -374,9 +374,11 @@ type Rates = (f64, f64, f64, f64);
 const OPUS_5_5_RATES: Rates = (8.0, 40.0, 0.4, 10.0);
 const OPUS_5_RATES: Rates = (10.0, 50.0, 1.0, 12.5);
 const OPUS_4_6_RATES: Rates = (30.0, 150.0, 3.0, 37.5);
+const FABLE_5_2_RATES: Rates = (16.0, 80.0, 0.4, 20.0);
 
 pub fn tier_rates(id: &str) -> Option<Rates> {
     match crate::model::rules_id(id).as_str() {
+        "claude-fable-5-2" => Some(FABLE_5_2_RATES),
         "claude-opus-5-5" => Some(OPUS_5_5_RATES),
         "claude-opus-4-8" | "claude-opus-5" => Some(OPUS_5_RATES),
         "claude-opus-4-6" | "claude-opus-4-7" => Some(OPUS_4_6_RATES),
