@@ -10,5 +10,7 @@ use mikmik_core::{
     temp_root, terminal_io, tips, tools, tui, unicode_norm, util, wif,
 };
 
+#[path = "../../../src/code_review_eval/mod.rs"]
 pub mod code_review_eval;
+#[path = "../../../src/plugin_eval/mod.rs"]
 pub mod plugin_eval;

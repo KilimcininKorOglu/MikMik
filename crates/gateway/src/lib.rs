@@ -9,4 +9,5 @@ use mikmik_core::{
     runtime_env, skills,
 };
 
+#[path = "../../../src/gateway/mod.rs"]
 pub mod gateway;

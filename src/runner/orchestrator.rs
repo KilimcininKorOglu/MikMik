@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio_util::sync::CancellationToken;
 
-const HELP: &str = include_str!("../../../../assets/subhelp/self_hosted_runner_orchestrator.txt");
+const HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_orchestrator.txt");
 const USAGE_TAIL: &str = "Run 'mikmik self-hosted-runner orchestrator --help' for usage.";
 const DEFAULT_API_URL: &str = "https://api.anthropic.com";
 const DEFAULT_HEALTH_PORT: i64 = 8080;

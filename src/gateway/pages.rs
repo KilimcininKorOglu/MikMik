@@ -2,8 +2,8 @@ use base64::Engine;
 
 use super::http::Response;
 
-const SANS: &[u8] = include_bytes!("../../../../assets/artifact/geist400.woff2");
-const SERIF: &[u8] = include_bytes!("../../../../assets/artifact/newsreader400.woff2");
+const SANS: &[u8] = include_bytes!("../../assets/artifact/geist400.woff2");
+const SERIF: &[u8] = include_bytes!("../../assets/artifact/newsreader400.woff2");
 const CHECKMARK: &str = include_str!("pages/checkmark.svg");
 const BROKEN_LINK: &str = include_str!("pages/broken_link.svg");
 

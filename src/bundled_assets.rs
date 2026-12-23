@@ -195,7 +195,7 @@ mod tests {
             (&super::ARTIFACT_HLJS_BUNDLE, "assets/artifact/hljsBundle.generated.min.js"),
             (&super::ARTIFACT_CHART_BUNDLE, "assets/artifact/chart.umd.min.js"),
             (&super::ARTIFACT_TOOL_DEF, "assets/artifact/tool_def.js"),
-            (&super::DESKTOP_SCHEMA, "crates/gateway/src/gateway/desktop_schema.json"),
+            (&super::DESKTOP_SCHEMA, "src/gateway/desktop_schema.json"),
             (&super::KIT_MODULES, "assets/bundle/kit-modules.js"),
             (&super::MCP_SERVE_TOOLS, "assets/mcp_serve_tools.json"),
             (&super::SELF_HOSTED_RUNNER_HELP, "assets/subhelp/self_hosted_runner.txt"),

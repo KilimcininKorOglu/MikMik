@@ -10,8 +10,8 @@ use serde_json::Value;
 
 use super::mocks::js;
 
-const CSS: &str = include_str!("../../../../assets/plugin_eval/report.css");
-const JS: &str = include_str!("../../../../assets/plugin_eval/report.js");
+const CSS: &str = include_str!("../../assets/plugin_eval/report.css");
+const JS: &str = include_str!("../../assets/plugin_eval/report.js");
 
 const EVIDENCE_MAX: usize = 20_000;
 const EVIDENCE_TAIL: usize = 4_000;
@@ -1494,8 +1494,8 @@ mod tests {
         fn boundary(text: &str, at: usize) -> usize {
             (0..=at.min(text.len())).rev().find(|index| text.is_char_boundary(*index)).unwrap_or(0)
         }
-        let fixtures: Value = serde_json::from_str(include_str!("../../../../assets/plugin_eval/testdata/report_fixtures.json")).unwrap();
-        let golden: Value = serde_json::from_str(include_str!("../../../../assets/plugin_eval/testdata/report_golden.json")).unwrap();
+        let fixtures: Value = serde_json::from_str(include_str!("../../assets/plugin_eval/testdata/report_fixtures.json")).unwrap();
+        let golden: Value = serde_json::from_str(include_str!("../../assets/plugin_eval/testdata/report_golden.json")).unwrap();
         for (name, fixture) in fixtures.as_object().unwrap() {
             let expected = &golden[name];
             let fragment = render_fragment(fixture);

@@ -1,7 +1,7 @@
 use serde_json::Value;
 use std::path::PathBuf;
 
-const USAGE: &str = include_str!("../../../../assets/subhelp/self_hosted_agent_proxy.txt");
+const USAGE: &str = include_str!("../../assets/subhelp/self_hosted_agent_proxy.txt");
 const NAME: &str = "mikmik self-hosted-agent-proxy";
 const COMMANDS: [&str; 4] = ["run", "download", "status", "doctor"];
 const KEY_ENV: &str = "SELF_HOSTED_AGENT_PROXY_KEY_FILE";

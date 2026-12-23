@@ -28,7 +28,7 @@ const PACKED: &[(&str, &str)] = &[
     ("ARTIFACT_HLJS_BUNDLE", "assets/artifact/hljsBundle.generated.min.js"),
     ("ARTIFACT_CHART_BUNDLE", "assets/artifact/chart.umd.min.js"),
     ("ARTIFACT_TOOL_DEF", "assets/artifact/tool_def.js"),
-    ("DESKTOP_SCHEMA", "crates/gateway/src/gateway/desktop_schema.json"),
+    ("DESKTOP_SCHEMA", "src/gateway/desktop_schema.json"),
     ("KIT_MODULES", "assets/bundle/kit-modules.js"),
     ("MCP_SERVE_TOOLS", "assets/mcp_serve_tools.json"),
     ("SELF_HOSTED_RUNNER_HELP", "assets/subhelp/self_hosted_runner.txt"),

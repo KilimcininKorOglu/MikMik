@@ -2,7 +2,7 @@ use base64::Engine;
 use serde_json::{Map, Value};
 use std::io::{IsTerminal, Read, Write};
 
-const HELP: &str = include_str!("../../../../assets/subhelp/self_hosted_runner_decode_token.txt");
+const HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_decode_token.txt");
 const STDIN_LIMIT: usize = 16384;
 const LEEWAY: i64 = 60;
 

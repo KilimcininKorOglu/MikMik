@@ -10,4 +10,5 @@ use mikmik_core::{
     managed_settings, mcp_login, onboarding, platform, runtime_env, sandbox, startup_guards, temp_root, tips, unicode_norm, util, ws,
 };
 
+#[path = "../../../src/runner/mod.rs"]
 pub mod runner;

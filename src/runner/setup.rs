@@ -5,8 +5,8 @@ use std::io::{IsTerminal, Read, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
-const SETUP_HELP: &str = include_str!("../../../../assets/subhelp/self_hosted_runner_setup.txt");
-const DOCTOR_HELP: &str = include_str!("../../../../assets/subhelp/self_hosted_runner_doctor.txt");
+const SETUP_HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_setup.txt");
+const DOCTOR_HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_doctor.txt");
 const SETUP_PROMPT: &str = "Start the self-hosted runner setup wizard. Greet me and begin Phase 1 (an environment and its key). Walk me through one step at a time.";
 const SETUP_PROMPT_KEY_SAVED: &str = "Start the self-hosted runner setup. My environment exists and its key is saved, so begin at Phase 1, step 2, and walk me through one step at a time.";
 const DOCTOR_PROMPT: &str = "Start the self-hosted runner doctor wizard. Greet me, then ask me to describe the symptom or pick from the diagnostic categories. Work through it one step at a time.";
