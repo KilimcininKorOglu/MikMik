@@ -40,8 +40,8 @@ pub enum Kind {
 
 #[derive(Clone, Debug)]
 pub struct Error {
-    pub(crate) message: String,
-    pub(crate) status: Option<u16>,
+    pub message: String,
+    pub status: Option<u16>,
     setup: bool,
     on_hold: Option<String>,
 }
@@ -55,11 +55,11 @@ impl Error {
         Error { message: message.into(), status: Some(status), setup: false, on_hold: None }
     }
 
-    pub(crate) fn retryable(&self) -> bool {
+    pub fn retryable(&self) -> bool {
         !self.setup && self.on_hold.is_none() && self.status.is_none_or(|status| status == 401 || status >= 500)
     }
 
-    pub(crate) fn display(&self) -> String {
+    pub fn display(&self) -> String {
         match &self.on_hold {
             Some(url) => format!("Your account is on hold and can't use MikMik. View details or appeal: {url}"),
             None => format!("API Error: {}", self.message),
@@ -888,7 +888,7 @@ impl Federation {
             .clone()
     }
 
-    pub(crate) async fn token(self: &Arc<Self>, http: &reqwest::Client, user_agent: &str) -> Result<String, Error> {
+    pub async fn token(self: &Arc<Self>, http: &reqwest::Client, user_agent: &str) -> Result<String, Error> {
         let outcome = self.fetch(http, user_agent).await;
         self.state().last = Some(outcome.clone());
         outcome
@@ -953,11 +953,11 @@ impl Federation {
         });
     }
 
-    pub(crate) fn current(&self) -> Option<Result<String, Error>> {
+    pub fn current(&self) -> Option<Result<String, Error>> {
         self.state().last.clone()
     }
 
-    pub(crate) fn invalidate(&self, failed: Option<&str>) {
+    pub fn invalidate(&self, failed: Option<&str>) {
         if !matches!(self.setup.get(), Some(Ok(Some(_)))) {
             return;
         }

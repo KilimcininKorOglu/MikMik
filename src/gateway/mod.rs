@@ -5,24 +5,22 @@ mod capability;
 mod check;
 mod desktop;
 mod google;
-pub mod http;
 mod js;
 mod load_test;
 mod meter;
 mod net;
 mod oidc;
 mod pages;
-pub mod pem;
 mod pg;
 pub mod schema;
 mod serve;
-pub mod session;
 mod store;
 mod upstream;
 mod wif;
 mod yaml;
 mod zod;
 
+use crate::http_service::{http, pem, session};
 use js::Js;
 
 fn protocol(oidc: bool, cri: bool) -> String {

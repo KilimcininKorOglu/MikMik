@@ -1,3 +1,44 @@
+[workspace]
+# No "." here: it makes every path a member and turns `exclude` off.
+members = ["crates/*"]
+default-members = [".", "crates/*"]
+exclude = ["vendor"]
+resolver = "2"
+
+# The crates that this library and a crate above it both use.
+[workspace.dependencies]
+base64 = "0.22"
+# Bun's stringWidth and the ICU grapheme clusters, shared with the vendored ratatui.
+bun-width = { path = "vendor/bun-width" }
+chrono = { version = "0.4", features = ["serde"] }
+crossterm = "0.28"
+fancy-regex = "=0.16.2"
+# OTLP `gzip` compression; already in the lock through reqwest's decoders.
+flate2 = "=1.1.10"
+futures-util = "0.3"
+# The AWS SDK calls go out without reqwest, whose client always adds
+# `accept: */*`; these are the crates reqwest itself uses, at its locked versions.
+http = "=1.5.0"
+indexmap = { version = "2", features = ["serde"] }
+libc = "0.2"
+pulldown-cmark = { version = "0.12", default-features = false }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "gzip", "brotli", "deflate", "zstd"] }
+ring = "=0.17.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value", "float_roundtrip", "unbounded_depth"] }
+sha2 = "0.10"
+shlex = "1.3"
+tokio = { version = "1", features = ["full"] }
+tokio-rustls = { version = "=0.26.6", default-features = false, features = ["tls12", "ring"] }
+tokio-util = { version = "=0.7.20", features = ["rt"] }
+unicode-width = "0.2"
+uuid = { version = "1", features = ["v4", "serde"] }
+webpki-roots = "=1.0.11"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+
+# Every part of MikMik that is not in a crate of `crates/`. The `claude`
+# binary is `crates/cli`.
 [package]
 name = "claude-code-rust"
 version = "2.1.346+mikmik.1"
@@ -5,39 +46,43 @@ edition = "2021"
 description = "MikMik: a native Rust coding agent CLI compatible with Claude Code"
 license = "MIT"
 
-[[bin]]
-name = "claude"
-path = "src/main.rs"
+[lib]
+name = "mikmik_core"
+path = "src/lib.rs"
+
+[features]
+# The `cfg(test)` guards and helpers of this library, for the tests of the
+# crates above it (`build.rs`). Only a dev-dependency may turn it on.
+test-support = ["tokio/test-util"]
+
+[lints.rust]
+explicit_builtin_cfgs_in_flags = "allow"
 
 [dependencies]
 aes = { version = "0.8", features = ["zeroize"] }
 anyhow = "1"
-fancy-regex = "=0.16.2"
-base64 = "0.22"
+fancy-regex = { workspace = true }
+base64 = { workspace = true }
 base64ct = "1"
 boa_engine = { version = "=0.22.0", default-features = false, features = ["float16", "xsum"] }
-# Bun's stringWidth and the ICU grapheme clusters, shared with the vendored ratatui.
-bun-width = { path = "vendor/bun-width" }
+bun-width = { workspace = true }
 # The search tools the reference embeds: bfs, ugrep and ripgrep (`embedded_search`).
 claude-embedded-search = { path = "vendor/embedded-search" }
 cbc = { version = "0.1", features = ["zeroize"] }
-chrono = { version = "0.4", features = ["serde"] }
+chrono = { workspace = true }
 clap = { version = "4.5", features = ["derive", "string"] }
 # Palette PNGs for image input (`.png({ palette: true })`); already in the lock through image's GIF codec.
 color_quant = "=1.1.0"
-crossterm = "0.28"
+crossterm = { workspace = true }
 dirs = "6"
 encoding_rs = "=0.8.44"
 # In-process content digests for the Read/Edit staleness stamps (two seeded
 # 64-bit lanes); already in the lock through hashbrown.
 foldhash = "=0.2.0"
-# OTLP `gzip` compression; already in the lock through reqwest's decoders.
-flate2 = "=1.1.10"
-futures-util = "0.3"
+flate2 = { workspace = true }
+futures-util = { workspace = true }
 globset = "0.4"
-# The AWS SDK calls go out without reqwest, whose client always adds
-# `accept: */*`; these are the crates reqwest itself uses, at its locked versions.
-http = "=1.5.0"
+http = { workspace = true }
 http-body-util = "=0.1.5"
 hyper = { version = "=1.12.0", default-features = false, features = ["client", "http1"] }
 hyper-util = { version = "=0.1.21", default-features = false, features = ["client-proxy", "tokio"] }
@@ -45,9 +90,9 @@ hyper-util = { version = "=0.1.21", default-features = false, features = ["clien
 # already in the lock through ripgrep's textwrap.
 icu_segmenter = { version = "2.3", default-features = false, features = ["compiled_data"] }
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
-indexmap = { version = "2", features = ["serde"] }
+indexmap = { workspace = true }
 jsonschema = { version = "=0.33.0", default-features = false }
-libc = "0.2"
+libc = { workspace = true }
 p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 p384 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 p521 = { version = "0.13", default-features = false, features = ["ecdsa", "getrandom", "std"] }
@@ -62,41 +107,41 @@ oxc_parser = "=0.161.0"
 oxc_semantic = "=0.161.0"
 oxc_span = "=0.161.0"
 oxc_syntax = "=0.161.0"
-pulldown-cmark = { version = "0.12", default-features = false }
+pulldown-cmark = { workspace = true }
 ratatui = { version = "0.29", features = ["unstable-rendered-line-info", "unstable-backend-writer"] }
 # SIMD substring search and newline counting for Read, Edit and Write;
 # already in the lock through regex.
 memchr = "=2.8.3"
-regex = "1"
+regex = { workspace = true }
 # Grep reads the pattern the way ripgrep's grep-regex does (line terminator
 # stripped, `\n` literals refused); already in the lock through `regex`.
 regex-syntax = "=0.8.11"
 # ECMAScript patterns for the reference's syntax grammars (`tui/markdown/hljs`);
 # already in the lock through boa_engine, which enables the same UTF-16 input.
 regress = { version = "=0.12.0", features = ["utf16"] }
-ring = "=0.17.14"
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "gzip", "brotli", "deflate", "zstd"] }
+ring = { workspace = true }
+reqwest = { workspace = true }
 sec1 = { version = "0.7", features = ["der"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order", "raw_value", "float_roundtrip", "unbounded_depth"] }
-sha2 = "0.10"
-shlex = "1.3"
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+shlex = { workspace = true }
 subtle = "2.6"
 tempfile = "3"
 thiserror = "2"
-tokio = { version = "1", features = ["full"] }
-tokio-util = { version = "=0.7.20", features = ["rt"] }
-tokio-rustls = { version = "=0.26.6", default-features = false, features = ["tls12", "ring"] }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+tokio-rustls = { workspace = true }
 # The connector layer that times the bridge's CONNECT tunnel apart from its
 # request (`src/bridge/proxy.rs`); already in Cargo.lock through reqwest, at
 # its locked versions.
 tower-layer = "=0.3.3"
 tower-service = "=0.3.3"
-unicode-width = "0.2"
-uuid = { version = "1", features = ["v4", "serde"] }
-webpki-roots = "=1.0.11"
+unicode-width = { workspace = true }
+uuid = { workspace = true }
+webpki-roots = { workspace = true }
 zeroize = "1"
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+zip = { workspace = true }
 # Decodes the assets `build.rs` embeds zstd-compressed (`src/bundled_assets.rs`);
 # already in the lock through reqwest's decoders, patched below.
 zstd = { version = "0.14", default-features = false }
@@ -108,12 +153,12 @@ zstd = { version = "0.14", default-features = false }
 windows-sys = { version = "=0.61.2", features = ["Wdk_System_Threading", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["full", "test-util"] }
+tokio = { workspace = true, features = ["test-util"] }
 
 # `build.rs` compresses the cold embedded assets.
 [build-dependencies]
 cc = "1"
-flate2 = "=1.1.10"
+flate2 = { workspace = true }
 zstd = { version = "0.14", default-features = false }
 
 [profile.release]

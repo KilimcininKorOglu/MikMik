@@ -15,7 +15,7 @@ pub(super) fn scratch_name() -> String {
 }
 
 fn ms_text(value: f64) -> String {
-    crate::plugin_eval::results::js_number(value)
+    crate::js_text::js_number(value)
 }
 
 fn millis(time: std::io::Result<std::time::SystemTime>) -> f64 {

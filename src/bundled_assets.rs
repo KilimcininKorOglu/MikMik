@@ -25,11 +25,11 @@ impl Packed {
         Self { frame, len, text: OnceLock::new() }
     }
 
-    pub(crate) fn text(&'static self) -> &'static str {
+    pub fn text(&'static self) -> &'static str {
         self.get()
     }
 
-    pub(crate) fn decode(&self) -> String {
+    pub fn decode(&self) -> String {
         if let Some(text) = self.text.get() {
             return text.to_string();
         }
@@ -195,7 +195,7 @@ mod tests {
             (&super::ARTIFACT_HLJS_BUNDLE, "assets/artifact/hljsBundle.generated.min.js"),
             (&super::ARTIFACT_CHART_BUNDLE, "assets/artifact/chart.umd.min.js"),
             (&super::ARTIFACT_TOOL_DEF, "assets/artifact/tool_def.js"),
-            (&super::DESKTOP_SCHEMA, "src/gateway/desktop_schema.json"),
+            (&super::DESKTOP_SCHEMA, "crates/gateway/src/gateway/desktop_schema.json"),
             (&super::KIT_MODULES, "assets/bundle/kit-modules.js"),
             (&super::MCP_SERVE_TOOLS, "assets/mcp_serve_tools.json"),
             (&super::SELF_HOSTED_RUNNER_HELP, "assets/subhelp/self_hosted_runner.txt"),

@@ -40,14 +40,14 @@ pub use wire::{agent_cache_ttl_1h, cache_ttl_1h, cache_ttl_1h_ignoring_overage, 
 
 #[derive(Clone)]
 pub struct ContextAuthority {
-    pub(crate) snapshot: crate::mcp::ContextSchemaSnapshot,
+    pub snapshot: crate::mcp::ContextSchemaSnapshot,
     policy: std::sync::Arc<std::sync::Mutex<crate::permissions::PermissionPolicy>>,
     revision: u64,
     policy_changes: tokio::sync::watch::Receiver<u64>,
 }
 
 impl ContextAuthority {
-    pub(crate) fn capture(
+    pub fn capture(
         policy: std::sync::Arc<std::sync::Mutex<crate::permissions::PermissionPolicy>>,
     ) -> Option<(Self, Vec<crate::mcp::ContextMcpTool>)> {
         let guard = policy.lock().ok()?;
@@ -62,7 +62,7 @@ impl ContextAuthority {
     }
 
     #[cfg(test)]
-    pub(crate) fn isolated_for_test(
+    pub fn isolated_for_test(
         policy: std::sync::Arc<std::sync::Mutex<crate::permissions::PermissionPolicy>>,
         snapshot: crate::mcp::ContextSchemaSnapshot,
     ) -> Self {
@@ -73,7 +73,7 @@ impl ContextAuthority {
         Self { snapshot, policy, revision, policy_changes }
     }
 
-    pub(crate) fn poll_if_current<T>(
+    pub fn poll_if_current<T>(
         &self,
         poll: impl FnOnce() -> std::task::Poll<T>,
     ) -> std::task::Poll<Result<T>> {
@@ -86,18 +86,18 @@ impl ContextAuthority {
         result.map(|result| result.map_err(|_| anyhow!("context authority changed")))
     }
 
-    pub(crate) fn with_current<T>(&self, f: impl FnOnce() -> T) -> Option<T> {
+    pub fn with_current<T>(&self, f: impl FnOnce() -> T) -> Option<T> {
         match self.poll_if_current(|| std::task::Poll::Ready(f())) {
             std::task::Poll::Ready(Ok(value)) => Some(value),
             _ => None,
         }
     }
 
-    pub(crate) fn cache_key(&self, body: &Value) -> String {
+    pub fn cache_key(&self, body: &Value) -> String {
         format!("{}:{}:{}", self.revision, self.snapshot.revision(), body)
     }
 
-    pub(crate) fn with_policy_current<T>(
+    pub fn with_policy_current<T>(
         &self,
         f: impl FnOnce(&crate::permissions::PermissionPolicy) -> T,
     ) -> Option<T> {
@@ -113,7 +113,7 @@ impl ContextAuthority {
 
     // A poll admits work to the transport; invalidation cannot retract bytes
     // already handed off, but prevents subsequent polls and retries.
-    pub(crate) async fn guard<F: Future>(&self, future: F) -> Result<F::Output> {
+    pub async fn guard<F: Future>(&self, future: F) -> Result<F::Output> {
         let mut mcp = self.snapshot.clone();
         let mut policy_changes = self.policy_changes.clone();
         tokio::pin!(future);
@@ -1321,16 +1321,16 @@ pub struct Message {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_config: Option<Value>,
     #[serde(skip)]
-    pub(crate) billing_origin: BillingOrigin,
+    pub billing_origin: BillingOrigin,
     #[serde(skip)]
-    pub(crate) billing_text_len: Option<usize>,
+    pub billing_text_len: Option<usize>,
     // Bound to the submitted bytes, not to a mutable position in the context.
     #[serde(skip)]
-    pub(crate) typed_digest: Option<ring::digest::Digest>,
+    pub typed_digest: Option<ring::digest::Digest>,
     #[serde(skip)]
-    pub(crate) plain_wire: bool,
+    pub plain_wire: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) clear_at: Option<String>,
+    pub clear_at: Option<String>,
 }
 
 impl Message {
@@ -1360,7 +1360,7 @@ impl Message {
         }
     }
 
-    pub(crate) fn insert_meta_block(&mut self, index: usize, block: ContentBlock) {
+    pub fn insert_meta_block(&mut self, index: usize, block: ContentBlock) {
         if let BillingOrigin::User(Some(position)) = &mut self.billing_origin {
             if *position >= index {
                 *position += 1;
@@ -1459,7 +1459,7 @@ pub struct SystemBlock {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cache_control: Option<Value>,
     #[serde(skip)]
-    pub(crate) memory_index: Option<std::sync::Arc<crate::prompt::MemoryIndex>>,
+    pub memory_index: Option<std::sync::Arc<crate::prompt::MemoryIndex>>,
 }
 
 impl SystemBlock {
@@ -1517,14 +1517,14 @@ pub struct MessagesRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub metadata: Option<Value>,
     #[serde(skip)]
-    pub(crate) scope: Option<RequestScope>,
+    pub scope: Option<RequestScope>,
     pub max_tokens: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thinking: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub context_management: Option<Value>,
     #[serde(skip_serializing_if = "ContextHint::omit_body")]
-    pub(crate) context_hint: Option<ContextHint>,
+    pub context_hint: Option<ContextHint>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub safeguards: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1638,7 +1638,7 @@ impl Usage {
 
     /// Takes the per-response details a later usage frame reports: the cache
     /// write split, server tool counts, thinking tokens, and the geography.
-    pub(crate) fn absorb_details(&mut self, later: &Usage) {
+    pub fn absorb_details(&mut self, later: &Usage) {
         if later.cache_creation_5m_input_tokens > 0 || later.cache_creation_1h_input_tokens > 0 {
             self.cache_creation_5m_input_tokens = later.cache_creation_5m_input_tokens;
             self.cache_creation_1h_input_tokens = later.cache_creation_1h_input_tokens;
@@ -2414,7 +2414,7 @@ impl std::fmt::Display for SendError {
 impl std::error::Error for SendError {}
 
 impl SendError {
-    pub(crate) fn is_timeout(&self) -> bool {
+    pub fn is_timeout(&self) -> bool {
         match self {
             SendError::Http(error) => error.is_timeout(),
             SendError::Helper(_) => false,
@@ -2893,7 +2893,7 @@ pub struct RequestScope {
 }
 
 impl RequestScope {
-    pub(crate) fn session_id(&self) -> &str {
+    pub fn session_id(&self) -> &str {
         &self.session_id
     }
 }
@@ -2918,17 +2918,17 @@ impl std::ops::DerefMut for SessionIdentityGuard<'_> {
 }
 
 impl SessionIdentityGuard<'_> {
-    pub(crate) fn matches_scope(&self, scope: &RequestScope) -> bool {
+    pub fn matches_scope(&self, scope: &RequestScope) -> bool {
         std::sync::Weak::ptr_eq(&self.1, &scope.owner)
             && self.0.session_id.as_deref() == Some(scope.session_id())
             && self.0.classifier_beta_epoch == scope.classifier_beta_epoch
     }
 
-    pub(crate) fn advance_classifier_epoch_preserving_beta(&mut self) {
+    pub fn advance_classifier_epoch_preserving_beta(&mut self) {
         self.0.classifier_beta_epoch = self.0.classifier_beta_epoch.wrapping_add(1);
     }
 
-    pub(crate) fn reset_classifier_beta(&mut self) {
+    pub fn reset_classifier_beta(&mut self) {
         self.advance_classifier_epoch_preserving_beta();
         // The new conversation's beta set starts empty: it asks for the
         // classifier beta again only while the gateway latch is off.
@@ -2941,13 +2941,13 @@ impl SessionIdentityGuard<'_> {
         repair::clear_thinking_off_field_refusals();
     }
 
-    pub(crate) fn arm_context_compacted(&mut self, trigger: &'static str) {
+    pub fn arm_context_compacted(&mut self, trigger: &'static str) {
         self.0.pending_context_compacted = Some(trigger);
         let before = self.0.last_main_response.clone().or_else(|| self.0.response_before_compaction.take());
         self.0.response_before_compaction = before;
     }
 
-    pub(crate) fn refresh_scope(&self, old: &RequestScope) -> Result<RequestScope> {
+    pub fn refresh_scope(&self, old: &RequestScope) -> Result<RequestScope> {
         if !std::sync::Weak::ptr_eq(&self.1, &old.owner)
             || self.0.session_id.as_deref() != Some(old.session_id())
             || self.0.classifier_beta_epoch != old.classifier_beta_epoch.wrapping_add(1)
@@ -3582,13 +3582,13 @@ impl ApiClient {
         self.print_mode = print;
     }
 
-    pub(crate) fn session_identity_guard(&self) -> Result<SessionIdentityGuard<'_>> {
+    pub fn session_identity_guard(&self) -> Result<SessionIdentityGuard<'_>> {
         self.recovery.lock()
             .map(|guard| SessionIdentityGuard(guard, std::sync::Arc::downgrade(&self.recovery)))
             .map_err(|_| anyhow!("conversation state lock poisoned"))
     }
 
-    pub(crate) fn replace_session_id(&self, id: &str) -> Result<()> {
+    pub fn replace_session_id(&self, id: &str) -> Result<()> {
         let mut slot = self.session_identity_guard()?;
         *slot = Some(std::sync::Arc::from(id));
         Ok(())
@@ -3749,7 +3749,7 @@ impl ApiClient {
         &self.base_url
     }
 
-    pub(crate) async fn feedback_request(&self, body: Vec<u8>) -> Result<reqwest::Response, reqwest::Error> {
+    pub async fn feedback_request(&self, body: Vec<u8>) -> Result<reqwest::Response, reqwest::Error> {
         self.ensure_fresh().await;
         let base = if cfg!(test) { self.base_url.clone() } else { crate::oauth::endpoints().map_or_else(|_| self.base_url.clone(), |endpoints| endpoints.base_api_url) };
         let mut request = self.http.post(format!("{base}/api/claude_cli_feedback"))
@@ -3779,7 +3779,7 @@ impl ApiClient {
     }
 
     #[cfg(test)]
-    pub(crate) fn feedback_test_client(base_url: String) -> Self {
+    pub fn feedback_test_client(base_url: String) -> Self {
         Self {
             http: reqwest::Client::new(),
             base_url,
@@ -3883,13 +3883,13 @@ impl ApiClient {
         self.recovery.lock().ok().and_then(|state| state.session_id.as_deref().map(str::to_string))
     }
 
-    pub(crate) fn current_session_id(&self) -> Result<String> {
+    pub fn current_session_id(&self) -> Result<String> {
         let state = self.recovery.lock().map_err(|_| anyhow!("conversation state lock poisoned"))?;
         state.session_id.as_deref().map(str::to_string)
             .ok_or_else(|| anyhow!("session identity is not initialized"))
     }
 
-    pub(crate) fn request_scope(&self) -> Result<RequestScope> {
+    pub fn request_scope(&self) -> Result<RequestScope> {
         let state = self.recovery.lock().map_err(|_| anyhow!("conversation state lock poisoned"))?;
         let session_id = state.session_id.clone().ok_or_else(|| anyhow!("session identity is not initialized"))?;
         Ok(RequestScope {
@@ -3902,7 +3902,7 @@ impl ApiClient {
         })
     }
 
-    pub(crate) fn refresh_scope(&self, scope: &RequestScope) -> Result<RequestScope> {
+    pub fn refresh_scope(&self, scope: &RequestScope) -> Result<RequestScope> {
         self.scope_session(Some(scope))?;
         let guard = self.session_identity_guard()?;
         if !guard.matches_scope(scope) {
@@ -3944,7 +3944,7 @@ impl ApiClient {
         (status.is_success() || status.as_u16() == 429).then(|| (status.as_u16(), response.headers().clone()))
     }
 
-    pub(crate) async fn gateway_models(&self, base: &str, timeout: Duration) -> std::result::Result<Value, String> {
+    pub async fn gateway_models(&self, base: &str, timeout: Duration) -> std::result::Result<Value, String> {
         let (bearer, key) = {
             let credential = self.credential();
             match &credential.auth {
@@ -5023,7 +5023,7 @@ impl ApiClient {
         own_host && crate::runtime_env::var_os("ANTHROPIC_UNIX_SOCKET").is_none() && matches!(self.auth(), Some(Auth::ApiKey(_)))
     }
 
-    pub(crate) fn third_party_classifier(&self) -> bool {
+    pub fn third_party_classifier(&self) -> bool {
         if crate::tips::provider() != "firstParty" {
             return true;
         }
@@ -5035,7 +5035,7 @@ impl ApiClient {
                 .is_ok_and(|url| url.host_str() == Some("api.anthropic.com") && url.port().is_none())
     }
 
-    pub(crate) fn server_check_only(&self, role_off: bool, handoff_review: bool) -> bool {
+    pub fn server_check_only(&self, role_off: bool, handoff_review: bool) -> bool {
         if self.local_classifier_switched_off(handoff_review, false) {
             return true;
         }
@@ -5056,11 +5056,11 @@ impl ApiClient {
         auto_mode_server_switch().unwrap_or_else(|| third_party || crate::classifier::server::rollout_on())
     }
 
-    pub(crate) fn no_allowed_classifier_model(&self) -> bool {
+    pub fn no_allowed_classifier_model(&self) -> bool {
         crate::bg_env::user_delegated_session() && crate::classifier::no_allowed_check_model(&self.model)
     }
 
-    pub(crate) fn local_classifier_switched_off(&self, handoff_review: bool, outside_auto_mode: bool) -> bool {
+    pub fn local_classifier_switched_off(&self, handoff_review: bool, outside_auto_mode: bool) -> bool {
         if self.no_allowed_classifier_model() {
             return true;
         }
@@ -5098,19 +5098,19 @@ impl ApiClient {
         matches!(kept, "all" | "all_and_handoffs") || base_url_first_party
     }
 
-    pub(crate) fn delegated_server_off(&self) -> bool {
+    pub fn delegated_server_off(&self) -> bool {
         crate::bg_env::user_delegated_session() && self.third_party_classifier()
             && !delegated_server_allowed(crate::tips::provider())
     }
 
     #[cfg(test)]
-    pub(crate) fn reset_classifier_beta(&self) {
+    pub fn reset_classifier_beta(&self) {
         if let Ok(mut guard) = self.session_identity_guard() {
             guard.reset_classifier_beta();
         }
     }
 
-    pub(crate) fn fallback_credit_lane(&self, armed: bool) -> bool {
+    pub fn fallback_credit_lane(&self, armed: bool) -> bool {
         match self.recovery.lock() {
             Ok(mut recovery) => {
                 recovery.fallback_credit |= armed;
@@ -5125,7 +5125,7 @@ impl ApiClient {
             || self.recovery.lock().is_ok_and(|recovery| recovery.tool_search_refused)
     }
 
-    pub(crate) fn tool_search_refusal_note(&self) -> &'static str {
+    pub fn tool_search_refusal_note(&self) -> &'static str {
         tool_search_refusal_note(self.recovery.lock().is_ok_and(|state| state.tool_search_named))
     }
 
@@ -5209,7 +5209,7 @@ impl ApiClient {
         betas
     }
 
-    pub(crate) fn inline_tools_on(&self, request: &MessagesRequest) -> bool {
+    pub fn inline_tools_on(&self, request: &MessagesRequest) -> bool {
         self.request_betas_for_scope(request).iter().any(|beta| beta == error_class::INLINE_TOOLS)
     }
 
@@ -5228,7 +5228,7 @@ impl ApiClient {
         betas
     }
 
-    pub(crate) fn classifier_beta_refused_now(&self) -> bool {
+    pub fn classifier_beta_refused_now(&self) -> bool {
         self.recovery.lock().is_ok_and(|recovery| recovery.dangerous_tool_use_refused)
     }
 
@@ -5267,7 +5267,7 @@ impl ApiClient {
     /// Whether a side query on the conversation's behalf names the classifier
     /// beta: a copy of the conversation's beta set, so only one the
     /// conversation itself still carries.
-    pub(crate) fn side_query_classifier_beta(&self, scope: &RequestScope, safeguards: bool) -> bool {
+    pub fn side_query_classifier_beta(&self, scope: &RequestScope, safeguards: bool) -> bool {
         safeguards && server_classifier_supported() && !self.classifier_beta_withheld(Some(scope))
     }
 
@@ -5295,7 +5295,7 @@ impl ApiClient {
         }
     }
 
-    pub(crate) fn delegated_server_check_refused(&self, scope: Option<&RequestScope>) -> bool {
+    pub fn delegated_server_check_refused(&self, scope: Option<&RequestScope>) -> bool {
         server_check_refusal_applies(
             crate::bg_env::user_delegated_session(),
             self.third_party_classifier(),
@@ -5313,7 +5313,7 @@ impl ApiClient {
         self.stream_inner(request, previous_tool_durations, on_attempt, on_event, 0).await
     }
 
-    pub(crate) async fn stream_continuation(
+    pub async fn stream_continuation(
         &self,
         request: &MessagesRequest,
         appended_turns: usize,
@@ -7043,7 +7043,7 @@ impl ApiClient {
         }
     }
 
-    pub(crate) async fn count_file_tokens(&self, model: &str, content: String) -> Option<u64> {
+    pub async fn count_file_tokens(&self, model: &str, content: String) -> Option<u64> {
         if !self.lane.uses_session_credential() || !self.has_auth() {
             return None;
         }
@@ -7057,7 +7057,7 @@ impl ApiClient {
         self.count_tokens(&body, Some(&scope)).await.ok().filter(|count| *count != 0)
     }
 
-    pub(crate) async fn count_tokens_checked(
+    pub async fn count_tokens_checked(
         &self,
         body: &Value,
         authority: &ContextAuthority,

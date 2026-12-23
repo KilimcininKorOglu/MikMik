@@ -1728,7 +1728,7 @@ pub fn produce(turn: &Turn) -> Vec<Reminder> {
     }
     let mut out = Vec::new();
     if let Some(agent_id) = turn.agent_id {
-        let resumed_by_runner = crate::runner::resumed_by_runner(crate::env_registry::env_str("CLAUDE_CODE_RESUME_PROMPT").as_deref());
+        let resumed_by_runner = crate::hosted_session::resumed_by_runner(crate::env_registry::env_str("CLAUDE_CODE_RESUME_PROMPT").as_deref());
         if let Some(text) = crate::tools::task::files_note(agent_id, turn.messages, resumed_by_runner) {
             out.push(Reminder { attachment: json!({ "type": "critical_system_reminder", "content": text }), text: text.to_string() });
         }

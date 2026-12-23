@@ -82,10 +82,10 @@ pub fn problems(values: &Map<String, Value>, schema: &Map<String, Value>) -> Vec
         if option.get("type").and_then(Value::as_str) == Some("number") {
             if let Some(number) = finite(value) {
                 if let Some(min) = option.get("min").and_then(Value::as_f64).filter(|min| number < *min) {
-                    errors.push(format!("{label} must be at least {}", crate::plugin_eval::results::js_number(min)));
+                    errors.push(format!("{label} must be at least {}", crate::js_text::js_number(min)));
                 }
                 if let Some(max) = option.get("max").and_then(Value::as_f64).filter(|max| number > *max) {
-                    errors.push(format!("{label} must be at most {}", crate::plugin_eval::results::js_number(max)));
+                    errors.push(format!("{label} must be at most {}", crate::js_text::js_number(max)));
                 }
             }
         }
@@ -96,7 +96,7 @@ pub fn problems(values: &Map<String, Value>, schema: &Map<String, Value>) -> Vec
 fn js_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
-        Value::Number(number) => crate::plugin_eval::results::js_number(number.as_f64().unwrap_or(0.0)),
+        Value::Number(number) => crate::js_text::js_number(number.as_f64().unwrap_or(0.0)),
         Value::Bool(flag) => flag.to_string(),
         Value::Null => "null".into(),
         Value::Array(items) => items.iter().map(|item| if item.is_null() { String::new() } else { js_text(item) }).collect::<Vec<_>>().join(","),

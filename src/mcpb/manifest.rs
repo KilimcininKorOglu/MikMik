@@ -325,7 +325,7 @@ fn js_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         Value::Bool(flag) => flag.to_string(),
-        Value::Number(number) => crate::plugin_eval::results::js_number(number.as_f64().unwrap_or(0.0)),
+        Value::Number(number) => crate::js_text::js_number(number.as_f64().unwrap_or(0.0)),
         Value::Null => "null".to_string(),
         Value::Array(items) => items.iter().map(|item| if item.is_null() { String::new() } else { js_string(item) }).collect::<Vec<_>>().join(","),
         Value::Object(_) => "[object Object]".to_string(),

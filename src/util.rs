@@ -121,6 +121,7 @@ impl ValueExt for std::collections::HashMap<String, Value> {
     }
 }
 
+#[macro_export]
 macro_rules! lazy_fn {
     ($vis:vis $name:ident: $ty:ty = $init:expr) => {
         $vis fn $name() -> &'static $ty {
@@ -129,7 +130,7 @@ macro_rules! lazy_fn {
         }
     };
 }
-pub(crate) use lazy_fn;
+pub use lazy_fn;
 
 #[inline(never)]
 pub fn compile_re(pattern: &str) -> regex::Regex {
@@ -141,6 +142,7 @@ pub fn compile_fancy_re(pattern: &str) -> fancy_regex::Regex {
     fancy_regex::Regex::new(pattern).unwrap_or_else(|error| panic!("static regex {pattern:?}: {error}"))
 }
 
+#[macro_export]
 macro_rules! re {
     ($vis:vis static $name:ident = $pattern:expr) => {
         $vis static $name: ::std::sync::LazyLock<::regex::Regex> =
@@ -151,8 +153,9 @@ macro_rules! re {
         &*RE
     }};
 }
-pub(crate) use re;
+pub use re;
 
+#[macro_export]
 macro_rules! fancy_re {
     ($vis:vis static $name:ident = $pattern:expr) => {
         $vis static $name: ::std::sync::LazyLock<::fancy_regex::Regex> =
@@ -164,8 +167,9 @@ macro_rules! fancy_re {
         &*RE
     }};
 }
-pub(crate) use fancy_re;
+pub use fancy_re;
 
+#[macro_export]
 macro_rules! string_enum {
     (
         $(#[$meta:meta])*
@@ -196,7 +200,7 @@ macro_rules! string_enum {
         }
     };
 }
-pub(crate) use string_enum;
+pub use string_enum;
 
 pub fn once_mut<T: ?Sized, R>(f: impl FnOnce(&mut T) -> R) -> impl FnMut(&mut T) -> R {
     let mut f = Some(f);

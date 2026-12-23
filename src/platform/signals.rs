@@ -7,7 +7,7 @@ pub struct Signals {
 }
 
 impl Signals {
-    pub(crate) fn new(signals: &[i32]) -> io::Result<Self> {
+    pub fn new(signals: &[i32]) -> io::Result<Self> {
         let (sender, arrivals) = unbounded_channel();
         for &signal in signals {
             listen(signal, &sender)?;
@@ -15,7 +15,7 @@ impl Signals {
         Ok(Self { arrivals })
     }
 
-    pub(crate) async fn recv(&mut self) -> i32 {
+    pub async fn recv(&mut self) -> i32 {
         match self.arrivals.recv().await {
             Some(signal) => signal,
             None => std::future::pending().await,

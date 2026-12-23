@@ -362,15 +362,7 @@ fn metadata_host(url: &reqwest::Url) -> bool {
     !host.is_empty() && super::net::parse(&host).is_none() && ["metadata.google.internal", "metadata.goog", "metadata", "instance-data", "instance-data.ec2.internal"].contains(&host.as_str())
 }
 
-pub fn fetch_error(error: &reqwest::Error) -> String {
-    if error.is_timeout() {
-        "The operation timed out.".into()
-    } else if error.is_connect() {
-        format!("Unable to connect. Is the computer able to access the url? ({})", error.url().map(|url| url.as_str()).unwrap_or(""))
-    } else {
-        error.to_string()
-    }
-}
+pub use crate::api::lane::sts::fetch_error;
 
 const BUILTIN: &[&str] = &["haiku45", "haiku55", "sonnet45", "sonnet46", "sonnet5", "sonnet55", "opus41", "opus46", "opus47", "opus48", "opus5", "opus55", "fable5", "fable51", "fable52"];
 const LEADING: [&str; 3] = ["opus46", "sonnet55", "haiku45"];

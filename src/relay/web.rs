@@ -2,8 +2,8 @@
 
 use std::sync::LazyLock;
 
-use crate::gateway::http::{Body, Request, Response};
-use crate::gateway::session::sha256_hex;
+use crate::http_service::http::{Body, Request, Response};
+use crate::http_service::session::sha256_hex;
 
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 

@@ -335,10 +335,10 @@ fn canonical_json(value: &serde_json::Value) -> String {
 pub fn launch_flags(argv: &[String], cwd: &std::path::Path, effort: Option<&str>) -> Vec<String> {
     let mut out = Vec::new();
     let disallowed: Vec<String> = ["--disallowed-tools", "--disallowedTools"].iter().flat_map(|name| values(argv, name)).collect();
-    for rule in crate::plugin_eval::fence::split_rules(&disallowed) {
+    for rule in crate::editor_permissions::split_rules(&disallowed) {
         out.push(flag("--disallowed-tools", &rule));
     }
-    for tool in crate::plugin_eval::fence::split_rules(&values(argv, "--tools")) {
+    for tool in crate::editor_permissions::split_rules(&values(argv, "--tools")) {
         out.push(flag("--tools", &tool));
     }
     if let Some(effort) = effort.map(str::to_string).or_else(|| values(argv, "--effort").pop()) {

@@ -88,6 +88,7 @@ pub fn error(text: &str) {
     };
 }
 
+#[macro_export]
 macro_rules! console_error {
     ($($arg:tt)*) => {
         $crate::console::error(&format!($($arg)*))
@@ -129,6 +130,7 @@ pub fn exit_cause(cause: &str) {
     write_exit_cause(std::io::stderr(), &crate::env_registry::process_env, cause);
 }
 
+#[macro_export]
 macro_rules! cli_error {
     (cause: $cause:expr, $($arg:tt)*) => {{
         $crate::console::cli_failure(&format!($($arg)*));
@@ -138,8 +140,8 @@ macro_rules! cli_error {
         $crate::console::cli_error!(cause: "unnamed_cli_error", $($arg)*)
     };
 }
-pub(crate) use cli_error;
-pub(crate) use console_error;
+pub use cli_error;
+pub use console_error;
 
 #[cfg(test)]
 mod tests {

@@ -1861,7 +1861,7 @@ fn submodule_state(dir: &Path, link: &str) -> &'static str {
 // --no-recurse-submodules (78643863). Ordinary marketplace clones are shallow, not sparse.
 fn marketplace_clone_command(git: &git_env::PluginGit, url: &str, temp: &Path, reference: Option<&str>, sparse: bool) -> Command {
     let mut command = crate::platform::command("git");
-    for (key, value) in crate::plugin_eval::env::git_env_config() {
+    for (key, value) in git_env::git_env_config() {
         // The protocol pins follow BATCH_SSH; plugin downloads may use a credential helper.
         if !matches!(key.as_str(), "protocol.ext.allow" | "core.pager" | "core.editor" | "credential.helper") {
             command.arg("-c").arg(format!("{key}={value}"));

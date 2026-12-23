@@ -18,8 +18,8 @@ use futures_util::{FutureExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::sync::watch;
 
-use crate::gateway::http::{self, Body, Headers, Request, Response};
-use crate::gateway::session::{constant_time_eq, sha256};
+use crate::http_service::http::{self, Body, Headers, Request, Response};
+use crate::http_service::session::{constant_time_eq, sha256};
 use devices::Devices;
 pub use events::shorten;
 use state::{refuse, Page, Refusal, Store};

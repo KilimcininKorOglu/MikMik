@@ -1,0 +1,28 @@
+[package]
+name = "mikmik-runner"
+version = "0.0.0"
+edition = "2021"
+publish = false
+build = "../link_args.rs"
+
+[dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../.." }
+base64 = { workspace = true }
+bun-width = { workspace = true }
+chrono = { workspace = true }
+crossterm = { workspace = true }
+futures-util = { workspace = true }
+libc = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+ring = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+tokio-util = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../..", features = ["test-support"] }

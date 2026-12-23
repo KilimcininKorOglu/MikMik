@@ -4,7 +4,7 @@
 
 use serde_json::{json, Map, Value};
 
-use crate::gateway::session::sha256_hex;
+use crate::http_service::session::sha256_hex;
 use crate::util::ValueExt;
 
 /// The longest text of one block, in bytes.

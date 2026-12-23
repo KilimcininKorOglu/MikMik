@@ -1,0 +1,17 @@
+[package]
+name = "mikmik-cli"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Release jobs build `claude` and ship it as `mikmik`.
+[[bin]]
+name = "claude"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../.." }
+mikmik-evals = { path = "../evals" }
+mikmik-gateway = { path = "../gateway" }
+mikmik-runner = { path = "../runner" }

@@ -93,47 +93,7 @@ fn dedup_paths(items: impl IntoIterator<Item = PathBuf>) -> Vec<PathBuf> {
     items.into_iter().filter(|item| seen.insert(item.clone())).collect()
 }
 
-pub fn split_rules(entries: &[String]) -> Vec<String> {
-    let mut out = Vec::new();
-    for entry in entries.iter().filter(|entry| !entry.is_empty()) {
-        let mut rule = String::new();
-        let mut inside = false;
-        let flush = |rule: &mut String, out: &mut Vec<String>| {
-            if !rule.trim().is_empty() {
-                out.push(rule.trim().to_string());
-            }
-            rule.clear();
-        };
-        for ch in entry.chars() {
-            match ch {
-                '(' => {
-                    inside = true;
-                    rule.push(ch);
-                }
-                ')' => {
-                    inside = false;
-                    rule.push(ch);
-                }
-                ',' | ' ' if inside => rule.push(ch),
-                ',' => flush(&mut rule, &mut out),
-                ' ' => {
-                    if !rule.trim().is_empty() {
-                        flush(&mut rule, &mut out);
-                    }
-                }
-                _ => {
-                    if !rule.is_empty() || !ch.is_whitespace() {
-                        rule.push(ch);
-                    }
-                }
-            }
-        }
-        if !rule.trim().is_empty() {
-            out.push(rule.trim().to_string());
-        }
-    }
-    out
-}
+pub use crate::editor_permissions::split_rules;
 
 pub fn rule_tool(rule: &str) -> String {
     parse_rule(rule).tool

@@ -235,7 +235,7 @@ fn spki_pem(text: &str) -> Option<Vec<u8>> {
 
 pub fn managed_key(pem: &str) -> Result<Vec<u8>, &'static str> {
     let der = spki_pem(pem).ok_or("not_spki_pem")?;
-    let key = crate::gateway::pem::spki(&der).ok_or("not_spki_pem")?;
+    let key = crate::http_service::pem::spki(&der).ok_or("not_spki_pem")?;
     if key.kind != "rsa" {
         return Err("not_rsa");
     }
@@ -524,7 +524,7 @@ pub fn verify(document: &[u8], sidecar: &Value, roots: &[Root], context: &[u8]) 
         return Err("sidecar_invalid");
     }
     let root = roots.iter().find(|root| hex(&Sha256::digest(&root.spki)) == key_hash).ok_or("unknown_key")?;
-    let public = match crate::gateway::pem::spki(&root.spki) {
+    let public = match crate::http_service::pem::spki(&root.spki) {
         Some(key) if key.kind == "rsa" && key.rsa.is_some() => key.public_key,
         _ => {
             log(format!("[publishedCatalog] trust root {} is not an importable RSA key: DataError", root.id));

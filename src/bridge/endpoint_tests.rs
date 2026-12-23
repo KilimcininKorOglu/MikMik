@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::*;
 use crate::bridge::attachments::Attachment;
 use crate::bridge::{api, repl::Event, repl::Profile, repl::ReplBridge, repl::Start};
-use crate::gateway::http::{self, Request, Response};
+use crate::http_service::http::{self, Request, Response};
 
 const LOGIN: &str = "an-example-login-at-claude-ai";
 const TOKEN: &str = "an-example-shared-token-0123456789";

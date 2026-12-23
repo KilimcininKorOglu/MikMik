@@ -4,6 +4,7 @@ use crate::config;
 
 pub mod refresh;
 pub mod google_credentials;
+pub mod sts;
 
 const CLOUD_CREDENTIAL_RETRIES: u32 = 2;
 

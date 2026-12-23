@@ -155,6 +155,13 @@ pub fn legacy_remap(model: &str) -> Option<String> {
     Some(family_default("opus"))
 }
 
+pub fn small_fast_model() -> String {
+    match crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL") {
+        Ok(model) if !model.trim().is_empty() => model,
+        _ => family_default("haiku"),
+    }
+}
+
 pub fn family_default(family: &str) -> String {
     let Some(value) = env_model(family) else {
         let compiled = provider_default(family, crate::tips::provider()).unwrap_or(family);

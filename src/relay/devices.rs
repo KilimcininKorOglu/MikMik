@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use super::state::{refuse, Refusal};
-use crate::gateway::session::{base64url, constant_time_eq, random_bytes, random_token, sha256, sha256_hex};
+use crate::http_service::session::{base64url, constant_time_eq, random_bytes, random_token, sha256, sha256_hex};
 
 const MAX_DEVICES: usize = 64;
 const MAX_CODES: usize = 32;

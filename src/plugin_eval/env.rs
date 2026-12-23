@@ -153,13 +153,6 @@ const NOT_SECRETS: &[&str] = &[
     "CLAUDE_CODE_AUTH_FAIL_EXIT_MS", "CLAUDE_CODE_ENABLE_TOKEN_USAGE_ATTACHMENT", "CLAUDE_CODE_IDLE_TOKEN_THRESHOLD", "CLAUDE_CODE_RESUME_TOKEN_THRESHOLD",
     "CLAUDE_CODE_ARG_KEY_SHAPE",
 ];
-const GIT_HOOKS: [&str; 28] = [
-    "applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit", "prepare-commit-msg", "commit-msg", "post-commit",
-    "pre-rebase", "post-checkout", "post-merge", "pre-push", "pre-receive", "update", "proc-receive", "post-receive", "post-update",
-    "reference-transaction", "push-to-checkout", "pre-auto-gc", "post-rewrite", "sendemail-validate", "fsmonitor-watchman", "p4-changelist",
-    "p4-prepare-changelist", "p4-post-changelist", "p4-pre-submit", "post-index-change",
-];
-const ALTERNATE_REFS_COMMAND: &str = "f() { git --git-dir=\"$1\" for-each-ref --format='%(objectname)'; }; f";
 const SSH_PLACEHOLDER: &str = "ssh-placeholder";
 
 pub const SSO_CACHE_DIRS: [&str; 3] = [".aws/sso", ".aws/cli/cache", ".aws/boto/cache"];
@@ -237,33 +230,7 @@ pub fn strip_git_identity(env: &mut BTreeMap<String, String>) {
     env.retain(|name, _| !GIT_REPO_VARS.contains(&name.to_uppercase().as_str()) && !CONFIG_PAIR.is_match(name));
 }
 
-pub fn git_env_config() -> Vec<(String, String)> {
-    let gate = |name: &str| !matches!(crate::config::growthbook_feature(name), Some(Value::Bool(false)));
-    let null = if platform() == "windows" { "\\\\.\\NUL" } else { "/dev/null" };
-    let mut pairs: Vec<(String, String)> = vec![
-        ("core.fsmonitor".into(), String::new()),
-        ("core.hooksPath".into(), null.into()),
-        ("core.askPass".into(), String::new()),
-        ("protocol.ext.allow".into(), "never".into()),
-    ];
-    if gate("tengu_cozy_parasol") {
-        pairs.push(("core.alternateRefsCommand".into(), ALTERNATE_REFS_COMMAND.into()));
-    }
-    pairs.push(("submodule.recurse".into(), "false".into()));
-    pairs.push(("log.showSignature".into(), "false".into()));
-    pairs.push(("format.pretty".into(), "medium".into()));
-    if gate("bot_protected_tengu_hashed_peach") {
-        pairs.push(("mailmap.blob".into(), String::new()));
-    }
-    pairs.push(("gc.auto".into(), "0".into()));
-    pairs.push(("maintenance.auto".into(), "false".into()));
-    pairs.push(("diff.autoRefreshIndex".into(), "false".into()));
-    pairs.extend(GIT_HOOKS.iter().map(|hook| (format!("hook.{hook}.enabled"), "false".to_string())));
-    pairs.push(("core.pager".into(), "cat".into()));
-    pairs.push(("core.editor".into(), "true".into()));
-    pairs.push(("credential.helper".into(), String::new()));
-    pairs
-}
+pub use crate::plugin_market::git_env::git_env_config;
 
 fn host_withheld(env: &BTreeMap<String, String>) -> Vec<String> {
     let get = |key: &str| env.get(key).map(String::as_str);

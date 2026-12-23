@@ -1,3 +1,34 @@
+/// The name that Node gives an I/O error, such as `ENOENT`.
+pub fn errno_code(error: &std::io::Error) -> Option<String> {
+    let raw = crate::platform::errno(&error)?;
+    let name = match raw {
+        libc::ENOENT => "ENOENT",
+        libc::ENOTDIR => "ENOTDIR",
+        libc::EISDIR => "EISDIR",
+        libc::EACCES => "EACCES",
+        libc::EPERM => "EPERM",
+        libc::EEXIST => "EEXIST",
+        libc::ELOOP => "ELOOP",
+        libc::ENAMETOOLONG => "ENAMETOOLONG",
+        libc::EIO => "EIO",
+        libc::EBUSY => "EBUSY",
+        libc::EMFILE => "EMFILE",
+        libc::ENFILE => "ENFILE",
+        libc::ENOTEMPTY => "ENOTEMPTY",
+        libc::EXDEV => "EXDEV",
+        libc::EROFS => "EROFS",
+        libc::EAGAIN => "EAGAIN",
+        libc::EINVAL => "EINVAL",
+        libc::ENXIO => "ENXIO",
+        libc::ENODEV => "ENODEV",
+        libc::ETIMEDOUT => "ETIMEDOUT",
+        #[cfg(unix)]
+        libc::ESTALE => "ESTALE",
+        _ => return None,
+    };
+    Some(name.to_string())
+}
+
 #[cfg(not(windows))]
 pub fn normalize(path: &str) -> String {
     if path.is_empty() {
@@ -63,7 +94,7 @@ pub fn basename(path: &str) -> String {
 }
 
 #[cfg(windows)]
-pub(crate) use win32::{basename, dirname, join, normalize, resolve_from};
+pub use win32::{basename, dirname, join, normalize, resolve_from};
 
 #[cfg(windows)]
 mod win32 {

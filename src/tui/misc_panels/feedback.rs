@@ -310,7 +310,7 @@ const TITLE_PROMPT: [&str; 12] = [
 
 async fn issue_title(rt: &crate::tools::Runtime, description: &str) -> String {
     let api = &rt.api;
-    let model = crate::plugin_eval::graders::small_fast_model();
+    let model = crate::model::small_fast_model();
     let Ok(scope) = api.request_scope() else { return fallback_title(description) };
     let mut system = vec![
         json!({"type": "text", "text": crate::prompt::billing_header(&crate::prompt::billing_fingerprint(description), api.entrypoint())}),

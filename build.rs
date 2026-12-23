@@ -28,7 +28,7 @@ const PACKED: &[(&str, &str)] = &[
     ("ARTIFACT_HLJS_BUNDLE", "assets/artifact/hljsBundle.generated.min.js"),
     ("ARTIFACT_CHART_BUNDLE", "assets/artifact/chart.umd.min.js"),
     ("ARTIFACT_TOOL_DEF", "assets/artifact/tool_def.js"),
-    ("DESKTOP_SCHEMA", "src/gateway/desktop_schema.json"),
+    ("DESKTOP_SCHEMA", "crates/gateway/src/gateway/desktop_schema.json"),
     ("KIT_MODULES", "assets/bundle/kit-modules.js"),
     ("MCP_SERVE_TOOLS", "assets/mcp_serve_tools.json"),
     ("SELF_HOSTED_RUNNER_HELP", "assets/subhelp/self_hosted_runner.txt"),
@@ -54,13 +54,12 @@ fn main() {
     let upstream = version.split_once('+').map_or(version, |(base, _)| base);
     println!("cargo:rustc-env=CLAUDE_CODE_VERSION={upstream}");
 
-    // The MSVC default 1 MiB stack can overflow on the main thread before
-    // Setup runs. Use the Windows CLI's PE reserve and commit sizes.
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")
-        && std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc")
-    {
-        println!("cargo:rustc-link-arg-bin=claude=/STACK:18874368,2097152");
+    // The test guards and helpers are `cfg(test)`. This gives them to the tests
+    // of the crates that link this library.
+    if std::env::var_os("CARGO_FEATURE_TEST_SUPPORT").is_some() {
+        println!("cargo:rustc-cfg=test");
     }
+
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         let bridge = "src/mcp/policy/computer_use/session/native.m";
         println!("cargo:rerun-if-changed={bridge}");
@@ -68,6 +67,7 @@ fn main() {
         for framework in ["AppKit", "ApplicationServices", "Carbon"] {
             println!("cargo:rustc-link-lib=framework={framework}");
         }
+        // For this library's own tests; see `crates/link_args.rs`.
         println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
     }
     println!("cargo:rerun-if-changed=build.rs");
@@ -83,7 +83,7 @@ fn main() {
         let frame = pack(&frames, &name.to_ascii_lowercase(), &text);
         writeln!(
             code,
-            "/// `{path}`.\npub(crate) static {name}: Packed = Packed::new(include_bytes!(concat!(env!(\"OUT_DIR\"), \"/packed/{frame}\")), {});",
+            "/// `{path}`.\npub static {name}: Packed = Packed::new(include_bytes!(concat!(env!(\"OUT_DIR\"), \"/packed/{frame}\")), {});",
             text.len()
         )
         .unwrap();
@@ -93,7 +93,7 @@ fn main() {
         let frame = pack(&frames, &name.to_ascii_lowercase(), &text);
         writeln!(
             code,
-            "/// `{path}` (gunzipped and zstd-19 packed).\npub(crate) static {name}: Packed = Packed::new(include_bytes!(concat!(env!(\"OUT_DIR\"), \"/packed/{frame}\")), {});",
+            "/// `{path}` (gunzipped and zstd-19 packed).\npub static {name}: Packed = Packed::new(include_bytes!(concat!(env!(\"OUT_DIR\"), \"/packed/{frame}\")), {});",
             text.len()
         )
         .unwrap();

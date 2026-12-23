@@ -2101,7 +2101,7 @@ fn spawn_log() -> Option<(PathBuf, std::fs::File)> {
 
 #[cfg(windows)]
 fn spawn_log() -> Option<(PathBuf, std::fs::File)> {
-    let dir = crate::plugin_eval::trust::make_temp_dir(&crate::runtime_env::temp_dir(), "cc-daemon-").ok()?;
+    let dir = crate::temp_root::make_temp_dir(&crate::runtime_env::temp_dir(), "cc-daemon-").ok()?;
     let path = dir.join("stderr.log");
     match std::fs::File::create(&path) {
         Ok(file) => Some((path, file)),

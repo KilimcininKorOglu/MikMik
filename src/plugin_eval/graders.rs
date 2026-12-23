@@ -157,12 +157,8 @@ fn is_alias(name: &str) -> bool {
     matches!(name.trim_end_matches("[1m]"), "sonnet" | "opus" | "haiku" | "fable") && crate::model::family_alias(name).is_some()
 }
 
-pub fn small_fast_model() -> String {
-    match crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL") {
-        Ok(model) if !model.trim().is_empty() => model,
-        _ => crate::model::family_default("haiku"),
-    }
-}
+pub use crate::js_text::format_bytes;
+pub use crate::model::small_fast_model;
 
 pub struct ApiJudge {
     pub api: Arc<crate::api::ApiClient>,
@@ -703,23 +699,6 @@ fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 fn opened_path(_file: &std::fs::File) -> Option<PathBuf> {
     None
-}
-
-pub fn format_bytes(bytes: u64) -> String {
-    let kib = bytes as f64 / 1024.0;
-    if kib < 1.0 {
-        return format!("{bytes} bytes");
-    }
-    let fixed = |value: f64| super::results::to_fixed(value, 1);
-    let trim = |text: String| text.strip_suffix(".0").map(str::to_string).unwrap_or(text);
-    if fixed(kib).parse::<f64>().unwrap_or(f64::MAX) < 1024.0 {
-        return format!("{}KB", trim(fixed(kib)));
-    }
-    let mib = kib / 1024.0;
-    if fixed(mib).parse::<f64>().unwrap_or(f64::MAX) < 1024.0 {
-        return format!("{}MB", trim(fixed(mib)));
-    }
-    format!("{}GB", trim(fixed(mib / 1024.0)))
 }
 
 async fn llm_grader(grader: &Grader, criteria: &str, focus: &Focus, ctx: &GradeCtx<'_>, cost: &mut f64) -> Result<GraderResult, String> {

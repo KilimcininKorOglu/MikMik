@@ -130,7 +130,7 @@ fn hidden_runs() -> &'static regex::Regex {
 }
 
 fn first_line(text: &str) -> String {
-    use crate::code_review_eval::format::{before, cut_units, js_len};
+    use crate::js_text::{before, cut_units, js_len};
     let line = hidden_runs().replace_all(before(text, "\n"), "").into_owned();
     if js_len(&line) > 200 {
         format!("{}\u{2026}", cut_units(&line, 200))
@@ -148,7 +148,7 @@ fn listed_name(name: &str) -> String {
 }
 
 fn not_installed_list(failed: &[NotInstalled], detailed: bool) -> String {
-    use crate::code_review_eval::format::{cut_units, js_len};
+    use crate::js_text::{cut_units, js_len};
     let mut cut_any = false;
     let shown: Vec<String> = failed
         .iter()

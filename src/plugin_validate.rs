@@ -4353,7 +4353,7 @@ fn listed_lines(kinds: &Map<String, Value>) -> Vec<String> {
             let words: Vec<String> = values
                 .into_iter()
                 .map(|value| {
-                    let text = crate::plugin_eval::results::escape_invisible(&value.to_string());
+                    let text = crate::js_text::escape_invisible(&value.to_string());
                     if BARE.is_match(&text) { text[1..text.len() - 1].to_string() } else { text }
                 })
                 .collect();
@@ -5065,7 +5065,7 @@ fn file_report_text(report: &FileReport, root: &Path) -> String {
         lines.push(failure_lines(error, &root_text));
     }
     for result in &report.results {
-        let took = format!("[{}ms]", crate::plugin_eval::results::to_fixed(result.ms, 2));
+        let took = format!("[{}ms]", crate::js_text::to_fixed(result.ms, 2));
         let title = test_escaped(&result.title);
         match &result.failure {
             None => lines.push(format!("(pass) {title} {took}")),
@@ -5119,7 +5119,7 @@ fn run_test_files(root: &Path, files: &[PathBuf], run_file: &(dyn Fn(&Path) -> F
         }
         (passed, failed)
     });
-    let seconds = crate::plugin_eval::results::to_fixed(started.elapsed().as_secs_f64(), 2);
+    let seconds = crate::js_text::to_fixed(started.elapsed().as_secs_f64(), 2);
     let total = passed + failed;
     let plural = |count: usize, word: &str| if count == 1 { word.to_string() } else { format!("{word}s") };
     let _ = write!(out, "\n {passed} pass\n {failed} fail\nRan {total} {} across {} {}. [{seconds}s]\n", plural(total, "test"), files.len(), plural(files.len(), "file"));

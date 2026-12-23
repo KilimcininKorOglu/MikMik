@@ -1171,7 +1171,7 @@ pub async fn handle(cwd: &Path, args: &EvalArgs<'_>) -> Option<i32> {
         }
         return None;
     }
-    if let Some(refusal) = crate::plugin_eval::org_pin_refusal().await {
+    if let Some(refusal) = crate::org_state::org_pin_refusal().await {
         return refuse(&refusal);
     }
     crate::policy_limits::wait_for_load().await;

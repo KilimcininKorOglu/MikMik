@@ -48,35 +48,8 @@ impl std::fmt::Display for Refusal {
 
 impl std::error::Error for Refusal {}
 
-pub fn errno_code(error: &std::io::Error) -> Option<String> {
-    let raw = crate::platform::errno(&error)?;
-    let name = match raw {
-        libc::ENOENT => "ENOENT",
-        libc::ENOTDIR => "ENOTDIR",
-        libc::EISDIR => "EISDIR",
-        libc::EACCES => "EACCES",
-        libc::EPERM => "EPERM",
-        libc::EEXIST => "EEXIST",
-        libc::ELOOP => "ELOOP",
-        libc::ENAMETOOLONG => "ENAMETOOLONG",
-        libc::EIO => "EIO",
-        libc::EBUSY => "EBUSY",
-        libc::EMFILE => "EMFILE",
-        libc::ENFILE => "ENFILE",
-        libc::ENOTEMPTY => "ENOTEMPTY",
-        libc::EXDEV => "EXDEV",
-        libc::EROFS => "EROFS",
-        libc::EAGAIN => "EAGAIN",
-        libc::EINVAL => "EINVAL",
-        libc::ENXIO => "ENXIO",
-        libc::ENODEV => "ENODEV",
-        libc::ETIMEDOUT => "ETIMEDOUT",
-        #[cfg(unix)]
-        libc::ESTALE => "ESTALE",
-        _ => return None,
-    };
-    Some(name.to_string())
-}
+pub use crate::node_path::errno_code;
+pub use crate::org_state::org_pin_refusal;
 
 pub fn is_missing(error: &std::io::Error) -> bool {
     error.kind() == std::io::ErrorKind::NotFound
@@ -744,36 +717,6 @@ impl Host {
             interrupt: Arc::new(AtomicBool::new(false)),
             signal: Arc::new(Mutex::new(None)),
         }
-    }
-}
-
-pub async fn org_pin_refusal() -> Option<String> {
-    let required = match crate::managed_settings::pinned_orgs() {
-        Ok(Some(required)) => required,
-        Ok(None) | Err(_) => return None,
-    };
-    if required.is_empty() {
-        return Some(
-            "forceLoginOrgUUID in managed settings is set to an empty array.\nNo organizations are permitted. This is almost certainly a misconfiguration.\nContact your administrator."
-                .into(),
-        );
-    }
-    if !crate::mcp_login::first_party_provider() {
-        return None;
-    }
-    let wanted = if required.len() == 1 {
-        format!("organization {}", required[0])
-    } else {
-        format!("one of these organizations: {}", required.join(", "))
-    };
-    match crate::oauth::organization_uuid().await {
-        None => Some(format!(
-            "Unable to verify organization for the current authentication token.\nThis machine requires {wanted} but the token could not be validated.\nThis may be a network error, or the token may have been revoked.\nTry again, or run: mikmik auth login"
-        )),
-        Some(org) if required.contains(&org) => None,
-        Some(org) => Some(format!(
-            "Your authentication token belongs to organization {org},\nbut this machine requires {wanted}.\n\nLog in with a permitted organization: mikmik auth login"
-        )),
     }
 }
 

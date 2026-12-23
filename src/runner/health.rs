@@ -1,4 +1,4 @@
-use crate::plugin_eval::results::{js_number, to_fixed};
+use crate::js_text::{js_number, to_fixed};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Mutex;

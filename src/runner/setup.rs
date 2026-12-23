@@ -5,23 +5,12 @@ use std::io::{IsTerminal, Read, Write};
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::Path;
 
-const SETUP_HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_setup.txt");
-const DOCTOR_HELP: &str = include_str!("../../assets/subhelp/self_hosted_runner_doctor.txt");
+const SETUP_HELP: &str = include_str!("../../../../assets/subhelp/self_hosted_runner_setup.txt");
+const DOCTOR_HELP: &str = include_str!("../../../../assets/subhelp/self_hosted_runner_doctor.txt");
 const SETUP_PROMPT: &str = "Start the self-hosted runner setup wizard. Greet me and begin Phase 1 (an environment and its key). Walk me through one step at a time.";
 const SETUP_PROMPT_KEY_SAVED: &str = "Start the self-hosted runner setup. My environment exists and its key is saved, so begin at Phase 1, step 2, and walk me through one step at a time.";
 const DOCTOR_PROMPT: &str = "Start the self-hosted runner doctor wizard. Greet me, then ask me to describe the symptom or pick from the diagnostic categories. Work through it one step at a time.";
 const GO_ON_WITHOUT: &str = "or type help and press Enter to go on without it.";
-const SETUP_TOOLS: &str = "Bash,Read,Write,TodoWrite,TaskCreate,TaskGet,TaskList,TaskUpdate,self_hosted_runner_get_pool,self_hosted_runner_list_runners,self_hosted_runner_list_secrets,self_hosted_runner_read_health,self_hosted_runner_read_metrics,self_hosted_runner_spawn_local,self_hosted_runner_tail_log";
-
-const DOCTOR_TOOLS: &str = "Bash,Read,Write,TodoWrite,TaskCreate,TaskGet,TaskList,TaskUpdate,self_hosted_runner_get_pool,self_hosted_runner_list_runners,self_hosted_runner_list_sessions,self_hosted_runner_list_secrets,self_hosted_runner_read_health,self_hosted_runner_read_metrics,self_hosted_runner_tail_log,self_hosted_runner_requeue_session";
-
-pub(super) fn wizard_tools(which: &str) -> Option<&'static str> {
-    match which {
-        "setup" => Some(SETUP_TOOLS),
-        "doctor" => Some(DOCTOR_TOOLS),
-        _ => None,
-    }
-}
 
 fn key_rules(root: &str) -> [String; 2] {
     ["Read", "Edit"].map(|tool| format!("{tool}({root}claude-runner-*.key)"))
@@ -367,12 +356,12 @@ mod tests {
 
     #[test]
     fn only_setup_can_spawn_and_only_doctor_can_requeue() {
-        let has = |wizard, tool| wizard_tools(wizard).unwrap().split(',').any(|name| name == tool);
+        let has = |wizard, tool| crate::hosted_session::wizard_tools(wizard).unwrap().split(',').any(|name| name == tool);
         assert!(has("setup", "self_hosted_runner_spawn_local"));
         assert!(!has("doctor", "self_hosted_runner_spawn_local"));
         assert!(has("doctor", "self_hosted_runner_requeue_session"));
         assert!(!has("setup", "self_hosted_runner_requeue_session"));
-        assert_eq!(wizard_tools("other"), None);
+        assert_eq!(crate::hosted_session::wizard_tools("other"), None);
     }
 
     #[test]

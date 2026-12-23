@@ -64,9 +64,9 @@ pub struct ServerConfig {
     #[serde(skip)]
     pub plugin_source: Option<String>,
     #[serde(skip)]
-    pub(crate) helper_origin: Option<header_helper::Origin>,
+    pub helper_origin: Option<header_helper::Origin>,
     #[serde(skip)]
-    pub(crate) host_mark: Option<Arc<std::sync::atomic::AtomicBool>>,
+    pub host_mark: Option<Arc<std::sync::atomic::AtomicBool>>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -175,13 +175,13 @@ pub fn project_mcp_skipped_warnings(cwd: &Path) -> Vec<(String, String)> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigWarning {
-    pub(crate) file: String,
-    pub(crate) server: Option<String>,
-    pub(crate) message: String,
+    pub file: String,
+    pub server: Option<String>,
+    pub message: String,
 }
 
 impl ConfigWarning {
-    pub(crate) fn row(&self, location: &str) -> String {
+    pub fn row(&self, location: &str) -> String {
         let mut row = "[Warning] ".to_string();
         if self.file != location {
             row.push_str(&format!("({}) ", self.file));
@@ -196,11 +196,11 @@ impl ConfigWarning {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConfigError {
-    pub(crate) file: Option<String>,
-    pub(crate) path: String,
-    pub(crate) message: String,
-    pub(crate) position: Option<(usize, usize)>,
-    pub(crate) suggestion: Option<String>,
+    pub file: Option<String>,
+    pub path: String,
+    pub message: String,
+    pub position: Option<(usize, usize)>,
+    pub suggestion: Option<String>,
 }
 
 impl ConfigError {
@@ -208,7 +208,7 @@ impl ConfigError {
         ConfigError { file: file.map(|file| file.display().to_string()), path: path.to_string(), message: message.into(), position: None, suggestion }
     }
 
-    pub(crate) fn text(&self) -> String {
+    pub fn text(&self) -> String {
         match self.position {
             Some((line, column)) => format!("{} (line {line}, column {column})", self.message),
             None => self.message.clone(),
@@ -219,7 +219,7 @@ impl ConfigError {
         if self.path.is_empty() { self.message.clone() } else { format!("{}: {}", self.path, self.message) }
     }
 
-    pub(crate) fn row(&self, location: &str) -> String {
+    pub fn row(&self, location: &str) -> String {
         let mut row = "[Error] ".to_string();
         if let Some(file) = self.file.as_deref().filter(|file| *file != location) {
             row.push_str(&format!("({file}) "));
@@ -338,15 +338,15 @@ fn read_config_file(path: &Path, scope: &str) -> ConfigFile {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScopeWarnings {
-    pub(crate) scope: &'static str,
-    pub(crate) title: &'static str,
-    pub(crate) location: String,
-    pub(crate) errors: Vec<ConfigError>,
-    pub(crate) warnings: Vec<ConfigWarning>,
+    pub scope: &'static str,
+    pub title: &'static str,
+    pub location: String,
+    pub errors: Vec<ConfigError>,
+    pub warnings: Vec<ConfigWarning>,
 }
 
 impl ScopeWarnings {
-    pub(crate) fn rows(&self) -> Vec<String> {
+    pub fn rows(&self) -> Vec<String> {
         let mut rows = Vec::new();
         for error in &self.errors {
             rows.push(error.row(&self.location));
@@ -358,7 +358,7 @@ impl ScopeWarnings {
         rows
     }
 
-    pub(crate) fn tag(&self) -> &'static str {
+    pub fn tag(&self) -> &'static str {
         if self.errors.is_empty() { "[Has warnings]" } else { "[Has errors]" }
     }
 }
@@ -1529,9 +1529,9 @@ pub fn enterprise_config_path() -> PathBuf {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct EnterpriseConfig {
-    pub(crate) present: bool,
-    pub(crate) servers: Option<serde_json::Map<String, Value>>,
-    pub(crate) errors: Vec<ConfigError>,
+    pub present: bool,
+    pub servers: Option<serde_json::Map<String, Value>>,
+    pub errors: Vec<ConfigError>,
 }
 
 impl EnterpriseConfig {
@@ -1649,11 +1649,11 @@ pub fn enterprise_server(name: &str) -> Option<Value> {
 pub struct McpjsonChoices {
     enable_all: bool,
     enabled: std::collections::HashSet<String>,
-    pub(crate) disabled: std::collections::HashSet<String>,
+    pub disabled: std::collections::HashSet<String>,
 }
 
 impl McpjsonChoices {
-    pub(crate) fn load(cwd: &Path) -> McpjsonChoices {
+    pub fn load(cwd: &Path) -> McpjsonChoices {
         let mut sources: Vec<Value> = [
             config::config_dir().join("settings.json"),
             cwd.join(".claude").join("settings.json"),
@@ -1683,7 +1683,7 @@ impl McpjsonChoices {
         choices
     }
 
-    pub(crate) fn approved(&self, name: &str) -> bool {
+    pub fn approved(&self, name: &str) -> bool {
         self.enable_all || self.enabled.contains(name)
     }
 }
@@ -1969,7 +1969,7 @@ struct ContextSchemaTestAuthorityInner {
 
 #[cfg(test)]
 impl ContextSchemaTestAuthority {
-    pub(crate) fn invalidate(&self) {
+    pub fn invalidate(&self) {
         let _publication = self.inner.publication.lock();
         self.inner.revision.send_modify(|revision| *revision = revision.wrapping_add(1));
     }
@@ -2016,7 +2016,7 @@ pub fn context_schema_snapshot() -> ContextSchemaSnapshot {
 
 impl ContextSchemaSnapshot {
     #[cfg(test)]
-    pub(crate) fn isolated() -> (Self, ContextSchemaTestAuthority) {
+    pub fn isolated() -> (Self, ContextSchemaTestAuthority) {
         let (revision, changes) = tokio::sync::watch::channel(0);
         let authority = ContextSchemaTestAuthority {
             inner: Arc::new(ContextSchemaTestAuthorityInner {
@@ -2034,11 +2034,11 @@ impl ContextSchemaSnapshot {
         (snapshot, authority)
     }
 
-    pub(crate) fn revision(&self) -> u64 {
+    pub fn revision(&self) -> u64 {
         self.revision
     }
 
-    pub(crate) fn is_current(&self) -> bool {
+    pub fn is_current(&self) -> bool {
         #[cfg(test)]
         if let Some(authority) = &self.test_authority {
             let _publication = authority.inner.publication.lock();
@@ -2048,14 +2048,14 @@ impl ContextSchemaSnapshot {
         *CONTEXT_SCHEMA_REVISION.borrow() == self.revision
     }
 
-    pub(crate) async fn changed(&mut self) {
+    pub async fn changed(&mut self) {
         if !self.is_current() {
             return;
         }
         let _ = self.changes.changed().await;
     }
 
-    pub(crate) fn poll_if_current<T>(
+    pub fn poll_if_current<T>(
         &self,
         poll: impl FnOnce() -> std::task::Poll<T>,
     ) -> std::task::Poll<Result<T, ContextSnapshotChanged>> {

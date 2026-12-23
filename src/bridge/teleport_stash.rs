@@ -137,8 +137,8 @@ fn stands(root: &Path, path: &str) -> Result<bool, String> {
             false
         }
         Err(error) if matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) => return Ok(false),
-        Err(error) if matches!(crate::plugin_eval::errno_code(&error).as_deref(), Some("EACCES" | "EPERM")) => true,
-        Err(error) => return Err(crate::plugin_eval::errno_code(&error).unwrap_or_else(|| "UNKNOWN".to_string())),
+        Err(error) if matches!(crate::node_path::errno_code(&error).as_deref(), Some("EACCES" | "EPERM")) => true,
+        Err(error) => return Err(crate::node_path::errno_code(&error).unwrap_or_else(|| "UNKNOWN".to_string())),
     };
     let parts: Vec<&str> = path.split('/').collect();
     let mut last = None;
@@ -155,7 +155,7 @@ fn stands(root: &Path, path: &str) -> Result<bool, String> {
     }
     match last {
         Some(Ok(meta)) => Ok(meta.is_dir()),
-        Some(Err(error)) => Err(crate::plugin_eval::errno_code(&error).unwrap_or_else(|| "UNKNOWN".to_string())),
+        Some(Err(error)) => Err(crate::node_path::errno_code(&error).unwrap_or_else(|| "UNKNOWN".to_string())),
         None => Ok(false),
     }
 }
@@ -513,7 +513,7 @@ fn planted(repo: &Repo, with_index: bool) -> Option<Planted> {
         let probe_failed = match std::fs::read_link(&path) {
             Ok(_) => None,
             Err(error) if !cfg!(windows) || error.kind() == std::io::ErrorKind::NotFound || not_a_link(&error) => continue,
-            Err(error) => Some(crate::plugin_eval::errno_code(&error).unwrap_or_else(|| "with no error code".to_string())),
+            Err(error) => Some(crate::node_path::errno_code(&error).unwrap_or_else(|| "with no error code".to_string())),
         };
         let entry = (path.parent() == Some(objects.as_path())).then(|| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default());
         let named = match entry {
@@ -720,7 +720,7 @@ fn copy_index(index: &Path, to: &Path) -> Result<(), String> {
     let (why, cause) = match crate::cloud_seed::admin::copy_plain(index, to, &mut left, &index.to_string_lossy(), "index", INDEX_CAP) {
         Ok(Ok(())) => return Ok(()),
         Ok(Err(refusal)) => (refusal.why, refusal.cause),
-        Err(error) => (crate::plugin_eval::errno_code(&error).unwrap_or_else(|| "an unexpected error".to_string()), "other".to_string()),
+        Err(error) => (crate::node_path::errno_code(&error).unwrap_or_else(|| "an unexpected error".to_string()), "other".to_string()),
     };
     let why = clipped(&spaced(&why), 300);
     Err(match cause.as_str() {
@@ -747,7 +747,7 @@ fn stash_with_private_index(root: &Path, repo: &Repo, message: &str, untracked: 
     {
         Ok(lock) => lock,
         Err(error) => {
-            let code = crate::plugin_eval::errno_code(&error);
+            let code = crate::node_path::errno_code(&error);
             let shown_lock = shown(&lock_path.to_string_lossy(), 200);
             return Err(if code.as_deref() == Some("EEXIST") {
                 format!("Nothing was stashed: {shown_lock} exists, so another git process may be writing this checkout's index. If no other git is running, delete that file and run /teleport again.")
@@ -867,7 +867,7 @@ struct NotInstalled {
 #[cfg(unix)]
 impl NotInstalled {
     fn io(step: &'static str) -> impl Fn(std::io::Error) -> NotInstalled {
-        move |error| NotInstalled { step, code: crate::plugin_eval::errno_code(&error), why: None }
+        move |error| NotInstalled { step, code: crate::node_path::errno_code(&error), why: None }
     }
 
     fn stopped(step: &'static str, why: &'static str) -> NotInstalled {
@@ -937,7 +937,7 @@ fn install_index(lock: &std::fs::File, own_index: &Path, lock_path: &Path, index
             held.store(false, SeqCst);
             return Ok(());
         }
-        Err(error) if !matches!(crate::plugin_eval::errno_code(&error).as_deref(), Some("EXDEV" | "EPERM" | "EEXIST" | "EBUSY")) => {
+        Err(error) if !matches!(crate::node_path::errno_code(&error).as_deref(), Some("EXDEV" | "EPERM" | "EEXIST" | "EBUSY")) => {
             return Err(NotInstalled::io(RENAME)(error));
         }
         Err(_) => {}

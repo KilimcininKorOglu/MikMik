@@ -122,10 +122,6 @@ pub fn load_set(place: &Place) -> Result<Set, Outcome> {
     }
 }
 
-pub fn is_invocation(args: &[String]) -> bool {
-    args.windows(2).any(|pair| pair[0] == "code-review" && pair[1] == "eval")
-}
-
 fn eval_on() -> bool {
     crate::config::growthbook_feature("tengu_melodic_tide") == Some(Value::Bool(true))
 }
@@ -427,7 +423,7 @@ mod tests {
     #[test]
     fn the_invocation_needs_the_pair_side_by_side() {
         let words = |text: &str| text.split(' ').map(str::to_string).collect::<Vec<_>>();
-        assert!(is_invocation(&words("--debug code-review eval run")));
-        assert!(!is_invocation(&words("code-review run eval")));
+        assert!(mikmik_core::programs::is_code_review_eval(&words("--debug code-review eval run")));
+        assert!(!mikmik_core::programs::is_code_review_eval(&words("code-review run eval")));
     }
 }

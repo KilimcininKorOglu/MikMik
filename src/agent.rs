@@ -6150,8 +6150,8 @@ async fn run_with_agent_filter(
     let mut handback = None;
     let main_thread = rt.depth == 0 && opts.task.is_none();
     let early_enabled = rt.interactive && main_thread && opts.subagent_parent.is_none() && !workflow_delivery;
-    let mut host = crate::runner::reply_gate::begin(main_thread, opts.prompt.is_some() && !opts.command_query, own_task);
-    let mut local_look = crate::runner::reply_gate::LookState::default();
+    let mut host = crate::hosted_session::reply_gate::begin(main_thread, opts.prompt.is_some() && !opts.command_query, own_task);
+    let mut local_look = crate::hosted_session::reply_gate::LookState::default();
     let structured_validator = opts.tools.iter().find(|tool| tool.name == "StructuredOutput")
         .filter(|_| !main_thread)
         .map(|tool| jsonschema::validator_for(&tool.input_schema)

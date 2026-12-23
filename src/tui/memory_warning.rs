@@ -27,7 +27,7 @@ pub fn critical_heap() -> Option<u64> {
 pub fn row(heap: u64, fullscreen: bool) -> String {
     format!(
         "Critical memory usage ({}) \u{b7} restart and resume with mikmik --continue{}",
-        crate::plugin_eval::graders::format_bytes(heap),
+        crate::js_text::format_bytes(heap),
         if fullscreen { "" } else { ", or run /compact" }
     )
 }

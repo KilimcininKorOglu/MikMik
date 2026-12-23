@@ -976,33 +976,7 @@ fn sweep_mode_probes(parent: &Path) {
     }
 }
 
-#[cfg(unix)]
-pub fn make_temp_dir(parent: &Path, prefix: &str) -> std::io::Result<PathBuf> {
-    use std::os::unix::ffi::OsStrExt;
-    let template = parent.join(format!("{prefix}XXXXXX"));
-    let mut bytes = template.as_os_str().as_bytes().to_vec();
-    bytes.push(0);
-    // SAFETY: `bytes` is a NUL-terminated, writable template.
-    let made = unsafe { libc::mkdtemp(bytes.as_mut_ptr().cast()) };
-    if made.is_null() {
-        return Err(std::io::Error::last_os_error());
-    }
-    bytes.pop();
-    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(&bytes)))
-}
-
-#[cfg(not(unix))]
-pub(crate) fn make_temp_dir(parent: &Path, prefix: &str) -> std::io::Result<PathBuf> {
-    for attempt in 0..100u32 {
-        let candidate = parent.join(format!("{prefix}{:06}", (std::process::id() ^ attempt) % 1_000_000));
-        match std::fs::create_dir(&candidate) {
-            Ok(()) => return Ok(candidate),
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(error),
-        }
-    }
-    Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists))
-}
+pub use crate::temp_root::make_temp_dir;
 
 #[cfg(unix)]
 pub fn open_dir_nofollow(dir: &Path) -> std::io::Result<std::fs::File> {

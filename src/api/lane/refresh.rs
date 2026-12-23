@@ -497,7 +497,7 @@ async fn assume_profile() -> Option<Exported> {
     let host = format!("sts.{region}.{suffix}");
     let client = sts_client(&host, &|key| crate::runtime_env::var(key).ok())?;
     let session = get("role_session_name").map(str::to_owned).unwrap_or_else(|| format!("aws-sdk-js-{}", chrono::Utc::now().timestamp_millis()));
-    let (creds, expires) = crate::gateway::aws::Role::assume_role(
+    let (creds, expires) = crate::api::lane::sts::assume_role(
         &client, &format!("https://{host}"), &region, &source, arn, &session, get("external_id"),
     ).await.ok()?;
     Some(Exported { creds, expires_at_ms: Some(expires.timestamp_millis()) })
@@ -909,7 +909,7 @@ mod tests {
         let proxy = format!("http://{}", listener.local_addr().unwrap());
         let client = sts_client("sts.us-east-1.amazonaws.com", &|name| (name == "HTTPS_PROXY").then(|| proxy.clone())).unwrap();
         let source = Creds { access_key: "source".into(), secret_key: "secret".into(), session_token: None };
-        let request = crate::gateway::aws::Role::assume_role(
+        let request = crate::api::lane::sts::assume_role(
             &client, "https://sts.us-east-1.amazonaws.com", "us-east-1", &source, "arn:aws:iam::123456789012:role/test", "test", None,
         );
         let receive = async {

@@ -327,7 +327,7 @@ fn read_shim(path: &Path) -> String {
         Ok(_) => String::from_utf8_lossy(&text).into_owned(),
         Err(error) => {
             if error.kind() != std::io::ErrorKind::NotFound {
-                let code = crate::plugin_eval::errno_code(&error).unwrap_or_else(|| "no error code".into());
+                let code = crate::node_path::errno_code(&error).unwrap_or_else(|| "no error code".into());
                 debug(&format!("[agent-proxy] gh shim at {} could not be read ({code}); treated as not a shim", path.display()));
             }
             String::new()
@@ -681,7 +681,7 @@ fn write_secret(ca: &Path, port: u16, secret: &str) -> bool {
             true
         }
         Err(error) => {
-            let code = crate::plugin_eval::errno_code(&error).unwrap_or_else(|| error.to_string());
+            let code = crate::node_path::errno_code(&error).unwrap_or_else(|| error.to_string());
             debug(&format!("[agent-proxy] could not write the relay's caller secret for this account alone ({code})"));
             let _ = std::fs::remove_file(&path);
             false

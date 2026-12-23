@@ -238,14 +238,14 @@ pub struct Notice {
     path: String,
     message: String,
     fatal: bool,
-    pub(crate) status_only: bool,
-    pub(crate) startup_fatal: bool,
+    pub status_only: bool,
+    pub startup_fatal: bool,
     denied: bool,
     unguarded: bool,
 }
 
 impl Notice {
-    pub(crate) fn new(file: &str, path: impl Into<String>, message: String, status_only: bool, startup_fatal: bool) -> Notice {
+    pub fn new(file: &str, path: impl Into<String>, message: String, status_only: bool, startup_fatal: bool) -> Notice {
         Notice { file: file.to_string(), path: path.into(), message, fatal: false, status_only, startup_fatal, denied: false, unguarded: false }
     }
 
@@ -273,20 +273,20 @@ impl Notice {
         Notice::new(file, path, message, true, false)
     }
 
-    pub(crate) fn line(&self) -> String {
+    pub fn line(&self) -> String {
         let path = if self.path.is_empty() { String::new() } else { format!(" ({})", self.path) };
         format!("  {}{path}: {}", self.file, self.message)
     }
 
-    pub(crate) fn file(&self) -> &str {
+    pub fn file(&self) -> &str {
         &self.file
     }
 
-    pub(crate) fn path(&self) -> &str {
+    pub fn path(&self) -> &str {
         &self.path
     }
 
-    pub(crate) fn message(&self) -> &str {
+    pub fn message(&self) -> &str {
         &self.message
     }
 }
@@ -876,9 +876,9 @@ fn truthy(value: &Value) -> bool {
 }
 
 pub struct Restriction {
-    pub(crate) path: &'static [&'static str],
-    pub(crate) values: Vec<Value>,
-    pub(crate) boolean_like: bool,
+    pub path: &'static [&'static str],
+    pub values: Vec<Value>,
+    pub boolean_like: bool,
 }
 
 pub static RESTRICTIONS: LazyLock<Vec<Restriction>> = LazyLock::new(|| {
@@ -972,7 +972,7 @@ pub static RESTRICTIONS: LazyLock<Vec<Restriction>> = LazyLock::new(|| {
 });
 
 impl Restriction {
-    pub(crate) fn read(&self, doc: &Doc) -> Option<Value> {
+    pub fn read(&self, doc: &Doc) -> Option<Value> {
         let value = get_path(doc, self.path)?.clone();
         Some(if self.boolean_like && value != Value::Bool(false) { Value::Bool(true) } else { value })
     }
@@ -3518,19 +3518,19 @@ pub type Entries = indexmap::IndexMap<String, String>;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct ScriptSize {
-    pub(crate) bytes: usize,
-    pub(crate) lines: usize,
+    pub bytes: usize,
+    pub lines: usize,
 }
 
 #[derive(Clone, Default, PartialEq, Debug)]
 pub struct Dangerous {
-    pub(crate) shell: Entries,
-    pub(crate) script_sizes: indexmap::IndexMap<String, ScriptSize>,
-    pub(crate) env: Entries,
-    pub(crate) sandbox: Entries,
-    pub(crate) isolation: Entries,
-    pub(crate) hooks: Option<Value>,
-    pub(crate) slots: Vec<(&'static str, Dangerous)>,
+    pub shell: Entries,
+    pub script_sizes: indexmap::IndexMap<String, ScriptSize>,
+    pub env: Entries,
+    pub sandbox: Entries,
+    pub isolation: Entries,
+    pub hooks: Option<Value>,
+    pub slots: Vec<(&'static str, Dangerous)>,
 }
 
 #[derive(Default)]
@@ -3541,7 +3541,7 @@ struct Switches {
 }
 
 impl Dangerous {
-    pub(crate) fn of(doc: &Doc) -> Dangerous {
+    pub fn of(doc: &Doc) -> Dangerous {
         let mut parts = vec![(None, dangerous_parts(doc))];
         for path in PAYLOAD_SLOTS {
             if let Some(Value::Object(slot)) = dotted_in(doc, path) {
@@ -3567,11 +3567,11 @@ impl Dangerous {
         top
     }
 
-    pub(crate) fn has_entries(&self) -> bool {
+    pub fn has_entries(&self) -> bool {
         !self.shell.is_empty() || !self.env.is_empty() || !self.sandbox.is_empty() || !self.isolation.is_empty()
     }
 
-    pub(crate) fn needs_consent(&self) -> bool {
+    pub fn needs_consent(&self) -> bool {
         self.has_entries() || self.hooks.is_some() || !self.slots.is_empty()
     }
 

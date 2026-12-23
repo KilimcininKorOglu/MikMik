@@ -282,7 +282,7 @@ pub fn offered(name: &str) -> bool {
 static TOLD: LazyLock<Mutex<HashSet<String>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
 
 fn told_key(name: &str, why: &str) -> String {
-    let visible = crate::code_review_eval::format::vc(&crate::code_review_eval::format::cut_units(name, 200));
+    let visible = crate::tui::hooks_panel::single_line(&crate::js_text::cut_units(name, 200));
     let spelled: String = visible
         .chars()
         .map(|ch| {
@@ -324,7 +324,7 @@ pub fn one_line(text: &str) -> String {
     static CONTROL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{Cc}\p{Cf}]").expect("static class"));
     let spaced = CONTROL.replace_all(text, " ");
     let collapsed = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
-    crate::code_review_eval::format::cut_units(&collapsed, 200)
+    crate::js_text::cut_units(&collapsed, 200)
 }
 
 #[cfg(test)]

@@ -169,7 +169,7 @@ fn lower_first(name: &str) -> String {
 }
 
 impl Decoder {
-    pub(crate) fn push(&mut self, chunk: &[u8], out: &mut Vec<u8>) -> Result<Step, String> {
+    pub fn push(&mut self, chunk: &[u8], out: &mut Vec<u8>) -> Result<Step, String> {
         self.pending.extend_from_slice(chunk);
         let mut at = 0;
         let result = loop {
@@ -205,7 +205,7 @@ impl Decoder {
         result
     }
 
-    pub(crate) fn finish(&self) -> Result<(), String> {
+    pub fn finish(&self) -> Result<(), String> {
         if self.pending.len() >= 4 {
             return Err("Truncated event message received.".to_string());
         }

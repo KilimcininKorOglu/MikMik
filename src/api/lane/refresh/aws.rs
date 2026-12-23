@@ -151,7 +151,7 @@ async fn web_identity(path: &str, arn: &str, session: Option<&str>) -> Option<Ex
         .form(&[("Action", "AssumeRoleWithWebIdentity"), ("Version", "2011-06-15"), ("RoleArn", arn),
             ("RoleSessionName", &session), ("WebIdentityToken", token.trim())])
         .send().await.ok()?.error_for_status().ok()?.text().await.ok()?;
-    let field = |name| crate::gateway::aws::xml_field(&response, name);
+    let field = |name| crate::api::lane::sts::xml_field(&response, name);
     Some(Exported {
         creds: Creds { access_key: field("AccessKeyId")?, secret_key: field("SecretAccessKey")?, session_token: Some(field("SessionToken")?) },
         expires_at_ms: Some(chrono::DateTime::parse_from_rfc3339(&field("Expiration")?).ok()?.timestamp_millis()),

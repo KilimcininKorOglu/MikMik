@@ -14,8 +14,8 @@ const BEHAVIORS: [&str; 3] = ["allow", "deny", "ask"];
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RuleValue {
-    pub(crate) tool: String,
-    pub(crate) content: Option<String>,
+    pub tool: String,
+    pub content: Option<String>,
 }
 
 enum Shape {
@@ -60,6 +60,50 @@ pub const LEGACY_TOOL_NAMES: [(&str, &str); 8] = [
 
 pub fn current_tool_name(name: &str) -> &str {
     LEGACY_TOOL_NAMES.iter().find(|(legacy, _)| *legacy == name).map_or(name, |(_, current)| *current)
+}
+
+/// The rules in values of `--allowedTools` and the like: a comma or a space
+/// ends a rule, except inside its parentheses.
+pub fn split_rules(entries: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for entry in entries.iter().filter(|entry| !entry.is_empty()) {
+        let mut rule = String::new();
+        let mut inside = false;
+        let flush = |rule: &mut String, out: &mut Vec<String>| {
+            if !rule.trim().is_empty() {
+                out.push(rule.trim().to_string());
+            }
+            rule.clear();
+        };
+        for ch in entry.chars() {
+            match ch {
+                '(' => {
+                    inside = true;
+                    rule.push(ch);
+                }
+                ')' => {
+                    inside = false;
+                    rule.push(ch);
+                }
+                ',' | ' ' if inside => rule.push(ch),
+                ',' => flush(&mut rule, &mut out),
+                ' ' => {
+                    if !rule.trim().is_empty() {
+                        flush(&mut rule, &mut out);
+                    }
+                }
+                _ => {
+                    if !rule.is_empty() || !ch.is_whitespace() {
+                        rule.push(ch);
+                    }
+                }
+            }
+        }
+        if !rule.trim().is_empty() {
+            out.push(rule.trim().to_string());
+        }
+    }
+    out
 }
 
 pub fn parse_rule(rule: &str) -> RuleValue {

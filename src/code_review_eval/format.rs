@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-pub use crate::plugin_eval::results::{js_number, js_round, to_fixed};
+pub use crate::js_text::{before, cut_units, js_len, js_number, js_round, to_fixed};
 
 pub fn plural<'a>(count: f64, one: &'a str, many: &'a str) -> &'a str {
     if count == 1.0 { one } else { many }
@@ -26,27 +26,6 @@ pub fn vc(text: &str) -> String {
     crate::tui::hooks_panel::single_line(text)
 }
 
-pub fn js_len(text: &str) -> usize {
-    text.encode_utf16().count()
-}
-
-pub fn cut_units(text: &str, n: usize) -> String {
-    if n == 0 {
-        return String::new();
-    }
-    let mut out = String::new();
-    let mut units = 0;
-    for ch in text.chars() {
-        let width = ch.len_utf16();
-        if units + width > n {
-            break;
-        }
-        units += width;
-        out.push(ch);
-    }
-    out
-}
-
 pub fn clip(text: &str, n: usize) -> String {
     let total = js_len(text);
     if total <= n {
@@ -54,10 +33,6 @@ pub fn clip(text: &str, n: usize) -> String {
     }
     let head = cut_units(text, n);
     format!("{head}\u{2026} [+{} chars]", total - js_len(&head))
-}
-
-pub fn before<'a>(text: &'a str, needle: &str) -> &'a str {
-    text.find(needle).map_or(text, |at| &text[..at])
 }
 
 pub fn first_line(text: &str) -> &str {

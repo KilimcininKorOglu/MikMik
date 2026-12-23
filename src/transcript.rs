@@ -937,7 +937,7 @@ pub struct Recorder {
     pub api_request_id: Option<String>,
     pub turn_origin: Option<String>,
     pub turn_origin_kind: Option<String>,
-    pub(crate) host_look: crate::runner::reply_gate::LookState,
+    pub(crate) host_look: crate::hosted_session::reply_gate::LookState,
     pub(crate) cited_search: bool,
     pub slug: Option<String>,
     pub model_usage: HashMap<String, ModelUsage>,

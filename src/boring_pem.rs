@@ -712,7 +712,7 @@ mod tests {
 
     #[test]
     fn weak_rsa_has_no_fallback_under_either_label() {
-        let small: String = include_str!("gateway/fixtures/key_small.yaml").lines()
+        let small: String = include_str!("../crates/gateway/src/gateway/fixtures/key_small.yaml").lines()
             .map(str::trim).skip_while(|line| !line.starts_with("-----BEGIN RSA"))
             .skip(1).take_while(|line| !line.starts_with("-----END")).collect();
         let pkcs1 = der(&small);

@@ -1267,7 +1267,7 @@ fn human_platform(platform: Option<&str>) -> bool {
 const RUNNER_DISK_NOTE: &str = "When this session resumed, it may have been on another machine or in a fresh checkout, so files that earlier turns created or changed may be missing, and so may commits that were not pushed and packages that were installed. Before you rely on earlier work, check that it is there by reading its files. For this, run nothing that may ask the user for permission, such as git fetch, git -C or cd with git. A checkout may also be behind what earlier turns pushed. If something that the user would care about is missing, tell them what. If nothing is, don't mention this, and don't commit or push because of it.";
 
 pub fn runner_disk_note(rows: &[Value], prompt: Option<&str>, checkpoint: bool) -> Option<&'static str> {
-    if checkpoint || !crate::runner::resumed_by_runner(prompt) { return None; }
+    if checkpoint || !crate::hosted_session::resumed_by_runner(prompt) { return None; }
     let mut had_work = false;
     let mut pending = std::collections::HashSet::new();
     for row in rows.iter().filter(|row| row["isSidechain"] != true) {
@@ -1288,7 +1288,7 @@ pub fn runner_disk_note(rows: &[Value], prompt: Option<&str>, checkpoint: bool) 
     }
     let continuing = rows.iter().rev().find(|row| row["type"] == "assistant" || row["type"] == "user")
         .is_some_and(|row| row["type"] == "user" && row["isMeta"] == true && row.get("promptSource").is_none()
-            && (crate::runner::resumed_by_runner(row["message"]["content"].as_str()) || row["message"]["content"] == "Continue from where you left off."));
+            && (crate::hosted_session::resumed_by_runner(row["message"]["content"].as_str()) || row["message"]["content"] == "Continue from where you left off."));
     (had_work && pending.is_empty() && !continuing).then_some(RUNNER_DISK_NOTE)
 }
 

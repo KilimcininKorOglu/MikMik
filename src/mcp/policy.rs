@@ -33,7 +33,7 @@ pub enum Scope {
 }
 
 impl Scope {
-    pub(crate) fn of_source(source: &str) -> Scope {
+    pub fn of_source(source: &str) -> Scope {
         match source {
             "enterprise" => Scope::Enterprise,
             "managed" => Scope::Managed,
@@ -47,11 +47,11 @@ impl Scope {
         }
     }
 
-    pub(crate) fn file_backed(self) -> bool {
+    pub fn file_backed(self) -> bool {
         matches!(self, Scope::Enterprise | Scope::Managed | Scope::Local | Scope::User | Scope::Project)
     }
 
-    pub(crate) fn organization(self) -> bool {
+    pub fn organization(self) -> bool {
         matches!(self, Scope::Enterprise | Scope::Managed)
     }
 
@@ -67,7 +67,7 @@ pub enum Refusal {
 }
 
 impl Refusal {
-    pub(crate) fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Refusal::ManagedPolicy => "managed-policy",
             Refusal::ProjectApproval => "project-approval",
@@ -126,7 +126,7 @@ fn entries(value: &Value) -> Vec<Entry> {
 }
 
 impl Policy {
-    pub(crate) fn current() -> Policy {
+    pub fn current() -> Policy {
         let sources = crate::config::settings_sources();
         let tiers = crate::managed_settings::admin_tiers();
         Policy { exclusive: super::enterprise_config().present, ..Policy::from_parts(&sources, &tiers) }
@@ -168,7 +168,7 @@ impl Policy {
         Policy { denied, allowed, connectors_disabled, plugin_only, exclusive: false, local_allowed }
     }
 
-    pub(crate) fn claudeai_locked_out() -> bool {
+    pub fn claudeai_locked_out() -> bool {
         let tiers = crate::managed_settings::admin_tiers();
         let slot = crate::config::settings_sources().into_iter().find(|(name, _)| name == "policySettings").map(|(_, value)| value);
         super::enterprise_config().present
@@ -176,19 +176,19 @@ impl Policy {
             && !is_true(slot.as_ref(), "allowAllClaudeAiMcps")
     }
 
-    pub(crate) fn exclusive(&self) -> bool {
+    pub fn exclusive(&self) -> bool {
         self.exclusive
     }
 
-    pub(crate) fn connectors_disabled(&self) -> bool {
+    pub fn connectors_disabled(&self) -> bool {
         self.connectors_disabled
     }
 
-    pub(crate) fn plugin_only(&self) -> bool {
+    pub fn plugin_only(&self) -> bool {
         self.plugin_only
     }
 
-    pub(crate) fn denies(&self, name: &str, config: Option<&ServerConfig>) -> bool {
+    pub fn denies(&self, name: &str, config: Option<&ServerConfig>) -> bool {
         let Some(denied) = &self.denied else { return false };
         if denied.iter().any(|entry| entry.name.as_deref() == Some(name)) {
             return true;
@@ -268,7 +268,7 @@ impl Policy {
         denied.iter().any(|entry| entry.name.as_deref() == Some(wanted.as_str()))
     }
 
-    pub(crate) fn allows(&self, name: &str, config: Option<&ServerConfig>, scope: Option<Scope>) -> bool {
+    pub fn allows(&self, name: &str, config: Option<&ServerConfig>, scope: Option<Scope>) -> bool {
         if let (Some(config), Some(scope)) = (config, scope) {
             if reserved_route(config, scope) {
                 return false;
@@ -301,7 +301,7 @@ impl Policy {
         }
     }
 
-    pub(crate) fn lists_for_approval(&self, name: &str, config: &ServerConfig) -> bool {
+    pub fn lists_for_approval(&self, name: &str, config: &ServerConfig) -> bool {
         self.local_allowed.is_none() || self.allows(name, Some(config), Some(Scope::Project))
     }
 }
@@ -388,7 +388,7 @@ fn admits(allowed: &[Entry], name: &str, config: Option<&ServerConfig>) -> bool 
 }
 
 impl Policy {
-    pub(crate) fn blocks(&self, name: &str, config: &ServerConfig, scope: Scope, leaves_stray_memory_route: bool) -> bool {
+    pub fn blocks(&self, name: &str, config: &ServerConfig, scope: Scope, leaves_stray_memory_route: bool) -> bool {
         let kind = config.transport_name();
         if artifact_server(name, config) && !crate::policy_limits::allowed("allow_cobalt_plinth") { return true; }
         let chrome_command = kind == "stdio"
@@ -432,7 +432,7 @@ impl Policy {
         !self.allows(name, Some(config), Some(scope))
     }
 
-    pub(crate) fn refusal(&self, name: &str, config: &ServerConfig, scope: Scope) -> Option<Refusal> {
+    pub fn refusal(&self, name: &str, config: &ServerConfig, scope: Scope) -> Option<Refusal> {
         if self.blocks(name, config, scope, false) {
             return Some(Refusal::ManagedPolicy);
         }

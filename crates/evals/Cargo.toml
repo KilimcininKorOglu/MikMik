@@ -1,0 +1,30 @@
+[package]
+name = "mikmik-evals"
+version = "0.0.0"
+edition = "2021"
+publish = false
+build = "../link_args.rs"
+
+[dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../.." }
+bun-width = { workspace = true }
+chrono = { workspace = true }
+crossterm = { workspace = true }
+fancy-regex = { workspace = true }
+indexmap = { workspace = true }
+libc = { workspace = true }
+pulldown-cmark = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+ring = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+shlex = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+unicode-width = { workspace = true }
+uuid = { workspace = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../..", features = ["test-support"] }

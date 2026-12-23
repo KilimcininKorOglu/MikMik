@@ -24,13 +24,13 @@ static ARGS: LazyLock<Vec<String>> = LazyLock::new(|| {
     if args.iter().take_while(|arg| arg.as_str() != "--").any(|arg| arg.starts_with("--session-args-file=")) {
         use std::io::IsTerminal;
         let dir = crate::runtime_env::var_os("CLAUDE_CONFIG_DIR").map(std::path::PathBuf::from);
-        if std::io::stdin().is_terminal() || dir.as_deref().and_then(|dir| crate::runner::expand_tool_lists(&mut args, dir)).is_none() {
+        if std::io::stdin().is_terminal() || dir.as_deref().and_then(|dir| crate::hosted_session::expand_tool_lists(&mut args, dir)).is_none() {
             eprintln!("MikMik did not start: It could not use the file that --session-args-file names, an option that only a self-hosted runner sets. A wrapper script or command hook that starts MikMik must pass on --session-args-file, --sdk-url, and CLAUDE_CONFIG_DIR unchanged, must let MikMik read the file, and must not give it a terminal. Starting the session again writes a new file.");
             std::process::exit(1);
         }
     }
     #[cfg(unix)]
-    crate::runner::expand_wizard(&mut args);
+    crate::hosted_session::expand_wizard(&mut args);
     crate::bg_argv::expand_home_flags(&mut args, crate::platform::home_string);
     if args.first().is_some_and(|arg| arg == "--host-keeps-route") {
         crate::runtime_env::set_var("CLAUDE_CODE_HOST_KEEPS_ROUTE", "1");
@@ -114,7 +114,7 @@ pub fn entry(args: &[String]) -> Option<i32> {
         "--check-against-schema" => Some(check_against_schema()),
         "--check-settings-text" => Some(settings_text_child(false)),
         "--settings-schema" => Some(settings_text_child(true)),
-        "--eval-mock-server" => Some(crate::plugin_eval::mocks::standin::main(&args[1..])),
+        "--eval-mock-server" => Some((crate::programs::get().eval_mock_server)(&args[1..])),
         "--computer-use-mcp" => {
             if crate::mcp::policy::computer_use::unsupported_macos() {
                 eprintln!("{}", crate::mcp::policy::computer_use::REQUIRES_MACOS);

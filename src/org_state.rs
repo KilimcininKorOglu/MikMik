@@ -82,6 +82,37 @@ pub fn note_live_hybrid_organization() {
     }
 }
 
+/// Why managed settings forbid the organization of the current login, if they do.
+pub async fn org_pin_refusal() -> Option<String> {
+    let required = match crate::managed_settings::pinned_orgs() {
+        Ok(Some(required)) => required,
+        Ok(None) | Err(_) => return None,
+    };
+    if required.is_empty() {
+        return Some(
+            "forceLoginOrgUUID in managed settings is set to an empty array.\nNo organizations are permitted. This is almost certainly a misconfiguration.\nContact your administrator."
+                .into(),
+        );
+    }
+    if !crate::mcp_login::first_party_provider() {
+        return None;
+    }
+    let wanted = if required.len() == 1 {
+        format!("organization {}", required[0])
+    } else {
+        format!("one of these organizations: {}", required.join(", "))
+    };
+    match crate::oauth::organization_uuid().await {
+        None => Some(format!(
+            "Unable to verify organization for the current authentication token.\nThis machine requires {wanted} but the token could not be validated.\nThis may be a network error, or the token may have been revoked.\nTry again, or run: mikmik auth login"
+        )),
+        Some(org) if required.contains(&org) => None,
+        Some(org) => Some(format!(
+            "Your authentication token belongs to organization {org},\nbut this machine requires {wanted}.\n\nLog in with a permitted organization: mikmik auth login"
+        )),
+    }
+}
+
 pub fn restore(records: &[Value]) {
     STATE.lock().unwrap().restore(records);
 }

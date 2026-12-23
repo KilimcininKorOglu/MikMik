@@ -5,7 +5,7 @@ use futures_util::FutureExt;
 
 use serde_json::{json, Map, Value};
 
-use crate::gateway::http::{self, Request, Response};
+use crate::http_service::http::{self, Request, Response};
 
 const NOT_FOUND: u16 = 404;
 const METHOD_NOT_ALLOWED: u16 = 405;

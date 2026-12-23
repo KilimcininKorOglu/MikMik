@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use super::devices::{Device, Kind};
 use super::state::{refuse, Answer, Refusal, Say, MAX_MESSAGE_BYTES};
 use super::{bearer, json_body, refused, reply, stream, Relay};
-use crate::gateway::http::{Headers, Request, Response};
+use crate::http_service::http::{Headers, Request, Response};
 use crate::util::ValueExt;
 
 const SIGN_IN_BODY: usize = 4 * 1024;

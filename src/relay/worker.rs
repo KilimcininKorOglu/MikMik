@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 use super::state::{refuse, About, Refusal};
 use super::{bearer, json_body, reply, stream, Relay};
 use crate::bridge::api::code_session_form;
-use crate::gateway::http::{Body, Headers, Request, Response};
-use crate::gateway::session::sha256;
+use crate::http_service::http::{Body, Headers, Request, Response};
+use crate::http_service::session::sha256;
 use crate::util::ValueExt;
 
 const SMALL_BODY: usize = 64 * 1024;

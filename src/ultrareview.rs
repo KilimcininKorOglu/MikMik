@@ -2843,7 +2843,7 @@ pub async fn run(cwd: &Path, rest: &[String]) -> i32 {
             ));
         }
     }
-    if let Some(refusal) = crate::plugin_eval::org_pin_refusal().await {
+    if let Some(refusal) = crate::org_state::org_pin_refusal().await {
         return fail(&refusal);
     }
     if !config::project_trusted(cwd) {

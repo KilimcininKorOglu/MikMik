@@ -10,7 +10,7 @@ use serde_json::{json, Map, Value};
 use tokio::sync::watch;
 
 use super::events::{self, Approval, Change, Message};
-use crate::gateway::session::{constant_time_eq, random_token, sha256};
+use crate::http_service::session::{constant_time_eq, random_token, sha256};
 use crate::util::ValueExt;
 
 const MAX_SESSIONS: usize = 64;

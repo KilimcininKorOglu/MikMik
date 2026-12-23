@@ -22,6 +22,43 @@ const REPOSITORY_VARS: [&str; 12] = [
 ];
 const ALIAS_PINS: &str = "'alias.remote-none=version' 'alias.remote-none.command=version' 'alias.remote-/.command=version' 'fetch.bundleURI=' 'help.autocorrect=0'";
 
+const GIT_HOOKS: [&str; 28] = [
+    "applypatch-msg", "pre-applypatch", "post-applypatch", "pre-commit", "pre-merge-commit", "prepare-commit-msg", "commit-msg", "post-commit",
+    "pre-rebase", "post-checkout", "post-merge", "pre-push", "pre-receive", "update", "proc-receive", "post-receive", "post-update",
+    "reference-transaction", "push-to-checkout", "pre-auto-gc", "post-rewrite", "sendemail-validate", "fsmonitor-watchman", "p4-changelist",
+    "p4-prepare-changelist", "p4-post-changelist", "p4-pre-submit", "post-index-change",
+];
+const ALTERNATE_REFS_COMMAND: &str = "f() { git --git-dir=\"$1\" for-each-ref --format='%(objectname)'; }; f";
+
+/// The configuration for a git process that must run nothing a repository names.
+pub fn git_env_config() -> Vec<(String, String)> {
+    let gate = |name: &str| !matches!(crate::config::growthbook_feature(name), Some(serde_json::Value::Bool(false)));
+    let null = if crate::terminal_io::platform() == "windows" { "\\\\.\\NUL" } else { "/dev/null" };
+    let mut pairs: Vec<(String, String)> = vec![
+        ("core.fsmonitor".into(), String::new()),
+        ("core.hooksPath".into(), null.into()),
+        ("core.askPass".into(), String::new()),
+        ("protocol.ext.allow".into(), "never".into()),
+    ];
+    if gate("tengu_cozy_parasol") {
+        pairs.push(("core.alternateRefsCommand".into(), ALTERNATE_REFS_COMMAND.into()));
+    }
+    pairs.push(("submodule.recurse".into(), "false".into()));
+    pairs.push(("log.showSignature".into(), "false".into()));
+    pairs.push(("format.pretty".into(), "medium".into()));
+    if gate("bot_protected_tengu_hashed_peach") {
+        pairs.push(("mailmap.blob".into(), String::new()));
+    }
+    pairs.push(("gc.auto".into(), "0".into()));
+    pairs.push(("maintenance.auto".into(), "false".into()));
+    pairs.push(("diff.autoRefreshIndex".into(), "false".into()));
+    pairs.extend(GIT_HOOKS.iter().map(|hook| (format!("hook.{hook}.enabled"), "false".to_string())));
+    pairs.push(("core.pager".into(), "cat".into()));
+    pairs.push(("core.editor".into(), "true".into()));
+    pairs.push(("credential.helper".into(), String::new()));
+    pairs
+}
+
 pub fn git_timeout() -> Duration {
     Duration::from_millis(env_timeout().unwrap_or(DEFAULT_GIT_TIMEOUT_MS))
 }

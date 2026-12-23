@@ -1,6 +1,7 @@
 use super::api::{self, Api, ApiError, RemoteConfig};
 use super::options;
 use super::start::{rand_unit, Log};
+use crate::hosted_session::{RESUME_PROMPT, RESUME_PROMPT_CUT_OFF};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
@@ -100,8 +101,6 @@ const VALIDATE_ATTEMPTS: u32 = 3;
 const CHECKOUT_TERMINAL_STATUS: i32 = 108;
 const POST_HOOK_KILL_GRACE_MS: u64 = 2000;
 const CHECKOUT_TERMINAL_HINT: &str = "A script of this self-hosted environment refused the session. Ask whoever runs this environment what to do, then send a message. If this session still doesn't run, start a new one.";
-pub(super) const RESUME_PROMPT: &str = "Continue from where you left off. This session moved to a new runner; files you created earlier may no longer exist, so verify the working directory state before relying on prior edits.";
-pub(super) const RESUME_PROMPT_CUT_OFF: &str = "Continue from where you left off. This session moved to a new runner; files you created earlier may no longer exist, so verify the working directory state before relying on prior edits. If the result of a tool call above starts with \"[Tool call interrupted\", the runner that ran it stopped or lost its connection before the call's result was recorded. The call may have had nothing to do with that, or it may have caused it, for example by using too much memory. Before you run it again, check what it did and whether it could have brought the runner down; if it could, do the work another way.";
 
 #[derive(Clone)]
 pub(super) struct Config {
@@ -2900,7 +2899,7 @@ async fn prepare_and_spawn(id: &str, api: &Api, config: &Config, platform: &str,
         }
     }
     session_paths(config, paths, present, log)?;
-    let tool_file = super::stage_tool_lists(&paths.config_dir, &sdk_url(&remote.api_base_url, id), &mut server_args)
+    let tool_file = crate::hosted_session::stage_tool_lists(&paths.config_dir, &sdk_url(&remote.api_base_url, id), &mut server_args)
         .map_err(|e| SetupError::new(format!("could not write the tool lists file for the session ({})", super::start::errno_name(&e))).kind("SETUP_FAILURE_KIND_FILESYSTEM_ERROR"))?;
     if let Some((_, flag)) = &tool_file {
         staged.push(flag.clone());

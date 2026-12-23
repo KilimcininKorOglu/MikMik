@@ -1,8 +1,17 @@
+//! Everything of MikMik that is not in a crate above this one. The `claude`
+//! binary (`crates/cli`) starts it with [`run`].
+
+// The tests of a crate above this one link this library with `test-support`,
+// which turns on its test guards and helpers but none of its tests.
+#![cfg_attr(feature = "test-support", allow(dead_code, unused_imports, unused_macros))]
+
+#[macro_export]
 macro_rules! print {
     ($($arg:tt)*) => {
         $crate::output::print_out(format_args!($($arg)*))
     };
 }
+#[macro_export]
 macro_rules! println {
     () => {
         $crate::output::print_out(format_args!("\n"))
@@ -11,11 +20,13 @@ macro_rules! println {
         $crate::output::print_out(format_args!("{}\n", format_args!($($arg)*)))
     };
 }
+#[macro_export]
 macro_rules! eprint {
     ($($arg:tt)*) => {
         $crate::output::eprint_out(format_args!($($arg)*))
     };
 }
+#[macro_export]
 macro_rules! eprintln {
     () => {
         $crate::output::eprint_out(format_args!("\n"))
@@ -25,296 +36,296 @@ macro_rules! eprintln {
     };
 }
 
-mod account_commands;
+pub mod account_commands;
 #[cfg(all(test, unix))]
-mod print_launch_tests;
-mod hidden_flags;
-mod workspace_trust;
-mod worktree_hook_cmd;
-mod plugin_module_check;
-mod argv_fast;
-mod schema_check;
-mod bash_ast;
-mod bash_guards;
-mod ultrathink;
-mod advisor;
-mod agent;
-mod agent_hooks;
-mod agent_mentions;
-mod agent_summary;
-mod agent_memory;
-mod agent_import;
-mod agents;
-mod agentview;
-mod builtin_agents;
-mod ansi;
-mod api;
-mod autocompact_command;
-mod builtin_prompts;
-mod insights;
-mod auto_mode_setup;
-mod auto_mode_critique;
-mod away_summary;
-mod bundled_assets;
-mod classifier;
-mod classifier_replay;
-mod claudeai_plugins;
-mod chrome;
-mod compact;
-mod pkcs8_decrypt;
-mod code_mode;
-mod bridge;
-mod runner;
-mod cloud;
-mod cloud_notices;
-mod cd_rules;
-mod cloud_seed;
-mod cloud_viewer;
-mod commands;
-mod command_availability;
-mod cmd_purge;
-mod checkpoints;
-mod cmd_apply_settings;
-mod cmd_import_conversations;
-mod cmd_mcp_client_secret;
-mod channels;
-mod voice;
-mod voice_dictation;
-mod coordinator;
-mod added_folder_roots;
-mod design_login;
-mod diff_panel;
-mod doctor;
-mod editor_edits;
-mod editor_hooks;
-mod editor_permissions;
-mod elicitation;
-mod effort_command;
-mod tool_list_lint;
-mod interrupt_hook;
-mod hook_fields;
-mod async_hooks;
-mod dynamic_skills;
-mod permission_check;
-mod skill_shell_hook;
-mod claude_code_docs;
-mod schedule_skill;
-mod tz_aliases;
-mod embedded_search;
-mod skill_vars;
-mod tool_defer;
-mod tool_search_auto;
-mod tool_rewrite;
-mod tool_executor;
-mod message_display;
-mod early_input;
-mod boring_pem;
-mod node_path;
-mod name_rule;
-mod console;
-mod config;
-mod config_guard;
-mod startup_guards;
-mod temp_root;
-mod relay;
-mod release_verify;
-mod bg;
-mod bg_argv;
-mod bg_env;
-mod env_registry;
-mod bg_host;
-mod bg_rv;
-mod autonomous_loop;
-mod bg_spare;
-mod argv;
-mod bg_service;
-mod daemon_client;
-mod deep_link;
-mod demo_mode;
-mod keychain;
-mod lockfile;
-mod paste_store;
-mod session_sidecars;
-mod sleep_inhibitor;
-mod launchd;
-mod runtime_env;
-mod runtime_files;
-mod daemon;
-mod gateway;
-mod daemon_cli;
-mod error_ring;
-mod flags;
-mod git_remote;
-mod git_vet;
-mod goal;
-mod goal_checkin;
-mod helper_trust;
-mod classifier_rules;
-mod consumer_terms;
-mod design_sync_skill;
-mod hooks;
-mod model_catalog;
-mod rate_limits;
-mod retention;
-mod review_md;
-mod scheduled_firing;
-mod terminal_io;
-mod ultraplan;
-mod usage_limits;
-mod spend_tags;
-mod privacy_checkup;
-mod host_notes;
-mod hooks_engine_form;
-mod hooks_module_depth;
-mod hooks_module_scan;
-mod mods;
-mod hook_kinds;
-mod ide;
-mod jsdiff;
-mod lsp;
-mod image_input;
-mod image_store;
-mod instruction_refresh;
-mod instructions_loaded;
-mod memory_dream;
-mod memory_extract;
-mod memory_hosted;
-mod memory_recall;
-mod memory_pressure;
-mod memory_stamp;
-mod memory_text;
-mod memory_rules;
-mod nested_memory;
-mod nested_skill_owners;
-mod plugin_containment;
-pub(crate) mod util;
-mod keybindings;
-mod feedback;
-mod fleetview;
-mod fleet_pr;
-mod gh_standin;
-mod agent_proxy;
-mod file_download;
-mod file_watch;
-mod fs_wake;
-mod fast_mode;
-mod localcmd;
-mod listing_watch;
-mod listed_copy_proof;
-mod peer;
-mod observer;
-mod mcp;
-mod mcpb;
-mod main_agent;
-mod mcp_login;
-mod managed_settings;
-mod web_isolation;
-mod policy_helpers;
-mod policy_limits;
-mod powershell_guard;
-mod managed_jws;
-mod mcp_serve;
-mod setup_token;
-mod mcp_oauth;
-mod startup_fetch;
-mod gateway_signin;
-mod stream_events;
-mod updater;
-mod cmd_update;
-mod desktop_launch;
-mod model;
-mod model_switch;
-mod notify;
-mod onboarding;
-mod output;
-mod output_style;
-mod oauth;
-mod org_state;
-mod official_marketplace;
-mod permissions;
-mod platform;
-mod plugin_eval;
-mod code_review_eval;
-mod plugin_list;
-mod plugin_hooks;
-mod plugin_monitors;
-mod plugin_watch;
-mod plugin_market;
+pub mod print_launch_tests;
+pub mod hidden_flags;
+pub mod workspace_trust;
+pub mod worktree_hook_cmd;
+pub mod plugin_module_check;
+pub mod argv_fast;
+pub mod schema_check;
+pub mod bash_ast;
+pub mod bash_guards;
+pub mod ultrathink;
+pub mod advisor;
+pub mod agent;
+pub mod agent_hooks;
+pub mod agent_mentions;
+pub mod agent_summary;
+pub mod agent_memory;
+pub mod agent_import;
+pub mod agents;
+pub mod agentview;
+pub mod builtin_agents;
+pub mod ansi;
+pub mod api;
+pub mod autocompact_command;
+pub mod builtin_prompts;
+pub mod insights;
+pub mod auto_mode_setup;
+pub mod auto_mode_critique;
+pub mod away_summary;
+pub mod bundled_assets;
+pub mod classifier;
+pub mod classifier_replay;
+pub mod claudeai_plugins;
+pub mod chrome;
+pub mod compact;
+pub mod pkcs8_decrypt;
+pub mod code_mode;
+pub mod bridge;
+pub mod hosted_session;
+pub mod http_service;
+pub mod js_text;
+pub mod programs;
+pub mod cloud;
+pub mod cloud_notices;
+pub mod cd_rules;
+pub mod cloud_seed;
+pub mod cloud_viewer;
+pub mod commands;
+pub mod command_availability;
+pub mod cmd_purge;
+pub mod checkpoints;
+pub mod cmd_apply_settings;
+pub mod cmd_import_conversations;
+pub mod cmd_mcp_client_secret;
+pub mod channels;
+pub mod voice;
+pub mod voice_dictation;
+pub mod coordinator;
+pub mod added_folder_roots;
+pub mod design_login;
+pub mod diff_panel;
+pub mod doctor;
+pub mod editor_edits;
+pub mod editor_hooks;
+pub mod editor_permissions;
+pub mod elicitation;
+pub mod effort_command;
+pub mod tool_list_lint;
+pub mod interrupt_hook;
+pub mod hook_fields;
+pub mod async_hooks;
+pub mod dynamic_skills;
+pub mod permission_check;
+pub mod skill_shell_hook;
+pub mod claude_code_docs;
+pub mod schedule_skill;
+pub mod tz_aliases;
+pub mod embedded_search;
+pub mod skill_vars;
+pub mod tool_defer;
+pub mod tool_search_auto;
+pub mod tool_rewrite;
+pub mod tool_executor;
+pub mod message_display;
+pub mod early_input;
+pub mod boring_pem;
+pub mod node_path;
+pub mod name_rule;
+pub mod console;
+pub mod config;
+pub mod config_guard;
+pub mod startup_guards;
+pub mod temp_root;
+pub mod relay;
+pub mod release_verify;
+pub mod bg;
+pub mod bg_argv;
+pub mod bg_env;
+pub mod env_registry;
+pub mod bg_host;
+pub mod bg_rv;
+pub mod autonomous_loop;
+pub mod bg_spare;
+pub mod argv;
+pub mod bg_service;
+pub mod daemon_client;
+pub mod deep_link;
+pub mod demo_mode;
+pub mod keychain;
+pub mod lockfile;
+pub mod paste_store;
+pub mod session_sidecars;
+pub mod sleep_inhibitor;
+pub mod launchd;
+pub mod runtime_env;
+pub mod runtime_files;
+pub mod daemon;
+pub mod daemon_cli;
+pub mod error_ring;
+pub mod flags;
+pub mod git_remote;
+pub mod git_vet;
+pub mod goal;
+pub mod goal_checkin;
+pub mod helper_trust;
+pub mod classifier_rules;
+pub mod consumer_terms;
+pub mod design_sync_skill;
+pub mod hooks;
+pub mod model_catalog;
+pub mod rate_limits;
+pub mod retention;
+pub mod review_md;
+pub mod scheduled_firing;
+pub mod terminal_io;
+pub mod ultraplan;
+pub mod usage_limits;
+pub mod spend_tags;
+pub mod privacy_checkup;
+pub mod host_notes;
+pub mod hooks_engine_form;
+pub mod hooks_module_depth;
+pub mod hooks_module_scan;
+pub mod mods;
+pub mod hook_kinds;
+pub mod ide;
+pub mod jsdiff;
+pub mod lsp;
+pub mod image_input;
+pub mod image_store;
+pub mod instruction_refresh;
+pub mod instructions_loaded;
+pub mod memory_dream;
+pub mod memory_extract;
+pub mod memory_hosted;
+pub mod memory_recall;
+pub mod memory_pressure;
+pub mod memory_stamp;
+pub mod memory_text;
+pub mod memory_rules;
+pub mod nested_memory;
+pub mod nested_skill_owners;
+pub mod plugin_containment;
+pub mod util;
+pub mod keybindings;
+pub mod feedback;
+pub mod fleetview;
+pub mod fleet_pr;
+pub mod gh_standin;
+pub mod agent_proxy;
+pub mod file_download;
+pub mod file_watch;
+pub mod fs_wake;
+pub mod fast_mode;
+pub mod localcmd;
+pub mod listing_watch;
+pub mod listed_copy_proof;
+pub mod peer;
+pub mod observer;
+pub mod mcp;
+pub mod mcpb;
+pub mod main_agent;
+pub mod mcp_login;
+pub mod managed_settings;
+pub mod web_isolation;
+pub mod policy_helpers;
+pub mod policy_limits;
+pub mod powershell_guard;
+pub mod managed_jws;
+pub mod mcp_serve;
+pub mod setup_token;
+pub mod mcp_oauth;
+pub mod startup_fetch;
+pub mod gateway_signin;
+pub mod stream_events;
+pub mod updater;
+pub mod cmd_update;
+pub mod desktop_launch;
+pub mod model;
+pub mod model_switch;
+pub mod notify;
+pub mod onboarding;
+pub mod output;
+pub mod output_style;
+pub mod oauth;
+pub mod org_state;
+pub mod official_marketplace;
+pub mod permissions;
+pub mod platform;
+pub mod plugin_list;
+pub mod plugin_hooks;
+pub mod plugin_monitors;
+pub mod plugin_watch;
+pub mod plugin_market;
 #[path = "plugins/restore_set_aside.rs"]
-mod plugin_restore_set_aside;
-mod http_headers;
-mod plugin_npm;
-mod plugin_tag;
-mod plugin_usage;
-mod plugin_validate;
-mod prompt;
-mod prompt_as_file;
-mod prompt_cache;
-mod prompt_suggestion;
-mod prompt_tool;
-mod qr;
-mod thinking;
-mod safeguards;
-mod sandbox;
-mod sandbox_cmd;
-mod scratchpad;
-mod schema_lint;
-mod sdk_control;
-mod send_now;
-mod resume_mode;
-mod session;
-mod settings_errors;
-mod settings_edit_validation;
-mod state_dirs;
-mod skills;
-mod skills_sync;
-mod skill_delta;
-mod shutdown_failsafe;
-mod spare;
-mod registry_names;
-mod plan_model;
-mod model_client_data;
-mod subagent_sanitize;
-mod session_title;
-mod session_state;
-mod session_mirror;
-mod session_owner;
-mod file_mentions;
-mod slashmenu;
-mod suggestion;
-mod system_theme;
-mod theme_custom;
-mod teams;
-mod tools;
-mod tool_pool;
-mod tool_use_summary;
-mod terminal_setup;
-mod tips;
-mod transcript;
-mod turn_reminders;
-mod tmux_probe;
-mod tui;
-mod quota;
-mod quota_state;
-mod auto_resume;
-mod ultrareview;
-mod usage_credits;
-mod offer_store;
-mod fable_consent;
-mod refusal_fallback;
-mod redact_secrets;
-mod unicode_norm;
-mod web_setup;
-mod wif;
-mod workflow;
-mod workflow_agent_bridge;
-mod workflow_js;
-mod workflow_metadata;
-mod workflow_parse;
-mod worktree_fill;
-mod worktree_launch;
-mod workflow_request_relay;
-mod ws;
+pub mod plugin_restore_set_aside;
+pub mod http_headers;
+pub mod plugin_npm;
+pub mod plugin_tag;
+pub mod plugin_usage;
+pub mod plugin_validate;
+pub mod prompt;
+pub mod prompt_as_file;
+pub mod prompt_cache;
+pub mod prompt_suggestion;
+pub mod prompt_tool;
+pub mod qr;
+pub mod thinking;
+pub mod safeguards;
+pub mod sandbox;
+pub mod sandbox_cmd;
+pub mod scratchpad;
+pub mod schema_lint;
+pub mod sdk_control;
+pub mod send_now;
+pub mod resume_mode;
+pub mod session;
+pub mod settings_errors;
+pub mod settings_edit_validation;
+pub mod state_dirs;
+pub mod skills;
+pub mod skills_sync;
+pub mod skill_delta;
+pub mod shutdown_failsafe;
+pub mod spare;
+pub mod registry_names;
+pub mod plan_model;
+pub mod model_client_data;
+pub mod subagent_sanitize;
+pub mod session_title;
+pub mod session_state;
+pub mod session_mirror;
+pub mod session_owner;
+pub mod file_mentions;
+pub mod slashmenu;
+pub mod suggestion;
+pub mod system_theme;
+pub mod theme_custom;
+pub mod teams;
+pub mod tools;
+pub mod tool_pool;
+pub mod tool_use_summary;
+pub mod terminal_setup;
+pub mod tips;
+pub mod transcript;
+pub mod turn_reminders;
+pub mod tmux_probe;
+pub mod tui;
+pub mod quota;
+pub mod quota_state;
+pub mod auto_resume;
+pub mod ultrareview;
+pub mod usage_credits;
+pub mod offer_store;
+pub mod fable_consent;
+pub mod refusal_fallback;
+pub mod redact_secrets;
+pub mod unicode_norm;
+pub mod web_setup;
+pub mod wif;
+pub mod workflow;
+pub mod workflow_agent_bridge;
+pub mod workflow_js;
+pub mod workflow_metadata;
+pub mod workflow_parse;
+pub mod worktree_fill;
+pub mod worktree_launch;
+pub mod workflow_request_relay;
+pub mod ws;
 
 use anyhow::{anyhow, Context, Result};
 use clap::{Parser, Subcommand};
@@ -1900,7 +1911,7 @@ fn mcp_config_errors(configs: &[String], cwd: &std::path::Path) -> Vec<String> {
     errors
 }
 
-fn suggest_similar(word: &str, candidates: &[String]) -> Vec<String> {
+pub fn suggest_similar(word: &str, candidates: &[String]) -> Vec<String> {
     let word: Vec<_> = word.chars().collect();
     let mut best_distance = suggestion::MAX_DISTANCE;
     let mut close: Vec<&String> = Vec::new();
@@ -2291,13 +2302,15 @@ fn check_unknown_options(args: &[String]) -> Option<String> {
     None
 }
 
-fn main() {
+/// The program. `programs` are the subcommands of the crates above this one.
+pub fn run(programs: programs::Programs) {
+    programs::register(programs);
     argv::take_claimed();
     // OSC 7577: the terminal's resume token leaves the environment while
     // the process has one thread, so nothing it starts in any mode (shells,
     // hooks, MCP servers, subagents, editors) inherits it.
     terminal_io::program_resume::capture_token();
-    runner::reply_gate::capture();
+    hosted_session::reply_gate::capture();
     #[cfg(target_os = "linux")]
     if crate::runtime_env::var_os("ARGV0").as_deref() == Some(std::ffi::OsStr::new(sandbox::seccomp::ARGV0)) {
         sandbox::seccomp::main(crate::argv::args_os().collect());
@@ -2435,14 +2448,14 @@ async fn main_async(worktree_nonce: Option<String>) {
         // `self-hosted-runner` and `self-hosted-agent-proxy` are argv fast
         // paths: nothing else is read first.
         Some("self-hosted-runner") => {
-            std::process::exit(runner::runner_command(&argv_fast::effective_args()[1..]).await);
+            std::process::exit((programs::get().runner)(&argv_fast::effective_args()[1..]).await);
         }
         Some("--args-from-env") if argv_fast::effective_args().first().is_some_and(|arg| arg == "self-hosted-runner") => {
-            std::process::exit(runner::runner_command(&argv_fast::effective_args()[1..]).await);
+            std::process::exit((programs::get().runner)(&argv_fast::effective_args()[1..]).await);
         }
         Some("self-hosted-agent-proxy") => {
             let rest: Vec<String> = crate::argv::args().skip(2).collect();
-            std::process::exit(runner::agent_proxy_command(&rest).await);
+            std::process::exit((programs::get().agent_proxy)(&rest).await);
         }
         _ => {}
     }
@@ -2506,7 +2519,7 @@ async fn main_async(worktree_nonce: Option<String>) {
     if let Some(code) = workspace_trust::fast_path(&tail_owned) {
         std::process::exit(code);
     }
-    if code_review_eval::is_invocation(&tail_owned) {
+    if programs::is_code_review_eval(&tail_owned) {
         if let (Some(index), help, version) = root_positional_index(&tail_owned) {
             if tail_owned[index] == "code-review" {
                 early_input::stop();
@@ -2535,7 +2548,8 @@ async fn main_async(worktree_nonce: Option<String>) {
                     std::process::exit(1);
                 }
                 let bare = options.iter().any(|(name, _)| name == "bare");
-                std::process::exit(code_review_eval::main(&tail_owned[index + 1..], settings, value("setting-sources"), bare).await);
+                let root = programs::Root { settings, sources: value("setting-sources"), bare };
+                std::process::exit((programs::get().code_review_eval)(&tail_owned[index + 1..], root).await);
             }
         }
     }
@@ -3614,7 +3628,7 @@ async fn settle_held_refresh() {
     oauth::exit_refresh_wait().await;
 }
 
-fn requested_model_id(requested: &str) -> String {
+pub fn requested_model_id(requested: &str) -> String {
     let trimmed = requested.trim();
     let (base, one_m) = match trimmed.strip_suffix("[1m]") {
         Some(base) => (base, true),
@@ -5816,7 +5830,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
             || last_option_value(&crate::argv::args().skip(1).collect::<Vec<_>>(), "--agent-id").is_some(),
     });
     let mcp_specs: Vec<String> = cli.mcp_config.iter().cloned().chain(chrome_wiring.mcp_config).collect();
-    runner::mcp_ownership::record(&cli.mcp_config, &cwd);
+    hosted_session::mcp_ownership::record(&cli.mcp_config, &cwd);
     crate::nested_memory::judge_with(rt.policy.clone());
     // The session's first eager load of its instruction files: its
     // InstructionsLoaded hooks hear `session_start`.
@@ -6922,7 +6936,7 @@ async fn run_print_mode(
         .await;
     }
 
-    if let Some((host_owned, line)) = runner::mcp_ownership::set_servers_authority() {
+    if let Some((host_owned, line)) = hosted_session::mcp_ownership::set_servers_authority() {
         crate::skills::debug_log_line(&line);
         sdk_control::mcp::seed_owned(host_owned);
     }
@@ -10370,7 +10384,7 @@ async fn run_plugin(rest: &[String], settings: Option<&str>, sources: Option<&st
                 eprintln!("`plugin eval` is unavailable in a user delegated session, so nothing was run.");
                 return Ok(1);
             }
-            Ok(plugin_eval::run(&rest[1..], settings, sources, bare))
+            Ok((programs::get().plugin_eval)(&rest[1..], programs::Root { settings, sources, bare }))
         }
         _ => {
             println!("No plugins installed.");
@@ -10832,7 +10846,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             if rest_help("gateway", &rest) {
                 return Ok(0);
             }
-            Ok(gateway::run(&rest).await)
+            Ok((programs::get().gateway)(&rest).await)
         }
         Command::Relay { rest } => {
             if rest_help("relay", &rest) {
