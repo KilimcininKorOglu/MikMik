@@ -250,6 +250,23 @@ fn runnable(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() > 0 && crate::platform::mode(&meta) & 0o100 != 0)
 }
 
+fn npm_global_installation(this: &str, cwd: &Path) -> Option<Installation> {
+    let (0, prefix) = run_with_timeout("npm", &["-g", "config", "get", "prefix"], Some(cwd), NPM_VIEW_TIMEOUT)? else {
+        return None;
+    };
+    let prefix = PathBuf::from(prefix.trim());
+    if prefix.as_os_str().is_empty() {
+        return None;
+    }
+    let bin = prefix.join("bin").join("claude");
+    let package = prefix.join("lib").join("node_modules").join(PACKAGE);
+    if std::fs::metadata(&bin).is_err() {
+        return package.exists().then(|| Installation { kind: "npm-global-orphan", path: package.display().to_string() });
+    }
+    let cask = crate::platform::canonicalize(&bin).is_ok_and(|real| real.to_string_lossy().contains("/Caskroom/")) && homebrew(this);
+    (!cask && package.exists()).then(|| Installation { kind: "npm-global", path: bin.display().to_string() })
+}
+
 fn installations(this: &str, method_native: bool) -> Vec<Installation> {
     let home = home();
     let mut found = Vec::new();
@@ -257,23 +274,7 @@ fn installations(this: &str, method_native: bool) -> Vec<Installation> {
         found.push(Installation { kind: "npm-local", path: home.join(".claude").join("local").display().to_string() });
     }
     let cwd = std::env::current_dir().unwrap_or_else(|_| home.clone());
-    if let Some((0, prefix)) = run_with_timeout("npm", &["-g", "config", "get", "prefix"], Some(cwd.as_path()), NPM_VIEW_TIMEOUT) {
-        let prefix = PathBuf::from(prefix.trim());
-        if !prefix.as_os_str().is_empty() {
-            let bin = prefix.join("bin").join("claude");
-            if std::fs::metadata(&bin).is_ok() {
-                let cask = crate::platform::canonicalize(&bin).is_ok_and(|real| real.to_string_lossy().contains("/Caskroom/")) && homebrew(this);
-                if !cask && prefix.join("lib").join("node_modules").join(PACKAGE).exists() {
-                    found.push(Installation { kind: "npm-global", path: bin.display().to_string() });
-                }
-            } else {
-                let package = prefix.join("lib").join("node_modules").join(PACKAGE);
-                if package.exists() {
-                    found.push(Installation { kind: "npm-global-orphan", path: package.display().to_string() });
-                }
-            }
-        }
-    }
+    found.extend(npm_global_installation(this, &cwd));
     let launcher = home.join(".local").join("bin").join(crate::updater::LAUNCHER);
     if std::fs::metadata(&launcher).is_ok() {
         found.push(Installation { kind: "native", path: launcher.display().to_string() });
@@ -396,45 +397,51 @@ fn leftover_local_issue(kind: InstallType, local_install: bool) -> Option<Issue>
     })
 }
 
+fn foreign_launcher_issue(bin: &Path) -> Option<Issue> {
+    let launcher = bin.join("claude");
+    let shown = launcher.display().to_string();
+    let ours = match std::fs::symlink_metadata(&launcher) {
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+        Ok(meta) if !meta.file_type().is_symlink() => false,
+        Ok(_) => std::fs::read_link(&launcher).is_ok_and(|target| {
+            resolve(launcher.parent().unwrap_or(Path::new("/")), &target)
+                .to_string_lossy()
+                .contains("/claude/versions/")
+        }),
+    };
+    let npm_shim = crate::platform::canonicalize(&launcher).is_ok_and(|real| {
+        let real = real.to_string_lossy();
+        real.ends_with(".js") || real.contains("node_modules")
+    });
+    (!ours && !npm_shim).then(|| Issue {
+        issue: format!("{shown} was not created by the native installer (it is not a symlink into the versions/ directory), so auto-update leaves it untouched."),
+        fix: format!("If you put a launcher wrapper there on purpose, this is expected \u{2014} new versions still install under $XDG_DATA_HOME/claude/versions, your launcher decides what runs, and automatic version cleanup is disabled on this machine (the installer cannot tell which version your launcher needs, so it keeps them all). To let MikMik manage the launcher again, remove {shown} and run `mikmik update`."),
+    })
+}
+
+fn off_path_issue(bin: &Path) -> Option<Issue> {
+    let wanted = bin.display().to_string();
+    let path = crate::runtime_env::var("PATH").unwrap_or_default();
+    let on_path = path.split(':').any(|entry| {
+        entry.trim_end_matches('/') == wanted
+            || matches!(entry.trim_end_matches(['/', '\\']), "~/.local/bin" | "$HOME/.local/bin")
+    });
+    if on_path {
+        return None;
+    }
+    let file = shell_config_file();
+    Some(Issue {
+        issue: "Native installation exists but ~/.local/bin is not in your PATH".into(),
+        fix: format!("Run: echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> {file} then open a new terminal or run: source {file}"),
+    })
+}
+
 fn install_warnings(kind: InstallType, method: Option<&str>) -> Vec<Issue> {
     let mut issues = Vec::new();
-    let home = home();
-    let bin = home.join(".local").join("bin");
     if kind == InstallType::Native {
-        let launcher = bin.join("claude");
-        let shown = launcher.display().to_string();
-        let ours = match std::fs::symlink_metadata(&launcher) {
-            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
-            Ok(meta) if !meta.file_type().is_symlink() => false,
-            Ok(_) => std::fs::read_link(&launcher).is_ok_and(|target| {
-                resolve(launcher.parent().unwrap_or(Path::new("/")), &target)
-                    .to_string_lossy()
-                    .contains("/claude/versions/")
-            }),
-        };
-        let npm_shim = crate::platform::canonicalize(&launcher).is_ok_and(|real| {
-            let real = real.to_string_lossy();
-            real.ends_with(".js") || real.contains("node_modules")
-        });
-        if !ours && !npm_shim {
-            issues.push(Issue {
-                issue: format!("{shown} was not created by the native installer (it is not a symlink into the versions/ directory), so auto-update leaves it untouched."),
-                fix: format!("If you put a launcher wrapper there on purpose, this is expected \u{2014} new versions still install under $XDG_DATA_HOME/claude/versions, your launcher decides what runs, and automatic version cleanup is disabled on this machine (the installer cannot tell which version your launcher needs, so it keeps them all). To let MikMik manage the launcher again, remove {shown} and run `mikmik update`."),
-            });
-        }
-        let wanted = bin.display().to_string();
-        let path = crate::runtime_env::var("PATH").unwrap_or_default();
-        let on_path = path.split(':').any(|entry| {
-            entry.trim_end_matches('/') == wanted
-                || matches!(entry.trim_end_matches(['/', '\\']), "~/.local/bin" | "$HOME/.local/bin")
-        });
-        if !on_path {
-            let file = shell_config_file();
-            issues.push(Issue {
-                issue: "Native installation exists but ~/.local/bin is not in your PATH".into(),
-                fix: format!("Run: echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> {file} then open a new terminal or run: source {file}"),
-            });
-        }
+        let bin = home().join(".local").join("bin");
+        issues.extend(foreign_launcher_issue(&bin));
+        issues.extend(off_path_issue(&bin));
     }
     if !env_truthy("DISABLE_INSTALLATION_CHECKS") {
         if let Some(issue) = config_mismatch_issue(kind, method) {
@@ -698,28 +705,36 @@ impl NativePaths {
         if let Some(bin) = self.executable.parent() {
             std::fs::create_dir_all(bin).map_err(|error| node_error(&error, "mkdir", bin))?;
         }
-        let safe = !version.is_empty()
-            && version.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
-            && !version.contains("..")
-            && version != ".";
-        if !safe {
+        if !path_safe(version) {
             return Err(format!("Error: Invalid version string \"{version}\": contains path-unsafe characters"));
         }
         let path = self.versions.join(version);
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(_) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
-                if std::fs::metadata(&path).is_ok_and(|meta| meta.len() == 0) {
-                    if let Ok(file) = std::fs::File::options().write(true).open(&path) {
-                        let now = std::time::SystemTime::now();
-                        let _ = file.set_times(std::fs::FileTimes::new().set_accessed(now).set_modified(now));
-                    }
-                }
-            }
-            Err(error) => return Err(node_error(&error, "open", &path)),
-        }
+        reserve(&path)?;
         Ok(path)
     }
+}
+
+fn path_safe(version: &str) -> bool {
+    !version.is_empty()
+        && version.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
+        && !version.contains("..")
+        && version != "."
+}
+
+fn reserve(path: &Path) -> Result<(), String> {
+    match std::fs::OpenOptions::new().write(true).create_new(true).open(path) {
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            if std::fs::metadata(path).is_ok_and(|meta| meta.len() == 0) {
+                if let Ok(file) = std::fs::File::options().write(true).open(path) {
+                    let now = std::time::SystemTime::now();
+                    let _ = file.set_times(std::fs::FileTimes::new().set_accessed(now).set_modified(now));
+                }
+            }
+        }
+        Err(error) => return Err(node_error(&error, "open", path)),
+    }
+    Ok(())
 }
 
 fn node_error(error: &std::io::Error, syscall: &str, path: &Path) -> String {
@@ -767,8 +782,8 @@ fn current_release_platform() -> Option<&'static str> {
     }
 }
 
-async fn replace_binary_verified(
-    dest: &Path,
+async fn write_verified(
+    file: &mut tokio::fs::File,
     mut response: reqwest::Response,
     expected_size: u64,
     expected_sha256: &str,
@@ -776,12 +791,6 @@ async fn replace_binary_verified(
     use sha2::{Digest, Sha256};
     use tokio::io::AsyncWriteExt;
 
-    if response.content_length().is_some_and(|length| length != expected_size) {
-        anyhow::bail!("Update size differs from the signed manifest");
-    }
-    let parent = dest.parent().ok_or_else(|| anyhow::anyhow!("Cannot locate update directory"))?;
-    let (file, path) = tempfile::Builder::new().prefix(".mikmik-update-").tempfile_in(parent)?.into_parts();
-    let mut file = tokio::fs::File::from_std(file);
     let mut hash = Sha256::new();
     let mut remaining = expected_size;
     while let Some(chunk) = response.chunk().await? {
@@ -797,77 +806,125 @@ async fn replace_binary_verified(
         anyhow::bail!("SHA-256 verification failed");
     }
     file.flush().await?;
+    Ok(())
+}
+
+async fn replace_binary_verified(
+    dest: &Path,
+    response: reqwest::Response,
+    expected_size: u64,
+    expected_sha256: &str,
+) -> anyhow::Result<()> {
+    if response.content_length().is_some_and(|length| length != expected_size) {
+        anyhow::bail!("Update size differs from the signed manifest");
+    }
+    let parent = dest.parent().ok_or_else(|| anyhow::anyhow!("Cannot locate update directory"))?;
+    let (file, path) = tempfile::Builder::new().prefix(".mikmik-update-").tempfile_in(parent)?.into_parts();
+    let mut file = tokio::fs::File::from_std(file);
+    write_verified(&mut file, response, expected_size, expected_sha256).await?;
     let file = file.into_std().await;
     #[cfg(unix)]
     crate::platform::set_file_mode(&file, 0o755)?;
     file.sync_all()?;
     drop(file);
+    swap_binary(path, dest)
+}
 
-    #[cfg(windows)]
-    {
-        // A mapped executable cannot be overwritten. Keep the old image if rollback fails.
-        let backup = parent.join(format!(".mikmik-old-{}.exe", uuid::Uuid::new_v4()));
-        std::fs::rename(dest, &backup)?;
-        if let Err(error) = path.persist(dest) {
-            std::fs::rename(&backup, dest).map_err(|rollback| {
-                anyhow::anyhow!("Update failed ({error}); restore {} manually: {rollback}", backup.display())
-            })?;
-            return Err(error.error.into());
-        }
-        let _ = std::fs::remove_file(backup);
+#[cfg(windows)]
+fn swap_binary(staged: tempfile::TempPath, dest: &Path) -> anyhow::Result<()> {
+    // A mapped executable cannot be overwritten. Keep the old image if rollback fails.
+    let backup = dest.with_file_name(format!(".mikmik-old-{}.exe", uuid::Uuid::new_v4()));
+    std::fs::rename(dest, &backup)?;
+    if let Err(error) = staged.persist(dest) {
+        std::fs::rename(&backup, dest).map_err(|rollback| {
+            anyhow::anyhow!("Update failed ({error}); restore {} manually: {rollback}", backup.display())
+        })?;
+        return Err(error.error.into());
     }
-    #[cfg(not(windows))]
-    path.persist(dest).map_err(|error| error.error)?;
+    let _ = std::fs::remove_file(backup);
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn swap_binary(staged: tempfile::TempPath, dest: &Path) -> anyhow::Result<()> {
+    staged.persist(dest).map_err(|error| error.error)?;
     Ok(())
 }
 
 fn update_asset<'a>(manifest: &'a crate::release_verify::Manifest, platform: &str) -> Result<(u64, &'a str), String> {
     const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
     let entry = manifest.platforms.get(platform).ok_or_else(|| format!("No update for {platform}"))?;
-    let size = entry.size.filter(|size| size.fract() == 0.0 && *size >= 1.0 && *size <= MAX_BINARY_BYTES as f64);
     let binary = if platform.starts_with("win32") { "mikmik.exe" } else { "mikmik" };
-    if entry.binary.as_deref() != Some(binary)
-        || entry.checksum.len() != 64
-        || !entry.checksum.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-    {
+    if entry.binary.as_deref() != Some(binary) || !lowercase_sha256(&entry.checksum) {
         return Err(format!("Invalid update entry for {platform}"));
     }
+    let size = entry.size.filter(|size| size.fract() == 0.0 && *size >= 1.0 && *size <= MAX_BINARY_BYTES as f64);
     Ok((size.ok_or_else(|| format!("Invalid update size for {platform}"))? as u64, &entry.checksum))
 }
 
-async fn install_from_github_release(base: &str, target: &str) -> Result<(), String> {
-    let platform = current_release_platform().ok_or_else(|| {
+fn lowercase_sha256(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+}
+
+async fn download_asset(base: &str, version: &str, platform: &str) -> Result<reqwest::Response, String> {
+    let Some(client) = updater::client(std::time::Duration::from_secs(180)) else {
+        return Err("HTTP client unavailable".to_string());
+    };
+    let url = crate::release_verify::github_asset_url(base, version, platform);
+    let response = client
+        .get(&url)
+        .header("user-agent", format!("mikmik-code/{VERSION}"))
+        .send()
+        .await
+        .map_err(|e| format!("Failed to download {url}: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("Failed to download {url}: HTTP {}", response.status()));
+    }
+    Ok(response)
+}
+
+fn release_platform() -> Result<&'static str, String> {
+    current_release_platform().ok_or_else(|| {
         format!("Unsupported platform for self-update: {}-{}", std::env::consts::OS, std::env::consts::ARCH)
-    })?;
+    })
+}
+
+async fn install_from_github_release(base: &str, target: &str) -> Result<(), String> {
+    let platform = release_platform()?;
     let release = crate::release_verify::verify_from(
         base, target, crate::release_verify::SignaturePolicy::RequireAlwaysEnforcingRelease,
     ).await.map_err(|error| error.message)?;
     let (size, checksum) = update_asset(&release.manifest, platform)?;
-    let Some(dl_client) = updater::client(std::time::Duration::from_secs(180)) else {
-        return Err("HTTP client unavailable".to_string());
-    };
-    let asset_url = crate::release_verify::github_asset_url(base, target, platform);
-    let asset_resp = dl_client
-        .get(&asset_url)
-        .header("user-agent", format!("mikmik-code/{VERSION}"))
-        .send()
-        .await
-        .map_err(|e| format!("Failed to download {asset_url}: {e}"))?;
-    if !asset_resp.status().is_success() {
-        return Err(format!("Failed to download {asset_url}: HTTP {}", asset_resp.status()));
-    }
+    let asset_resp = download_asset(base, target, platform).await?;
     let current = std::env::current_exe().map_err(|e| format!("Cannot locate running executable: {e}"))?;
     let dest = crate::platform::canonicalize(&current).map_err(|error| error.to_string())?;
     replace_binary_verified(&dest, asset_resp, size, checksum).await.map_err(|error| error.to_string())
 }
 
-async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>, String> {
+fn prefer_canary(target: String, ceiling: Option<&str>) -> String {
+    match canary_version() {
+        Some(canary) if newer(&canary, &target) && !ceiling.is_some_and(|ceiling| newer(&canary, ceiling)) => canary,
+        _ => target,
+    }
+}
+
+fn under_ceiling(target: String, ceiling: Option<&str>) -> Option<String> {
+    match ceiling {
+        Some(ceiling) if newer(&target, ceiling) => newer(ceiling, VERSION).then(|| ceiling.to_string()),
+        _ => Some(target),
+    }
+}
+
+/// The version an update of `channel` installs, or `None` when a version limit
+/// keeps the running one.
+async fn update_target(channel: &str, policy: &Policy) -> Result<Option<String>, String> {
     let pointer = !updater::literal_version(channel);
     let (maximum, force) = max_version_config();
-    let forced = force && pointer && maximum.as_deref().is_some_and(|ceiling| newer(VERSION, ceiling));
-    let mut target = match (&maximum, forced) {
-        (Some(ceiling), true) => ceiling.clone(),
-        _ => updater::channel_version(channel).await?,
+    let ceiling = maximum.as_deref();
+    let forced = ceiling.filter(|ceiling| force && pointer && newer(VERSION, ceiling));
+    let mut target = match forced {
+        Some(ceiling) => ceiling.to_string(),
+        None => updater::channel_version(channel).await?,
     };
     if !updater::well_formed(&target) {
         return Err(format!(
@@ -876,88 +933,82 @@ async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>
             target.encode_utf16().count()
         ));
     }
-    if channel == "latest" && !forced {
-        if let Some(canary) = canary_version() {
-            let over = maximum.as_deref().is_some_and(|ceiling| newer(&canary, ceiling));
-            if newer(&canary, &target) && !over {
-                target = canary;
-            }
-        }
+    if channel == "latest" && forced.is_none() {
+        target = prefer_canary(target, ceiling);
     }
-    if let (Some(ceiling), false) = (&maximum, forced) {
-        if newer(&target, ceiling) {
-            if !newer(ceiling, VERSION) {
-                return Ok(None);
-            }
-            target = ceiling.clone();
-        }
-    }
-    if policy.refusal(&target).is_some() {
+    // A forced target is the ceiling itself, so the limit leaves it as it is.
+    let target = under_ceiling(target, ceiling);
+    Ok(target.filter(|target| policy.refusal(target).is_none()))
+}
+
+fn github_releases_base() -> Option<String> {
+    crate::release_verify::releases_base().ok().filter(|base| updater::github_repo_from_releases_base(base).is_some())
+}
+
+async fn install_latest(channel: &str, policy: &Policy) -> Result<Option<String>, String> {
+    let Some(target) = update_target(channel, policy).await? else {
         return Ok(None);
-    }
-    if let Ok(base) = crate::release_verify::releases_base() {
-        if updater::github_repo_from_releases_base(&base).is_some() {
-            if !updater::newer_release(&target, VERSION) {
-                return Ok(None);
-            }
-            install_from_github_release(&base, &target).await?;
-            return Ok(Some(target));
-        }
-    }
-    let paths = NativePaths::resolve();
-    if target == VERSION {
-        let install = paths.prepare(&target)?;
-        if runnable(&install) && runnable(&paths.executable) {
+    };
+    if let Some(base) = github_releases_base() {
+        if !updater::newer_release(&target, VERSION) {
             return Ok(None);
         }
+        install_from_github_release(&base, &target).await?;
+        return Ok(Some(target));
     }
-    paths.prepare(&target)?;
+    let paths = NativePaths::resolve();
+    let install = paths.prepare(&target)?;
+    if target == VERSION && runnable(&install) && runnable(&paths.executable) {
+        return Ok(None);
+    }
     Err(not_installed(&target))
 }
 
-async fn update_native(channel: String, shown: &str, policy: &Policy, style: &Style) -> i32 {
-    if policy.minimum.is_some() || policy.required_maximum.is_some() {
-        if let Ok(version) = updater::channel_version(&channel).await {
-            if let Some(reason) = policy.refusal(&version) {
-                out(&format!("{}\n", style.yellow(&warn(&format!("The {shown} channel is at {version}, which is {reason}. Staying on {VERSION}.")))));
-                return 0;
-            }
-        }
+async fn channel_refusal(channel: &str, policy: &Policy) -> Option<(String, String)> {
+    if policy.minimum.is_none() && policy.required_maximum.is_none() {
+        return None;
     }
-    let announce = {
-        let channel = channel.clone();
-        tokio::spawn(async move {
-            let version = updater::channel_version(&channel).await.ok()?;
-            if version == VERSION {
-                return None;
-            }
-            Some(if updater::order(&version, VERSION) == Ordering::Less {
-                format!("@{channel} is at {version} (older than {VERSION})\u{2026}\n")
-            } else {
-                format!("Updating to {version}\u{2026}\n")
-            })
-        })
-    };
+    let version = updater::channel_version(channel).await.ok()?;
+    let reason = policy.refusal(&version)?;
+    Some((version, reason))
+}
+
+async fn update_announcement(channel: String) -> Option<String> {
+    let version = updater::channel_version(&channel).await.ok()?;
+    if version == VERSION {
+        return None;
+    }
+    Some(if updater::order(&version, VERSION) == Ordering::Less {
+        format!("@{channel} is at {version} (older than {VERSION})\u{2026}\n")
+    } else {
+        format!("Updating to {version}\u{2026}\n")
+    })
+}
+
+fn record_native() {
+    if recorded_method().as_deref() != Some("native") {
+        record_method("native", &[("autoUpdates", Value::Bool(false)), ("autoUpdatesProtectedForNative", Value::Bool(true))]);
+    }
+}
+
+async fn update_native(channel: String, shown: &str, policy: &Policy, style: &Style) -> i32 {
+    if let Some((version, reason)) = channel_refusal(&channel, policy).await {
+        out(&format!("{}\n", style.yellow(&warn(&format!("The {shown} channel is at {version}, which is {reason}. Staying on {VERSION}.")))));
+        return 0;
+    }
+    let announce = tokio::spawn(update_announcement(channel.clone()));
     let result = install_latest(&channel, policy).await;
     if let Ok(Some(line)) = announce.await {
         out(&line);
     }
     match result {
-        Ok(Some(installed)) => {
-            if recorded_method().as_deref() != Some("native") {
-                record_method("native", &[("autoUpdates", Value::Bool(false)), ("autoUpdatesProtectedForNative", Value::Bool(true))]);
-            }
-            out(&format!(
-                "{}\n",
-                style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("MikMik updated to {installed} (was {VERSION})")))
-            ));
-            0
-        }
-        Ok(None) => {
-            if recorded_method().as_deref() != Some("native") {
-                record_method("native", &[("autoUpdates", Value::Bool(false)), ("autoUpdatesProtectedForNative", Value::Bool(true))]);
-            }
-            out(&format!("{}\n", style.green(&crate::cli_mark(crate::CliGlyph::Tick, &format!("MikMik is up to date ({VERSION})")))));
+        Ok(installed) => {
+            record_native();
+            let done = match installed {
+                Some(installed) => format!("MikMik updated to {installed} (was {VERSION})"),
+                None => format!("MikMik is up to date ({VERSION})"),
+            };
+            out(&format!("{}\n", style.green(&crate::cli_mark(crate::CliGlyph::Tick, &done))));
             0
         }
         Err(message) => {
@@ -982,38 +1033,40 @@ fn npm_view(channel: &str) -> Option<String> {
     (!version.is_empty()).then_some(version)
 }
 
+async fn cask_version(client: &reqwest::Client, cask: &str) -> Option<String> {
+    let response = updater::get(client, &format!("https://formulae.brew.sh/api/cask/{cask}.json")).send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let body: Value = serde_json::from_slice(&crate::util::bounded_body(response, 1_048_576).await.ok()?).ok()?;
+    let version = body.get("version")?.as_str()?.trim().to_string();
+    Version::parse(&version).is_some().then_some(version)
+}
+
+async fn pointer_version(client: &reqwest::Client, channel: &str) -> Option<String> {
+    let base = updater::configured_releases_base()?;
+    let url = format!("{base}/{channel}");
+    for attempt in 1..=3u32 {
+        if let Ok(response) = updater::get(client, &url).send().await {
+            if response.status().is_success() {
+                let body = crate::util::bounded_body(response, 4096).await.ok()?;
+                let version = std::str::from_utf8(&body).ok()?.trim().to_string();
+                return Version::parse(&version).is_some().then_some(version);
+            }
+        }
+        if attempt < 3 {
+            tokio::time::sleep(std::time::Duration::from_millis(500 * 3u64.pow(attempt - 1))).await;
+        }
+    }
+    None
+}
+
 pub(crate) async fn homebrew_version(cask: &str, channel: &str) -> Option<String> {
     if config::essential_traffic_only() {
         return None;
     }
     let client = updater::client(HOMEBREW_TIMEOUT)?;
-    let formula = async {
-        let response = updater::get(&client, &format!("https://formulae.brew.sh/api/cask/{cask}.json")).send().await.ok()?;
-        if !response.status().is_success() {
-            return None;
-        }
-        let body: Value = serde_json::from_slice(&crate::util::bounded_body(response, 1_048_576).await.ok()?).ok()?;
-        let version = body.get("version")?.as_str()?.trim().to_string();
-        Version::parse(&version).is_some().then_some(version)
-    };
-    let pointer = async {
-        let base = updater::configured_releases_base()?;
-        let url = format!("{base}/{channel}");
-        for attempt in 1..=3u32 {
-            if let Ok(response) = updater::get(&client, &url).send().await {
-                if response.status().is_success() {
-                    let body = crate::util::bounded_body(response, 4096).await.ok()?;
-                    let version = std::str::from_utf8(&body).ok()?.trim().to_string();
-                    return Version::parse(&version).is_some().then_some(version);
-                }
-            }
-            if attempt < 3 {
-                tokio::time::sleep(std::time::Duration::from_millis(500 * 3u64.pow(attempt - 1))).await;
-            }
-        }
-        None
-    };
-    let (formula, pointer) = tokio::join!(formula, pointer);
+    let (formula, pointer) = tokio::join!(cask_version(&client, cask), pointer_version(&client, channel));
     formula.or(pointer)
 }
 
@@ -1059,37 +1112,51 @@ async fn update_package_manager(exe: &str, channel: &str, style: &Style) -> i32 
     0
 }
 
+fn report_unreachable_registry(style: &Style) {
+    err(&format!("{}\n", style.red(&fail("Couldn't check for updates", ""))));
+    err(concat!(
+        "Couldn't get the latest version from the npm registry\n",
+        "\n",
+        "Possible causes:\n",
+        "  \u{2022} Network problems\n",
+        "  \u{2022} npm registry is unreachable\n",
+        "  \u{2022} Corporate proxy/firewall blocking npm\n",
+        "\n",
+        "Try:\n",
+        "  \u{2022} Check your internet connection\n",
+        "  \u{2022} Run with --debug for details\n",
+    ));
+    err(&format!("  \u{2022} Manually check: npm view {PACKAGE} version\n  \u{2022} Check if you need to log in: npm whoami\n"));
+}
+
+/// The version an npm update installs, and whether a server-side policy forces
+/// a downgrade to it.
+fn npm_target(latest: &str) -> (String, bool) {
+    let (maximum, force) = max_version_config();
+    match maximum {
+        Some(ceiling) if force && newer(VERSION, &ceiling) => (ceiling, true),
+        ceiling => (under_ceiling(latest.to_string(), ceiling.as_deref()).unwrap_or_else(|| VERSION.to_string()), false),
+    }
+}
+
+fn attempt_npm_update(kind: InstallType) {
+    if !crate::lockfile::update_lock() {
+        crate::skills::debug_log_line("Another process is currently installing an update");
+        return;
+    }
+    if kind == InstallType::NpmGlobal && npm_from_windows_path() {
+        crate::skills::debug_log_line("Windows NPM detected in WSL environment");
+        err(WSL_WINDOWS_NPM);
+    }
+    crate::lockfile::update_unlock();
+}
+
 fn update_npm(kind: InstallType, channel: &str, shown: &str, policy: &Policy, style: &Style) -> i32 {
     let Some(latest) = npm_view(channel) else {
-        err(&format!("{}\n", style.red(&fail("Couldn't check for updates", ""))));
-        err(concat!(
-            "Couldn't get the latest version from the npm registry\n",
-            "\n",
-            "Possible causes:\n",
-            "  \u{2022} Network problems\n",
-            "  \u{2022} npm registry is unreachable\n",
-            "  \u{2022} Corporate proxy/firewall blocking npm\n",
-            "\n",
-            "Try:\n",
-            "  \u{2022} Check your internet connection\n",
-            "  \u{2022} Run with --debug for details\n",
-        ));
-        err(&format!("  \u{2022} Manually check: npm view {PACKAGE} version\n  \u{2022} Check if you need to log in: npm whoami\n"));
+        report_unreachable_registry(style);
         return 1;
     };
-    let (maximum, force) = max_version_config();
-    let mut target = latest.clone();
-    let mut forced = false;
-    match &maximum {
-        Some(ceiling) if force && newer(VERSION, ceiling) => {
-            target = ceiling.clone();
-            forced = true;
-        }
-        Some(ceiling) if newer(&latest, ceiling) => {
-            target = if newer(ceiling, VERSION) { ceiling.clone() } else { VERSION.to_string() };
-        }
-        _ => {}
-    }
+    let (target, forced) = npm_target(&latest);
     if let Some(reason) = policy.refusal(&target) {
         let lead = if target == latest {
             format!("The {shown} channel is at {target}")
@@ -1113,49 +1180,27 @@ fn update_npm(kind: InstallType, channel: &str, shown: &str, policy: &Policy, st
         out(&format!("New version available: {target} (current: {VERSION})\n"));
     }
     out("Installing update\u{2026}\n");
-    out(&format!("Updating the {} installation\u{2026}\n", if kind == InstallType::NpmLocal { "local" } else { "global" }));
-    let path = if kind == InstallType::NpmLocal { updater::InstallPath::NpmLocal } else { updater::InstallPath::NpmGlobal };
-    if !crate::lockfile::update_lock() {
-        crate::skills::debug_log_line("Another process is currently installing an update");
-    } else {
-        if kind == InstallType::NpmGlobal && npm_from_windows_path() {
-            crate::skills::debug_log_line("Windows NPM detected in WSL environment");
-            err(WSL_WINDOWS_NPM);
-        }
-        crate::lockfile::update_unlock();
-    }
+    let (scope, path) = match kind {
+        InstallType::NpmLocal => ("local", updater::InstallPath::NpmLocal),
+        _ => ("global", updater::InstallPath::NpmGlobal),
+    };
+    out(&format!("Updating the {scope} installation\u{2026}\n"));
+    attempt_npm_update(kind);
     updater::record_result(path, updater::UpdateStatus::InstallFailed, Some(&target));
     err(&format!("{}{}\n", fail("Couldn't install the update\n", "Error: "), not_installed(&target)));
     1
 }
 
-pub async fn run(settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
-    let cwd = std::env::current_dir().unwrap_or_else(|_| home());
-    let loaded = config::load_settings(&cwd, settings, sources, bare);
-    let setting = |key: &str| {
-        loaded.merged.extra.get(key).and_then(Value::as_str).filter(|value| !value.is_empty()).map(str::to_string)
-    };
-    let policy = policy_from(&loaded);
-    let style = Style(crate::daemon_client::claude_color_level(std::io::stdout().is_terminal()) > 0);
-    let exe = exec_path();
-
-    out(&format!("Current version: {VERSION}\n"));
-    if let Some(repair) = updater::npm_repair(Path::new(&exe), false) {
-        err(&format!("{repair}\n"));
-        return 1;
-    }
-    let configured = setting("autoUpdatesChannel").filter(|channel| channel != "latest").unwrap_or_else(|| "latest".into());
-    let channel = match homebrew_cask(&exe) {
+fn update_channel(exe: &str, loaded: &config::LoadedSettings) -> String {
+    match homebrew_cask(exe) {
         Some(cask) if cask == "claude-code@latest" => "latest".to_string(),
         Some(_) => "stable".to_string(),
-        None if homebrew(&exe) => "stable".to_string(),
-        None => configured,
-    };
-    let shown = if channel == "rc" { "slow".to_string() } else { channel.clone() };
-    out(&format!("Checking for updates to {shown} version\u{2026}\n"));
+        None if homebrew(exe) => "stable".to_string(),
+        None => string_setting(loaded, "autoUpdatesChannel").unwrap_or_else(|| "latest".into()),
+    }
+}
 
-    let method = recorded_method();
-    let diagnosis = diagnose(&exe, method.as_deref(), false);
+fn report_diagnosis(diagnosis: &Diagnosis, style: &Style) {
     if diagnosis.multiple.len() > 1 {
         out("\n");
         out(&format!("{}\n", style.yellow(&crate::cli_mark_or(crate::CliGlyph::Warning, "Multiple installations found", "Warning: "))));
@@ -1171,28 +1216,57 @@ pub async fn run(settings: Option<&str>, sources: Option<&str>, bare: bool) -> i
             out(&style.bold(&format!("Fix: {}\n", warning.fix.replace('`', ""))));
         }
     }
-    if method.is_none() && diagnosis.kind != InstallType::PackageManager {
-        out("\nSaving the installation method\u{2026}\n");
-        let recorded = diagnosis.kind.method();
-        record_method(recorded, &[]);
-        out(&format!("Installation method set to: {recorded}\n"));
+}
+
+fn save_first_method(kind: InstallType) {
+    out("\nSaving the installation method\u{2026}\n");
+    let recorded = kind.method();
+    record_method(recorded, &[]);
+    out(&format!("Installation method set to: {recorded}\n"));
+}
+
+fn correct_method(diagnosis: &Diagnosis, style: &Style) {
+    let running = diagnosis.kind.name();
+    let expected = diagnosis.kind.method();
+    let configured = diagnosis.config_install_method.as_str();
+    if expected == configured || configured == "unknown" {
+        return;
     }
+    out("\n");
+    out(&format!("{}\n", style.yellow(&crate::cli_mark_or(crate::CliGlyph::Warning, "Config doesn't match this installation", "Warning: "))));
+    out(&format!("Config expects: {configured} installation\n"));
+    out(&format!("Currently running: {running}\n"));
+    out(&format!("{}\n", style.yellow(&format!("Updating the {running} installation you're using"))));
+    record_method(expected, &[]);
+    out(&format!("Installation method set to: {expected}\n"));
+}
+
+pub async fn run(settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| home());
+    let loaded = config::load_settings(&cwd, settings, sources, bare);
+    let policy = policy_from(&loaded);
+    let style = Style(crate::daemon_client::claude_color_level(std::io::stdout().is_terminal()) > 0);
+    let exe = exec_path();
+
+    out(&format!("Current version: {VERSION}\n"));
+    if let Some(repair) = updater::npm_repair(Path::new(&exe), false) {
+        err(&format!("{repair}\n"));
+        return 1;
+    }
+    let channel = update_channel(&exe, &loaded);
+    let shown = if channel == "rc" { "slow".to_string() } else { channel.clone() };
+    out(&format!("Checking for updates to {shown} version\u{2026}\n"));
+
+    let method = recorded_method();
+    let diagnosis = diagnose(&exe, method.as_deref(), false);
+    report_diagnosis(&diagnosis, &style);
     if diagnosis.kind == InstallType::PackageManager {
         return update_package_manager(&exe, &channel, &style).await;
     }
-    if method.is_some() {
-        let running = diagnosis.kind.name();
-        let expected = diagnosis.kind.method();
-        let configured = diagnosis.config_install_method.as_str();
-        if expected != configured && configured != "unknown" {
-            out("\n");
-            out(&format!("{}\n", style.yellow(&crate::cli_mark_or(crate::CliGlyph::Warning, "Config doesn't match this installation", "Warning: "))));
-            out(&format!("Config expects: {configured} installation\n"));
-            out(&format!("Currently running: {running}\n"));
-            out(&format!("{}\n", style.yellow(&format!("Updating the {running} installation you're using"))));
-            record_method(expected, &[]);
-            out(&format!("Installation method set to: {expected}\n"));
-        }
+    if method.is_none() {
+        save_first_method(diagnosis.kind);
+    } else {
+        correct_method(&diagnosis, &style);
     }
     if diagnosis.kind == InstallType::Native {
         return update_native(channel, &shown, &policy, &style).await;
