@@ -219,29 +219,41 @@ fn program_name(program: &str) -> String {
     base.strip_suffix(".exe").map(str::to_string).unwrap_or(base)
 }
 
+enum ShellPiece {
+    Break,
+    Quote,
+    Char(char),
+}
+
+/// Reads one piece of a shell command that starts with `c`. An escape with
+/// nothing after it gives `None`.
+fn shell_piece(c: char, quote: &mut Option<char>, rest: &mut std::str::Chars) -> Option<ShellPiece> {
+    match (c, *quote) {
+        (' ' | '\t' | '\n' | '\r', None) => Some(ShellPiece::Break),
+        ('\'' | '"', None) => {
+            *quote = Some(c);
+            Some(ShellPiece::Quote)
+        }
+        (_, Some(open)) if c == open => {
+            *quote = None;
+            Some(ShellPiece::Quote)
+        }
+        ('\\', open) if open != Some('\'') => rest.next().map(ShellPiece::Char),
+        _ => Some(ShellPiece::Char(c)),
+    }
+}
+
 fn shell_program(command: &str) -> String {
     let mut word = String::new();
     let mut quote: Option<char> = None;
     let mut first = true;
     let mut chars = command.chars();
     while let Some(c) = chars.next() {
-        let mut taken = None;
-        if quote.is_none() && matches!(c, ' ' | '\t' | '\n' | '\r') {
-            first = false;
-        } else if quote.is_none() && (c == '\'' || c == '"') {
-            quote = Some(c);
-        } else if Some(c) == quote {
-            quote = None;
-        } else if c == '\\' && quote != Some('\'') {
-            match chars.next() {
-                Some(next) => taken = Some(next),
-                None => return String::new(),
-            }
-        } else {
-            taken = Some(c);
-        }
-        if first {
-            if let Some(c) = taken { word.push(c); }
+        match shell_piece(c, &mut quote, &mut chars) {
+            Some(ShellPiece::Break) => first = false,
+            Some(ShellPiece::Char(c)) if first => word.push(c),
+            Some(_) => {}
+            None => return String::new(),
         }
     }
     if quote.is_some() {
@@ -374,61 +386,86 @@ pub(crate) fn ssh_settings(url: &str) -> SshSettings {
         ));
         return SshSettings::default();
     };
-    let settings = (|| {
-        let Some(pairs) = read_user_config(&dir, r"^(core\.sshcommand|ssh\.variant)$", &base) else {
-            crate::skills::debug_log_at("ERROR", "[plugins] could not read your git ssh settings (git config failed or timed out). Plugin and marketplace clones ignore your core.sshCommand and ssh.variant and use GIT_SSH_COMMAND, GIT_SSH or plain ssh.");
-            return SshSettings::default();
-        };
-        let last = |key: &str| pairs.iter().rev().find(|(name, _)| name == key).map(|(_, value)| value.clone());
-        let env = EnvChanges::default();
-        let command = if non_blank(env_var("GIT_SSH_COMMAND")).is_some() { None } else { last("core.sshcommand") };
-        let declared = if env_var("GIT_SSH_VARIANT").is_none() { last("ssh.variant") } else { None };
-        let probe = if crate::platform::platform() == crate::platform::Platform::Windows || declared.as_deref().is_some_and(|variant| variant != "auto") {
-            None
-        } else {
-            let unset = env_var("GIT_SSH_VARIANT").is_none_or(|variant| variant == "auto");
-            let (chosen, named) = chosen_ssh(&env, command.as_deref());
-            named.filter(|named| unset && !["ssh", "plink", "tortoiseplink"].contains(&program_name(named).as_str())).map(|_| chosen)
-        };
-        let mut probe_env = EnvChanges::default();
-        if let Some(path) = env_var("PATH") {
-            probe_env.set("PATH", absolute_path(&path));
-        }
-        let variant = match probe {
-            Some(chosen) if speaks_openssh(&from_folder(&home(), &chosen), &probe_env, &dir) => Some("ssh".to_string()),
-            _ => declared,
-        };
-        SshSettings { command, variant }
-    })();
+    let settings = read_ssh_settings(&dir, &base);
     let _ = std::fs::remove_dir_all(&dir);
     settings
 }
 
-const TEMPLATE_REFUSAL: &str = "plugin fetch refused: a git template's URL rewrite could not be used or checked";
-
-fn template_path(dir: &Path, ceiling: &Path) -> Option<PathBuf> {
-    if let Some(path) = crate::runtime_env::var_os("GIT_TEMPLATE_DIR") {
-        return Some(path.into());
-    }
-    let run = |args: &[&str]| {
-        let mut git = config_command(dir, dir.parent()?);
-        let run = run_config(git.args(args))?;
-        (!run.timed_out).then_some(run.output)
+fn read_ssh_settings(dir: &Path, base: &Path) -> SshSettings {
+    let Some(pairs) = read_user_config(dir, r"^(core\.sshcommand|ssh\.variant)$", base) else {
+        crate::skills::debug_log_at("ERROR", "[plugins] could not read your git ssh settings (git config failed or timed out). Plugin and marketplace clones ignore your core.sshCommand and ssh.variant and use GIT_SSH_COMMAND, GIT_SSH or plain ssh.");
+        return SshSettings::default();
     };
-    let config = run(&["config", "--includes", "--path", "--null", "--get", "init.templateDir"])?;
-    if config.status.success() {
-        let path = std::str::from_utf8(config.stdout.strip_suffix(&[0])?).ok()?;
-        return Some(if path.is_empty() { PathBuf::new() } else { ceiling.join(path) });
+    let last = |key: &str| pairs.iter().rev().find(|(name, _)| name == key).map(|(_, value)| value.clone());
+    let command = if non_blank(env_var("GIT_SSH_COMMAND")).is_some() { None } else { last("core.sshcommand") };
+    let declared = if env_var("GIT_SSH_VARIANT").is_none() { last("ssh.variant") } else { None };
+    let mut probe_env = EnvChanges::default();
+    if let Some(path) = env_var("PATH") {
+        probe_env.set("PATH", absolute_path(&path));
     }
-    if config.status.code() != Some(1) || !config.stderr.is_empty() {
+    let variant = match unknown_ssh(command.as_deref(), declared.as_deref()) {
+        Some(chosen) if speaks_openssh(&from_folder(&home(), &chosen), &probe_env, dir) => Some("ssh".to_string()),
+        _ => declared,
+    };
+    SshSettings { command, variant }
+}
+
+/// The user's ssh command when neither its name nor a declared variant tells
+/// which options it takes, so that only a probe can.
+fn unknown_ssh(command: Option<&str>, declared: Option<&str>) -> Option<String> {
+    let named_variant = |variant: Option<&str>| variant.is_some_and(|variant| variant != "auto");
+    if crate::platform::platform() == crate::platform::Platform::Windows || named_variant(declared) || named_variant(env_var("GIT_SSH_VARIANT").as_deref()) {
         return None;
     }
-    let exec = run(&["--exec-path"])?;
+    let (chosen, named) = chosen_ssh(&EnvChanges::default(), command);
+    named.filter(|named| !["ssh", "plink", "tortoiseplink"].contains(&program_name(named).as_str())).map(|_| chosen)
+}
+
+const TEMPLATE_REFUSAL: &str = "plugin fetch refused: a git template's URL rewrite could not be used or checked";
+
+/// The template folder that git uses for a new repository.
+struct Template {
+    /// Empty when git uses no template.
+    path: PathBuf,
+    /// Whether its rules may apply when only root can change the folder.
+    trusted: bool,
+}
+
+fn config_output(dir: &Path, args: &[&str]) -> Option<std::process::Output> {
+    let mut git = config_command(dir, dir.parent()?);
+    let run = run_config(git.args(args))?;
+    (!run.timed_out).then_some(run.output)
+}
+
+/// The folder that `init.templateDir` names. The inner value is `None` when
+/// the setting does not exist.
+fn configured_template(dir: &Path, ceiling: &Path) -> Option<Option<PathBuf>> {
+    let config = config_output(dir, &["config", "--includes", "--path", "--null", "--get", "init.templateDir"])?;
+    if config.status.success() {
+        let path = std::str::from_utf8(config.stdout.strip_suffix(&[0])?).ok()?;
+        return Some(Some(if path.is_empty() { PathBuf::new() } else { ceiling.join(path) }));
+    }
+    (config.status.code() == Some(1) && config.stderr.is_empty()).then_some(None)
+}
+
+/// The folder that git uses when the user names none.
+fn default_template(exec_path: &Path) -> Option<Template> {
+    let path = exec_path.parent()?.parent()?.join("share/git-core/templates");
+    Some(Template { path, trusted: true })
+}
+
+fn find_template(dir: &Path, ceiling: &Path) -> Option<Template> {
+    if let Some(path) = crate::runtime_env::var_os("GIT_TEMPLATE_DIR") {
+        return Some(Template { path: path.into(), trusted: true });
+    }
+    if let Some(path) = configured_template(dir, ceiling)? {
+        return Some(Template { path, trusted: true });
+    }
+    let exec = config_output(dir, &["--exec-path"])?;
     if !exec.status.success() {
         return None;
     }
-    let path = Path::new(std::str::from_utf8(&exec.stdout).ok()?.trim_end());
-    Some(path.parent()?.parent()?.join("share/git-core/templates"))
+    default_template(Path::new(std::str::from_utf8(&exec.stdout).ok()?.trim_end()))
 }
 
 fn template_trusted(meta: &std::fs::Metadata) -> bool {
@@ -445,17 +482,22 @@ fn template_trusted(meta: &std::fs::Metadata) -> bool {
     }
 }
 
-fn template_options(dir: &Path, ceiling: &Path, url: &str) -> Option<Vec<(String, String)>> {
-    use std::io::Read;
-    let template = template_path(dir, ceiling)?;
-    if template.as_os_str().is_empty() {
+fn template_options(dir: &Path, ceiling: &Path, template: &Template, url: &str) -> Option<Vec<(String, String)>> {
+    if template.path.as_os_str().is_empty() {
         return Some(Vec::new());
     }
-    let path = ceiling.join(template).join("config");
+    let path = ceiling.join(&template.path).join("config");
     if !path.is_absolute() || super::network_shaped(path.to_str()?) {
         return None;
     }
-    let mut trusted = true;
+    let Some(trusted) = vet_template_config(&path, template.trusted)? else { return Some(Vec::new()) };
+    let (bytes, meta) = read_template_config(&path)?;
+    template_rules(&template_entries(dir, &bytes)?, url, trusted && template_trusted(&meta))
+}
+
+/// Refuses a config file behind a symlink. The inner value tells whether its
+/// rules may apply, and is `None` when there is no config file.
+fn vet_template_config(path: &Path, mut trusted: bool) -> Option<Option<bool>> {
     let mut part = PathBuf::new();
     for component in path.components() {
         if component == std::path::Component::ParentDir {
@@ -464,7 +506,7 @@ fn template_options(dir: &Path, ceiling: &Path, url: &str) -> Option<Vec<(String
         part.push(component);
         let meta = match std::fs::symlink_metadata(&part) {
             Ok(meta) if !meta.is_symlink() => meta,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(None),
             _ => return None,
         };
         trusted &= template_trusted(&meta);
@@ -472,6 +514,11 @@ fn template_options(dir: &Path, ceiling: &Path, url: &str) -> Option<Vec<(String
             return None;
         }
     }
+    Some(Some(trusted))
+}
+
+fn read_template_config(path: &Path) -> Option<(Vec<u8>, std::fs::Metadata)> {
+    use std::io::Read;
     const LIMIT: u64 = 1024 * 1024;
     let mut options = std::fs::OpenOptions::new();
     options.read(true);
@@ -480,18 +527,22 @@ fn template_options(dir: &Path, ceiling: &Path, url: &str) -> Option<Vec<(String
         use std::os::unix::fs::OpenOptionsExt;
         options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
     }
-    let file = options.open(&path).ok()?;
+    let file = options.open(path).ok()?;
     let meta = file.metadata().ok()?;
     if !meta.is_file() || meta.len() > LIMIT {
         return None;
     }
-    // Parse a bounded snapshot, never the live template. Git must not
-    // follow includes or install template hooks, filters or other files.
     let mut bytes = Vec::new();
     file.take(LIMIT + 1).read_to_end(&mut bytes).ok()?;
     if bytes.len() as u64 > LIMIT || bytes.contains(&0) {
         return None;
     }
+    Some((bytes, meta))
+}
+
+fn template_entries(dir: &Path, bytes: &[u8]) -> Option<String> {
+    // Parse a bounded snapshot, never the live template. Git must not
+    // follow includes or install template hooks, filters or other files.
     let snapshot = dir.join("template-config");
     std::fs::write(&snapshot, bytes).ok()?;
     let mut git = config_command(dir, dir.parent()?);
@@ -500,7 +551,11 @@ fn template_options(dir: &Path, ceiling: &Path, url: &str) -> Option<Vec<(String
     if run.timed_out || !run.output.status.success() {
         return None;
     }
-    template_rules(std::str::from_utf8(&run.output.stdout).ok()?, url, trusted && template_trusted(&meta))
+    String::from_utf8(run.output.stdout).ok()
+}
+
+fn usable_rewrite(base: &str, rest: &str) -> bool {
+    !base.contains('=') && super::checked_git_url(&format!("{base}{rest}")).is_ok()
 }
 
 fn template_rules(entries: &str, url: &str, trusted: bool) -> Option<Vec<(String, String)>> {
@@ -512,7 +567,7 @@ fn template_rules(entries: &str, url: &str, trusted: bool) -> Option<Vec<(String
         }
         if let Some(base) = key.strip_prefix("url.").and_then(|key| key.strip_suffix(".insteadof")) {
             let Some(rest) = url.strip_prefix(value) else { continue };
-            if !trusted || base.contains('=') || super::checked_git_url(&format!("{base}{rest}")).is_err() {
+            if !trusted || !usable_rewrite(base, rest) {
                 return None;
             }
         } else if !trusted || !matches!(key, "http.proxy" | "http.sslcainfo" | "http.sslcapath") {
@@ -526,7 +581,7 @@ fn template_rules(entries: &str, url: &str, trusted: bool) -> Option<Vec<(String
 pub(super) fn download_git(ceiling: &Path, url: &str, pinned: bool) -> Result<PluginGit, &'static str> {
     let base = if cfg!(windows) { crate::runtime_env::temp_dir() } else { temp_base() };
     let options = make_temp(&base, "claude-template-").and_then(|dir| {
-        let options = template_options(&dir, ceiling, url);
+        let options = find_template(&dir, ceiling).and_then(|template| template_options(&dir, ceiling, &template, url));
         let _ = std::fs::remove_dir_all(dir);
         options
     });
@@ -618,15 +673,19 @@ pub(crate) struct Run {
     pub timed_out: bool,
 }
 
-pub(crate) fn run_with_timeout(command: &mut Command, timeout: Option<Duration>) -> std::io::Result<Run> {
-    use std::io::Read;
-    let mut child = crate::platform::process_group(command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())).spawn()?;
-    // A transport helper can keep a pipe open after git exits. Keep bytes already
-    // read available to the timeout diagnostic even when EOF never arrives.
-    let read = |mut stream: Box<dyn Read + Send>| {
+/// Collects a child's pipe on a thread. A transport helper can keep a pipe open
+/// after git exits, so the bytes already read stay available to the timeout
+/// diagnostic even when EOF never arrives.
+struct PipeReader {
+    thread: std::thread::JoinHandle<()>,
+    bytes: std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+}
+
+impl PipeReader {
+    fn start(mut stream: impl std::io::Read + Send + 'static) -> Self {
         let bytes = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let output = bytes.clone();
-        let reader = std::thread::spawn(move || {
+        let thread = std::thread::spawn(move || {
             let mut buf = [0; 8192];
             loop {
                 match stream.read(&mut buf) {
@@ -636,42 +695,53 @@ pub(crate) fn run_with_timeout(command: &mut Command, timeout: Option<Duration>)
                 }
             }
         });
-        (reader, bytes)
-    };
-    let (stdout, out) = read(Box::new(child.stdout.take().expect("piped stdout")));
-    let (stderr, err) = read(Box::new(child.stderr.take().expect("piped stderr")));
-    let deadline = timeout.map(|timeout| Instant::now() + timeout);
-    let mut timed_out = false;
-    let status = loop {
+        Self { thread, bytes }
+    }
+
+    fn finish(self, timed_out: bool) -> Vec<u8> {
+        if !timed_out {
+            let _ = self.thread.join();
+        }
+        std::mem::take(&mut *self.bytes.lock().unwrap())
+    }
+}
+
+/// Waits until both pipes reach EOF. Returns false when the deadline comes first.
+fn drained(pipes: [&PipeReader; 2], deadline: Instant) -> bool {
+    while pipes.iter().any(|pipe| !pipe.thread.is_finished()) {
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    true
+}
+
+/// Waits for the child and returns its status and whether the time ran out.
+fn wait_until(child: &mut std::process::Child, pipes: [&PipeReader; 2], deadline: Option<Instant>) -> std::io::Result<(std::process::ExitStatus, bool)> {
+    loop {
         if let Some(status) = child.try_wait()? {
             // A helper may have inherited the pipes and outlived git.
             // Never signal the process group after reaping its leader.
-            if let Some(deadline) = deadline {
-                while !stdout.is_finished() || !stderr.is_finished() {
-                    if Instant::now() >= deadline {
-                        timed_out = true;
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_millis(5));
-                }
-            }
-            break status;
+            return Ok((status, deadline.is_some_and(|deadline| !drained(pipes, deadline))));
         }
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
             let _ = crate::platform::kill_group(child.id(), crate::platform::SIGKILL);
             let _ = child.kill();
-            timed_out = true;
-            break child.wait()?;
+            return Ok((child.wait()?, true));
         }
         std::thread::sleep(Duration::from_millis(20));
-    };
-    if !timed_out {
-        let _ = stdout.join();
-        let _ = stderr.join();
     }
-    let stdout = std::mem::take(&mut *out.lock().unwrap());
-    let stderr = std::mem::take(&mut *err.lock().unwrap());
-    Ok(Run { output: std::process::Output { status, stdout, stderr }, timed_out })
+}
+
+pub(crate) fn run_with_timeout(command: &mut Command, timeout: Option<Duration>) -> std::io::Result<Run> {
+    let mut child = crate::platform::process_group(command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())).spawn()?;
+    let stdout = PipeReader::start(child.stdout.take().expect("piped stdout"));
+    let stderr = PipeReader::start(child.stderr.take().expect("piped stderr"));
+    let deadline = timeout.map(|timeout| Instant::now() + timeout);
+    let (status, timed_out) = wait_until(&mut child, [&stdout, &stderr], deadline)?;
+    let output = std::process::Output { status, stdout: stdout.finish(timed_out), stderr: stderr.finish(timed_out) };
+    Ok(Run { output, timed_out })
 }
 
 pub(crate) fn ls_remote(url: &str, flags: &[&str], patterns: &[&str], timeout: Option<Duration>) -> std::io::Result<Run> {
