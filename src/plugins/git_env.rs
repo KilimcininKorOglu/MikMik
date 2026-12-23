@@ -259,7 +259,7 @@ fn shell_program(command: &str) -> String {
     if quote.is_some() {
         return String::new();
     }
-    word.split('/').filter(|part| !part.is_empty()).last().unwrap_or("").to_string()
+    word.split('/').rfind(|part| !part.is_empty()).unwrap_or("").to_string()
 }
 
 fn chosen_ssh(env: &EnvChanges, command: Option<&str>) -> (String, Option<String>) {
