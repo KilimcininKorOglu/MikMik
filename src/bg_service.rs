@@ -5075,18 +5075,20 @@ mod tests {
         let piece = "x".repeat(4096);
         let line = format!("{}\n", json!({"type": "stream", "line": piece}));
         let want = line.len() * 512;
-        let reader = std::thread::spawn(move || drain(&live_theirs, want));
-        let started = Instant::now();
-        for index in 0..512 {
-            session.output(piece.as_bytes());
-            // Paced well under what a reading peer takes, so only the
-            // reader that never reads falls a mebibyte behind.
-            if index % 16 == 15 {
-                std::thread::sleep(Duration::from_millis(1));
+        let mut live = vec![0u8; want];
+        let mut took = Duration::ZERO;
+        // Only ends a hang: a busy machine may delay a read for seconds.
+        live_theirs.set_read_timeout(Some(Duration::from_secs(60))).unwrap();
+        // Each burst is read before the next one is sent, so on any machine
+        // only the reader that never reads falls a mebibyte behind.
+        for burst in live.chunks_mut(line.len() * 16) {
+            let started = Instant::now();
+            for _ in 0..16 {
+                session.output(piece.as_bytes());
             }
+            took += started.elapsed();
+            (&live_theirs).read_exact(burst).expect("the reading subscriber is not cut off");
         }
-        let took = started.elapsed();
-        let live = reader.join().unwrap();
         assert_eq!(live, line.repeat(512).into_bytes(), "the reading subscriber got every line, in order");
         assert!(took < Duration::from_secs(2), "output took {took:?}");
         assert_eq!(session.inner.lock().unwrap().subscribers.len(), 1);
