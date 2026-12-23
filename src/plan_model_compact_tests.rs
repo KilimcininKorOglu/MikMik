@@ -56,7 +56,27 @@ async fn read_request(socket: &mut tokio::net::TcpStream) -> Option<(String, Val
     Some((headers, serde_json::from_slice(&bytes[header_end..]).unwrap_or(Value::Null)))
 }
 
-async fn messages_api() -> (String, Arc<Mutex<Vec<Value>>>) {
+fn answer(status: &str, kind: &str, body: &str, served: u32) -> String {
+    format!("HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nrequest-id: req_{served}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
+}
+
+fn message_answer(body: &Value, missing: Option<&str>, served: u32) -> String {
+    let model = body["model"].as_str().unwrap_or_default();
+    if missing == Some(model) {
+        let error = json!({"type": "error", "error": {"type": "not_found_error", "message": format!("model: {model}")}});
+        return answer("404 Not Found", "application/json", &error.to_string(), served);
+    }
+    let text = if is_compaction(body) {
+        "<analysis>planning so far</analysis>\n<summary>The user is planning the parser rewrite.</summary>"
+    } else {
+        "done"
+    };
+    answer("200 OK", "text/event-stream", &sse(model, text, &format!("msg_{served}")), served)
+}
+
+/// A Messages API on this machine that keeps each request it gets. It has every
+/// model but `missing`.
+pub(super) async fn messages_api(missing: Option<String>) -> (String, Arc<Mutex<Vec<Value>>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let seen: Arc<Mutex<Vec<Value>>> = Arc::default();
@@ -68,16 +88,9 @@ async fn messages_api() -> (String, Arc<Mutex<Vec<Value>>>) {
             let response = if headers.starts_with("POST /v1/messages?") || headers.starts_with("POST /v1/messages ") {
                 served += 1;
                 log.lock().unwrap().push(body.clone());
-                let text = if is_compaction(&body) {
-                    "<analysis>planning so far</analysis>\n<summary>The user is planning the parser rewrite.</summary>"
-                } else {
-                    "done"
-                };
-                let stream = sse(body["model"].as_str().unwrap_or_default(), text, &format!("msg_{served}"));
-                format!("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nrequest-id: req_{served}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{stream}", stream.len())
+                message_answer(&body, missing.as_deref(), served)
             } else if headers.starts_with("POST /v1/messages/count_tokens") {
-                let answer = json!({"input_tokens": 10}).to_string();
-                format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}", answer.len())
+                answer("200 OK", "application/json", &json!({"input_tokens": 10}).to_string(), served)
             } else {
                 "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
             };
@@ -88,7 +101,7 @@ async fn messages_api() -> (String, Arc<Mutex<Vec<Value>>>) {
     (url, seen)
 }
 
-fn options(model: &str) -> RunOptions {
+pub(super) fn options(model: &str) -> RunOptions {
     RunOptions {
         model: model.into(),
         max_tokens: 8192,
@@ -116,7 +129,7 @@ fn options(model: &str) -> RunOptions {
     }
 }
 
-fn conversation() -> Vec<Message> {
+pub(super) fn conversation() -> Vec<Message> {
     vec![
         Message::user("Let's plan the parser rewrite."),
         Message::assistant_blocks(vec![ContentBlock::text("Noted: the tokenizer first.")]),
@@ -126,8 +139,10 @@ fn conversation() -> Vec<Message> {
     ]
 }
 
-async fn compacting_turn(url: &str, seen: &Mutex<Vec<Value>>, dir: &std::path::Path, mode: Mode, base: &str) -> (String, String) {
+/// A session on `base` in `mode` that talks to the API at `url`.
+pub(super) fn session_runtime(url: &str, dir: &std::path::Path, mode: Mode, base: &str) -> Arc<Runtime> {
     let mut rt = Runtime::for_test(dir);
+    *rt.model.lock().unwrap() = base.to_string();
     rt.api = crate::api::ApiClient::feedback_test_client(url.to_string());
     let session_id = uuid::Uuid::new_v4().to_string();
     rt.api.replace_session_id(&session_id).unwrap();
@@ -139,7 +154,11 @@ async fn compacting_turn(url: &str, seen: &Mutex<Vec<Value>>, dir: &std::path::P
         "message": {"id": "msg_prior", "role": "assistant", "model": base, "content": [{"type": "text", "text": "Noted: the grammar second."}], "usage": {"input_tokens": 50_000, "output_tokens": 10}},
     }));
     *rt.session.lock().unwrap() = Some(session);
-    let rt = Arc::new(rt);
+    Arc::new(rt)
+}
+
+async fn compacting_turn(url: &str, seen: &Mutex<Vec<Value>>, dir: &std::path::Path, mode: Mode, base: &str) -> (String, String) {
+    let rt = session_runtime(url, dir, mode, base);
     let before = seen.lock().unwrap().len();
     let (tx, _events) = tokio::sync::mpsc::unbounded_channel();
     let scope = rt.api.request_scope().unwrap();
@@ -172,7 +191,7 @@ fn an_automatic_compaction_in_plan_mode_asks_the_plan_mode_model() {
     }
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
     runtime.block_on(async {
-        let (url, seen) = messages_api().await;
+        let (url, seen) = messages_api(None).await;
         let dir = std::env::current_dir().unwrap();
         let base = crate::agent::resolve_model_alias("sonnet");
         super::set_setting(Some("opusplan"));

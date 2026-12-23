@@ -152,5 +152,9 @@ mod tests {
 mod compact_tests;
 
 #[cfg(test)]
+#[path = "plan_model_fallback_tests.rs"]
+mod fallback_tests;
+
+#[cfg(test)]
 #[path = "plan_model_switch_tests.rs"]
 mod switch_tests;

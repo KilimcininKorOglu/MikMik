@@ -5650,6 +5650,23 @@ fn silent_turn_reminder_enabled(model: &str) -> bool {
     })
 }
 
+/// Goes on with `fallback` after the model of the request failed. A model that
+/// runs only in plan mode is replaced as `planner` for the rest of this run, so
+/// that the approved plan still runs on the execution model.
+fn adopt_fallback(rt: &Runtime, opts: &mut RunOptions, base_model: &mut String, planner: &mut Option<String>, fallback: String) {
+    let main_thread = rt.depth == 0 && opts.task.is_none();
+    let planning = main_thread && opts.model != *base_model;
+    opts.model = fallback.clone();
+    if planning {
+        *planner = Some(fallback);
+        return;
+    }
+    if rt.depth > 0 || main_thread {
+        *rt.model.lock().unwrap_or_else(|error| error.into_inner()) = fallback.clone();
+    }
+    *base_model = fallback;
+}
+
 fn announce_model_fallback(
     rt: &Runtime,
     tx: &UnboundedSender<AgentEvent>,
@@ -6347,6 +6364,7 @@ async fn run_with_agent_filter(
     let mut last_round_had_tools = false;
     let mut pending_summary: Option<crate::tool_use_summary::Pending> = None;
     let mut base_model = opts.model.clone();
+    let mut planner: Option<String> = None;
     // How the run stands against refusals: the fallbacks it took, the
     // same-model retry (`no`, `refusalRetrySpent`).
     let mut refusals = crate::refusal_fallback::Turn::default();
@@ -6418,6 +6436,9 @@ async fn run_with_agent_filter(
                 crate::model::access::TurnModel::Refused => base_model = default_model(),
             }
             opts.model = crate::plan_model::for_main(&rt, &base_model);
+            if let Some(planner) = planner.as_ref().filter(|_| opts.model != base_model) {
+                opts.model = planner.clone();
+            }
         }
         if let Some(level) = skill_effort.take() {
             drop(skill_turn_effort.take());
@@ -8209,13 +8230,9 @@ async fn run_with_agent_filter(
                                 &episode.notice_suffix(),
                             );
                             fallback_episode = Some(episode);
-                            opts.model = model.clone();
+                            adopt_fallback(&rt, &mut opts, &mut base_model, &mut planner, model);
                             if let Some(summary) = &summary {
                                 summary.model_changed();
-                            }
-                            base_model = model;
-                            if rt.depth > 0 || opts.task.is_none() {
-                                *rt.model.lock().unwrap_or_else(|error| error.into_inner()) = opts.model.clone();
                             }
                             continue;
                         }
@@ -8334,13 +8351,9 @@ async fn run_with_agent_filter(
                         );
                         announce_model_fallback(&rt, &tx, reason, &failed, &model, None, &episode.notice_suffix());
                         fallback_episode = Some(episode);
-                        opts.model = model.clone();
+                        adopt_fallback(&rt, &mut opts, &mut base_model, &mut planner, model);
                         if let Some(summary) = &summary {
                             summary.model_changed();
-                        }
-                        base_model = model;
-                        if rt.depth > 0 || opts.task.is_none() {
-                            *rt.model.lock().unwrap_or_else(|error| error.into_inner()) = opts.model.clone();
                         }
                         drop(release_timer.take());
                         continue;
