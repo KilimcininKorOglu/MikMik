@@ -855,7 +855,27 @@ impl Submission {
     }
 }
 
+/// The files that another device sent with the prompt. They are in the message
+/// already: the images before the prompt, and the notes about them after it.
+fn sent_files(message: &Message) -> Option<Submission> {
+    let crate::api::BillingOrigin::User(Some(prompt)) = message.billing_origin else { return None };
+    let before = message.content.get(..prompt)?;
+    let block_count = before.iter().rev().take_while(|block| matches!(block, ContentBlock::Image { .. })).count();
+    let companions: Vec<String> = message.content.iter().skip(prompt + 1).filter_map(text_of).map(str::to_string).collect();
+    (block_count + companions.len() > 0)
+        .then(|| Submission { blocks: Vec::new(), block_count, ids: Vec::new(), companions, rows: Vec::new() })
+}
+
+fn text_of(block: &ContentBlock) -> Option<&str> {
+    match block {
+        ContentBlock::Text { text, .. } => Some(text),
+        _ => None,
+    }
+}
+
 pub(super) fn persist(rt: &Runtime, message: &Message, origin: InteractiveMessageOrigin<'_>, images: Option<&Submission>, defer: bool) -> Vec<String> {
+    let sent = if images.is_none() { sent_files(message) } else { None };
+    let images = images.or(sent.as_ref());
     let (permission_mode, starts_query) = match (&origin, images) {
         (InteractiveMessageOrigin::Typed { permission_mode }, Some(_)) => (*permission_mode, true),
         (InteractiveMessageOrigin::Stopped { permission_mode }, Some(_)) => (*permission_mode, false),
@@ -870,10 +890,7 @@ pub(super) fn persist(rt: &Runtime, message: &Message, origin: InteractiveMessag
         return Vec::new();
     };
     let prompt = &message.content[start..start + images.block_count + 1];
-    let projection = match &prompt[0] {
-        ContentBlock::Text { text, .. } => text.clone(),
-        _ => String::new(),
-    };
+    let projection = prompt.iter().find_map(text_of).unwrap_or_default().to_string();
     let content = crate::transcript::InputContent::Blocks(prompt.to_vec());
     let (now, held): (&[String], Vec<String>) = if defer { (&[], images.companions.clone()) } else { (&images.companions, Vec::new()) };
     if let Ok(mut guard) = rt.session.lock() {

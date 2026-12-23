@@ -2522,6 +2522,43 @@ mod relay_tests {
         app.rc_turn_finished(crate::agent::TurnTermination::Completed, None);
         serve_until(&mut app, "idle state", |_| shows("idle")).await;
     }
+
+    // After `--resume` the model must read the same message that it read when
+    // the phone sent it: the photo, the text and the note about the photo.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_photo_from_the_phone_and_its_text_are_in_the_session_file() {
+        const TEST: &str = "tui::remote_control::relay_tests::a_photo_from_the_phone_and_its_text_are_in_the_session_file";
+        if !crate::runtime_env::alone(TEST) {
+            return;
+        }
+        let dir = crate::util::test_kit::scratch("rc-photo");
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &dir);
+        crate::runtime_env::set_var("ANTHROPIC_API_KEY", "an-example-api-key");
+        crate::runtime_env::set_var("ANTHROPIC_BASE_URL", "http://127.0.0.1:1");
+        let (mut app, _events) = App::for_test(&dir);
+        let mut session = crate::session::Session::create(&dir, "claude-opus-5-5", None, None).unwrap();
+        session.record_user_prompt_recorded("asked before", "default", true);
+        let path = session.path.clone();
+        *app.rt.session.lock().unwrap() = Some(session);
+
+        let photo = json!({"type": "image", "source": {"type": "base64", "media_type": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXkAAAAASUVORK5CYII="}});
+        let note = "<system-reminder>\nThe attached image is also saved at \"/a.png\".\n</system-reminder>";
+        let files = crate::bridge::attachments::Resolved {
+            prefix: String::new(),
+            images: vec![serde_json::from_value(photo.clone()).unwrap()],
+            reminders: vec![note.to_string()],
+        };
+        app.rc_submit_inbound(from_the_phone("What is in this photo?"), Some(files));
+
+        let loaded = crate::session::read_session(&path).unwrap();
+        let blocks: Vec<Value> = loaded.messages.iter().flat_map(|message| &message.content).map(|block| json!(block)).collect();
+        let at = blocks.iter().position(|block| *block == photo).unwrap_or_else(|| panic!("no photo in {blocks:?}"));
+        assert_eq!(blocks[at + 1..at + 3], [json!({"type": "text", "text": "What is in this photo?"}), json!({"type": "text", "text": note})]);
+        let rows = crate::session::shared_rows(&path);
+        let row = rows.iter().find(|row| row.to_string().contains("What is in this photo?")).unwrap();
+        assert!(row["isMeta"] != true && !row.to_string().contains("system-reminder"), "the note is not part of what the person wrote: {row}");
+    }
 }
 
 #[cfg(test)]
