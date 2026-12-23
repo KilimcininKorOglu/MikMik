@@ -774,7 +774,7 @@ fn reserve(path: &Path) -> Result<(), String> {
 }
 
 fn node_error(error: &std::io::Error, syscall: &str, path: &Path) -> String {
-    let (code, text) = match crate::platform::errno(&error) {
+    let (code, text) = match crate::platform::errno(error) {
         Some(libc::EACCES) => ("EACCES", "permission denied"),
         Some(libc::EPERM) => ("EPERM", "operation not permitted"),
         Some(libc::ENOTDIR) => ("ENOTDIR", "not a directory"),
