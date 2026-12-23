@@ -13481,6 +13481,10 @@ mod context_replay_tests {
     #[test]
     #[cfg(unix)]
     fn print_fork_opens_with_state_before_queue_rows_and_copy() {
+        // The next session that writes takes the mode row that a Code Mode test leaves.
+        if !crate::runtime_env::alone("session::context_replay_tests::print_fork_opens_with_state_before_queue_rows_and_copy") {
+            return;
+        }
         let path = test_path();
         let id = Uuid::new_v4().to_string();
         let mut fork = Session {
