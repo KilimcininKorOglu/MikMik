@@ -398,8 +398,11 @@ pub(crate) async fn ask(hooks: Arc<HookRunner>, asks: Vec<Ask>) -> Verdict {
 }
 
 pub(crate) fn display_name(value: Option<&str>, resolved: &str) -> String {
+    if let Some(pair) = value.and_then(crate::plan_model::pair) {
+        let label = crate::model::family_label;
+        return format!("{} in plan mode, else {}", label(pair.plan), label(pair.run));
+    }
     match value {
-        Some("opusplan") => "Opus in plan mode, else Sonnet".to_string(),
         Some(_) => crate::prompt::model_display_name(resolved),
         None => format!("{} (default)", crate::prompt::model_display_name(resolved)),
     }
@@ -709,50 +712,64 @@ pub(crate) fn reply_model(record: &Value, custom_endpoint: bool) -> Option<&str>
     }
 }
 
+/// Whether a reply of the model `id` may come from either mode of `configured`,
+/// a setting that runs another model in plan mode.
+fn mode_dependent(configured: Option<&str>, id: &str) -> bool {
+    match configured.map(without_1m) {
+        Some("haiku") => id.contains("haiku") || id.contains("sonnet"),
+        Some(setting) => crate::plan_model::pair(setting).is_some_and(|pair| id.contains(pair.plan) || id.contains(pair.run)),
+        None => false,
+    }
+}
+
+fn decline_reason(model: &str, known: bool) -> Option<&'static str> {
+    let is_default = without_1m(&crate::requested_model_id(model)).eq_ignore_ascii_case(without_1m(&crate::agent::default_model()));
+    if !known {
+        Some(UNKNOWN_FAMILY)
+    } else if !is_default && !crate::model::access::allowed(model) {
+        Some(NOT_ALLOWED)
+    } else if crate::model::deprecation(model).is_some_and(|notice| notice.remapped_to.is_some() || notice.past) {
+        Some(RETIRED)
+    } else {
+        None
+    }
+}
+
+/// Whether the reply of `model` ran with the 1M window that `setting` asks for.
+fn ran_wide(model: &str, id: &str, setting: Option<&str>, resolved: Option<&str>) -> bool {
+    if !setting.is_some_and(asks_1m) && !resolved.is_some_and(asks_1m) {
+        return false;
+    }
+    let same = resolved.map(without_window).as_deref() == Some(without_window(model).as_str())
+        || setting.is_some_and(|setting| crate::model::canonical(&crate::requested_model_id(&without_window(setting))) == id);
+    let paired = resolved.is_some_and(|resolved| without_1m(resolved).eq_ignore_ascii_case(without_1m(model)));
+    (same || paired) && crate::agent::one_m_via_beta(model)
+}
+
+fn early_access(model: &str) -> bool {
+    model.to_ascii_lowercase().split('[').next().is_some_and(|name| name.ends_with("-eap"))
+}
+
 fn last_reply_model(records: &[Value], setting: Option<&str>) -> Found {
     let resolved = setting.map(crate::requested_model_id);
     let base = resolved.as_deref().map(without_window);
     let configured = crate::config::setting_by_source("model").pop().and_then(|(_, value)| value.as_str().map(str::to_string));
     let custom_endpoint = !crate::cloud::first_party_base_url();
-    for record in records.iter().rev() {
-        let Some(model) = reply_model(record, custom_endpoint) else { continue };
-        let id = crate::model::canonical(model);
-        let early = model.to_ascii_lowercase().split('[').next().is_some_and(|name| name.ends_with("-eap"));
-        let per_mode = configured.as_deref().map(without_1m);
-        let pairs = match per_mode {
-            Some("opusplan") => id.contains("opus") || id.contains("sonnet"),
-            Some("haiku") => id.contains("haiku") || id.contains("sonnet"),
-            _ => false,
-        };
-        if pairs && !early {
-            return Found::ModeDependent;
-        }
-        let known = crate::model::info(&id).is_some() || early || base.as_deref() == Some(without_window(model).as_str())
-            || (custom_endpoint && crate::model::gateway_discovery::rows().iter().any(|row| !row.disabled && row.value == model));
-        let is_default = without_1m(&crate::requested_model_id(model)).eq_ignore_ascii_case(without_1m(&crate::agent::default_model()));
-        let reason = if !known {
-            Some(UNKNOWN_FAMILY)
-        } else if !is_default && !crate::model::access::allowed(model) {
-            Some(NOT_ALLOWED)
-        } else if crate::model::deprecation(model).is_some_and(|notice| notice.remapped_to.is_some() || notice.past) {
-            Some(RETIRED)
-        } else {
-            None
-        };
-        if let Some(reason) = reason {
-            return Found::Declined(model.to_string(), reason);
-        }
-        let wants_1m = setting.is_some_and(asks_1m) || resolved.as_deref().is_some_and(asks_1m);
-        let same = wants_1m
-            && (base.as_deref() == Some(without_window(model).as_str())
-                || setting.is_some_and(|setting| crate::model::canonical(&crate::requested_model_id(&without_window(setting))) == id));
-        let paired = wants_1m && resolved.as_deref().is_some_and(|resolved| without_1m(resolved).eq_ignore_ascii_case(without_1m(model)));
-        if (same || paired) && crate::agent::one_m_via_beta(model) {
-            return Found::Model(format!("{model}[1m]"));
-        }
-        return Found::Model(model.to_string());
+    let Some(model) = records.iter().rev().find_map(|record| reply_model(record, custom_endpoint)) else {
+        return Found::Nothing;
+    };
+    let id = crate::model::canonical(model);
+    let early = early_access(model);
+    if !early && mode_dependent(configured.as_deref(), &id) {
+        return Found::ModeDependent;
     }
-    Found::Nothing
+    let known = crate::model::info(&id).is_some() || early || base.as_deref() == Some(without_window(model).as_str())
+        || (custom_endpoint && crate::model::gateway_discovery::rows().iter().any(|row| !row.disabled && row.value == model));
+    if let Some(reason) = decline_reason(model, known) {
+        return Found::Declined(model.to_string(), reason);
+    }
+    let window = if ran_wide(model, &id, setting, resolved.as_deref()) { "[1m]" } else { "" };
+    Found::Model(format!("{model}{window}"))
 }
 
 pub(crate) async fn restore_on_resume(api: &crate::api::ApiClient, records: &[Value], setting: Option<&str>, fork: bool) -> (Option<String>, Option<String>) {

@@ -6445,7 +6445,8 @@ async fn run_with_agent_filter(
             skill_turn_effort = crate::skills::turn_effort(&opts.model, level)
                 .map(|level| crate::ultrathink::TurnEffort::begin(&rt.effort, level));
         }
-        match crate::fable_consent::gate(&opts.model, main_thread, &rt.abort).await {
+        let resting = (main_thread && opts.model != base_model).then_some(base_model.as_str());
+        match crate::fable_consent::gate(&opts.model, resting, main_thread, &rt.abort).await {
             crate::fable_consent::Gate::Proceed => {}
             crate::fable_consent::Gate::Switch { model, notice } => {
                 if main_thread {
@@ -17295,9 +17296,9 @@ pub fn resolve_model_alias(input: &str) -> String {
 
 pub fn resolve_model_display_alias(input: &str) -> String {
     let lower = input.to_ascii_lowercase();
-    if lower == "opusplan" {
-        // `opusplan` has no plan model of its own: it rides the Sonnet default.
-        return crate::model::family_default("sonnet");
+    if let Some(pair) = crate::plan_model::pair(&lower) {
+        // Outside plan mode such a setting is its execution family.
+        return crate::model::family_default(pair.run);
     }
     let (family, suffix) = lower.strip_suffix("[1m]").map_or((lower.as_str(), ""), |base| (base, "[1m]"));
     if !is_family_alias(family) {

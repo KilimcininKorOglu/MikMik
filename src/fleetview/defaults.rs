@@ -51,20 +51,25 @@ fn requested_id(model: &str) -> String {
     crate::agent::resolve_model_alias(model)
 }
 
+fn effort_of(id: &str, env: Option<&Option<String>>, asked: Option<String>, ultracode_asked: bool) -> String {
+    match env {
+        Some(Some(level)) => crate::model::clamp_effort(id, level),
+        Some(None) => "high".to_string(),
+        None => asked.map(|effort| if ultracode_asked { "xhigh".to_string() } else { effort }).or_else(|| settings_effort(id))
+            .map_or_else(|| crate::model::default_effort(id), |level| crate::model::clamp_effort(id, &level)),
+    }
+}
+
 pub(super) fn resolve(launch: &Launch, window: &Window) -> Resolved {
     let chosen = window.model.clone().or_else(|| launch.model.clone())
         .or_else(|| crate::env_registry::env_str("ANTHROPIC_MODEL").filter(|model| !model.is_empty()));
     let id = chosen.as_deref().map_or_else(crate::agent::default_model, requested_id);
-    let model = if chosen.as_deref() == Some("opusplan") { "Opus Plan".to_string() } else { crate::prompt::model_display_name(&id) };
+    let model = chosen.as_deref().and_then(crate::plan_model::pair)
+        .map_or_else(|| crate::prompt::model_display_name(&id), |pair| pair.label.to_string());
     let asked = window.effort.clone().or_else(|| launch.effort.clone());
     let ultracode_asked = asked.as_deref().is_some_and(|effort| effort.trim().eq_ignore_ascii_case("ultracode"));
     let env = crate::effort_command::env_override();
-    let effort = crate::model::supports_effort(&id).then(|| match &env {
-        Some(Some(level)) => crate::model::clamp_effort(&id, level),
-        Some(None) => "high".to_string(),
-        None => asked.map(|effort| if ultracode_asked { "xhigh".to_string() } else { effort }).or_else(|| settings_effort(&id))
-            .map_or_else(|| crate::model::default_effort(&id), |level| crate::model::clamp_effort(&id, &level)),
-    });
+    let effort = crate::model::supports_effort(&id).then(|| effort_of(&id, env.as_ref(), asked, ultracode_asked));
     let (fast, fast_blocked) = fast_state(&id, &model, window.fast);
     let ultracode = (settings_ultracode() || ultracode_asked)
         && crate::tools::workflows_enabled()

@@ -252,11 +252,13 @@ pub fn eligible(limits: &Limits) -> bool {
 }
 
 fn blocks_main_model(window: Option<&str>, model: &str) -> bool {
+    let pair = crate::plan_model::pair(model.trim_end_matches("[1m]"));
+    let runs = |family: &str| pair.map_or_else(|| crate::model::canonical(model).contains(family), |pair| pair.uses(family));
     match window {
         Some("five_hour" | "seven_day" | "overage") => true,
-        Some("seven_day_opus") => crate::model::canonical(model).contains("opus"),
-        Some("seven_day_sonnet") => crate::model::canonical(model).contains("sonnet"),
-        Some("seven_day_overage_included") => crate::model::canonical(model).contains("fable"),
+        Some("seven_day_opus") => runs("opus"),
+        Some("seven_day_sonnet") => runs("sonnet"),
+        Some("seven_day_overage_included") => runs("fable"),
         _ => false,
     }
 }
@@ -770,4 +772,20 @@ pub fn take_auto_continue() -> Option<&'static str> {
 
 pub fn is_continuation_prompt(text: &str, model: &str) -> bool {
     text == RESUME_PROMPT || text == EARLY_PROMPT || active() && text.trim() == resume_text(model).trim()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::blocks_main_model;
+
+    #[test]
+    fn a_limit_on_either_family_of_a_plan_setting_blocks_the_session() {
+        let blocking = |model: &str| -> Vec<&str> {
+            ["seven_day_opus", "seven_day_sonnet", "seven_day_overage_included"].into_iter().filter(|window| blocks_main_model(Some(window), model)).collect()
+        };
+        assert_eq!(blocking("opusplan"), ["seven_day_opus", "seven_day_sonnet"]);
+        assert_eq!(blocking("fableplan"), ["seven_day_opus", "seven_day_overage_included"]);
+        assert_eq!(blocking("fablesonnet[1m]"), ["seven_day_sonnet", "seven_day_overage_included"]);
+        assert_eq!(blocking("sonnet"), ["seven_day_sonnet"]);
+    }
 }

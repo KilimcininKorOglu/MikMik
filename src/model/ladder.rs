@@ -263,7 +263,7 @@ fn resolve(setting: &str) -> String {
 }
 
 fn is_alias(setting: &str) -> bool {
-    const ALIASES: [&str; 9] = ["sonnet", "opus", "haiku", "fable", "best", "sonnet[1m]", "opus[1m]", "fable[1m]", "opusplan"];
+    use super::access::ALIASES;
     ALIASES.contains(&setting) || ALIASES.contains(&base(setting))
 }
 

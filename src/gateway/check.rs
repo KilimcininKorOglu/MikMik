@@ -2,6 +2,7 @@ use indexmap::IndexMap;
 
 use super::js::{number, Js};
 use super::schema;
+use crate::model::access::ALIASES;
 
 #[cfg(test)]
 pub static LINES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
@@ -777,7 +778,6 @@ pub fn model_entry<'a>(model: &str, models: &'a [Js]) -> Option<&'a Js> {
 
 const EFFORT_LEVELS: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 
-const ALIASES: &[&str] = &["sonnet", "opus", "haiku", "fable", "best", "sonnet[1m]", "opus[1m]", "fable[1m]", "opusplan"];
 const FAMILIES: &[&str] = &["sonnet", "opus", "haiku", "fable"];
 
 fn strip_1m_suffix(model: &str) -> &str {

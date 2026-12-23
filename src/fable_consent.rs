@@ -321,8 +321,18 @@ pub(crate) fn fallback_model_for(no_fallback: bool) -> Option<String> {
         .find(|model| credits_family(model).is_none() && crate::model::access::permitted(model))
 }
 
+/// The model that goes on when the user declines: `resting` for a model that
+/// runs only in plan mode, else the fallback of the session.
+fn fallback_of(resting: Option<&str>) -> Option<String> {
+    match resting {
+        Some(model) => (!crate::env_registry::env_bool("CLAUDE_CODE_NO_MODEL_FALLBACK")).then(|| model.to_string()),
+        None => fallback_model(),
+    }
+}
+
 pub(crate) struct Ask {
     pub model: String,
+    pub fallback: Option<String>,
     pub reply: oneshot::Sender<Choice>,
 }
 
@@ -357,7 +367,7 @@ fn remote_choice(reply: crate::bridge::dialog::Reply) -> Choice {
     }
 }
 
-async fn ask(model: &str, abort: &std::sync::atomic::AtomicBool) -> Option<Asked> {
+async fn ask(model: &str, fallback: Option<String>, abort: &std::sync::atomic::AtomicBool) -> Option<Asked> {
     enum Next {
         Local(Option<Choice>),
         Remote(Option<crate::bridge::dialog::Reply>),
@@ -374,7 +384,7 @@ async fn ask(model: &str, abort: &std::sync::atomic::AtomicBool) -> Option<Asked
             Dialog::Cancelled { deadline: false } => Some(Asked { choice: Some(Choice::Cancelled), over_bridge: false }),
         };
     };
-    sender.send(Ask { model: model.to_string(), reply }).ok()?;
+    sender.send(Ask { model: model.to_string(), fallback, reply }).ok()?;
     let payload = json!({ "overagesEnabled": overage_usable(), "modelName": display_name(model), "model": model });
     let mut forwarded = crate::bridge::dialog::forward(DIALOG_KIND, payload);
     let withdraw = |forwarded: &Option<crate::bridge::dialog::Forwarded>| {
@@ -461,46 +471,54 @@ fn persist_default(original: &str, fallback: &str) -> bool {
     true
 }
 
-pub(crate) async fn gate(model: &str, main_thread: bool, abort: &std::sync::atomic::AtomicBool) -> Gate {
+fn no_fallback_text(model: &str) -> String {
+    if crate::env_registry::env_bool("CLAUDE_CODE_NO_MODEL_FALLBACK") {
+        "CLAUDE_CODE_NO_MODEL_FALLBACK is set: model substitution is disabled \u{b7} unset it to allow the swap".to_string()
+    } else {
+        format!("Your model policy only allows {}, which requires usage credits \u{b7} /model to set it up", display_name(model))
+    }
+}
+
+/// Moves the session, or only its plan mode, from `model` to `fallback`.
+fn decline(model: &str, fallback: &str, plan_only: bool, save: bool) -> String {
+    let shown = |id: &str| crate::model::display(id).unwrap_or_else(|| id.to_string());
+    let moved = if plan_only {
+        crate::plan_model::decline();
+        format!("Plan mode uses {} for this session", shown(fallback))
+    } else {
+        let persisted = save && persist_default(model, fallback);
+        adopt_session_model(fallback);
+        format!("Switched to {} {}", shown(fallback), if persisted { "\u{2014} now your default model" } else { "for this session" })
+    };
+    format!("{moved} \u{b7} {} requires usage credits \u{b7} /model to change", shown(model))
+}
+
+/// Asks before a model that costs usage credits runs. `resting` is the
+/// execution model when `model` runs only because the session is in plan mode.
+pub(crate) async fn gate(model: &str, resting: Option<&str>, main_thread: bool, abort: &std::sync::atomic::AtomicBool) -> Gate {
     if !served() || !needs_prompt(model) || request_blocked(model) {
         return Gate::Proceed;
     }
-    let (choice, over_bridge) = if main_thread {
-        match ask(model, abort).await {
-            Some(Asked { choice: Some(choice), over_bridge }) => (choice, over_bridge),
-            Some(Asked { choice: None, .. }) => return Gate::Stop(unanswered_text(model, false)),
-            None => (Choice::Cancelled, false),
-        }
-    } else {
-        (Choice::Cancelled, false)
-    };
-    if over_bridge && choice == Choice::Cancelled {
-        return Gate::Stop(unanswered_text(model, true));
+    let fallback = fallback_of(resting);
+    if !main_thread {
+        return match fallback {
+            Some(model) => Gate::Switch { model, notice: None },
+            None => Gate::Stop(no_fallback_text(model)),
+        };
     }
+    let (choice, over_bridge) = match ask(model, fallback.clone(), abort).await {
+        Some(Asked { choice: None, .. }) => return Gate::Stop(unanswered_text(model, false)),
+        Some(Asked { choice: Some(Choice::Cancelled), over_bridge: true }) => return Gate::Stop(unanswered_text(model, true)),
+        Some(Asked { choice: Some(choice), over_bridge }) => (choice, over_bridge),
+        None => (Choice::Cancelled, false),
+    };
     // A consent over Remote Control holds for this session only.
     if choice == Choice::Consent && give_consent(model, over_bridge).await {
         return Gate::Proceed;
     }
-    let name = display_name(model);
-    let Some(fallback) = fallback_model() else {
-        return Gate::Stop(if crate::env_registry::env_bool("CLAUDE_CODE_NO_MODEL_FALLBACK") {
-            "CLAUDE_CODE_NO_MODEL_FALLBACK is set: model substitution is disabled \u{b7} unset it to allow the swap".to_string()
-        } else {
-            format!("Your model policy only allows {name}, which requires usage credits \u{b7} /model to set it up")
-        });
-    };
-    if !main_thread {
-        return Gate::Switch { model: fallback, notice: None };
-    }
-    let persisted = choice == Choice::SwitchDefault && !over_bridge && persist_default(model, &fallback);
-    *SWITCHED.lock().unwrap_or_else(|error| error.into_inner()) = Some(fallback.clone());
-    let shown = |id: &str| crate::model::display(id).unwrap_or_else(|| id.to_string());
-    let notice = format!(
-        "Switched to {} {} \u{b7} {} requires usage credits \u{b7} /model to change",
-        shown(&fallback),
-        if persisted { "\u{2014} now your default model" } else { "for this session" },
-        shown(model)
-    );
+    let Some(fallback) = fallback else { return Gate::Stop(no_fallback_text(model)) };
+    let save = choice == Choice::SwitchDefault && !over_bridge;
+    let notice = decline(model, &fallback, resting.is_some(), save);
     Gate::Switch { model: fallback, notice: Some(notice) }
 }
 

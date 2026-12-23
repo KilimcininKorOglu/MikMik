@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use parking_lot::RwLock;
 
 use crate::permissions::Mode;
@@ -5,8 +7,13 @@ use crate::tools::Runtime;
 
 static SETTING: RwLock<Option<String>> = parking_lot::const_rwlock(None);
 
+/// The user declined the plan model, so the execution model plans too until the
+/// next choice of a model.
+static DECLINED: AtomicBool = AtomicBool::new(false);
+
 pub(crate) fn set_setting(model: Option<&str>) {
     *SETTING.write() = model.map(str::to_string);
+    DECLINED.store(false, Ordering::SeqCst);
 }
 
 pub(crate) fn setting() -> Option<String> {
@@ -14,21 +21,56 @@ pub(crate) fn setting() -> Option<String> {
 }
 
 pub(crate) fn setting_upgrades() -> bool {
-    SETTING.read().as_deref().and_then(upgrade).is_some()
+    SETTING.read().as_deref().and_then(planner).is_some()
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum Upgrade {
-    Opus,
-    Sonnet,
+pub(crate) fn decline() {
+    DECLINED.store(true, Ordering::SeqCst);
 }
 
-fn upgrade(setting: &str) -> Option<Upgrade> {
-    match setting {
-        "opusplan" | "opusplan[1m]" => Some(Upgrade::Opus),
-        "haiku" => Some(Upgrade::Sonnet),
-        _ => None,
+/// A model setting that plans with one family and executes with another.
+pub(crate) struct Pair {
+    pub setting: &'static str,
+    pub label: &'static str,
+    pub plan: &'static str,
+    pub run: &'static str,
+}
+
+const PAIRS: [Pair; 3] = [
+    Pair { setting: "opusplan", label: "Opus Plan", plan: "opus", run: "sonnet" },
+    Pair { setting: "fableplan", label: "Fable Plan", plan: "fable", run: "opus" },
+    Pair { setting: "fablesonnet", label: "Fable Plan with Sonnet", plan: "fable", run: "sonnet" },
+];
+
+/// The pair that `setting` names, in lower case and without `[1m]`.
+pub(crate) fn pair(setting: &str) -> Option<&'static Pair> {
+    PAIRS.iter().find(|pair| pair.setting == setting)
+}
+
+impl Pair {
+    pub(crate) fn uses(&self, family: &str) -> bool {
+        self.plan == family || self.run == family
     }
+}
+
+struct Planner {
+    name: &'static str,
+    family: &'static str,
+    wide: bool,
+}
+
+fn planner(setting: &str) -> Option<Planner> {
+    let lower = setting.trim().to_ascii_lowercase();
+    let base = lower.strip_suffix("[1m]").unwrap_or(&lower);
+    if let Some(pair) = pair(base) {
+        return Some(Planner { name: pair.setting, family: pair.plan, wide: base != lower });
+    }
+    (lower == "haiku").then_some(Planner { name: "haiku plan", family: "sonnet", wide: false })
+}
+
+/// The family that plans under `setting`, when that is not the execution model.
+pub(crate) fn plan_family(setting: &str) -> Option<&'static str> {
+    planner(setting).filter(|_| !DECLINED.load(Ordering::SeqCst)).map(|planner| planner.family)
 }
 
 fn family(alias: &str) -> String {
@@ -43,54 +85,49 @@ pub(crate) fn long_context_opt_in(model: &str) -> bool {
 
 pub(crate) fn resolve(mode: Mode, base: &str) -> String {
     // A refusal moved the whole session to `base`, plan mode included.
-    if crate::refusal_fallback::switched_from(base).is_some() {
+    if DECLINED.load(Ordering::SeqCst) || crate::refusal_fallback::switched_from(base).is_some() {
         return base.to_string();
     }
     resolve_with(setting().as_deref(), mode, base)
 }
 
 /// The model of a turn in `mode`. The length of the conversation has no part in
-/// it: `opusplan` plans with Opus and executes with Sonnet, always.
+/// it: a setting of `PAIRS` plans with one family and executes with the other,
+/// always.
 pub(crate) fn resolve_with(setting: Option<&str>, mode: Mode, base: &str) -> String {
     if mode != Mode::Plan {
         return base.to_string();
     }
-    let Some(setting) = setting else {
+    let Some(planner) = setting.and_then(planner) else {
         return base.to_string();
     };
-    let Some(upgrade) = upgrade(setting) else {
-        return base.to_string();
-    };
-    let wide = setting == "opusplan[1m]";
-    let target = target(upgrade, wide);
+    let target = target(&planner);
     if crate::model::access::permitted(&target) && !crate::model::access::entitlement_refused(&target) {
         return target;
     }
-    permitted_instead(upgrade, wide).unwrap_or_else(|| base.to_string())
+    permitted_instead(&planner).unwrap_or_else(|| base.to_string())
 }
 
-fn target(upgrade: Upgrade, wide: bool) -> String {
-    if upgrade == Upgrade::Sonnet {
-        return family("sonnet");
-    }
-    let opus = family("opus");
-    if wide || long_context_opt_in(&opus) {
-        format!("{}[1m]", opus.trim_end_matches("[1m]"))
+fn target(planner: &Planner) -> String {
+    let model = family(planner.family);
+    if planner.wide || pair(planner.name).is_some() && long_context_opt_in(&model) {
+        format!("{}[1m]", model.trim_end_matches("[1m]"))
     } else {
-        opus
+        model
     }
 }
 
 /// The newest model of the same family that the organization permits.
-fn permitted_instead(upgrade: Upgrade, wide: bool) -> Option<String> {
-    let (what, family_name, alias) = match upgrade {
-        Upgrade::Opus => ("opusplan upgrade", "Opus", if wide { "opus[1m]" } else { "opus" }),
-        Upgrade::Sonnet => ("haiku plan upgrade", "Sonnet", "sonnet"),
+fn permitted_instead(planner: &Planner) -> Option<String> {
+    let Planner { name, family, wide } = planner;
+    let stepped = crate::model::access::step_down(&format!("{family}{}", if *wide { "[1m]" } else { "" }));
+    let instead = if stepped.is_some() {
+        format!("the newest permitted {}", crate::model::family_label(family))
+    } else {
+        "the resting model".to_string()
     };
-    let stepped = crate::model::access::step_down(alias);
-    let instead = if stepped.is_some() { format!("the newest permitted {family_name}") } else { "the resting model".to_string() };
     warn_once(format!(
-        "Plan mode: the {what} model is not permitted by the org model restrictions (availableModels, deniedModels or model_access entitlement); planning uses {instead} instead"
+        "Plan mode: the {name} upgrade model is not permitted by the org model restrictions (availableModels, deniedModels or model_access entitlement); planning uses {instead} instead"
     ));
     stepped
 }
@@ -154,6 +191,10 @@ mod compact_tests;
 #[cfg(test)]
 #[path = "plan_model_fallback_tests.rs"]
 mod fallback_tests;
+
+#[cfg(test)]
+#[path = "plan_model_pair_tests.rs"]
+mod pair_tests;
 
 #[cfg(test)]
 #[path = "plan_model_switch_tests.rs"]

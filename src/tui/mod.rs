@@ -23089,10 +23089,9 @@ fn model_source_text(model: &str, source: Option<&str>, migrated: bool) -> Optio
         (Some(open), true) => format!("{open}, auto-updated)"),
         (Some(_), false) => from.clone(),
     };
-    let name = if model == "opusplan" {
-        "Opus Plan".to_string()
-    } else {
-        crate::model::display(model).unwrap_or_else(|| model.to_string())
+    let name = match crate::plan_model::pair(model) {
+        Some(pair) => pair.label.to_string(),
+        None => crate::model::display(model).unwrap_or_else(|| model.to_string()),
     };
     Some(format!("Using {name}{tail} \u{b7} /model"))
 }

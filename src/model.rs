@@ -9,7 +9,7 @@ pub mod served;
 mod third_party_picker;
 pub mod upgrade;
 #[cfg(test)]
-mod newest_tests;
+pub(crate) mod newest_tests;
 #[cfg(test)]
 mod release_tests;
 
@@ -269,7 +269,7 @@ pub(crate) fn slogan(family: &str) -> &'static str {
     }
 }
 
-fn family_label(family: &str) -> &'static str {
+pub(crate) fn family_label(family: &str) -> &'static str {
     match family {
         "opus" => "Opus",
         "sonnet" => "Sonnet",
@@ -551,7 +551,7 @@ pub fn picker_rows(default_display: &str, default_model: &str, current: Option<&
     // The row that runs the organization's default says so.
     if source == access::DefaultSource::Org {
         let (wanted, one_m) = (identity(&setting), setting.to_ascii_lowercase().ends_with("[1m]"));
-        for row in rows.iter_mut().filter(|row| !row.value.is_empty() && !matches!(row.value.as_str(), "opusplan" | "haiku")) {
+        for row in rows.iter_mut().filter(|row| !row.value.is_empty() && row.value != "haiku" && crate::plan_model::pair(&row.value).is_none()) {
             let model = family_default_or(&row.value);
             if identity(&model) == wanted && model.to_ascii_lowercase().ends_with("[1m]") == one_m {
                 row.desc.push_str(access::source_suffix(source));

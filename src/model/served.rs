@@ -916,7 +916,7 @@ fn family_of(row: &Value) -> Option<String> {
     if let Some(family) = NAMED_FAMILIES.iter().find(|family| **family == id) {
         return Some((*family).to_string());
     }
-    if id == "best" || id == "opusplan" {
+    if id == "best" || crate::plan_model::pair(id).is_some() {
         return None;
     }
     NAMED_FAMILIES.iter().find(|family| id.contains(**family)).map(|family| (*family).to_string())

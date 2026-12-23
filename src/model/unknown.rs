@@ -1,6 +1,6 @@
-pub const WINDOW_DOCS: &str = "https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id";
+use super::access::ALIASES;
 
-const ALIASES: [&str; 9] = ["sonnet", "opus", "haiku", "fable", "best", "sonnet[1m]", "opus[1m]", "fable[1m]", "opusplan"];
+pub const WINDOW_DOCS: &str = "https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Notice {

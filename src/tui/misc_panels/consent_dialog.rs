@@ -20,7 +20,7 @@ const AGREE: &str = "By continuing, you agree to turn on usage credits per our H
 enum Variant {
     Picker { parked: Option<panel::PanelState>, session_only: bool },
     Command { value: Option<String>, substituted_from: Option<String> },
-    MidSession { reply: Option<oneshot::Sender<Choice>> },
+    MidSession { reply: Option<oneshot::Sender<Choice>>, fallback: Option<String> },
 }
 
 enum State {
@@ -121,32 +121,40 @@ impl Dialog {
         fable(&self.name) && (!self.mid_session() || !crate::bg_rv::background_session()) && self.billed && ladder && upgrade
     }
 
-    fn options(&self, balance: &Option<Value>, enabled: bool, blocked: bool) -> Vec<(String, &'static str)> {
-        let amount = balance.as_ref().and_then(|b| b.get("amount")).and_then(Value::as_f64).unwrap_or(0.0);
-        let off = !enabled;
-        let rearm = off && amount > 0.0;
-        let continues = !blocked && ((enabled && amount > 0.0) || (enabled && balance.is_none()));
-        let in_terminal = purchase::enabled();
-        let manages = usage_credits::manages_own_credits(usage_credits::plan().as_deref());
-        let switch = match &self.variant {
-            Variant::MidSession { .. } => match fable_consent::fallback_model() {
-                Some(fallback) => format!("Switch to {} and continue", crate::model::display(&fallback).unwrap_or(fallback)),
-                None => "Not now".to_string(),
-            },
+    fn switch_label(&self) -> String {
+        match &self.variant {
+            Variant::MidSession { fallback: Some(fallback), .. } => {
+                format!("Switch to {} and continue", crate::model::display(fallback).unwrap_or_else(|| fallback.clone()))
+            }
+            Variant::MidSession { fallback: None, .. } => "Not now".to_string(),
             Variant::Picker { .. } | Variant::Command { .. } => "No, keep my current model".to_string(),
-        };
-        let confirm = if continues {
-            format!("Continue with {}", self.name)
-        } else if rearm && in_terminal {
-            "Yes, re-enable and continue".to_string()
-        } else if in_terminal {
-            if off { "Yes, buy usage credits" } else { "Buy usage credits" }.to_string()
-        } else if manages {
-            if off { "Set up usage credits on claude.ai" } else { "Manage usage credits on claude.ai" }.to_string()
-        } else {
-            if off { "Request usage credits from your admin" } else { "Request more from your admin" }.to_string()
-        };
-        let mut options = vec![(switch, "switch"), (confirm, "confirm")];
+        }
+    }
+
+    fn confirm_label(&self, balance: &Option<Value>, enabled: bool, blocked: bool) -> String {
+        let amount = balance.as_ref().and_then(|b| b.get("amount")).and_then(Value::as_f64).unwrap_or(0.0);
+        let funded = amount > 0.0;
+        if enabled && !blocked && (funded || balance.is_none()) {
+            return format!("Continue with {}", self.name);
+        }
+        let in_terminal = purchase::enabled();
+        if in_terminal && !enabled && funded {
+            return "Yes, re-enable and continue".to_string();
+        }
+        let manages = usage_credits::manages_own_credits(usage_credits::plan().as_deref());
+        match (in_terminal, manages, enabled) {
+            (true, _, false) => "Yes, buy usage credits",
+            (true, _, true) => "Buy usage credits",
+            (false, true, false) => "Set up usage credits on claude.ai",
+            (false, true, true) => "Manage usage credits on claude.ai",
+            (false, false, false) => "Request usage credits from your admin",
+            (false, false, true) => "Request more from your admin",
+        }
+        .to_string()
+    }
+
+    fn options(&self, balance: &Option<Value>, enabled: bool, blocked: bool) -> Vec<(String, &'static str)> {
+        let mut options = vec![(self.switch_label(), "switch"), (self.confirm_label(balance, enabled, blocked), "confirm")];
         if self.upsell() {
             options.push(("Upgrade to Max or Ultra".to_string(), "upsell"));
         }
@@ -176,11 +184,11 @@ pub(super) fn service(app: &mut App) {
     }
     let idle = app.misc_panel.is_none();
     if let Some(ask) = next_ask(idle) {
-        let variant = Variant::MidSession { reply: Some(ask.reply) };
+        let variant = Variant::MidSession { reply: Some(ask.reply), fallback: ask.fallback };
         app.misc_panel = Some(MiscPanel::Consent(Dialog::new(app, variant, ask.model)));
         app.repin();
     }
-    if let Some(MiscPanel::Consent(Dialog { variant: Variant::MidSession { reply: Some(reply) }, .. })) = &app.misc_panel {
+    if let Some(MiscPanel::Consent(Dialog { variant: Variant::MidSession { reply: Some(reply), .. }, .. })) = &app.misc_panel {
         // The request stopped waiting (the turn was interrupted): the prompt
         // goes with it.
         if reply.is_closed() {
@@ -300,7 +308,7 @@ fn close(app: &mut App, done: Done) {
         Done::Switch | Done::Upgrade => None,
     };
     match dialog.variant {
-        Variant::MidSession { reply } => {
+        Variant::MidSession { reply, .. } => {
             let choice = match done {
                 Done::Consent(_) => Choice::Consent,
                 Done::Switch => Choice::SwitchDefault,
@@ -644,11 +652,11 @@ fn option_rows(labels: &[String], focus: usize, theme: &Theme) -> Vec<Line<'stat
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_choose_step_opens_on_the_decline_row_and_typing_returns_to_it() {
+    /// A question about Fable for an account with credits, on its choose step.
+    fn choosing(variant: Variant) -> Dialog {
         let (sender, events) = mpsc::unbounded_channel();
         let mut dialog = Dialog {
-            variant: Variant::Command { value: None, substituted_from: None },
+            variant,
             model: "claude-fable-5".into(),
             name: "Fable 5".into(),
             billed: false,
@@ -662,14 +670,28 @@ mod tests {
             events,
         };
         dialog.adopt(Event::Loaded { balance: Some(serde_json::json!({"amount": 5.0, "currency": "USD"})), live: Live::Enabled });
-        let theme = Theme::for_name("dark");
-        let rows = |dialog: &Dialog| -> Vec<String> {
-            dialog
-                .lines(80, "dark", &theme)
-                .iter()
-                .map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect::<String>().trim_end().to_string())
-                .collect()
-        };
+        dialog
+    }
+
+    fn rows(dialog: &Dialog) -> Vec<String> {
+        dialog
+            .lines(80, "dark", &Theme::for_name("dark"))
+            .iter()
+            .map(|line| line.spans.iter().map(|span| span.content.as_ref()).collect::<String>().trim_end().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn a_question_in_a_session_offers_the_model_that_goes_on_instead() {
+        let shown = rows(&choosing(Variant::MidSession { reply: None, fallback: Some("claude-sonnet-5-5".into()) }));
+        assert!(shown.iter().any(|row| row == "  \u{276f} Switch to Sonnet 5.5 and continue"), "{shown:#?}");
+        let shown = rows(&choosing(Variant::MidSession { reply: None, fallback: None }));
+        assert!(shown.iter().any(|row| row == "  \u{276f} Not now"), "{shown:#?}");
+    }
+
+    #[test]
+    fn the_choose_step_opens_on_the_decline_row_and_typing_returns_to_it() {
+        let mut dialog = choosing(Variant::Command { value: None, substituted_from: None });
         let shown = rows(&dialog);
         assert!(shown.iter().any(|row| row == "  \u{276f} No, keep my current model"), "{shown:#?}");
         assert!(shown.iter().any(|row| row == "    Continue with Fable 5"), "{shown:#?}");

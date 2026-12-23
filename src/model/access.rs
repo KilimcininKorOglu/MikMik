@@ -6,6 +6,8 @@ use parking_lot::Mutex;
 
 use serde_json::{Map, Value};
 
+use crate::plan_model::pair;
+
 const RECHECK_WINDOW: Duration = Duration::from_secs(600);
 
 #[derive(Default)]
@@ -60,7 +62,7 @@ pub fn take_restricted_start() -> Option<String> {
 pub fn restricted_notice(current: &str) -> Option<String> {
     let requested = RESTRICTED_START.lock().as_ref()?.0.clone();
     let typed = strip_1m(&lower(&requested)).to_string();
-    let mode_alias = matches!(typed.as_str(), "opusplan" | "haiku" | "best");
+    let mode_alias = pair(&typed).is_some() || matches!(typed.as_str(), "haiku" | "best");
     if !mode_alias && resolve(&requested).to_lowercase() == current.to_lowercase() {
         return None;
     }
@@ -68,7 +70,8 @@ pub fn restricted_notice(current: &str) -> Option<String> {
 }
 
 const FAMILIES: [&str; 4] = ["sonnet", "opus", "haiku", "fable"];
-const ALIASES: [&str; 9] = ["sonnet", "opus", "haiku", "fable", "best", "sonnet[1m]", "opus[1m]", "fable[1m]", "opusplan"];
+pub(crate) const ALIASES: [&str; 11] =
+    ["sonnet", "opus", "haiku", "fable", "best", "sonnet[1m]", "opus[1m]", "fable[1m]", "opusplan", "fableplan", "fablesonnet"];
 const REGIONS: [&str; 7] = ["us", "eu", "apac", "jp", "au", "us-gov", "global"];
 const LEGACY: [&str; 4] = ["claude-opus-4-20250514", "claude-opus-4-1-20250805", "claude-opus-4-0", "claude-opus-4-1"];
 
@@ -138,26 +141,26 @@ fn extends(model: &str, prefix: &str) -> bool {
 fn resolve(model: &str) -> String {
     let trimmed = model.trim();
     let lowered = trimmed.to_lowercase();
-    match strip_1m(&lowered) {
-        "best" => {
-            let fable = super::family_default("fable");
-            if allowed(&fable) { fable } else { super::family_default("opus") }
-        }
-        "opusplan" => {
-            let sonnet = super::family_default("sonnet");
-            if lowered.ends_with("[1m]") { format!("{sonnet}[1m]") } else { sonnet }
-        }
-        _ => crate::requested_model_id(trimmed),
+    let base = strip_1m(&lowered);
+    if let Some(pair) = pair(base) {
+        let run = super::family_default(pair.run);
+        return if lowered.ends_with("[1m]") { format!("{run}[1m]") } else { run };
     }
+    if base == "best" {
+        let fable = super::family_default("fable");
+        return if allowed(&fable) { fable } else { super::family_default("opus") };
+    }
+    crate::requested_model_id(trimmed)
 }
 
 /// The model an alias stands for when no environment variable names another one.
 fn builtin(model: &str) -> Option<String> {
     let base = strip_1m(model);
+    let base = pair(base).map_or(base, |pair| pair.run);
     let latest = super::newest;
     match base {
         "opus" | "best" => latest("opus"),
-        "sonnet" | "opusplan" => latest("sonnet"),
+        "sonnet" => latest("sonnet"),
         "haiku" => latest("haiku"),
         "fable" => latest("fable"),
         _ => {
@@ -383,7 +386,7 @@ fn is_latest(spelled: &str, id: &ModelId) -> bool {
 }
 
 fn narrowed(family: &str, list: &[String]) -> bool {
-    list.iter().filter(|entry| !is_family(entry)).any(|entry| {
+    list.iter().filter(|entry| !is_alias(entry)).any(|entry| {
         entry.find(family).is_some_and(|at| {
             let end = at + family.len();
             end == entry.len() || entry.as_bytes()[end] == b'-'
@@ -782,7 +785,7 @@ pub fn env_default() -> Option<String> {
     let named = crate::env_registry::env_str("ANTHROPIC_DEFAULT_MODEL")?;
     let typed = lower(&named);
     let typed = typed.trim();
-    if matches!(typed, "default" | "inherit") || matches!(strip_1m(typed), "opusplan" | "haiku") {
+    if matches!(typed, "default" | "inherit") || strip_1m(typed) == "haiku" || pair(strip_1m(typed)).is_some() {
         return None;
     }
     let settings = Settings::load();
@@ -1147,10 +1150,9 @@ fn takes_alias(name: &str) -> bool {
 
 fn carriers(name: &str) -> Vec<String> {
     let resolved = resolve(name);
-    if strip_1m(&lower(name)) == "opusplan" {
-        vec![super::family_default("opus"), resolved]
-    } else {
-        vec![resolved]
+    match pair(strip_1m(&lower(name))) {
+        Some(pair) => vec![super::family_default(pair.plan), resolved],
+        None => vec![resolved],
     }
 }
 
@@ -1268,14 +1270,20 @@ fn one_m_refusal(name: &str) -> Option<String> {
 
 const ONE_M_DOCS: &str = "Learn more: https://code.claude.com/docs/en/model-config#extended-context-with-1m";
 
+fn runs_family(typed: &str, family: &str) -> bool {
+    typed.contains(family) || pair(strip_1m(typed.trim())).is_some_and(|pair| pair.uses(family))
+}
+
 fn one_m_unbillable(name: &str) -> Option<String> {
     let typed = lower(name);
-    if typed.contains("opus") && typed.contains("[1m]") && !carriers(name).iter().all(|model| native_1m(model)) && !one_m_billable() && !opus_1m_served() {
+    if !typed.contains("[1m]") || one_m_billable() {
+        return None;
+    }
+    if runs_family(&typed, "opus") && !carriers(name).iter().all(|model| native_1m(model)) && !opus_1m_served() {
         return Some(format!("Opus with 1M context is not available for your account. {ONE_M_DOCS}"));
     }
-    let sonnet = typed.contains("sonnet") && typed.contains("[1m]") || typed.trim() == "opusplan[1m]";
     let legacy = ["claude-sonnet-4-5", "claude-sonnet-4-0", "claude-3-7-sonnet", "claude-3-5-sonnet"].contains(&super::canonical(typed.trim()).as_str());
-    if sonnet && !legacy && !native_1m(&resolve(name)) && !one_m_billable() {
+    if runs_family(&typed, "sonnet") && !legacy && !native_1m(&resolve(name)) {
         return Some(format!("Sonnet with 1M context is not available for your account. {ONE_M_DOCS}"));
     }
     None
@@ -1896,8 +1904,8 @@ pub async fn switch(name: &str, api: &crate::api::ApiClient) -> Result<Pick, Str
 }
 
 fn pin_name(model: &str) -> String {
-    if model == "opusplan" {
-        return "Opus Plan".into();
+    if let Some(pair) = pair(model) {
+        return pair.label.into();
     }
     let id = if is_alias(model) { resolve(model) } else { model.to_string() };
     super::display(&id).unwrap_or(id)
@@ -1905,7 +1913,7 @@ fn pin_name(model: &str) -> String {
 
 fn differs(picked: &str, pinned: &str) -> bool {
     let (a, b) = (resolve(picked), resolve(pinned));
-    picked == "opusplan" || picked == "haiku" || super::canonical(&a) != super::canonical(&b) || lower(&a).ends_with("[1m]") != lower(&b).ends_with("[1m]")
+    pair(picked).is_some() || picked == "haiku" || super::canonical(&a) != super::canonical(&b) || lower(&a).ends_with("[1m]") != lower(&b).ends_with("[1m]")
 }
 
 fn org_cache() -> Option<(String, bool)> {
@@ -2044,6 +2052,16 @@ mod tests {
             assert!(allows("claude-opus-9"), "env_free: {env_free}");
             assert!(!allows("claude-opus-5-5"), "env_free: {env_free}");
         }
+    }
+
+    #[test]
+    fn a_listed_plan_setting_does_not_narrow_the_family_it_ends_with() {
+        if !crate::runtime_env::alone("model::access::tests::a_listed_plan_setting_does_not_narrow_the_family_it_ends_with") {
+            return;
+        }
+        let sonnet = super::super::family_default("sonnet");
+        assert!(ok("claude-sonnet-4-5", &settings(Some(&["sonnet", "fablesonnet"]), false, &[])), "the list permits every version");
+        assert!(!ok(&sonnet, &settings(Some(&["sonnet", "claude-sonnet-4-5"]), false, &[])), "a version narrows it");
     }
 
     #[test]

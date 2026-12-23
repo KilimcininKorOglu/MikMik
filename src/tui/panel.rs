@@ -1238,13 +1238,8 @@ fn status_lines(ctx: &Ctx) -> Vec<Line<'static>> {
         Some(choice) => format!("{choice} ({})", shown(&ctx.model)),
         None => format!("Default ({})", shown(&ctx.model)),
     };
-    // `haiku` and `opusplan` run another model in plan mode, which the row names.
-    let plan_family = match ctx.model_choice.as_deref().map(str::to_ascii_lowercase).as_deref() {
-        Some("haiku") => Some("sonnet"),
-        Some("opusplan") => Some("opus"),
-        _ => None,
-    };
-    if let Some(family) = plan_family {
+    // `haiku` and settings like `opusplan` run another model in plan mode, which the row names.
+    if let Some(family) = ctx.model_choice.as_deref().and_then(crate::plan_model::plan_family) {
         model.push_str(&format!(" \u{b7} {} in plan mode", shown(&crate::model::family_default(family))));
     }
     if let Some(previous) = crate::refusal_fallback::switched_from(&ctx.model) {

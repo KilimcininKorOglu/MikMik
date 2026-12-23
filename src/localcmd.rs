@@ -269,7 +269,7 @@ pub fn prompt_error(typed: &str, args: &str, message: &str) -> LocalTurn {
     turn
 }
 
-const CONFIG_USAGE: &str = "Usage: /config key=value [key=value ...]\n  autoCompact=true|false\n  autoConnectIde=true|false\n  autoScroll=true|false\n  checkpoints=true|false\n  copyFullResponse=true|false\n  copyOnSelect=true|false\n  defaultToAgentsView=true|false\n  editor=normal|vim\n  externalEditorContext=true|false\n  gitignore=true|false\n  idleCompaction=true|false\n  language=<value>\n  leftArrowOpensAgents=true|false\n  model=default|sonnet|opus|haiku|fable|best|sonnet[1m]|opus[1m]|fable[1m]|opusplan\n  notifChannel=auto|iterm2|terminal_bell|iterm2_with_bell|kitty|ghostty|notifications_disabled\n  outputStyle=default|Proactive|Concise|Explanatory|Learning\n  permissionMode=default|plan|acceptEdits|auto|dontAsk\n  prStatus=true|false\n  progressBar=true|false\n  promptSuggestionEnabled=true|false\n  recap=true|false\n  reduceMotion=true|false\n  switchModelsOnFlag=Switch automatically|Ask each time\n  theme=auto|dark|light|light-daltonized|dark-daltonized|light-ansi|dark-ansi\n  thinking=true|false\n  timeFormat=auto|12-hour|24-hour|24-hour-utc\n  tips=true|false\n  turnDuration=true|false\n  useAutoModeDuringPlan=true|false\n  verbose=true|false\n  workflowKeywordTriggerEnabled=true|false\n  workflowSizeGuideline=unrestricted|small|medium|large\n  workflows=true|false\n  worktreeBaseRef=fresh|head";
+const CONFIG_USAGE: &str = "Usage: /config key=value [key=value ...]\n  autoCompact=true|false\n  autoConnectIde=true|false\n  autoScroll=true|false\n  checkpoints=true|false\n  copyFullResponse=true|false\n  copyOnSelect=true|false\n  defaultToAgentsView=true|false\n  editor=normal|vim\n  externalEditorContext=true|false\n  gitignore=true|false\n  idleCompaction=true|false\n  language=<value>\n  leftArrowOpensAgents=true|false\n  model=default|sonnet|opus|haiku|fable|best|sonnet[1m]|opus[1m]|fable[1m]|opusplan|fableplan|fablesonnet\n  notifChannel=auto|iterm2|terminal_bell|iterm2_with_bell|kitty|ghostty|notifications_disabled\n  outputStyle=default|Proactive|Concise|Explanatory|Learning\n  permissionMode=default|plan|acceptEdits|auto|dontAsk\n  prStatus=true|false\n  progressBar=true|false\n  promptSuggestionEnabled=true|false\n  recap=true|false\n  reduceMotion=true|false\n  switchModelsOnFlag=Switch automatically|Ask each time\n  theme=auto|dark|light|light-daltonized|dark-daltonized|light-ansi|dark-ansi\n  thinking=true|false\n  timeFormat=auto|12-hour|24-hour|24-hour-utc\n  tips=true|false\n  turnDuration=true|false\n  useAutoModeDuringPlan=true|false\n  verbose=true|false\n  workflowKeywordTriggerEnabled=true|false\n  workflowSizeGuideline=unrestricted|small|medium|large\n  workflows=true|false\n  worktreeBaseRef=fresh|head";
 
 pub(crate) fn agents_text() -> String {
     let root = crate::runtime_env::var("CLAUDE_CONFIG_DIR").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "~/.claude".into());
@@ -1431,7 +1431,7 @@ pub fn resolve(typed: &str, args: &str, model: &str, is_default: bool, rt: &Runt
             turn
         }
         "model" => {
-            const USAGE: &str = "Usage: /model <name>. Available: sonnet, opus, haiku, fable, best, sonnet[1m], opus[1m], fable[1m], opusplan, default, or a full model ID.";
+            const USAGE: &str = "Usage: /model <name>. Available: sonnet, opus, haiku, fable, best, sonnet[1m], opus[1m], fable[1m], opusplan, fableplan, fablesonnet, default, or a full model ID.";
             let name = args.trim();
             let mut switched = None;
             const SHOW: [&str; 13] = ["list", "show", "display", "current", "view", "get", "check", "describe", "print", "version", "about", "status", "?"];
@@ -1827,6 +1827,8 @@ fn config_set(rt: &Runtime, args: &str, current: &str, is_default: bool, switche
                 "opus[1m]",
                 "fable[1m]",
                 "opusplan",
+                "fableplan",
+                "fablesonnet",
             ],
         ),
         "outputStyle" => (
