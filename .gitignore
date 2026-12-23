@@ -1,4 +1,6 @@
 /target
+# Release manifest signing keys. The private key must never be committed.
+/signing-keys/
 /.DS_Store
 .DS_Store
 __pycache__/
