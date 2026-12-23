@@ -1495,6 +1495,7 @@ pub fn resolve(typed: &str, args: &str, model: &str, is_default: bool, rt: &Runt
                         let fast = crate::fast_mode::model_switched(&resolved);
                         let color = crate::daemon_client::claude_color_level(std::io::stdout().is_terminal()) > 0;
                         let pin = crate::model::access::pin_note(pick.model.as_deref(), false, color);
+                        crate::plan_model::set_setting(pick.model.as_deref());
                         switched = Some(resolved);
                         format!("{substituted}Set model to `{shown}` for this session only{fast}{pin}{hook_lines}")
                     }
@@ -1901,6 +1902,7 @@ fn config_set(rt: &Runtime, args: &str, current: &str, is_default: bool, switche
         let fast = crate::fast_mode::model_switched(&resolved);
         let fast = if was_on { fast.strip_prefix(" \u{b7} Fast mode ON").unwrap_or(fast) } else { fast };
         suffix = format!("{fast}{suffix}");
+        crate::plan_model::set_setting(setting);
         *switched = Some(resolved);
     }
     // Every setting but the output style lives in the user settings file; the

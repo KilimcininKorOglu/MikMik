@@ -348,6 +348,7 @@ pub(super) fn promote(app: &mut App, target: &Option<String>) {
     let previous = std::mem::replace(&mut app.model, resolved.clone());
     app.model_display_id = resolved.clone();
     app.model_choice = target.as_ref().map(|_| PROMOTED.to_string());
+    crate::plan_model::set_setting(app.model_choice.as_deref());
     *app.rt.model.lock().unwrap() = resolved.clone();
     crate::tools::retarget(&mut app.tools, &app.rt, &previous, &resolved);
 }

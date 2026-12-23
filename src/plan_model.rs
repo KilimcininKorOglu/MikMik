@@ -42,8 +42,11 @@ pub(crate) fn long_context_opt_in(model: &str) -> bool {
 }
 
 pub(crate) fn resolve(mode: Mode, base: &str) -> String {
-    let setting = SETTING.read().clone();
-    resolve_with(setting.as_deref(), mode, base)
+    // A refusal moved the whole session to `base`, plan mode included.
+    if crate::refusal_fallback::switched_from(base).is_some() {
+        return base.to_string();
+    }
+    resolve_with(setting().as_deref(), mode, base)
 }
 
 /// The model of a turn in `mode`. The length of the conversation has no part in
@@ -147,3 +150,7 @@ mod tests {
 #[cfg(test)]
 #[path = "plan_model_compact_tests.rs"]
 mod compact_tests;
+
+#[cfg(test)]
+#[path = "plan_model_switch_tests.rs"]
+mod switch_tests;

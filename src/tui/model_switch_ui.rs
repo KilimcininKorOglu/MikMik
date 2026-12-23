@@ -519,6 +519,7 @@ pub(super) fn restore_resumed(app: &mut App, records: &[Value]) {
     let previous = std::mem::replace(&mut app.model, resolved.clone());
     app.model_display_id = resolved.clone();
     app.model_choice = Some(model);
+    crate::plan_model::set_setting(app.model_choice.as_deref());
     *app.rt.model.lock().unwrap() = resolved.clone();
     crate::tools::retarget(&mut app.tools, &app.rt, &previous, &resolved);
 }

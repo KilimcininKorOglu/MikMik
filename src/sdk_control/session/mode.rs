@@ -369,6 +369,7 @@ pub async fn set_model(ctx: Ctx, request: Request) -> HandlerResult {
                 message.billing_origin = crate::api::BillingOrigin::Meta;
                 state.messages.push(message);
             }
+            crate::plan_model::set_setting(pick.model.as_deref());
             leave_auto(state.rt, &applied)
         })
         .await?;

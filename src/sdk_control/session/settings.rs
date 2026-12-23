@@ -1,7 +1,7 @@
 use crate::util::ValueExt;
 use serde_json::{json, Map, Value};
 
-use super::super::{Ctx, HandlerResult, Reply, Request};
+use super::super::{ControlError, Ctx, HandlerResult, Reply, Request};
 use super::{fail, js_typeof};
 
 fn overlay() -> Map<String, Value> {
@@ -160,22 +160,27 @@ pub async fn apply_flag_settings(ctx: Ctx, request: Request) -> HandlerResult {
         }
     }
     if let Some(model) = settings.get("model") {
-        let named = match model {
-            Value::String(name) if !name.trim().eq_ignore_ascii_case("default") => Some(name.clone()),
-            _ => None,
-        };
-        let resolved = named.as_deref().map_or_else(crate::agent::default_model, crate::requested_model_id);
-        ctx.session
-            .with_loop(move |state| {
-                let before = state.rt.model.lock().unwrap_or_else(|error| error.into_inner()).clone();
-                crate::tools::retarget(&mut state.opts.tools, state.rt, &before, &resolved);
-                *state.rt.model.lock().unwrap_or_else(|error| error.into_inner()) = resolved.clone();
-                state.opts.max_tokens = crate::config::max_output_tokens(&resolved);
-                state.opts.model = resolved;
-            })
-            .await?;
+        apply_model(&ctx, model).await?;
     }
     Ok(Reply::ack())
+}
+
+async fn apply_model(ctx: &Ctx, model: &Value) -> Result<(), ControlError> {
+    let named = match model {
+        Value::String(name) if !name.trim().eq_ignore_ascii_case("default") => Some(name.clone()),
+        _ => None,
+    };
+    let resolved = named.as_deref().map_or_else(crate::agent::default_model, crate::requested_model_id);
+    ctx.session
+        .with_loop(move |state| {
+            let before = state.rt.model.lock().unwrap_or_else(|error| error.into_inner()).clone();
+            crate::tools::retarget(&mut state.opts.tools, state.rt, &before, &resolved);
+            *state.rt.model.lock().unwrap_or_else(|error| error.into_inner()) = resolved.clone();
+            state.opts.max_tokens = crate::config::max_output_tokens(&resolved);
+            state.opts.model = resolved;
+            crate::plan_model::set_setting(named.as_deref());
+        })
+        .await
 }
 
 pub async fn get_settings(ctx: Ctx, _request: Request) -> HandlerResult {
@@ -259,7 +264,7 @@ pub async fn update_settings(ctx: Ctx, request: Request) -> HandlerResult {
     }
     if source == Some("userSettings") {
         let Some(crate::effort_command::Named::Level(level)) = crate::effort_command::name(settings["effortLevel"].as_str().unwrap_or("")) else {
-            return Err(super::super::ControlError::coded(
+            return Err(ControlError::coded(
                 "update_settings: effortLevel must be one of low, medium, high, xhigh, max",
                 "invalid_effort_level",
             ));
