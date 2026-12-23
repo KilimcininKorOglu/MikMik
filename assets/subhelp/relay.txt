@@ -1,0 +1,23 @@
+Usage: mikmik relay [options]
+
+Run your own Remote Control server. MikMik sessions connect to it with
+/remote-control, and you follow and answer them from a phone or browser.
+
+A phone that signs in can run commands on your computers. Use HTTPS: set
+--tls-cert and --tls-key, or put a reverse proxy in front of the relay.
+
+Set MIKMIK_RELAY_TOKEN to a token of at least 32 characters, on the relay and
+on each computer. On each computer, also set MIKMIK_RELAY_URL.
+
+Options:
+  --host <host>        Address to listen on (default: 127.0.0.1)
+                       [env: MIKMIK_RELAY_HOST]
+  --port <port>        Port to listen on (default: 8350)
+                       [env: MIKMIK_RELAY_PORT]
+  --public-url <url>   Address that phones use, when a proxy changes it
+                       [env: MIKMIK_RELAY_PUBLIC_URL]
+  --tls-cert <path>    Certificate in PEM format [env: MIKMIK_RELAY_TLS_CERT]
+  --tls-key <path>     Private key in PEM format [env: MIKMIK_RELAY_TLS_KEY]
+  --state-dir <path>   Directory for the list of paired devices
+                       [env: MIKMIK_RELAY_STATE_DIR]
+  -h, --help           Display help for command

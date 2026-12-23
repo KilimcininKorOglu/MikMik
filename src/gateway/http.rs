@@ -1,12 +1,14 @@
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use futures_util::future::BoxFuture;
 use futures_util::stream::BoxStream;
 use futures_util::StreamExt;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::net::TcpListener;
+use tokio::net::{TcpListener, TcpStream};
+use tokio_rustls::server::TlsStream;
 use tokio_util::sync::CancellationToken;
 
 const MAX_HEAD: usize = 16 * 1024;
@@ -179,11 +181,56 @@ impl Server {
     }
 }
 
+/// Decides from the method, the target and the headers alone. It gives the
+/// largest body to read, or the refusal to send without reading the body.
+pub type Admission = Arc<dyn Fn(&str, &str, &Headers) -> Result<usize, Response> + Send + Sync>;
+
+/// Protection for a server that callers without a credential can reach.
+#[derive(Clone)]
+pub struct Guard {
+    pub admit: Admission,
+    /// The longest wait for a TLS handshake and for the rest of a request head.
+    pub head_timeout: Duration,
+    /// The longest wait for the first byte of a request.
+    pub idle_timeout: Duration,
+    /// The longest wait for a complete body.
+    pub body_timeout: Duration,
+}
+
 pub async fn serve(
     hostname: &str,
     port: u16,
     tls: Option<tokio_rustls::TlsAcceptor>,
     max_body: usize,
+    handler: Handler,
+) -> Result<Server, String> {
+    listen(hostname, port, tls, max_body, None, handler).await
+}
+
+pub async fn serve_guarded(
+    hostname: &str,
+    port: u16,
+    tls: Option<tokio_rustls::TlsAcceptor>,
+    guard: Guard,
+    handler: Handler,
+) -> Result<Server, String> {
+    listen(hostname, port, tls, 0, Some(guard), handler).await
+}
+
+async fn accept_tls(acceptor: &tokio_rustls::TlsAcceptor, stream: TcpStream, limit: Option<Duration>) -> Option<TlsStream<TcpStream>> {
+    let accepting = acceptor.accept(stream);
+    match limit {
+        Some(limit) => tokio::time::timeout(limit, accepting).await.ok()?.ok(),
+        None => accepting.await.ok(),
+    }
+}
+
+async fn listen(
+    hostname: &str,
+    port: u16,
+    tls: Option<tokio_rustls::TlsAcceptor>,
+    max_body: usize,
+    guard: Option<Guard>,
     handler: Handler,
 ) -> Result<Server, String> {
     let bind_host = hostname.trim_start_matches('[').trim_end_matches(']');
@@ -211,11 +258,13 @@ pub async fn serve(
             let refuse = accept_refuse.clone();
             let default_host = default_host.clone();
             let tls = tls.clone();
+            let guard = guard.clone();
             tokio::spawn(async move {
-                let conn = Conn { handler, pending, cut, refuse, scheme, default_host, peer: peer.ip(), max_body };
+                let limit = guard.as_ref().map(|guard| guard.head_timeout);
+                let conn = Conn { handler, pending, cut, refuse, scheme, default_host, peer: peer.ip(), max_body, guard };
                 match tls {
                     Some(acceptor) => {
-                        if let Ok(stream) = acceptor.accept(stream).await {
+                        if let Some(stream) = accept_tls(&acceptor, stream, limit).await {
                             conn.run(stream).await;
                         }
                     }
@@ -243,6 +292,7 @@ struct Conn {
     default_host: String,
     peer: IpAddr,
     max_body: usize,
+    guard: Option<Guard>,
 }
 
 struct Head {
@@ -325,6 +375,7 @@ fn reason(status: u16) -> &'static str {
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        409 => "Conflict",
         411 => "Length Required",
         413 => "Payload Too Large",
         414 => "URI Too Long",
@@ -358,7 +409,7 @@ impl Conn {
         R: AsyncRead + Unpin + Send,
         W: AsyncWrite + Unpin + Send,
     {
-        let head = match self.read_head(reader, buffer).await {
+        let head = match self.await_head(reader, buffer).await {
             Ok(head) => head,
             Err(None) => return false,
             Err(Some(status)) => {
@@ -367,7 +418,16 @@ impl Conn {
                 return false;
             }
         };
-        let (body, body_skipped) = match self.read_body(head.framing, reader, buffer).await {
+        let max_body = match self.admitted(&head) {
+            Ok(max_body) => max_body,
+            Err(refusal) => {
+                write_response(writer, refusal, true, head.method == "HEAD", &self.cut, &self.cut).await;
+                let _ = writer.shutdown().await;
+                linger(reader).await;
+                return false;
+            }
+        };
+        let (body, body_skipped) = match self.await_body(head.framing, max_body, reader, buffer).await {
             Taken::Body(body) => (body, false),
             Taken::Skipped => (Vec::new(), true),
             Taken::Gone => return false,
@@ -383,9 +443,35 @@ impl Conn {
         drop(guard);
         if !written || close || signal.is_cancelled() {
             let _ = writer.shutdown().await;
+            if body_skipped {
+                linger(reader).await;
+            }
             return false;
         }
         true
+    }
+
+    fn admitted(&self, head: &Head) -> Result<usize, Response> {
+        match &self.guard {
+            Some(guard) => (guard.admit)(&head.method, &head.target, &head.headers),
+            None => Ok(self.max_body),
+        }
+    }
+
+    async fn await_head<R: AsyncRead + Unpin + Send>(&self, reader: &mut R, buffer: &mut Vec<u8>) -> Result<Head, Option<u16>> {
+        let Some(guard) = &self.guard else { return self.read_head(reader, buffer).await };
+        if buffer.is_empty() && !tokio::time::timeout(guard.idle_timeout, self.read_head_part(reader, buffer)).await.unwrap_or(false) {
+            return Err(None);
+        }
+        tokio::time::timeout(guard.head_timeout, self.read_head(reader, buffer)).await.unwrap_or(Err(None))
+    }
+
+    async fn await_body<R: AsyncRead + Unpin + Send>(&self, framing: Framing, max: usize, reader: &mut R, buffer: &mut Vec<u8>) -> Taken {
+        let reading = read_body(framing, max, reader, buffer);
+        match &self.guard {
+            Some(guard) => tokio::time::timeout(guard.body_timeout, reading).await.unwrap_or(Taken::Gone),
+            None => reading.await,
+        }
     }
 
     /// An error holds the status to refuse with, or none when the client left.
@@ -419,18 +505,6 @@ impl Conn {
                 buffer.extend_from_slice(&chunk[..count]);
                 true
             }
-        }
-    }
-
-    async fn read_body<R: AsyncRead + Unpin + Send>(&self, framing: Framing, reader: &mut R, buffer: &mut Vec<u8>) -> Taken {
-        match framing {
-            Framing::Empty => Taken::Body(Vec::new()),
-            Framing::Chunked => read_chunked(reader, buffer, self.max_body).await.map_or(Taken::Skipped, Taken::Body),
-            Framing::Length(length) if length > self.max_body => Taken::Skipped,
-            Framing::Length(length) => match fill(reader, buffer, length).await {
-                Some(()) => Taken::Body(buffer.drain(..length).collect()),
-                None => Taken::Gone,
-            },
         }
     }
 
@@ -480,6 +554,28 @@ impl Drop for PendingGuard {
 
 fn find_head_end(buffer: &[u8]) -> Option<usize> {
     buffer.windows(4).position(|window| window == b"\r\n\r\n")
+}
+
+async fn read_body<R: AsyncRead + Unpin>(framing: Framing, max: usize, reader: &mut R, buffer: &mut Vec<u8>) -> Taken {
+    match framing {
+        Framing::Empty => Taken::Body(Vec::new()),
+        Framing::Chunked => read_chunked(reader, buffer, max).await.map_or(Taken::Skipped, Taken::Body),
+        Framing::Length(length) if length > max => Taken::Skipped,
+        Framing::Length(length) => match fill(reader, buffer, length).await {
+            Some(()) => Taken::Body(buffer.drain(..length).collect()),
+            None => Taken::Gone,
+        },
+    }
+}
+
+/// Discards what a refused client still sends. A close with unread bytes would
+/// reset the connection, and the client could lose the refusal.
+async fn linger<R: AsyncRead + Unpin>(reader: &mut R) {
+    let discard = async {
+        let mut chunk = [0u8; 8192];
+        while matches!(reader.read(&mut chunk).await, Ok(count) if count > 0) {}
+    };
+    let _ = tokio::time::timeout(Duration::from_secs(2), discard).await;
 }
 
 /// Reads until the buffer holds `wanted` bytes.
@@ -650,8 +746,6 @@ pub fn once(bytes: Vec<u8>) -> BoxStream<'static, Result<Vec<u8>, String>> {
 mod tests {
     use super::*;
     use std::sync::Mutex;
-    use std::time::Duration;
-    use tokio::net::TcpStream;
 
     /// A server that answers 200 and records the path and body of each request
     /// that reaches its handler.
@@ -725,6 +819,29 @@ mod tests {
         }
         let seen = seen.lock().unwrap().clone();
         assert_eq!(seen, ["/chunked (skipped)"; 4]);
+        server.stop_now();
+    }
+
+    // A caller without a credential must not hold a connection for as long as
+    // it likes. `exchange` fails when the server keeps the connection.
+    #[tokio::test]
+    async fn a_guarded_server_cuts_a_client_that_stops_sending() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let record = seen.clone();
+        let handler: Handler = Arc::new(move |request: Request| {
+            record.lock().unwrap().push(request.body);
+            Box::pin(async { Response::text(200, "ok") })
+        });
+        let limit = Duration::from_millis(200);
+        let guard = Guard { admit: Arc::new(|_, _, _| Ok(8)), head_timeout: limit, idle_timeout: limit, body_timeout: limit };
+        let server = serve_guarded("127.0.0.1", 0, None, guard, handler).await.unwrap();
+        for raw in ["", "GET / HTTP/1.1\r\nHost: a\r\n", "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\nab"] {
+            assert_eq!(exchange(server.port, raw.as_bytes()).await, "", "{raw:?}");
+        }
+        assert_eq!(*seen.lock().unwrap(), Vec::<Vec<u8>>::new());
+        let whole = "POST / HTTP/1.1\r\nHost: a\r\nConnection: close\r\nContent-Length: 2\r\n\r\nab";
+        assert!(exchange(server.port, whole.as_bytes()).await.starts_with("HTTP/1.1 200 "));
+        assert_eq!(*seen.lock().unwrap(), [b"ab".to_vec()]);
         server.stop_now();
     }
 }

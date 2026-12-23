@@ -296,6 +296,8 @@ Commands:
                                         (transcripts, tasks, file history, and
                                         its entry in ~/.claude.json) from this
                                         computer only
+  relay [options]                       Run your own Remote Control server for
+                                        phones and browsers
   respawn [options] [id]                Restart a background session, or all of
                                         them with --all, so it runs the current
                                         MikMik version

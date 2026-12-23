@@ -16,7 +16,7 @@ pub(crate) mod pem;
 mod pg;
 pub(crate) mod schema;
 mod serve;
-mod session;
+pub(crate) mod session;
 mod store;
 mod upstream;
 mod wif;

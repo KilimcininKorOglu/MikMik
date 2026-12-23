@@ -116,6 +116,7 @@ mod config;
 mod config_guard;
 mod startup_guards;
 mod temp_root;
+mod relay;
 mod release_verify;
 mod bg;
 mod bg_argv;
@@ -991,6 +992,11 @@ enum Command {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         rest: Vec<String>,
     },
+    /// Run a Remote Control server
+    Relay {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        rest: Vec<String>,
+    },
     /// The old spelling of `purge` (hidden)
     #[command(hide = true)]
     Project {
@@ -1175,6 +1181,7 @@ fn subcommand_help(cmd: &str) -> Option<&'static str> {
         "mcp" => include_str!("../assets/mcp_help.txt"),
         "plugin" | "plugins" => include_str!("../assets/subhelp/plugin.txt"),
         "purge" => include_str!("../assets/subhelp/purge.txt"),
+        "relay" => include_str!("../assets/subhelp/relay.txt"),
         "project" => include_str!("../assets/subhelp/project.txt"),
         "respawn" => include_str!("../assets/subhelp/respawn.txt"),
         "rm" => include_str!("../assets/subhelp/rm.txt"),
@@ -1252,7 +1259,7 @@ fn nested_help(cmd: &str, sub: &str) -> Option<(&'static str, i32)> {
 
 const SUBCOMMANDS: &[&str] = &[
     "accept-program", "agents", "attach", "auth", "auto-mode", "doctor", "gateway", "import", "install", "logs",
-    "mcp", "plugin", "plugins", "purge", "respawn", "rm", "setup-token", "stop", "kill",
+    "mcp", "plugin", "plugins", "purge", "relay", "respawn", "rm", "setup-token", "stop", "kill",
     "ultrareview", "update", "upgrade", "project", "design-login",
     "apply-project-settings", "import-conversations", "edit-hook", "edit-permission-rules",
     "edit-memory-settings", "edit-skill-overrides", "edit-sandbox-settings", "edit-chrome-settings",
@@ -10826,6 +10833,12 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
                 return Ok(0);
             }
             Ok(gateway::run(&rest).await)
+        }
+        Command::Relay { rest } => {
+            if rest_help("relay", &rest) {
+                return Ok(0);
+            }
+            Ok(relay::run(&rest).await)
         }
         Command::Ultrareview { rest } => {
             let cwd = std::env::current_dir()?;
