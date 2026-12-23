@@ -32692,6 +32692,7 @@ mod hunt2_fix_tests {
     #[tokio::test]
     async fn reader_forbidden_reply_keeps_the_prompt_last_without_enabling_login_replay() {
         use crate::terminal_io::screen_reader;
+        if !crate::runtime_env::alone("tui::hunt2_fix_tests::reader_forbidden_reply_keeps_the_prompt_last_without_enabling_login_replay") { return; }
         let (mut app, cwd) = app();
         app.fullscreen = false;
         app.mode = Mode::Auto;

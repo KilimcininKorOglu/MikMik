@@ -4137,6 +4137,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_outcome_branch_is_made_without_the_global_git_config_under_the_git_proxy() {
+        if !crate::runtime_env::alone("runner::session::tests::the_outcome_branch_is_made_without_the_global_git_config_under_the_git_proxy") { return; }
         let proxied = outcome_command(true);
         let envs: Vec<(String, Option<String>)> = proxied.as_std().get_envs().map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned()))).collect();
         assert!(envs.contains(&("GIT_CONFIG_GLOBAL".into(), Some("/dev/null".into()))), "{envs:?}");

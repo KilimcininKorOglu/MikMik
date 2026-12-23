@@ -154,6 +154,31 @@ pub(crate) fn http_builder() -> reqwest::ClientBuilder {
     builder
 }
 
+/// Runs `test` (its full path) again in a process of its own and returns true
+/// only there, so that the caller runs its body where no other test has changed
+/// the session environment. The process does not inherit the variables of a
+/// Claude Code session that started the test run.
+#[cfg(test)]
+pub(crate) fn alone(test: &str) -> bool {
+    const MARKER: &str = "MIKMIK_TEST_ALONE";
+    const SESSION: [&str; 4] = ["CLAUDECODE", "CLAUDE_CODE_", "ENABLE_PROMPT_CACHING", "FORCE_PROMPT_CACHING"];
+    if std::env::var(MARKER).is_ok_and(|name| name == test) {
+        return true;
+    }
+    let mut child = Command::new(std::env::current_exe().unwrap());
+    child.args(["--exact", test]).env(MARKER, test);
+    for (name, _) in std::env::vars_os() {
+        if SESSION.iter().any(|prefix| name.to_string_lossy().starts_with(prefix)) {
+            child.env_remove(name);
+        }
+    }
+    let output = child.output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    // A misspelled path runs no test and still exits with success.
+    assert!(output.status.success() && stdout.contains("1 passed"), "{stdout}\n{}", String::from_utf8_lossy(&output.stderr));
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

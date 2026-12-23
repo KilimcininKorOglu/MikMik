@@ -14712,6 +14712,7 @@ mod model_fork_tests {
 
     #[tokio::test(flavor = "current_thread")]
     async fn a_side_question_sends_the_main_tools_and_reads_the_main_tail() {
+        if !crate::runtime_env::alone("agent::model_fork_tests::a_side_question_sends_the_main_tools_and_reads_the_main_tail") { return; }
         let dir = std::env::temp_dir().join(format!("side-fork-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let (url, seen) = messages_api().await;

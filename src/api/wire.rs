@@ -527,6 +527,7 @@ mod tests {
 
     #[test]
     fn an_agents_own_cache_ttl_decides_when_no_setting_does() {
+        if !crate::runtime_env::alone("api::wire::tests::an_agents_own_cache_ttl_decides_when_no_setting_does") { return; }
         assert!(source_ttl_1h("agent", false, Some("1h")));
         assert!(!source_ttl_1h("agent", true, Some("5m")));
         assert!(!source_ttl_1h("agent", false, None));
@@ -534,6 +535,7 @@ mod tests {
 
     #[test]
     fn overage_holds_an_agents_hour_and_the_subscriber_hour_to_five_minutes() {
+        if !crate::runtime_env::alone("api::wire::tests::overage_holds_an_agents_hour_and_the_subscriber_hour_to_five_minutes") { return; }
         assert!(ttl_1h("agent", true, false, Some("1h")));
         assert!(!ttl_1h("agent", true, true, Some("1h")));
         assert!(!ttl_1h("agent", true, true, Some("5m")));
