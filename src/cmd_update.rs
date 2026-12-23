@@ -621,8 +621,10 @@ pub(crate) fn running_installation() -> (&'static str, Option<&'static str>) {
     (kind.name(), manager)
 }
 
-fn record_method(method: &str, extra: &[(&str, Value)]) {
-    let _ = config::transact_global(|root| {
+/// Saves the installation method and reports a failed save. Returns whether it
+/// was saved.
+fn record_method(method: &str, extra: &[(&str, Value)]) -> bool {
+    let saved = config::transact_global(|root| {
         if let Some(object) = root.as_object_mut() {
             object.insert("installMethod".into(), Value::String(method.to_string()));
             for (key, value) in extra {
@@ -631,6 +633,10 @@ fn record_method(method: &str, extra: &[(&str, Value)]) {
         }
         Ok(())
     });
+    if let Err(error) = &saved {
+        err(&format!("Couldn't save the installation method: {error}\n"));
+    }
+    saved.is_ok()
 }
 
 struct Policy {
@@ -1221,8 +1227,9 @@ fn report_diagnosis(diagnosis: &Diagnosis, style: &Style) {
 fn save_first_method(kind: InstallType) {
     out("\nSaving the installation method\u{2026}\n");
     let recorded = kind.method();
-    record_method(recorded, &[]);
-    out(&format!("Installation method set to: {recorded}\n"));
+    if record_method(recorded, &[]) {
+        out(&format!("Installation method set to: {recorded}\n"));
+    }
 }
 
 fn correct_method(diagnosis: &Diagnosis, style: &Style) {
@@ -1237,8 +1244,9 @@ fn correct_method(diagnosis: &Diagnosis, style: &Style) {
     out(&format!("Config expects: {configured} installation\n"));
     out(&format!("Currently running: {running}\n"));
     out(&format!("{}\n", style.yellow(&format!("Updating the {running} installation you're using"))));
-    record_method(expected, &[]);
-    out(&format!("Installation method set to: {expected}\n"));
+    if record_method(expected, &[]) {
+        out(&format!("Installation method set to: {expected}\n"));
+    }
 }
 
 pub async fn run(settings: Option<&str>, sources: Option<&str>, bare: bool) -> i32 {
@@ -1412,6 +1420,23 @@ mod tests {
         assert!(paths.first().is_some_and(|path| path.ends_with(".zshrc")));
         assert!(paths.last().is_some_and(|path| path.ends_with("config.fish")));
         assert!(paths.iter().any(|path| path.ends_with(".bashrc")));
+    }
+
+    #[test]
+    fn an_unsaved_installation_method_is_not_reported_as_saved() {
+        if !crate::runtime_env::alone("cmd_update::tests::an_unsaved_installation_method_is_not_reported_as_saved") {
+            return;
+        }
+        let dir = crate::util::test_kit::scratch("record-method");
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &dir);
+        assert!(record_method("native", &[]));
+        assert_eq!(recorded_method().as_deref(), Some("native"));
+
+        let file = dir.join("not-a-directory");
+        std::fs::write(&file, b"").unwrap();
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", file.join("config"));
+        assert!(!record_method("native", &[]), "nothing was written");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
 
