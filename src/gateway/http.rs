@@ -249,34 +249,68 @@ struct Head {
     method: String,
     target: String,
     headers: Headers,
+    framing: Framing,
     close: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Framing {
+    Empty,
+    Length(usize),
+    Chunked,
+}
+
+/// Reads how the body is delimited. A request that says it in two ways, or in a
+/// way that a proxy in front of the server can read differently, is refused:
+/// the two would split one connection into different requests (RFC 9112, 6.3).
+fn framing(headers: &Headers) -> Option<Framing> {
+    match (headers.get("transfer-encoding"), headers.get("content-length")) {
+        (None, None) => Some(Framing::Empty),
+        (Some(coding), None) => coding.eq_ignore_ascii_case("chunked").then_some(Framing::Chunked),
+        (None, Some(length)) if length.bytes().all(|byte| byte.is_ascii_digit()) => length.parse().ok().map(Framing::Length),
+        _ => None,
+    }
+}
+
+fn parse_request_line(line: &str) -> Option<(&str, &str, &str)> {
+    let mut parts = line.split(' ');
+    let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
+    let whole = parts.next().is_none() && version.starts_with("HTTP/1.") && !method.is_empty() && !target.is_empty();
+    whole.then_some((method, target, version))
+}
+
+fn parse_header(line: &str) -> Option<(String, String)> {
+    let (name, value) = line.split_once(':')?;
+    let token = !name.is_empty() && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte));
+    let one_line = !value.contains(['\r', '\n', '\0']);
+    (token && one_line).then(|| (name.to_ascii_lowercase(), value.trim().to_string()))
 }
 
 fn parse_head(raw: &[u8]) -> Option<Head> {
     let text = std::str::from_utf8(raw).ok()?;
     let mut lines = text.split("\r\n");
-    let request_line = lines.next()?;
-    let mut parts = request_line.split(' ');
-    let method = parts.next()?.to_string();
-    let target = parts.next()?.to_string();
-    let version = parts.next()?;
-    if parts.next().is_some() || !version.starts_with("HTTP/1.") || method.is_empty() || target.is_empty() {
-        return None;
-    }
-    let mut headers = Headers::new();
-    for line in lines {
-        if line.is_empty() {
-            continue;
-        }
-        let (name, value) = line.split_once(':')?;
-        if name.is_empty() || name.contains(' ') {
-            return None;
-        }
-        headers.0.push((name.to_ascii_lowercase(), value.trim().to_string()));
-    }
+    let (method, target, version) = parse_request_line(lines.next()?)?;
+    let headers = Headers(lines.filter(|line| !line.is_empty()).map(parse_header).collect::<Option<Vec<_>>>()?);
+    let framing = framing(&headers)?;
     let connection = headers.get("connection").unwrap_or_default().to_ascii_lowercase();
     let close = if version == "HTTP/1.0" { !connection.contains("keep-alive") } else { connection.contains("close") };
-    Some(Head { method, target, headers, close })
+    Some(Head { method: method.to_string(), target: target.to_string(), headers, framing, close })
+}
+
+enum Taken {
+    Body(Vec<u8>),
+    Skipped,
+    Gone,
+}
+
+fn origin_form(target: &str) -> String {
+    if target.starts_with('/') {
+        return target.to_string();
+    }
+    match reqwest::Url::parse(target) {
+        Ok(url) => format!("{}{}", url.path(), url.query().map(|query| format!("?{query}")).unwrap_or_default()),
+        Err(_) => format!("/{target}"),
+    }
 }
 
 fn reason(status: u16) -> &'static str {
@@ -315,105 +349,122 @@ impl Conn {
     async fn run<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(self, stream: S) {
         let (mut reader, mut writer) = tokio::io::split(stream);
         let mut buffer: Vec<u8> = Vec::new();
+        while self.exchange(&mut reader, &mut writer, &mut buffer).await {}
+    }
+
+    /// Serves one request. False ends the connection.
+    async fn exchange<R, W>(&self, reader: &mut R, writer: &mut W, buffer: &mut Vec<u8>) -> bool
+    where
+        R: AsyncRead + Unpin + Send,
+        W: AsyncWrite + Unpin + Send,
+    {
+        let head = match self.read_head(reader, buffer).await {
+            Ok(head) => head,
+            Err(None) => return false,
+            Err(Some(status)) => {
+                let refusal = format!("HTTP/1.1 {status} {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", reason(status));
+                let _ = writer.write_all(refusal.as_bytes()).await;
+                return false;
+            }
+        };
+        let (body, body_skipped) = match self.read_body(head.framing, reader, buffer).await {
+            Taken::Body(body) => (body, false),
+            Taken::Skipped => (Vec::new(), true),
+            Taken::Gone => return false,
+        };
+        let close = head.close || body_skipped;
+        let head_only = head.method == "HEAD";
+        let signal = self.cut.child_token();
+        let request = self.request(head, body, body_skipped, signal.clone());
+        self.pending.fetch_add(1, Ordering::SeqCst);
+        let guard = PendingGuard(self.pending.clone());
+        let Some(response) = self.answer(request, reader, buffer, &signal).await else { return false };
+        let written = write_response(writer, response, close, head_only, &self.cut, &signal).await;
+        drop(guard);
+        if !written || close || signal.is_cancelled() {
+            let _ = writer.shutdown().await;
+            return false;
+        }
+        true
+    }
+
+    /// An error holds the status to refuse with, or none when the client left.
+    async fn read_head<R: AsyncRead + Unpin + Send>(&self, reader: &mut R, buffer: &mut Vec<u8>) -> Result<Head, Option<u16>> {
+        let end = loop {
+            if let Some(end) = find_head_end(buffer) {
+                break end;
+            }
+            if buffer.len() > MAX_HEAD {
+                return Err(Some(431));
+            }
+            if !self.read_head_part(reader, buffer).await {
+                return Err(None);
+            }
+        };
+        let head = parse_head(&buffer[..end]).ok_or(Some(400))?;
+        buffer.drain(..end + 4);
+        Ok(head)
+    }
+
+    async fn read_head_part<R: AsyncRead + Unpin + Send>(&self, reader: &mut R, buffer: &mut Vec<u8>) -> bool {
+        let mut chunk = [0u8; 8192];
+        let read = tokio::select! {
+            _ = self.cut.cancelled() => return false,
+            _ = self.refuse.cancelled(), if buffer.is_empty() => return false,
+            read = reader.read(&mut chunk) => read,
+        };
+        match read {
+            Ok(0) | Err(_) => false,
+            Ok(count) => {
+                buffer.extend_from_slice(&chunk[..count]);
+                true
+            }
+        }
+    }
+
+    async fn read_body<R: AsyncRead + Unpin + Send>(&self, framing: Framing, reader: &mut R, buffer: &mut Vec<u8>) -> Taken {
+        match framing {
+            Framing::Empty => Taken::Body(Vec::new()),
+            Framing::Chunked => read_chunked(reader, buffer, self.max_body).await.map_or(Taken::Skipped, Taken::Body),
+            Framing::Length(length) if length > self.max_body => Taken::Skipped,
+            Framing::Length(length) => match fill(reader, buffer, length).await {
+                Some(()) => Taken::Body(buffer.drain(..length).collect()),
+                None => Taken::Gone,
+            },
+        }
+    }
+
+    fn request(&self, head: Head, body: Vec<u8>, body_skipped: bool, signal: CancellationToken) -> Request {
+        let host = head.headers.get("host").filter(|host| !host.is_empty()).unwrap_or_else(|| self.default_host.clone());
+        Request {
+            url: format!("{}://{host}{}", self.scheme, origin_form(&head.target)),
+            method: head.method,
+            headers: head.headers,
+            body,
+            peer: Some(self.peer),
+            signal,
+            body_skipped,
+        }
+    }
+
+    async fn answer<R: AsyncRead + Unpin + Send>(
+        &self,
+        request: Request,
+        reader: &mut R,
+        buffer: &mut Vec<u8>,
+        signal: &CancellationToken,
+    ) -> Option<Response> {
+        let mut answer = (self.handler)(request);
         loop {
-            let head_end = loop {
-                if let Some(end) = find_head_end(&buffer) {
-                    break Some(end);
-                }
-                if buffer.len() > MAX_HEAD {
-                    let _ = writer.write_all(b"HTTP/1.1 431 Request Header Fields Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
-                    return;
-                }
-                let mut chunk = [0u8; 8192];
-                let read = tokio::select! {
-                    _ = self.cut.cancelled() => return,
-                    _ = self.refuse.cancelled(), if buffer.is_empty() => return,
-                    read = reader.read(&mut chunk) => read,
-                };
-                match read {
-                    Ok(0) | Err(_) => break None,
+            let mut chunk = [0u8; 4096];
+            tokio::select! {
+                biased;
+                _ = self.cut.cancelled() => { signal.cancel(); return None; }
+                response = &mut answer => return Some(response),
+                read = reader.read(&mut chunk), if !signal.is_cancelled() => match read {
+                    Ok(0) | Err(_) => signal.cancel(),
                     Ok(count) => buffer.extend_from_slice(&chunk[..count]),
-                }
-            };
-            let Some(head_end) = head_end else { return };
-            let Some(head) = parse_head(&buffer[..head_end]) else {
-                let _ = writer.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
-                return;
-            };
-            buffer.drain(..head_end + 4);
-            let mut close = head.close;
-            let length = head.headers.get("content-length").and_then(|value| value.trim().parse::<usize>().ok());
-            let chunked = head.headers.get("transfer-encoding").is_some_and(|value| value.to_ascii_lowercase().contains("chunked"));
-            let mut body_skipped = false;
-            let body = if chunked && length.is_none() {
-                match read_chunked(&mut reader, &mut buffer, self.max_body).await {
-                    Some(body) => body,
-                    None => {
-                        body_skipped = true;
-                        close = true;
-                        Vec::new()
-                    }
-                }
-            } else if let Some(length) = length {
-                if length > self.max_body {
-                    body_skipped = true;
-                    close = true;
-                    Vec::new()
-                } else {
-                    while buffer.len() < length {
-                        let mut chunk = vec![0u8; (length - buffer.len()).min(65536)];
-                        match reader.read(&mut chunk).await {
-                            Ok(0) | Err(_) => return,
-                            Ok(count) => buffer.extend_from_slice(&chunk[..count]),
-                        }
-                    }
-                    buffer.drain(..length).collect()
-                }
-            } else {
-                Vec::new()
-            };
-            let host = head.headers.get("host").filter(|host| !host.is_empty()).unwrap_or_else(|| self.default_host.clone());
-            let target = if head.target.starts_with('/') {
-                head.target.clone()
-            } else {
-                reqwest::Url::parse(&head.target).map(|url| format!("{}{}", url.path(), url.query().map(|query| format!("?{query}")).unwrap_or_default())).unwrap_or_else(|_| format!("/{}", head.target))
-            };
-            let signal = self.cut.child_token();
-            let request = Request {
-                method: head.method.clone(),
-                url: format!("{}://{host}{target}", self.scheme),
-                headers: head.headers,
-                body,
-                peer: Some(self.peer),
-                signal: signal.clone(),
-                body_skipped,
-            };
-            self.pending.fetch_add(1, Ordering::SeqCst);
-            let guard = PendingGuard(self.pending.clone());
-            let handler = self.handler.clone();
-            let mut answer = Box::pin(handler(request));
-            let response = loop {
-                let mut chunk = [0u8; 4096];
-                tokio::select! {
-                    biased;
-                    _ = self.cut.cancelled() => { signal.cancel(); break None; }
-                    response = &mut answer => break Some(response),
-                    read = reader.read(&mut chunk), if !signal.is_cancelled() => match read {
-                        Ok(0) | Err(_) => signal.cancel(),
-                        Ok(count) => buffer.extend_from_slice(&chunk[..count]),
-                    },
-                }
-            };
-            let Some(response) = response else {
-                drop(guard);
-                return;
-            };
-            let head_only = head.method == "HEAD";
-            let written = write_response(&mut writer, response, close, head_only, &self.cut, &signal).await;
-            drop(guard);
-            if !written || close || signal.is_cancelled() {
-                let _ = writer.shutdown().await;
-                return;
+                },
             }
         }
     }
@@ -431,37 +482,71 @@ fn find_head_end(buffer: &[u8]) -> Option<usize> {
     buffer.windows(4).position(|window| window == b"\r\n\r\n")
 }
 
+/// Reads until the buffer holds `wanted` bytes.
+async fn fill<R: AsyncRead + Unpin>(reader: &mut R, buffer: &mut Vec<u8>, wanted: usize) -> Option<()> {
+    while buffer.len() < wanted {
+        let mut chunk = vec![0u8; (wanted - buffer.len()).min(65536)];
+        match reader.read(&mut chunk).await {
+            Ok(0) | Err(_) => return None,
+            Ok(count) => buffer.extend_from_slice(&chunk[..count]),
+        }
+    }
+    Some(())
+}
+
+/// Takes one line of a chunked body. A line is held to the size of a head, so
+/// a client cannot grow the buffer with a line that never ends.
+async fn read_line<R: AsyncRead + Unpin>(reader: &mut R, buffer: &mut Vec<u8>) -> Option<String> {
+    loop {
+        if let Some(end) = buffer.windows(2).position(|window| window == b"\r\n") {
+            let line = String::from_utf8_lossy(&buffer[..end]).into_owned();
+            buffer.drain(..end + 2);
+            return Some(line);
+        }
+        if buffer.len() > MAX_HEAD {
+            return None;
+        }
+        let mut chunk = [0u8; 4096];
+        match reader.read(&mut chunk).await {
+            Ok(0) | Err(_) => return None,
+            Ok(count) => buffer.extend_from_slice(&chunk[..count]),
+        }
+    }
+}
+
+fn chunk_size(line: &str) -> Option<usize> {
+    let size = line.split(';').next()?.trim();
+    size.bytes().all(|byte| byte.is_ascii_hexdigit()).then(|| usize::from_str_radix(size, 16).ok()).flatten()
+}
+
+async fn skip_trailers<R: AsyncRead + Unpin>(reader: &mut R, buffer: &mut Vec<u8>) -> Option<()> {
+    let mut read = 0;
+    while read <= MAX_HEAD {
+        let line = read_line(reader, buffer).await?;
+        if line.is_empty() {
+            return Some(());
+        }
+        read += line.len();
+    }
+    None
+}
+
 async fn read_chunked<R: AsyncRead + Unpin>(reader: &mut R, buffer: &mut Vec<u8>, max: usize) -> Option<Vec<u8>> {
     let mut body = Vec::new();
     loop {
-        let line_end = loop {
-            if let Some(end) = buffer.windows(2).position(|window| window == b"\r\n") {
-                break end;
-            }
-            let mut chunk = [0u8; 4096];
-            match reader.read(&mut chunk).await {
-                Ok(0) | Err(_) => return None,
-                Ok(count) => buffer.extend_from_slice(&chunk[..count]),
-            }
-        };
-        let size_text = String::from_utf8_lossy(&buffer[..line_end]).to_string();
-        let size = usize::from_str_radix(size_text.split(';').next()?.trim(), 16).ok()?;
-        buffer.drain(..line_end + 2);
-        if body.len() + size > max {
+        let size = chunk_size(&read_line(reader, buffer).await?)?;
+        if size == 0 {
+            return skip_trailers(reader, buffer).await.map(|()| body);
+        }
+        if size > max - body.len() {
             return None;
         }
-        while buffer.len() < size + 2 {
-            let mut chunk = [0u8; 8192];
-            match reader.read(&mut chunk).await {
-                Ok(0) | Err(_) => return None,
-                Ok(count) => buffer.extend_from_slice(&chunk[..count]),
-            }
+        fill(reader, buffer, size + 2).await?;
+        if &buffer[size..size + 2] != b"\r\n" {
+            return None;
         }
         body.extend_from_slice(&buffer[..size]);
         buffer.drain(..size + 2);
-        if size == 0 {
-            return Some(body);
-        }
     }
 }
 
@@ -559,4 +644,87 @@ pub fn tls_acceptor(cert_pem: &str, key_pem: &str) -> Result<tokio_rustls::TlsAc
 
 pub fn once(bytes: Vec<u8>) -> BoxStream<'static, Result<Vec<u8>, String>> {
     futures_util::stream::once(async move { Ok(bytes) }).boxed()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+    use std::time::Duration;
+    use tokio::net::TcpStream;
+
+    /// A server that answers 200 and records the path and body of each request
+    /// that reaches its handler.
+    async fn recording() -> (Server, Arc<Mutex<Vec<String>>>) {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let record = seen.clone();
+        let handler: Handler = Arc::new(move |request: Request| {
+            let path = request.parsed_url().path().to_string();
+            let body = if request.body_skipped { "(skipped)".into() } else { String::from_utf8_lossy(&request.body) };
+            record.lock().unwrap().push(format!("{path} {body}"));
+            Box::pin(async { Response::text(200, "ok") })
+        });
+        (serve("127.0.0.1", 0, None, 1024, handler).await.unwrap(), seen)
+    }
+
+    async fn exchange(port: u16, raw: &[u8]) -> String {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        // The server can refuse and close before it has read everything.
+        let _ = stream.write_all(raw).await;
+        let mut answer = Vec::new();
+        let read = tokio::time::timeout(Duration::from_secs(10), stream.read_to_end(&mut answer)).await;
+        let _ = read.expect("the server ends the connection");
+        String::from_utf8_lossy(&answer).into_owned()
+    }
+
+    // RFC 9112, 6.3: a proxy that trusts one header and a server that trusts
+    // the other would disagree on where the next request starts.
+    #[tokio::test]
+    async fn a_request_with_an_ambiguous_body_length_reaches_no_handler() {
+        let (server, seen) = recording().await;
+        let smuggled = "0\r\n\r\nGET /smuggled HTTP/1.1\r\nHost: a\r\nConnection: close\r\n\r\n";
+        for framing in [
+            "Content-Length: 5\r\nTransfer-Encoding: chunked",
+            "Transfer-Encoding: chunked\r\nContent-Length: 5",
+            "Content-Length: 5\r\nContent-Length: 6",
+            "Content-Length: +5",
+            "Content-Length: 5x",
+            "Content-Length: 99999999999999999999999999",
+            "Transfer-Encoding: xchunked",
+            "Transfer-Encoding: chunked, identity",
+            "Transfer-Encoding\t: chunked",
+            "X-Note: a\nTransfer-Encoding: chunked",
+        ] {
+            let answer = exchange(server.port, format!("POST /first HTTP/1.1\r\nHost: a\r\n{framing}\r\n\r\n{smuggled}").as_bytes()).await;
+            assert!(answer.starts_with("HTTP/1.1 400 "), "{framing:?}: {answer}");
+            assert_eq!(answer.matches("HTTP/1.1 ").count(), 1, "{framing:?}: {answer}");
+        }
+        assert_eq!(*seen.lock().unwrap(), Vec::<String>::new());
+        server.stop_now();
+    }
+
+    #[tokio::test]
+    async fn a_chunked_body_with_a_trailer_leaves_the_next_request_whole() {
+        let (server, seen) = recording().await;
+        let raw = "POST /first HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: Chunked\r\n\r\n3\r\nabc\r\n2;x=1\r\nde\r\n0\r\nX-Sum: 1\r\n\r\nPOST /second HTTP/1.1\r\nHost: a\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi";
+        let answer = exchange(server.port, raw.as_bytes()).await;
+        assert_eq!(answer.matches("HTTP/1.1 200 ").count(), 2, "{answer}");
+        assert_eq!(*seen.lock().unwrap(), ["/first abcde", "/second hi"]);
+        server.stop_now();
+    }
+
+    // A chunk size near the integer limit wrapped around the size check, and a
+    // size line without an end grew the buffer for as long as the client sent.
+    #[tokio::test]
+    async fn a_malformed_or_endless_chunk_ends_the_connection_without_its_bytes() {
+        let (server, seen) = recording().await;
+        let endless = format!("1\r\na\r\n{}", "0".repeat(256 * 1024));
+        for body in ["1\r\na\r\nffffffffffffffff\r\nb", "1\r\nab\r\n0\r\n\r\n", "+1\r\na\r\n0\r\n\r\n", endless.as_str()] {
+            let raw = format!("POST /chunked HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n{body}");
+            exchange(server.port, raw.as_bytes()).await;
+        }
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen, ["/chunked (skipped)"; 4]);
+        server.stop_now();
+    }
 }
