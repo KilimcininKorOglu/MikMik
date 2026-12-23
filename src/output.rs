@@ -3392,7 +3392,7 @@ pub async fn run(
 
     let turn_model = {
         let mode = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode;
-        crate::plan_model::resolve(mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()), false)
+        crate::plan_model::resolve(mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()))
     };
     crate::model_client_data::wait_for_model(&turn_model, rt.single_shot).await;
     let scope = rt.api.request_scope()?;

@@ -5899,7 +5899,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         if let Some(fetch) = flag_fetch.as_mut().filter(|fetch| !fetch.is_finished()) {
             let turn_model = {
                 let mode = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode;
-                crate::plan_model::resolve(mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()), false)
+                crate::plan_model::resolve(mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()))
             };
             crate::model_client_data::wait_with_session_fetch(&turn_model, true, fetch).await;
         }

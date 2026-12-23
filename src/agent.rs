@@ -15519,7 +15519,7 @@ async fn run_subagent_unboxed(
     let custom_agent = custom_agent.map(|agent| if teammate { teammate_agent(agent, teammate_task_list_tools(&rt)) } else { agent });
     let launch_model = model_override.clone().unwrap_or_else(|| {
         let mode = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode;
-        crate::plan_model::resolve(mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()), false)
+        crate::plan_model::resolve(mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()))
     });
     crate::model_client_data::wait_for_model(&launch_model, rt.single_shot).await;
     if task.forked {
@@ -16178,7 +16178,7 @@ fn prepare_subagent(
         && web_fetch_agent.is_some_and(|agent| {
             crate::tool_pool::web_fetch_available(rt) && agent_tool_allowed(agent, "WebFetch")
         });
-    let model = model_override.unwrap_or_else(|| crate::plan_model::resolve(caller_mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()), false));
+    let model = model_override.unwrap_or_else(|| crate::plan_model::resolve(caller_mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner())));
     let agent_mode = agent_mode.filter(|declared| {
         let usable = *declared != crate::permissions::Mode::Auto || crate::model::supports_auto_mode(&model);
         if !usable {

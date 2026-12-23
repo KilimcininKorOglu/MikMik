@@ -3,8 +3,6 @@ use parking_lot::RwLock;
 use crate::permissions::Mode;
 use crate::tools::Runtime;
 
-const OPUS_CONTEXT_LIMIT: u64 = 200_000;
-
 static SETTING: RwLock<Option<String>> = parking_lot::const_rwlock(None);
 
 pub(crate) fn set_setting(model: Option<&str>) {
@@ -43,22 +41,22 @@ pub(crate) fn long_context_opt_in(model: &str) -> bool {
         && crate::agent::one_m_via_beta(model)
 }
 
-pub(crate) fn resolve(mode: Mode, base: &str, exceeds_200k: bool) -> String {
+pub(crate) fn resolve(mode: Mode, base: &str) -> String {
     let setting = SETTING.read().clone();
-    resolve_with(setting.as_deref(), mode, base, exceeds_200k)
+    resolve_with(setting.as_deref(), mode, base)
 }
 
-pub(crate) fn resolve_with(setting: Option<&str>, mode: Mode, base: &str, exceeds_200k: bool) -> String {
+/// The model of a turn in `mode`. The length of the conversation has no part in
+/// it: `opusplan` plans with Opus and executes with Sonnet, always.
+pub(crate) fn resolve_with(setting: Option<&str>, mode: Mode, base: &str) -> String {
     if mode != Mode::Plan {
         return base.to_string();
     }
     let Some(setting) = setting else {
         return base.to_string();
     };
-    let upgrade = match upgrade(setting) {
-        None => return base.to_string(),
-        Some(Upgrade::Opus) if exceeds_200k => return base.to_string(),
-        Some(upgrade) => upgrade,
+    let Some(upgrade) = upgrade(setting) else {
+        return base.to_string();
     };
     let wide = setting == "opusplan[1m]";
     let target = target(upgrade, wide);
@@ -105,13 +103,7 @@ fn warn_once(message: String) {
 
 pub(crate) fn for_main(rt: &Runtime, base: &str) -> String {
     let mode = rt.policy.lock().unwrap_or_else(|error| error.into_inner()).mode;
-    if mode != Mode::Plan {
-        return base.to_string();
-    }
-    let last_tokens = rt.session.lock().ok()
-        .and_then(|guard| guard.as_ref().map(|session| session.record.last_usage_tokens))
-        .unwrap_or(0);
-    resolve(mode, base, last_tokens > OPUS_CONTEXT_LIMIT)
+    resolve(mode, base)
 }
 
 #[cfg(test)]
@@ -121,12 +113,34 @@ mod tests {
     #[test]
     fn plan_mode_upgrades_the_configured_alias() {
         set_setting(Some("opusplan"));
-        assert_eq!(resolve(Mode::Manual, "claude-sonnet-5-5", false), "claude-sonnet-5-5");
-        assert_eq!(resolve(Mode::Plan, "claude-sonnet-5-5", true), "claude-sonnet-5-5");
-        assert!(resolve(Mode::Plan, "claude-sonnet-5-5", false).starts_with("claude-opus"));
+        assert_eq!(resolve(Mode::Manual, "claude-sonnet-5-5"), "claude-sonnet-5-5");
+        assert!(resolve(Mode::Plan, "claude-sonnet-5-5").starts_with("claude-opus"));
         set_setting(Some("sonnet"));
-        assert_eq!(resolve(Mode::Plan, "claude-sonnet-5-5", false), "claude-sonnet-5-5");
+        assert_eq!(resolve(Mode::Plan, "claude-sonnet-5-5"), "claude-sonnet-5-5");
         set_setting(None);
+    }
+
+    #[tokio::test]
+    async fn plan_mode_runs_opus_however_long_the_conversation_is() {
+        if !crate::runtime_env::alone("plan_model::tests::plan_mode_runs_opus_however_long_the_conversation_is") {
+            return;
+        }
+        let dir = crate::util::test_kit::scratch("plan-model");
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &dir);
+        let rt = Runtime::for_test_session(&dir);
+        let mut session = crate::session::Session::create(&dir, "claude-sonnet-5-5", None, None).unwrap();
+        session.record.last_usage_tokens = 900_000;
+        *rt.session.lock().unwrap() = Some(session);
+
+        for setting in ["opusplan", "opusplan[1m]"] {
+            set_setting(Some(setting));
+            rt.policy.lock().unwrap().mode = Mode::Plan;
+            let planning = for_main(&rt, "claude-sonnet-5-5");
+            assert!(planning.starts_with("claude-opus"), "{setting} plans with {planning}");
+            rt.policy.lock().unwrap().mode = Mode::Default;
+            assert_eq!(for_main(&rt, "claude-sonnet-5-5"), "claude-sonnet-5-5", "{setting} executes with Sonnet");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
 

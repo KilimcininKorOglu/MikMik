@@ -2575,7 +2575,7 @@ fn client_data_model(model: Option<&str>) -> String {
         lower.replace("[1m]", "").replace("[2m]", "")
     };
     let resolved = resolve_requested_model(model);
-    let plan = crate::plan_model::resolve_with(crate::plan_model::setting().as_deref(), crate::permissions::Mode::Plan, &session, false);
+    let plan = crate::plan_model::resolve_with(crate::plan_model::setting().as_deref(), crate::permissions::Mode::Plan, &session);
     if model == session || bare(&resolved) == bare(&session) || bare(&resolved) == bare(&plan) {
         session
     } else {

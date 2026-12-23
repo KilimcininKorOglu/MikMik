@@ -23,7 +23,7 @@ pub(crate) struct Verdict {
 pub(crate) type Ask = (Value, Option<String>);
 
 pub(crate) fn mode_model(setting: Option<&str>, base: &str, mode: Mode) -> String {
-    crate::plan_model::resolve_with(setting, mode, base, false)
+    crate::plan_model::resolve_with(setting, mode, base)
 }
 
 pub(crate) fn asks(
