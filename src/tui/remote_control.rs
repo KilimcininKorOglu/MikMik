@@ -10,6 +10,7 @@ use super::markdown::Theme;
 use super::notifications::{Notification, Priority, Tone};
 use super::{App, SubmissionOrigin, UiItem};
 use crate::api::{ContentBlock, Message, Usage};
+use crate::bridge::endpoint::{self, Endpoint, Pairing};
 use crate::bridge::repl::{self, Author, Event, Failure, Profile, ReplBridge, Start, Step};
 
 fn app_side_tail(history: &[repl::SideExchange], question: &str) -> Vec<Message> {
@@ -300,6 +301,18 @@ const CONFIRM_OPTIONS: [(&str, &str); 2] = [
     ("Never mind", "You can always enable it later with /remote-control."),
 ];
 
+/// The paragraphs and the options of the consent dialog.
+fn confirm_text(relay: Option<&str>) -> (Vec<String>, [(&'static str, String); 2]) {
+    let [mut enable, never_mind] = CONFIRM_OPTIONS.map(|(label, description)| (label, description.to_string()));
+    let Some(url) = relay else { return (CONFIRM_BODY.map(str::to_string).to_vec(), [enable, never_mind]) };
+    enable.1 = "Connects to your relay.".to_string();
+    let body = vec![
+        format!("Take this session with you and pick up right where you left off on any device. It goes through your own relay at {url}, which can read the conversation. Open that address in a browser."),
+        CONFIRM_BODY[1].to_string(),
+    ];
+    (body, [enable, never_mind])
+}
+
 fn styled_words(text: &str, style: Style) -> Vec<Span<'static>> {
     let mut spans = Vec::new();
     for (index, word) in text.split(' ').filter(|word| !word.is_empty()).enumerate() {
@@ -350,6 +363,42 @@ fn qr_fit(code: &[String], options: usize, rows: usize, columns: usize, screen_r
     QrFit { compact, side, hide_text }
 }
 
+fn indented(spans: impl IntoIterator<Item = Span<'static>>) -> Line<'static> {
+    let mut line = vec![Span::raw("  ")];
+    line.extend(spans);
+    Line::from(line)
+}
+
+fn push_wrapped(text: &str, width: usize, out: &mut Vec<Line<'static>>) {
+    out.extend(super::option_list::wrap(text, width.saturating_sub(4)).into_iter().map(|row| indented([Span::raw(row)])));
+}
+
+fn push_code_and_options(code: &[String], fit: &QrFit, options: &[Vec<Span<'static>>], out: &mut Vec<Line<'static>>) {
+    let inked = |row: &String| !row.trim().is_empty();
+    let below = |out: &mut Vec<Line<'static>>| out.extend(options.iter().map(|row| indented(row.iter().cloned())));
+    let (Some(first), Some(last)) = (code.iter().position(inked), code.iter().rposition(inked)) else { return below(out) };
+    if !fit.compact {
+        // The code's quiet zone shows as two blank rows on each side.
+        out.extend([Line::default(), Line::default()]);
+        out.extend(code[first..=last].iter().map(|row| indented([Span::raw(row.clone())])));
+        out.extend([Line::default(), Line::default(), Line::default()]);
+        return below(out);
+    }
+    // A short terminal shows the code without its quiet zone,
+    // beside the options when the row is wide enough.
+    let rows: Vec<&String> = code.iter().filter(|row| inked(row)).collect();
+    if !fit.side {
+        out.extend(rows.into_iter().map(|row| indented([Span::raw(row.clone())])));
+        out.push(Line::default());
+        return below(out);
+    }
+    let start = rows.len().saturating_sub(options.len());
+    for (index, row) in rows.into_iter().enumerate() {
+        let option = index.checked_sub(start).and_then(|at| options.get(at));
+        out.push(indented(std::iter::once(Span::raw(row.clone())).chain(option.into_iter().flatten().cloned())));
+    }
+}
+
 #[cfg(test)]
 mod qr_fit_tests {
     use super::{qr_fit, QrFit, QR_RESERVED_ROWS};
@@ -386,8 +435,20 @@ enum Phase {
 }
 
 pub(super) enum Dialog {
-    Confirm { sel: usize, name: String, owner: repl::Owner },
+    /// `relay` is the address of the relay that the person is asked about.
+    Confirm { sel: usize, name: String, owner: repl::Owner, relay: Option<String> },
     Connected { sel: usize, qr: bool },
+}
+
+/// The code in the QR code of a relay. It works once and for a short time, so
+/// each time the QR code is shown gets a new one.
+#[derive(Default)]
+enum PairState {
+    #[default]
+    None,
+    Asked(tokio::task::JoinHandle<Option<Pairing>>),
+    Ready(Pairing),
+    Failed,
 }
 
 struct Inbound {
@@ -448,15 +509,27 @@ pub(super) struct RcState {
     idle_owed: bool,
     pin: Option<crate::bridge::owner_pin::Pin>,
     owner: repl::Owner,
+    endpoint: Endpoint,
+    pair: PairState,
 }
 
 fn idle_state() -> Value {
     json!({"worker_status": "idle", "requires_action_details": null, "internal_metadata": {"reply_degraded": false}})
 }
 
+fn running_state() -> Value {
+    json!({"worker_status": "running", "requires_action_details": null, "internal_metadata": {"reply_degraded": false}})
+}
+
 impl RcState {
     pub(super) fn inbound_prompt(&self) -> bool {
         self.dispatching.is_some()
+    }
+
+    /// Whether the session says that this turn runs and ends. claude.ai knows
+    /// it for a turn that it started itself, and a relay does not.
+    fn reports_state(&self, turn: &Turn) -> bool {
+        turn.remote.is_none() || self.endpoint.is_relay()
     }
 
     fn turn_end_state(&mut self, held: bool) -> Option<Value> {
@@ -477,11 +550,17 @@ struct Stash {
     conversation: String,
     head: Option<u64>,
     owner: repl::Owner,
+    endpoint: Endpoint,
 }
 
 impl Stash {
+    async fn archive(self) {
+        repl::archive_stale(&self.endpoint, &self.cse, &self.owner).await;
+    }
+
     fn reattach(self, login: &repl::Owner) -> Option<repl::Reattach> {
-        let owned = self.owner.matches(login);
+        // A relay has one owner, and it takes back a session it forgot.
+        let owned = self.endpoint.is_relay() || self.owner.matches(login);
         if !owned && self.owner.account.is_some() && login.account.is_some() {
             return None;
         }
@@ -524,7 +603,7 @@ mod stash_tests {
             account: Some(account.into()), organization: Some(org.into()),
         };
         let stash = || Stash {
-            cse: "cse_old".into(), conversation: "s".into(), head: None, owner: owner("a", "org"),
+            cse: "cse_old".into(), conversation: "s".into(), head: None, owner: owner("a", "org"), endpoint: Endpoint::ClaudeAi,
         };
         assert_eq!(stash().reattach(&owner("b", "org")), None);
         assert_eq!(stash().reattach(&owner("a", "new")), None);
@@ -542,6 +621,10 @@ mod stash_tests {
     }
 }
 
+fn rc_refusal() -> Option<String> {
+    tokio::task::block_in_place(|| tokio::runtime::Handle::current().block_on(endpoint::refusal()))
+}
+
 impl App {
     pub(super) fn rc_startup(&mut self) {
         let explicit = repl::take_startup_request();
@@ -552,22 +635,21 @@ impl App {
         self.rc.env_start = handoff;
         match explicit {
             Some(name) => self.rc_start(name),
-            None => {
-                let refusal = tokio::task::block_in_place(|| {
-                    tokio::runtime::Handle::current().block_on(crate::cloud::remote_control_refusal())
-                });
-                if let Some(refusal) = refusal {
-                    crate::skills::debug_log_line(&format!("[bridge:repl] Skipping auto-start: {refusal}"));
-                    return;
-                }
-                self.rc_start(String::new());
-                self.rc.explicit = false;
-            }
+            None => self.rc_auto_start(),
         }
     }
 
+    fn rc_auto_start(&mut self) {
+        if let Some(refusal) = rc_refusal() {
+            crate::skills::debug_log_line(&format!("[bridge:repl] Skipping auto-start: {refusal}"));
+            return;
+        }
+        self.rc_start(String::new());
+        self.rc.explicit = false;
+    }
+
     fn rc_ask_consent(&mut self, name: String) {
-        self.rc.dialog = Some(Dialog::Confirm { sel: 0, name, owner: repl::Owner::of_login() });
+        self.rc.dialog = Some(Dialog::Confirm { sel: 0, name, owner: repl::Owner::of_login(), relay: endpoint::relay_url() });
     }
 
     fn rc_profile(&self) -> Profile {
@@ -577,6 +659,13 @@ impl App {
     }
 
     fn rc_start(&mut self, name: String) {
+        self.rc.endpoint = match endpoint::configured() {
+            Ok(endpoint) => endpoint,
+            Err(error) => {
+                self.rc.phase = Phase::Failed;
+                return self.rc_show_failure(Failure::terminal(error));
+            }
+        };
         let title = if name.trim().is_empty() {
             self.session_titles.custom.clone().unwrap_or_else(crate::bridge::default_session_title)
         } else {
@@ -584,11 +673,10 @@ impl App {
         };
         let profile = self.rc_profile();
         self.rc.profile = Some(profile.clone());
-        // A connection or failure can arrive after another terminal signs in.
-        self.rc.pin = crate::bridge::owner_pin::Pin::now();
-        self.rc.owner = self.rc.pin.as_ref().map_or_else(repl::Owner::of_login, |pin| pin.owner().clone());
+        self.rc_note_owner();
         let reattach = self.rc_reattach_target();
         self.rc.bridge = Some(ReplBridge::start(Start {
+            endpoint: self.rc.endpoint.clone(),
             title,
             cwd: self.cwd.display().to_string(),
             profile,
@@ -600,25 +688,52 @@ impl App {
         self.rc.switched_while_connecting = false;
     }
 
+    /// Notes the account that owns the session. A relay does not know the
+    /// accounts of claude.ai.
+    fn rc_note_owner(&mut self) {
+        if self.rc.endpoint.is_relay() {
+            self.rc.pin = None;
+            self.rc.owner = repl::Owner::default();
+            return;
+        }
+        // A connection or failure can arrive after another terminal signs in.
+        self.rc.pin = crate::bridge::owner_pin::Pin::now();
+        self.rc.owner = self.rc.pin.as_ref().map_or_else(repl::Owner::of_login, |pin| pin.owner().clone());
+    }
+
     fn rc_reattach_target(&mut self) -> Option<repl::Reattach> {
-        if let Some(handoff) = self.rc.env_start.take() {
+        // The handoff and the transcript name sessions at claude.ai.
+        let relay = self.rc.endpoint.is_relay();
+        if let Some(handoff) = self.rc.env_start.take().filter(|_| !relay) {
             return handoff;
         }
-        if let Some(stash) = self.rc.stash.take() {
-            match stash_use(&stash.conversation, stash.head, &self.session_id, conversation_head(&self.messages)) {
-                StashUse::Reattach => return stash.reattach(&self.rc.owner),
-                StashUse::Switched => {
-                    tokio::spawn(async move { repl::archive_stale(&stash.cse, &stash.owner).await });
-                }
-                StashUse::Rewritten => {
-                    self.rc.stale = Some(stash);
-                    return None;
-                }
-            }
+        if let Some(target) = self.rc_stash_target() {
+            return target;
+        }
+        if relay {
+            return None;
         }
         let path = self.rt.session.lock().ok()?.as_ref().map(|session| session.path.clone())?;
         let pointer = repl::pointer_of(&*crate::session::shared_rows(&path))?;
         repl::restored_reattach(&pointer, &self.rc.owner)
+    }
+
+    /// What the last failed session of this terminal decides. None leaves the
+    /// decision to the transcript.
+    fn rc_stash_target(&mut self) -> Option<Option<repl::Reattach>> {
+        let stash = self.rc.stash.take()?;
+        if stash.endpoint == self.rc.endpoint {
+            match stash_use(&stash.conversation, stash.head, &self.session_id, conversation_head(&self.messages)) {
+                StashUse::Reattach => return Some(stash.reattach(&self.rc.owner)),
+                StashUse::Rewritten => {
+                    self.rc.stale = Some(stash);
+                    return Some(None);
+                }
+                StashUse::Switched => {}
+            }
+        }
+        tokio::spawn(stash.archive());
+        None
     }
 
     fn rc_on(&self) -> bool {
@@ -631,16 +746,12 @@ impl App {
             self.repin();
             return;
         }
-        let refusal = tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(crate::cloud::remote_control_refusal())
-        });
-        if let Some(refusal) = refusal {
+        if let Some(refusal) = rc_refusal() {
             self.items.push(UiItem::CommandResult(refusal.replace('`', "")));
             self.repin();
             return;
         }
-        let seen = crate::config::global_root_shared().get("remoteDialogSeen").and_then(Value::as_bool) == Some(true);
-        if seen {
+        if endpoint::consented(endpoint::relay_url().as_deref()) {
             self.rc_start(args.to_string());
         } else {
             crate::config::set_global_path(&["hasUsedRemoteControl"], Some(json!(true)));
@@ -683,7 +794,12 @@ impl App {
                 KeyCode::Down | KeyCode::Char('j') | KeyCode::Tab => *sel = (*sel + 1) % 3,
                 KeyCode::Enter => match *sel {
                     0 => self.rc_disconnect(),
-                    1 => *qr = !*qr,
+                    1 => {
+                        *qr = !*qr;
+                        if *qr {
+                            self.rc_ask_pairing();
+                        }
+                    }
                     _ => self.rc_dismiss(),
                 },
                 KeyCode::Esc => self.rc_dismiss(),
@@ -695,18 +811,57 @@ impl App {
     }
 
     fn rc_confirm(&mut self, choice: usize) {
-        let Some(Dialog::Confirm { name, owner, .. }) = self.rc.dialog.take() else { return };
+        let Some(Dialog::Confirm { name, owner, relay, .. }) = self.rc.dialog.take() else { return };
         self.hint_at = Instant::now();
-        if choice == 0 && !owner.matches(&repl::Owner::of_login()) {
+        if choice == 0 && relay.is_none() && !owner.matches(&repl::Owner::of_login()) {
             crate::skills::debug_log_line("[bridge:repl] Remote Control callout answered under a different account than it was asked for \u{2014} not enabling");
-        } else if choice == 0 && crate::cloud::remote_control_by_plan()
-            && !crate::config::remote_control_off_in_settings()
-            && crate::cloud::remote_control_policy_lock().is_none()
-        {
-            crate::config::set_global_path(&["remoteDialogSeen"], Some(json!(true)));
+        } else if choice == 0 && endpoint::still_offered(relay.as_deref()) {
+            endpoint::note_consent(relay.as_deref());
             self.rc_start(name);
         }
         self.repin();
+    }
+
+    /// Asks the relay for the code of a new QR code. claude.ai needs none.
+    fn rc_ask_pairing(&mut self) {
+        if self.rc.endpoint.is_relay() {
+            self.rc.pair = PairState::Asked(tokio::spawn(endpoint::pairing(self.rc.endpoint.clone())));
+        }
+    }
+
+    fn rc_service_pairing(&mut self) {
+        let shown = matches!(self.rc.dialog, Some(Dialog::Connected { qr: true, .. }));
+        match std::mem::take(&mut self.rc.pair) {
+            PairState::Asked(task) if !task.is_finished() => {
+                super::frame_clock::pass_at(Instant::now() + Duration::from_millis(100));
+                self.rc.pair = PairState::Asked(task);
+            }
+            PairState::Asked(task) => {
+                let answer = futures_util::FutureExt::now_or_never(task).and_then(Result::ok).flatten();
+                self.rc.pair = answer.map_or(PairState::Failed, PairState::Ready);
+                super::frame_clock::changed();
+            }
+            PairState::Ready(pairing) if shown && pairing.until <= Instant::now() => self.rc_ask_pairing(),
+            PairState::Ready(pairing) => {
+                if shown {
+                    super::frame_clock::pass_at(pairing.until);
+                }
+                self.rc.pair = PairState::Ready(pairing);
+            }
+            state => self.rc.pair = state,
+        }
+    }
+
+    /// The text of the QR code. A phone that is new to a relay signs in with
+    /// the code in it.
+    fn rc_qr_text(&self, url: &str) -> Option<String> {
+        if !self.rc.endpoint.is_relay() {
+            return Some(url.to_string());
+        }
+        match &self.rc.pair {
+            PairState::Ready(pairing) => Some(url.replacen("/#session=", &format!("/#pair={}&session=", pairing.code), 1)),
+            _ => None,
+        }
     }
 
     fn rc_dismiss(&mut self) {
@@ -737,6 +892,10 @@ impl App {
     }
 
     fn rc_clear_pointer(&mut self) {
+        // The transcript points at a session at claude.ai, never at a relay's.
+        if self.rc.endpoint.is_relay() {
+            return;
+        }
         if let Ok(mut guard) = self.rt.session.lock() {
             if let Some(session) = guard.as_mut() {
                 if repl::pointer_of(&*crate::session::shared_rows(&session.path)).is_some() {
@@ -747,6 +906,10 @@ impl App {
     }
 
     pub(super) fn rc_account_switched(&mut self) -> bool {
+        // A session on a relay belongs to no account.
+        if self.rc.endpoint.is_relay() && !matches!(self.rc.phase, Phase::Off) {
+            return false;
+        }
         self.rc_forget_owner();
         if matches!(self.rc.phase, Phase::Off) {
             return false;
@@ -817,7 +980,7 @@ impl App {
         }
         let cse = self.rc_session()?;
         let share = tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(repl::share_check(&cse, repl::SHARE_CHECK_BUDGET))
+            tokio::runtime::Handle::current().block_on(repl::share_check(&self.rc.endpoint, &cse, repl::SHARE_CHECK_BUDGET))
         });
         let notice = repl::switch_notice(share)?;
         let read = if share == repl::Share::Shared { "shared" } else { "unknown" };
@@ -835,17 +998,7 @@ impl App {
     pub(in crate::tui) fn rc_config_changed(&mut self, option: &str) {
         let on = super::rc_autostart::live_enabled_now(option, &self.cwd);
         match self.rc.phase {
-            Phase::Off if on => {
-                let refusal = tokio::task::block_in_place(|| {
-                    tokio::runtime::Handle::current().block_on(crate::cloud::remote_control_refusal())
-                });
-                if let Some(refusal) = refusal {
-                    crate::skills::debug_log_line(&format!("[bridge:repl] Skipping auto-start: {refusal}"));
-                    return;
-                }
-                self.rc_start(String::new());
-                self.rc.explicit = false;
-            }
+            Phase::Off if on => self.rc_auto_start(),
             Phase::Off => {}
             _ if on => {}
             _ => {
@@ -856,6 +1009,9 @@ impl App {
     }
 
     pub(super) fn rc_check_hybrid_refusal(&mut self) -> bool {
+        if self.rc.endpoint.is_relay() {
+            return false;
+        }
         let Some(text) = hybrid_stop(&self.rc.phase, crate::org_state::connected_bridge_hybrid_refusal()) else { return false };
         crate::skills::debug_log_line("[remote-bridge] Remote Control came under an organization sign-in \u{2014} stopping");
         self.rc.phase = Phase::Off;
@@ -874,7 +1030,7 @@ impl App {
 
     pub(super) async fn rc_shutdown(&mut self) {
         if let Some(stash) = self.rc.stash.take().or_else(|| self.rc.stale.take()) {
-            let _ = tokio::time::timeout(Duration::from_secs(10), repl::archive_stale(&stash.cse, &stash.owner)).await;
+            let _ = tokio::time::timeout(Duration::from_secs(10), stash.archive()).await;
         }
         let exit = self.items.iter().rev().find_map(|item| match item {
             UiItem::User(text) => Some(text.trim()),
@@ -926,8 +1082,9 @@ impl App {
         if let Some(task) = self.rc.title_read.take() {
             task.abort();
         }
+        let endpoint = self.rc.endpoint.clone();
         self.rc.title_read = Some(tokio::spawn(async move {
-            let record = crate::bridge::api::get_session(&repl::api_base(), &cse).await.ok()?;
+            let record = crate::bridge::api::get_session_at(&endpoint, &cse).await.ok()?;
             let title = crate::session_title::clean(record["title"].as_str()?);
             (!title.is_empty()).then_some(title)
         }));
@@ -958,85 +1115,128 @@ impl App {
         })])]);
         let title = title.to_string();
         let earlier = self.rc.title_write.take();
+        let endpoint = self.rc.endpoint.clone();
         self.rc.title_write = Some(tokio::spawn(async move {
             if let Some(task) = earlier {
                 let _ = task.await;
             }
-            let _ = crate::bridge::api::update_session_title(&repl::api_base(), &cse, &title).await;
+            let _ = crate::bridge::api::update_session_title_at(&endpoint, &cse, &title).await;
         }));
     }
 
     pub(super) async fn rc_service(&mut self) {
         crate::tools::read_notifications::set_turn_running(self.streaming);
-        if self.rc_on() && self.rc.bridge.is_some() {
-            if let Some(pin) = self.rc.pin.as_mut() {
-                if pin.changed() {
-                    self.rc_owner_changed();
-                    super::frame_clock::changed();
-                } else {
-                    super::frame_clock::pass_at(Instant::now() + crate::bridge::owner_pin::LOOK_EVERY);
-                }
-            }
-        }
+        self.rc_watch_owner();
         while let Some(event) = self.rc.bridge.as_mut().and_then(ReplBridge::poll) {
             super::frame_clock::changed();
-            match event {
-                Event::Connected { cse, url, reattached } => self.rc_connected(cse, url, reattached),
-                Event::PointerDead => self.rc_clear_pointer(),
-                Event::Reconnecting => self.rc_reconnecting(),
-                Event::Reconnected => self.rc_reconnected(),
-                Event::Failed(failure) => self.rc_failed(failure),
-                Event::Prompt { event_id, uuid, text, author, typed, attachments, routine } => {
-                    let resolving = (!attachments.is_empty()).then(|| {
-                        let dir = crate::bridge::attachments::uploads_dir(&self.session_id);
-                        let model = (author == Author::Human).then(|| self.model.clone());
-                        tokio::spawn(async move {
-                            let token = crate::bridge::api::access_token().await;
-                            crate::bridge::attachments::resolve(&attachments, &dir, &repl::api_base(), token.as_deref(), model.as_deref()).await
-                        })
-                    });
-                    self.rc.queued.push_back(Inbound { event_id, uuid, text, author, typed, resolving, routine });
-                }
-                Event::Interrupt { is_no_stop, spares_background_tasks, cancel_queued, cancel_loop_wakeups, source } => {
-                    if !is_no_stop && cancel_queued {
-                        for mut pending in self.rc.queued.drain(..) {
-                            if let Some(resolving) = pending.resolving.take() {
-                                resolving.abort();
-                            }
-                            if let Some(bridge) = self.rc.bridge.as_ref() {
-                                bridge.steps(vec![Step::Processed(pending.event_id)]);
-                            }
-                        }
-                    }
-                    if !is_no_stop && source == "user" && cancel_loop_wakeups {
-                        self.cancel_loop_wakeups();
-                    }
-                    self.rc_interrupt(is_no_stop, spares_background_tasks, source);
-                }
-                Event::QueuedNotification(frame) => crate::tools::read_notifications::ingest(&self.rt, &frame),
-                Event::SetModel { request_id, model } => self.rc_set_model(request_id, model),
-                Event::SideQuestion { request_id, question, history, cancel } => {
-                    let (rt, opts, messages) = (self.rt.clone(), self.run_options(), self.messages.clone());
-                    tokio::spawn(async move {
-                        let answer = app_side_question(rt, opts, messages, &history, &question, &request_id, &cancel).await;
-                        repl::answer_side_question(&request_id, answer);
-                    });
-                }
-                Event::ForkConversation { request_id, request } => self.rc_fork(request_id, request),
-                Event::Initialize { request_id } => {
-                    repl::answer_initialize(&request_id, &self.model, &self.rc_mode(), &self.cwd, self.rt.disable_slash_commands);
-                }
-            }
+            self.rc_event(event);
         }
         self.rc_service_model_switches();
-        if self.rc.idle_owed {
-            let held = self.streaming || crate::session_state::holds_running(&self.rt);
-            if let Some(state) = self.rc.idle_at_rest(held) {
-                if let Some(bridge) = self.rc.bridge.as_ref() {
-                    bridge.steps(vec![Step::Put(state)]);
+        self.rc_service_pairing();
+        self.rc_service_idle();
+        self.rc_service_notice();
+        self.rc_service_title().await;
+        self.rc_mirror_commands();
+        if self.rc_at_rest() {
+            self.rc_serve_inbound().await;
+        }
+    }
+
+    fn rc_watch_owner(&mut self) {
+        if !self.rc_on() || self.rc.bridge.is_none() {
+            return;
+        }
+        let Some(pin) = self.rc.pin.as_mut() else { return };
+        if pin.changed() {
+            self.rc_owner_changed();
+            super::frame_clock::changed();
+        } else {
+            super::frame_clock::pass_at(Instant::now() + crate::bridge::owner_pin::LOOK_EVERY);
+        }
+    }
+
+    fn rc_event(&mut self, event: Event) {
+        match event {
+            Event::Connected { cse, url, reattached } => self.rc_connected(cse, url, reattached),
+            Event::PointerDead => self.rc_clear_pointer(),
+            Event::Reconnecting => self.rc_reconnecting(),
+            Event::Reconnected => self.rc_reconnected(),
+            Event::Failed(failure) => self.rc_failed(failure),
+            Event::Prompt { event_id, uuid, text, author, typed, attachments, routine } => {
+                let resolving = self.rc_resolve(attachments, author);
+                self.rc.queued.push_back(Inbound { event_id, uuid, text, author, typed, resolving, routine });
+            }
+            Event::Interrupt { is_no_stop, spares_background_tasks, cancel_queued, cancel_loop_wakeups, source } => {
+                if !is_no_stop && cancel_queued {
+                    self.rc_drop_queued();
                 }
+                if !is_no_stop && source == "user" && cancel_loop_wakeups {
+                    self.cancel_loop_wakeups();
+                }
+                self.rc_interrupt(is_no_stop, spares_background_tasks, source);
+            }
+            Event::QueuedNotification(frame) => crate::tools::read_notifications::ingest(&self.rt, &frame),
+            Event::SetModel { request_id, model } => self.rc_set_model(request_id, model),
+            Event::SideQuestion { request_id, question, history, cancel } => {
+                let (rt, opts, messages) = (self.rt.clone(), self.run_options(), self.messages.clone());
+                tokio::spawn(async move {
+                    let answer = app_side_question(rt, opts, messages, &history, &question, &request_id, &cancel).await;
+                    repl::answer_side_question(&request_id, answer);
+                });
+            }
+            // A fork is a session at claude.ai.
+            Event::ForkConversation { request_id, .. } if self.rc.endpoint.is_relay() => {
+                repl::answer_fork(&request_id, Ok(crate::bridge::fork::refused("unsupported")));
+            }
+            Event::ForkConversation { request_id, request } => self.rc_fork(request_id, request),
+            Event::Initialize { request_id } => {
+                repl::answer_initialize(&request_id, &self.model, &self.rc_mode(), &self.cwd, self.rt.disable_slash_commands);
             }
         }
+    }
+
+    /// Fetches the files of a prompt while the prompt waits for its turn.
+    fn rc_resolve(
+        &self,
+        attachments: Vec<crate::bridge::attachments::Attachment>,
+        author: Author,
+    ) -> Option<tokio::task::JoinHandle<crate::bridge::attachments::Resolved>> {
+        if attachments.is_empty() {
+            return None;
+        }
+        let dir = crate::bridge::attachments::uploads_dir(&self.session_id);
+        let model = (author == Author::Human).then(|| self.model.clone());
+        let endpoint = self.rc.endpoint.clone();
+        Some(tokio::spawn(async move {
+            let token = endpoint.token().await;
+            crate::bridge::attachments::resolve(&attachments, &dir, &endpoint.base(), token.as_deref(), model.as_deref()).await
+        }))
+    }
+
+    fn rc_drop_queued(&mut self) {
+        for mut pending in self.rc.queued.drain(..) {
+            if let Some(resolving) = pending.resolving.take() {
+                resolving.abort();
+            }
+            if let Some(bridge) = self.rc.bridge.as_ref() {
+                bridge.steps(vec![Step::Processed(pending.event_id)]);
+            }
+        }
+    }
+
+    fn rc_service_idle(&mut self) {
+        if !self.rc.idle_owed {
+            return;
+        }
+        let held = self.streaming || crate::session_state::holds_running(&self.rt);
+        if let Some(state) = self.rc.idle_at_rest(held) {
+            if let Some(bridge) = self.rc.bridge.as_ref() {
+                bridge.steps(vec![Step::Put(state)]);
+            }
+        }
+    }
+
+    fn rc_service_notice(&mut self) {
         if self.rc.notice.as_ref().is_some_and(|(_, _, at)| at.elapsed() >= NOTICE_FOR) {
             self.rc.notice = None;
             super::frame_clock::changed();
@@ -1047,86 +1247,122 @@ impl App {
         if let Some((_, _, at)) = self.rc.notice.as_ref() {
             super::frame_clock::pass_at(*at + NOTICE_FOR);
         }
-        if let Some(task) = self.rc.title_read.take() {
-            if !task.is_finished() {
-                self.rc.title_read = Some(task);
-                super::frame_clock::pass_at(Instant::now() + Duration::from_millis(100));
-            } else if let Ok(Some(title)) = task.await {
-                self.rc_adopt_title(title);
-            }
+    }
+
+    async fn rc_service_title(&mut self) {
+        let Some(task) = self.rc.title_read.take() else { return };
+        if !task.is_finished() {
+            self.rc.title_read = Some(task);
+            super::frame_clock::pass_at(Instant::now() + Duration::from_millis(100));
+        } else if let Ok(Some(title)) = task.await {
+            self.rc_adopt_title(title);
         }
-        self.rc_mirror_commands();
-        let idle = !self.streaming
+    }
+
+    /// Whether the terminal can take a prompt from another device now.
+    fn rc_at_rest(&self) -> bool {
+        !self.streaming
             && self.agent.is_none()
             && self.context_jobs.is_empty()
             && self.context_queue.is_empty()
             && !self.dialog_active()
             && self.pending_submission.is_none()
-            && self.terminal_setup.is_none();
-        if idle {
-            crate::tools::read_notifications::rearm(&self.rt);
-            let fetching = self.rc.queued.front().is_some_and(|inbound| inbound.resolving.as_ref().is_some_and(|task| !task.is_finished()));
-            if let Some(mut inbound) = (!fetching).then(|| self.rc.queued.pop_front()).flatten() {
-                let files = inbound.resolving.take().and_then(|task| {
-                    tokio::task::block_in_place(|| tokio::runtime::Handle::current().block_on(task)).ok()
-                });
-                if let Some(files) = &files {
-                    inbound.text = crate::bridge::attachments::with_prefix(&inbound.text, &files.prefix);
-                }
-                let command = if inbound.typed && inbound.author != Author::Peer && files.as_ref().is_none_or(|files| files.images.is_empty()) {
-                    self.rc_inbound_command(&inbound.text)
-                } else {
-                    None
-                };
-                if let Some(command) = command {
-                    let text = inbound.text.clone();
-                    let uuid = inbound.uuid.clone();
-                    let author = inbound.author;
-                    // A skill opens a turn whose mirror takes the prompt from
-                    // here; a command that answers locally leaves it to be
-                    // acknowledged once it has run.
-                    self.rc.dispatching = Some(inbound);
-                    self.rc_run_inbound_command(&text, command, author, uuid.as_deref()).await;
-                    if let Some(answered) = self.rc.dispatching.take() {
-                        if let Some(bridge) = self.rc.bridge.as_ref() {
-                            bridge.steps(vec![Step::Processed(answered.event_id)]);
-                        }
-                    }
-                    return;
-                }
-                let human = inbound.author == Author::Human;
-                let (echo, origin) = if human {
-                    (inbound.text.clone(), SubmissionOrigin::User)
-                } else {
-                    (crate::peer::prompt(&inbound.text), SubmissionOrigin::Peer { from: None, msg_id: None })
-                };
-                // A peer prompt's turn sends its first request only once that
-                // request is on disk, as a peer message's from the socket
-                // does (`RunOptions::answers_peer`): a restart after a power
-                // loss must not take a turn that may have acted for one that
-                // never went out, and send it again.
-                self.answers_peer = !human && self.rt.session_persistence;
-                if human && !inbound.typed {
-                    if let Some(session) = self.rt.session.lock().ok().as_mut().and_then(|guard| guard.as_mut()) {
-                        session.mark_next_prompt_not_typed();
-                    }
-                }
-                let mut blocks = vec![echo.clone()];
-                blocks.extend(inbound.routine.take());
-                self.rc.dispatching = Some(inbound);
-                crate::peer::set_turn_starter(None);
-                self.submit_blocks_with_input(echo.clone(), blocks, origin, None, None, files);
-                self.answers_peer = false;
-                self.rc.dispatching = None;
+            && self.terminal_setup.is_none()
+    }
+
+    async fn rc_serve_inbound(&mut self) {
+        crate::tools::read_notifications::rearm(&self.rt);
+        let fetching = self.rc.queued.front().is_some_and(|inbound| inbound.resolving.as_ref().is_some_and(|task| !task.is_finished()));
+        let Some(mut inbound) = (!fetching).then(|| self.rc.queued.pop_front()).flatten() else { return };
+        let files = inbound.resolving.take().and_then(|task| {
+            tokio::task::block_in_place(|| tokio::runtime::Handle::current().block_on(task)).ok()
+        });
+        if let Some(files) = &files {
+            inbound.text = crate::bridge::attachments::with_prefix(&inbound.text, &files.prefix);
+        }
+        let command = if inbound.typed && inbound.author != Author::Peer && files.as_ref().is_none_or(|files| files.images.is_empty()) {
+            self.rc_inbound_command(&inbound.text)
+        } else {
+            None
+        };
+        let Some(command) = command else { return self.rc_submit_inbound(inbound, files) };
+        let text = inbound.text.clone();
+        let uuid = inbound.uuid.clone();
+        let author = inbound.author;
+        // A skill opens a turn whose mirror takes the prompt from
+        // here; a command that answers locally leaves it to be
+        // acknowledged once it has run.
+        self.rc.dispatching = Some(inbound);
+        self.rc_run_inbound_command(&text, command, author, uuid.as_deref()).await;
+        if let (Some(answered), Some(bridge)) = (self.rc.dispatching.take(), self.rc.bridge.as_ref()) {
+            bridge.steps(vec![Step::Processed(answered.event_id)]);
+        }
+    }
+
+    fn rc_submit_inbound(&mut self, mut inbound: Inbound, files: Option<crate::bridge::attachments::Resolved>) {
+        let human = inbound.author == Author::Human;
+        let (echo, origin) = if human {
+            (inbound.text.clone(), SubmissionOrigin::User)
+        } else {
+            (crate::peer::prompt(&inbound.text), SubmissionOrigin::Peer { from: None, msg_id: None })
+        };
+        // A peer prompt's turn sends its first request only once that
+        // request is on disk, as a peer message's from the socket
+        // does (`RunOptions::answers_peer`): a restart after a power
+        // loss must not take a turn that may have acted for one that
+        // never went out, and send it again.
+        self.answers_peer = !human && self.rt.session_persistence;
+        if human && !inbound.typed {
+            if let Some(session) = self.rt.session.lock().ok().as_mut().and_then(|guard| guard.as_mut()) {
+                session.mark_next_prompt_not_typed();
+            }
+        }
+        let mut blocks = vec![echo.clone()];
+        blocks.extend(inbound.routine.take());
+        self.rc.dispatching = Some(inbound);
+        crate::peer::set_turn_starter(None);
+        self.submit_blocks_with_input(echo.clone(), blocks, origin, None, None, files);
+        self.answers_peer = false;
+        self.rc.dispatching = None;
+    }
+
+    /// Whether the conversation changed while the bridge took back a session
+    /// that others may see. A relay shares no session.
+    fn rc_landed_elsewhere(&mut self, reattached: bool) -> bool {
+        std::mem::take(&mut self.rc.switched_while_connecting)
+            && reattached
+            && !self.rc.endpoint.is_relay()
+            && crate::config::growthbook_feature("tengu_nifty_canyon") != Some(Value::Bool(false))
+    }
+
+    /// Notes the session in the transcript, where Claude Code also looks for
+    /// it. That file never names a session on a relay.
+    fn rc_note_pointer(&mut self, cse: &str) {
+        if self.rc.endpoint.is_relay() {
+            return;
+        }
+        if let Ok(mut guard) = self.rt.session.lock() {
+            if let Some(session) = guard.as_mut() {
+                session.write_record(repl::bridge_session_record(&self.session_id, cse, &self.rc.owner));
             }
         }
     }
 
+    /// Sends the conversation so far to a relay, which keeps none on its disk.
+    fn rc_send_history(&self, cse: &str) {
+        if !self.rc.endpoint.is_relay() {
+            return;
+        }
+        let path = self.rt.session.lock().ok().and_then(|session| session.as_ref().map(|session| session.path.clone()));
+        let (Some(path), Some(bridge)) = (path, self.rc.bridge.as_ref()) else { return };
+        let events = crate::bridge::relay_view::history(cse, &*crate::session::shared_rows(&path));
+        if !events.is_empty() {
+            bridge.steps(vec![Step::Events(events)]);
+        }
+    }
+
     fn rc_connected(&mut self, cse: String, url: String, reattached: bool) {
-        if std::mem::take(&mut self.rc.switched_while_connecting)
-            && reattached
-            && crate::config::growthbook_feature("tengu_nifty_canyon") != Some(Value::Bool(false))
-        {
+        if self.rc_landed_elsewhere(reattached) {
             crate::skills::debug_log_line("[bridge:repl] Share check read landing for the bound session; disconnected (outboundOnly=false)");
             self.items.retain(|item| !matches!(item, UiItem::RemoteStatus { .. }));
             self.rc_switch_off_for("conversation_switched");
@@ -1136,13 +1372,10 @@ impl App {
         }
         // A stash the compaction outgrew goes once the fresh session is up.
         if let Some(stale) = self.rc.stale.take() {
-            tokio::spawn(async move { repl::archive_stale(&stale.cse, &stale.owner).await });
+            tokio::spawn(stale.archive());
         }
-        if let Ok(mut guard) = self.rt.session.lock() {
-            if let Some(session) = guard.as_mut() {
-                session.write_record(repl::bridge_session_record(&self.session_id, &cse, &self.rc.owner));
-            }
-        }
+        self.rc_note_pointer(&cse);
+        self.rc_send_history(&cse);
         if self.rc.explicit && !self.items.iter().any(|item| matches!(item, UiItem::RemoteStatus { url: shown } if *shown == url)) {
             self.items.push(UiItem::RemoteStatus { url: url.clone() });
             self.repin();
@@ -1309,7 +1542,10 @@ impl App {
 
     fn rc_reconnected(&mut self) {
         if let Phase::Reconnecting { cse, url } = &self.rc.phase {
+            let cse = cse.clone();
             self.rc.phase = Phase::Active { cse: cse.clone(), url: url.clone() };
+            // The relay may have restarted, and it drops what it knows already.
+            self.rc_send_history(&cse);
             self.rc_refresh_title();
             crate::bridge::repl::publish_goal();
             self.repin();
@@ -1346,6 +1582,7 @@ impl App {
                 conversation: self.session_id.clone(),
                 head: conversation_head(&self.messages),
                 owner: self.rc.owner.clone(),
+                endpoint: self.rc.endpoint.clone(),
             });
         }
         self.rc.bridge = None;
@@ -1427,6 +1664,7 @@ impl App {
         let (label, color, link) = match &self.rc.phase {
             Phase::Off => return None,
             Phase::Connecting => ("/rc connecting\u{2026}", self.theme.warning, None),
+            Phase::Active { url, .. } if self.rc.endpoint.is_relay() => ("/rc active", self.theme.success, Some(url.clone())),
             Phase::Active { url, .. } => ("/rc active", self.theme.success, Some(format!("{url}?from=cli"))),
             Phase::Reconnecting { .. } => ("/rc reconnecting", self.theme.warning, None),
             Phase::Failed => ("/rc failed", self.theme.error, None),
@@ -1442,173 +1680,144 @@ impl App {
         if !self.rc_dialog_shown() {
             return None;
         }
-        let theme = &self.theme;
-        let accent = Style::default().fg(theme.suggestion);
-        let dim = theme.dim_style();
+        let accent = Style::default().fg(self.theme.suggestion);
         let mut out = vec![Line::from(Span::styled("\u{2500}".repeat(width.max(1)), accent))];
         match self.rc.dialog.as_ref()? {
-            Dialog::Confirm { sel, .. } => {
-                let options = &CONFIRM_OPTIONS;
-                let mut title = vec![Span::raw("  ")];
-                title.extend(styled_words(CONFIRM_TITLE, accent.add_modifier(Modifier::BOLD)));
-                out.push(Line::from(title));
-                for paragraph in CONFIRM_BODY {
-                    out.push(Line::default());
-                    for row in super::option_list::wrap(paragraph, width.saturating_sub(4)) {
-                        out.push(Line::from(vec![Span::raw("  "), Span::raw(row)]));
-                    }
-                }
-                out.push(Line::default());
-                let label_width = options.iter().map(|(label, _)| label.chars().count()).max().unwrap_or(0);
-                let description_column = 9 + label_width;
-                for (index, (label, description)) in options.iter().enumerate() {
-                    let focused = index == *sel;
-                    let prefix = vec![
-                        Span::raw("  "),
-                        Span::styled(if focused { "\u{276f}" } else { " " }, if focused { accent } else { Style::default() }),
-                        Span::raw(" "),
-                        Span::styled(format!("{}.", index + 1), dim),
-                        Span::raw(" "),
-                        Span::styled(label.to_string(), if focused { accent } else { Style::default() }),
-                        Span::raw(" ".repeat(label_width - label.chars().count() + 2)),
-                    ];
-                    let room = width.saturating_sub(description_column).max(1);
-                    for (row_index, words) in wrap_words(description, room).into_iter().enumerate() {
-                        let mut spans = if row_index == 0 {
-                            prefix.clone()
-                        } else {
-                            vec![Span::raw(" ".repeat(description_column))]
-                        };
-                        for (word_index, word) in words.into_iter().enumerate() {
-                            if word_index > 0 {
-                                spans.push(Span::raw(" "));
-                            }
-                            spans.push(Span::styled(word.to_string(), dim));
-                        }
-                        out.push(Line::from(spans));
-                    }
-                }
-                out.push(Line::default());
-                out.push(Line::from(Span::styled("  enter to confirm · esc to cancel", dim)));
-            }
-            Dialog::Connected { sel, qr } => {
-                let url = match &self.rc.phase {
-                    Phase::Active { url, .. } | Phase::Reconnecting { url, .. } => Some(url.as_str()),
-                    _ => None,
-                };
-                out.push(Line::from(vec![
-                    Span::raw("  "),
-                    Span::styled("Remote Control", accent.add_modifier(Modifier::BOLD)),
-                ]));
-                out.push(Line::default());
-                let code = if *qr { url.map(crate::qr::render_lines).unwrap_or_default() } else { Vec::new() };
-                let fit = qr_fit(&code, 3, height.saturating_sub(QR_RESERVED_ROWS), width, crate::terminal_setup::screen_reader());
-                if !fit.hide_text {
-                    let place = url.map(|url| format!(" and at {url}")).unwrap_or_else(|| " and claude.ai/code".to_string());
-                    let text = format!("This session is available in the Claude mobile app{place}.");
-                    for row in super::option_list::wrap(&text, width.saturating_sub(4)) {
-                        out.push(Line::from(vec![Span::raw("  "), Span::raw(row)]));
-                    }
-                    out.push(Line::default());
-                }
-                let options: [(&str, Option<&str>); 3] = [
-                    ("Disconnect this session", None),
-                    (
-                        if *qr { "Hide QR code" } else { "Show QR code" },
-                        (!*qr).then_some("Scan with your phone to open this session"),
-                    ),
-                    ("Continue", None),
-                ];
-                let read = super::option_list::read_by_number(
-                    || {
-                        options
-                            .iter()
-                            .map(|(label, meta)| {
-                                super::option_list::Row::Item(super::option_list::Item {
-                                    label: label.to_string(),
-                                    meta: meta.iter().map(|meta| meta.to_string()).collect(),
-                                    ..Default::default()
-                                })
-                            })
-                            .collect()
-                    },
-                    width.saturating_sub(2),
-                    &self.rc.reader,
-                );
-                let options: Vec<Vec<Span<'static>>> = if let Some(read) = read {
-                    read.into_iter().map(|line| line.spans).collect()
-                } else {
-                    options
-                    .iter()
-                    .enumerate()
-                    .map(|(index, (label, meta))| {
-                        let focused = index == *sel;
-                        let mut row = vec![if focused { Span::styled("\u{276f}", accent) } else { Span::raw(" ") }, Span::raw(" ")];
-                        if focused && *qr {
-                            row.extend(styled_words(label, accent));
-                        } else {
-                            row.push(Span::styled(label.to_string(), if focused { accent } else { Style::default() }));
-                        }
-                        if let Some(meta) = meta {
-                            row.push(Span::raw("   "));
-                            row.push(Span::styled(meta.to_string(), dim));
-                        }
-                        row
-                    })
-                    .collect()
-                };
-                let indented = |row: &[Span<'static>]| {
-                    let mut line = vec![Span::raw("  ")];
-                    line.extend(row.iter().cloned());
-                    Line::from(line)
-                };
-                let first = code.iter().position(|row| !row.trim().is_empty());
-                let last = code.iter().rposition(|row| !row.trim().is_empty());
-                match (first, last) {
-                    // A short terminal shows the code without its quiet zone,
-                    // beside the options when the row is wide enough.
-                    (Some(_), Some(_)) if fit.compact => {
-                        let rows: Vec<&String> = code.iter().filter(|row| !row.trim().is_empty()).collect();
-                        if fit.side {
-                            let below = rows.len().saturating_sub(options.len());
-                            for (index, row) in rows.iter().enumerate() {
-                                let mut line = vec![Span::raw("  "), Span::raw(row.to_string())];
-                                if let Some(option) = index.checked_sub(below).and_then(|at| options.get(at)) {
-                                    line.extend(option.iter().cloned());
-                                }
-                                out.push(Line::from(line));
-                            }
-                        } else {
-                            for row in rows {
-                                out.push(Line::from(vec![Span::raw("  "), Span::raw(row.clone())]));
-                            }
-                            out.push(Line::default());
-                            out.extend(options.iter().map(|row| indented(row)));
-                        }
-                    }
-                    (Some(first), Some(last)) => {
-                        // The code's quiet zone shows as two blank rows on each side.
-                        out.extend([Line::default(), Line::default()]);
-                        for row in &code[first..=last] {
-                            out.push(Line::from(vec![Span::raw("  "), Span::raw(row.clone())]));
-                        }
-                        out.extend([Line::default(), Line::default(), Line::default()]);
-                        out.extend(options.iter().map(|row| indented(row)));
-                    }
-                    _ => out.extend(options.iter().map(|row| indented(row))),
-                }
-                out.push(Line::default());
-                let hint = if *qr {
-                    let mut spans = vec![Span::raw("  ")];
-                    spans.extend(styled_words("Enter to select \u{b7} Esc to continue", dim));
-                    Line::from(spans)
-                } else {
-                    Line::from(vec![Span::raw("  "), Span::styled("Enter to select \u{b7} Esc to continue", dim)])
-                };
-                out.push(hint);
-            }
+            Dialog::Confirm { sel, relay, .. } => self.rc_confirm_lines(*sel, relay.as_deref(), width, &mut out),
+            Dialog::Connected { sel, qr } => self.rc_connected_lines(*sel, *qr, width, height, &mut out),
         }
         Some(out)
+    }
+
+    fn rc_confirm_lines(&self, sel: usize, relay: Option<&str>, width: usize, out: &mut Vec<Line<'static>>) {
+        let (accent, dim) = (Style::default().fg(self.theme.suggestion), self.theme.dim_style());
+        let (body, options) = confirm_text(relay);
+        let mut title = vec![Span::raw("  ")];
+        title.extend(styled_words(CONFIRM_TITLE, accent.add_modifier(Modifier::BOLD)));
+        out.push(Line::from(title));
+        for paragraph in &body {
+            out.push(Line::default());
+            push_wrapped(paragraph, width, out);
+        }
+        out.push(Line::default());
+        let label_width = options.iter().map(|(label, _)| label.chars().count()).max().unwrap_or(0);
+        let description_column = 9 + label_width;
+        for (index, (label, description)) in options.iter().enumerate() {
+            let focused = if index == sel { accent } else { Style::default() };
+            let mut spans = vec![
+                Span::raw("  "),
+                Span::styled(if index == sel { "\u{276f}" } else { " " }, focused),
+                Span::raw(" "),
+                Span::styled(format!("{}.", index + 1), dim),
+                Span::raw(" "),
+                Span::styled(label.to_string(), focused),
+                Span::raw(" ".repeat(label_width - label.chars().count() + 2)),
+            ];
+            let room = width.saturating_sub(description_column).max(1);
+            for words in wrap_words(description, room) {
+                spans.extend(styled_words(&words.join(" "), dim));
+                out.push(Line::from(std::mem::replace(&mut spans, vec![Span::raw(" ".repeat(description_column))])));
+            }
+        }
+        out.push(Line::default());
+        out.push(Line::from(Span::styled("  enter to confirm · esc to cancel", dim)));
+    }
+
+    fn rc_connected_lines(&self, sel: usize, qr: bool, width: usize, height: usize, out: &mut Vec<Line<'static>>) {
+        let (accent, dim) = (Style::default().fg(self.theme.suggestion), self.theme.dim_style());
+        let url = match &self.rc.phase {
+            Phase::Active { url, .. } | Phase::Reconnecting { url, .. } => Some(url.as_str()),
+            _ => None,
+        };
+        out.push(Line::from(vec![
+            Span::raw("  "),
+            Span::styled("Remote Control", accent.add_modifier(Modifier::BOLD)),
+        ]));
+        out.push(Line::default());
+        let target = url.filter(|_| qr).and_then(|url| self.rc_qr_text(url));
+        let code = target.as_deref().map(crate::qr::render_lines).unwrap_or_default();
+        let fit = qr_fit(&code, 3, height.saturating_sub(QR_RESERVED_ROWS), width, crate::terminal_setup::screen_reader());
+        if !fit.hide_text {
+            for text in self.rc_connected_text(url, qr) {
+                push_wrapped(&text, width, out);
+                out.push(Line::default());
+            }
+        }
+        let options = self.rc_connected_options(sel, qr, width);
+        push_code_and_options(&code, &fit, &options, out);
+        out.push(Line::default());
+        let mut hint = vec![Span::raw("  ")];
+        if qr {
+            hint.extend(styled_words("Enter to select \u{b7} Esc to continue", dim));
+        } else {
+            hint.push(Span::styled("Enter to select \u{b7} Esc to continue", dim));
+        }
+        out.push(Line::from(hint));
+    }
+
+    /// The paragraphs that say where the session is open.
+    fn rc_connected_text(&self, url: Option<&str>, qr: bool) -> Vec<String> {
+        if !self.rc.endpoint.is_relay() {
+            let place = url.map(|url| format!(" and at {url}")).unwrap_or_else(|| " and claude.ai/code".to_string());
+            return vec![format!("This session is available in the Claude mobile app{place}.")];
+        }
+        let Some(url) = url else { return vec!["This session connects to your relay.".to_string()] };
+        let mut text = vec![format!("This session is available on your relay at {url}. A new device signs in with the QR code or the relay token.")];
+        match &self.rc.pair {
+            PairState::Asked(_) if qr => text.push("The relay makes a QR code\u{2026}".to_string()),
+            PairState::Failed if qr => text.push("The relay gave no QR code. Hide it and show it again to retry.".to_string()),
+            _ => {}
+        }
+        text
+    }
+
+    fn rc_connected_options(&self, sel: usize, qr: bool, width: usize) -> Vec<Vec<Span<'static>>> {
+        let (accent, dim) = (Style::default().fg(self.theme.suggestion), self.theme.dim_style());
+        let options: [(&str, Option<&str>); 3] = [
+            ("Disconnect this session", None),
+            (
+                if qr { "Hide QR code" } else { "Show QR code" },
+                (!qr).then_some("Scan with your phone to open this session"),
+            ),
+            ("Continue", None),
+        ];
+        let read = super::option_list::read_by_number(
+            || {
+                options
+                    .iter()
+                    .map(|(label, meta)| {
+                        super::option_list::Row::Item(super::option_list::Item {
+                            label: label.to_string(),
+                            meta: meta.iter().map(|meta| meta.to_string()).collect(),
+                            ..Default::default()
+                        })
+                    })
+                    .collect()
+            },
+            width.saturating_sub(2),
+            &self.rc.reader,
+        );
+        if let Some(read) = read {
+            return read.into_iter().map(|line| line.spans).collect();
+        }
+        options
+            .iter()
+            .enumerate()
+            .map(|(index, (label, meta))| {
+                let focused = index == sel;
+                let mut row = vec![if focused { Span::styled("\u{276f}", accent) } else { Span::raw(" ") }, Span::raw(" ")];
+                if focused && qr {
+                    row.extend(styled_words(label, accent));
+                } else {
+                    row.push(Span::styled(label.to_string(), if focused { accent } else { Style::default() }));
+                }
+                if let Some(meta) = meta {
+                    row.push(Span::raw("   "));
+                    row.push(Span::styled(meta.to_string(), dim));
+                }
+                row
+            })
+            .collect()
     }
 
     pub(super) fn rc_session(&self) -> Option<String> {
@@ -1685,22 +1894,22 @@ impl App {
         if let Some(uuid) = &turn.remote {
             turn.uuid = uuid.clone();
             let profile = self.rc.profile.clone().unwrap_or_else(|| self.rc_profile());
-            let mut steps = vec![Step::Events(vec![
+            let mut steps = Vec::new();
+            if self.rc.reports_state(&turn) {
+                steps.push(Step::Put(running_state()));
+            }
+            steps.push(Step::Events(vec![
                 repl::background_tasks_event(&cse),
                 repl::status_event(&cse, &self.rc_mode()),
                 profile.init_event(&cse),
-            ])];
+            ]));
             if let Some(event_id) = turn.event_id.clone() {
                 steps.push(Step::Processed(event_id));
             }
             bridge.steps(steps);
         } else {
             bridge.steps(vec![
-                Step::Put(json!({
-                    "worker_status": "running",
-                    "requires_action_details": null,
-                    "internal_metadata": {"reply_degraded": false},
-                })),
+                Step::Put(running_state()),
                 Step::Events(vec![repl::user_event(&cse, &turn.text, &turn.uuid)]),
             ]);
             turn.user_sent = true;
@@ -1731,6 +1940,10 @@ impl App {
             }
             return;
         }
+        if let AgentEvent::ToolResult { stamp: None, id, content, is_error, uuid, .. } = event {
+            self.rc_mirror_result(id, content, *is_error, uuid.as_deref());
+            return;
+        }
         let (AgentEvent::AssistantMessage { stamp: Some(stamp), .. } | AgentEvent::ToolResult { stamp: Some(stamp), .. }) = event else {
             return;
         };
@@ -1741,6 +1954,17 @@ impl App {
         let Some(lines) = crate::output::subagent_message_lines(event, &cse) else { return };
         if !lines.is_empty() {
             bridge.steps(vec![Step::Events(lines)]);
+        }
+    }
+
+    /// The results of the main conversation go to a relay only. The bridge to
+    /// claude.ai sends the calls alone.
+    fn rc_mirror_result(&self, id: &str, content: &str, is_error: bool, uuid: Option<&str>) {
+        if !self.rc.endpoint.is_relay() {
+            return;
+        }
+        if let (Some(cse), Some(bridge)) = (self.rc_session(), self.rc.bridge.as_ref()) {
+            bridge.steps(vec![Step::Events(vec![crate::bridge::relay_view::tool_result(&cse, id, content, is_error, uuid)])]);
         }
     }
 
@@ -1818,7 +2042,7 @@ impl App {
     pub(super) fn rc_turn_finished(&mut self, termination: crate::agent::TurnTermination, error: Option<&str>) {
         let Some(turn) = self.rc.turn.take() else { return };
         let Some(cse) = self.rc_session() else { return };
-        let state = if turn.remote.is_none() { self.rc.turn_end_state(crate::session_state::holds_running(&self.rt)) } else { None };
+        let state = if self.rc.reports_state(&turn) { self.rc.turn_end_state(crate::session_state::holds_running(&self.rt)) } else { None };
         let Some(bridge) = self.rc.bridge.as_ref() else { return };
         let window = crate::config::context_window(&self.model);
         let profile = self.rc.profile.clone().unwrap_or_else(|| self.rc_profile());
@@ -1828,35 +2052,28 @@ impl App {
             &turn.last_text, termination, error,
         );
         crate::terminal_io::program_status::post_turn_summary(summary.get("status_detail").and_then(Value::as_str).map(str::to_string));
+        let mut put = state.unwrap_or_else(|| json!({}));
+        for (key, value) in [
+            ("cumulative_input_tokens", input),
+            ("cumulative_output_tokens", output),
+            ("cumulative_cache_read_tokens", cache_read),
+            ("cumulative_cache_write_tokens", cache_write),
+        ] {
+            put["internal_metadata"][key] = json!(value);
+        }
         if turn.remote.is_some() {
             let mut events = Vec::new();
             if !turn.user_sent {
                 events.push(repl::user_event(&cse, &turn.text, &turn.uuid));
             }
             events.push(result);
+            put["external_metadata"] = json!({"post_turn_summary": summary});
             bridge.steps(vec![
                 Step::Events(events),
-                Step::Put(json!({
-                    "internal_metadata": {
-                        "cumulative_input_tokens": input,
-                        "cumulative_output_tokens": output,
-                        "cumulative_cache_read_tokens": cache_read,
-                        "cumulative_cache_write_tokens": cache_write,
-                    },
-                    "external_metadata": {"post_turn_summary": summary},
-                })),
+                Step::Put(put),
                 Step::Events(vec![profile.init_event(&cse)]),
             ]);
         } else {
-            let mut put = state.unwrap_or_else(|| json!({}));
-            for (key, value) in [
-                ("cumulative_input_tokens", input),
-                ("cumulative_output_tokens", output),
-                ("cumulative_cache_read_tokens", cache_read),
-                ("cumulative_cache_write_tokens", cache_write),
-            ] {
-                put["internal_metadata"][key] = json!(value);
-            }
             put["external_metadata"] = json!({
                 "context_usage": {"used_tokens": turn.context_tokens, "max_tokens": window},
                 "post_turn_summary": summary,
@@ -2148,7 +2365,7 @@ mod read_by_number_tests {
         std::fs::create_dir_all(&cwd).unwrap();
         let (mut app, _events) = App::for_test(&cwd);
         app.rc.dialog = Some(Dialog::Confirm {
-            sel: 1, name: String::new(), owner: repl::Owner { account: Some("a".into()), organization: None },
+            sel: 1, name: String::new(), owner: repl::Owner { account: Some("a".into()), organization: None }, relay: None,
         });
         app.rc_key(KeyEvent::new(KeyCode::Up, crossterm::event::KeyModifiers::NONE));
         assert!(matches!(app.rc.dialog, Some(Dialog::Confirm { sel: 0, .. })));
@@ -2192,6 +2409,118 @@ mod read_by_number_tests {
         app.rc_key(key(KeyCode::Enter));
         super::super::panel::set_screen_reader(None);
         assert!(matches!(app.rc.dialog, Some(Dialog::Connected { sel: 1, qr: true })));
+    }
+}
+
+#[cfg(test)]
+mod relay_tests {
+    use super::*;
+    use crate::relay::testing::{start_relay, TOKEN};
+
+    fn press(app: &mut App, code: KeyCode) {
+        assert!(app.rc_key(KeyEvent::new(code, crossterm::event::KeyModifiers::NONE)));
+    }
+
+    /// Runs the session's service until `done`.
+    async fn serve_until(app: &mut App, what: &str, done: impl Fn(&App) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !done(app) {
+            assert!(Instant::now() < deadline && !matches!(app.rc.phase, Phase::Failed), "no {what}: {:?}", app.rc.notice);
+            app.rc_service().await;
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+
+    /// Gives the app a stored conversation of one prompt, and its file.
+    fn with_conversation(app: &mut App, cwd: &std::path::Path) -> std::path::PathBuf {
+        let session = crate::session::Session::create(cwd, "claude-opus-5-5", None, None).unwrap();
+        let path = session.path.clone();
+        let row = json!({"type": "user", "uuid": "00000000-0000-4000-8000-000000000001", "message": {"role": "user", "content": "asked before"}});
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, format!("{row}\n")).unwrap();
+        *app.rt.session.lock().unwrap() = Some(session);
+        path
+    }
+
+    // The reason for the relay: a person with an API key and another address
+    // for the API has no Remote Control at claude.ai.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_person_without_a_claude_ai_login_connects_to_the_relay() {
+        const TEST: &str = "tui::remote_control::relay_tests::a_person_without_a_claude_ai_login_connects_to_the_relay";
+        if !crate::runtime_env::alone(TEST) {
+            return;
+        }
+        let relay = start_relay().await;
+        let dir = crate::util::test_kit::scratch("rc-relay");
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &dir);
+        crate::runtime_env::set_var("ANTHROPIC_API_KEY", "an-example-api-key");
+        crate::runtime_env::set_var("ANTHROPIC_BASE_URL", "http://127.0.0.1:1");
+        std::fs::write(dir.join("settings.json"), json!({"mikmikRelayUrl": relay.url(), "mikmikRelayToken": TOKEN}).to_string()).unwrap();
+        crate::config::load_settings(&dir, None, Some("user"), false);
+        assert!(crate::cloud::remote_control_refusal().await.is_some(), "claude.ai itself stays closed");
+
+        let (mut app, _events) = App::for_test(&dir);
+        let transcript = with_conversation(&mut app, &dir);
+        app.rc_command("").await;
+        assert!(matches!(&app.rc.dialog, Some(Dialog::Confirm { relay: Some(url), .. }) if *url == relay.url()));
+        assert!(relay.relay.sessions().is_empty(), "nothing connects before the person agrees");
+        press(&mut app, KeyCode::Enter);
+        serve_until(&mut app, "connection", |app| matches!(app.rc.phase, Phase::Active { .. })).await;
+        let id = app.rc_session().unwrap();
+        serve_until(&mut app, "history", |_| relay.relay.shown(&id).contains("asked before")).await;
+
+        app.rc_command("").await;
+        press(&mut app, KeyCode::Up);
+        press(&mut app, KeyCode::Enter);
+        serve_until(&mut app, "pairing code", |app| matches!(app.rc.pair, PairState::Ready(_))).await;
+        let Phase::Active { url, .. } = &app.rc.phase else { panic!("not connected") };
+        let qr = app.rc_qr_text(url).unwrap();
+        assert!(qr.starts_with(&format!("{}/#pair=", relay.url())) && qr.ends_with(&format!("&session={id}")), "{qr}");
+
+        // Claude Code reads these files too, and the session means nothing there.
+        let shared: Value = serde_json::from_slice(&std::fs::read(dir.join(".claude.json")).unwrap()).unwrap();
+        assert_eq!(shared["mikmikRelaySeen"], relay.url());
+        assert_eq!((shared.get("remoteDialogSeen"), shared.get("replBridgePlaceholders")), (None, None));
+        assert!(!std::fs::read_to_string(transcript).unwrap().contains("bridge-session"));
+
+        app.rc_disconnect();
+        serve_until(&mut app, "end of the session", |_| relay.relay.sessions().is_empty()).await;
+        app.rc_command("").await;
+        assert!(app.rc_on() && app.rc.dialog.is_none(), "the person agreed to this relay before");
+    }
+
+    fn from_the_phone(text: &str) -> Inbound {
+        Inbound { event_id: "event-1".into(), uuid: Some(uuid::Uuid::new_v4().to_string()), text: text.into(), author: Author::Human, typed: true, routine: None, resolving: None }
+    }
+
+    // Plan: the phone shows whether the session works, and its Stop button
+    // depends on that. Only the session can tell it to a relay.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_turn_from_the_phone_tells_the_relay_that_it_runs_and_ends() {
+        const TEST: &str = "tui::remote_control::relay_tests::a_turn_from_the_phone_tells_the_relay_that_it_runs_and_ends";
+        if !crate::runtime_env::alone(TEST) {
+            return;
+        }
+        let relay = start_relay().await;
+        let dir = crate::util::test_kit::scratch("rc-relay-state");
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &dir);
+        crate::runtime_env::set_var("ANTHROPIC_API_KEY", "an-example-api-key");
+        crate::runtime_env::set_var("ANTHROPIC_BASE_URL", "http://127.0.0.1:1");
+        std::fs::write(dir.join("settings.json"), json!({"mikmikRelayUrl": relay.url(), "mikmikRelayToken": TOKEN}).to_string()).unwrap();
+        crate::config::load_settings(&dir, None, Some("user"), false);
+        let (mut app, _events) = App::for_test(&dir);
+        app.rc_command("").await;
+        press(&mut app, KeyCode::Enter);
+        serve_until(&mut app, "connection", |app| matches!(app.rc.phase, Phase::Active { .. })).await;
+
+        let shows = |status: &str| relay.relay.sessions()[0]["status"] == status;
+        app.rc.dispatching = Some(from_the_phone("hello"));
+        app.rc_mirror_user("hello");
+        serve_until(&mut app, "running state", |_| shows("running")).await;
+        let turn = app.rc.turn.as_ref().unwrap();
+        assert!(!RcState::default().reports_state(turn), "claude.ai knows the turns that it starts");
+        app.rc_turn_finished(crate::agent::TurnTermination::Completed, None);
+        serve_until(&mut app, "idle state", |_| shows("idle")).await;
     }
 }
 

@@ -362,6 +362,18 @@ fn route_reason() -> Option<String> {
 }
 
 pub(crate) async fn remote_control() -> Vec<String> {
+    use crate::bridge::endpoint;
+    if !endpoint::relay_named() || crate::cmd_update::env_truthy("CLAUDE_CODE_REMOTE") {
+        return claude_ai_remote_control().await;
+    }
+    let line = match endpoint::refusal().await {
+        Some(refusal) => refusal.replace('`', ""),
+        None => format!("Run /remote-control in a session to control it through your relay at {}", endpoint::relay_url().unwrap_or_default()),
+    };
+    vec![line]
+}
+
+async fn claude_ai_remote_control() -> Vec<String> {
     if crate::cmd_update::env_truthy("CLAUDE_CODE_REMOTE") {
         return vec!["Inside a cloud session \u{2014} Remote Control is unavailable here. Use it from the local session instead.".into()];
     }

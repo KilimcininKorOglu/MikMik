@@ -194,7 +194,8 @@ impl Environment {
     }
 
     fn command_gap(&self, name: &str) -> Option<Gap> {
-        if self.bare {
+        // A relay needs no Claude subscription.
+        if self.bare || name == "remote-control" && crate::bridge::endpoint::relay_named() {
             return None;
         }
         let (_, kinds) = TABLE.iter().find(|(entry, _)| *entry == name)?;

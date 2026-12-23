@@ -4416,7 +4416,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         crate::runtime_env::set_var("CLAUDE_REMOTE_CONTROL_SESSION_NAME_PREFIX", prefix);
     }
     if let Some(name) = &cli.remote_control {
-        if cloud::remote_control_refusal().await.is_none() {
+        if bridge::endpoint::starts_on_request().await {
             bridge::repl::request_at_startup(name.clone());
         }
     }

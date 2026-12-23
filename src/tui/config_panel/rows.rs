@@ -533,7 +533,7 @@ impl App {
             rows.push(enumerated("teammateMode", label, &modes, &modes, us("teammateMode"), crate::teams::DEFAULT_MODE));
         }
         let remote_control_off = config::remote_control_off_in_settings();
-        if remote_control_off || crate::cloud::remote_control_command_listed() {
+        if remote_control_off || crate::bridge::endpoint::command_listed() {
             let current = match rc_autostart::explicit_value(&self.cwd) {
                 Some(true) => "true",
                 Some(false) => "false",

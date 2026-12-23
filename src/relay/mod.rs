@@ -360,3 +360,6 @@ pub(crate) mod testing {
 #[cfg(test)]
 #[path = "relay_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod session_tests;

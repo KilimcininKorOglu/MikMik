@@ -10,6 +10,7 @@ use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use uuid::Uuid;
 
 use crate::bridge::api;
+use crate::bridge::endpoint::Endpoint;
 use crate::bridge::recovery::{self, Close};
 use crate::bridge::worker::{Inbound, Registered, WorkerConfig, WorkerTransport};
 use crate::config;
@@ -51,6 +52,21 @@ pub fn connected() -> bool {
     })
 }
 
+pub fn on_relay() -> bool {
+    ACTIVE.lock().as_ref().is_some_and(|shared| shared.endpoint.is_relay())
+}
+
+/// Like [`enabled`], for what only claude.ai offers. A relay has no file
+/// delivery, no inbox and no mobile push.
+pub fn claude_ai_enabled() -> bool {
+    enabled() && !on_relay()
+}
+
+/// Like [`connected`], for what only claude.ai offers.
+pub fn claude_ai_connected() -> bool {
+    connected() && !on_relay()
+}
+
 pub fn session_url(cse: &str) -> String {
     format!("https://claude.ai/code/{}", api::session_form(cse))
 }
@@ -63,7 +79,8 @@ pub(crate) fn attribution_url() -> Option<String> {
         crate::runtime_env::var("CLAUDE_CODE_REMOTE_SESSION_ID").ok()?
     } else {
         let active = ACTIVE.lock();
-        let shared = active.as_ref().filter(|s| !s.torn_down.load(std::sync::atomic::Ordering::SeqCst))?;
+        // The address of a relay is private, so no commit or pull request names it.
+        let shared = active.as_ref().filter(|s| !s.endpoint.is_relay() && !s.torn_down.load(std::sync::atomic::Ordering::SeqCst))?;
         let link = shared.link.lock();
         link.as_ref()?.cse.clone()
     };
@@ -87,7 +104,11 @@ fn share_of(body: &Value) -> Share {
     }
 }
 
-pub async fn share_check(cse: &str, within: Duration) -> Share {
+pub async fn share_check(endpoint: &Endpoint, cse: &str, within: Duration) -> Share {
+    // A relay has one owner and no share links.
+    if endpoint.is_relay() {
+        return Share::Private;
+    }
     if !crate::cloud::first_party_base_url() {
         return Share::Unknown;
     }
@@ -125,11 +146,11 @@ pub struct Failure {
 }
 
 impl Failure {
-    fn terminal(detail: impl Into<String>) -> Failure {
+    pub(crate) fn terminal(detail: impl Into<String>) -> Failure {
         Failure { detail: detail.into(), kind: FailureKind::Terminal, was_connected: false }
     }
 
-    fn auth(detail: impl Into<String>) -> Failure {
+    pub(super) fn auth(detail: impl Into<String>) -> Failure {
         Failure { detail: detail.into(), kind: FailureKind::Auth, was_connected: false }
     }
 
@@ -243,16 +264,17 @@ async fn read(response: reqwest::Response) -> (u16, Value) {
     (status, serde_json::from_str(&text).unwrap_or(Value::Null))
 }
 
-async fn signed_post(url: &str, body: &Value) -> Result<Option<(u16, Value)>, Failure> {
-    signed_post_timeout(url, body, HTTP_TIMEOUT).await
+pub(super) async fn signed_post(endpoint: &Endpoint, path: &str, body: &Value) -> Result<Option<(u16, Value)>, Failure> {
+    signed_post_timeout(endpoint, path, body, HTTP_TIMEOUT).await
 }
 
-pub(crate) async fn signed_post_timeout(url: &str, body: &Value, timeout: Duration) -> Result<Option<(u16, Value)>, Failure> {
-    let Some(token) = api::access_token().await else {
+pub(crate) async fn signed_post_timeout(endpoint: &Endpoint, path: &str, body: &Value, timeout: Duration) -> Result<Option<(u16, Value)>, Failure> {
+    let Some(token) = endpoint.token().await else {
         return Err(Failure::auth("Signed out of Claude \u{2014} run /login, then /remote-control"));
     };
+    let url = format!("{}{path}", endpoint.base());
     let send = |token: String| {
-        let request = oauth_request(api::client().post(url), &token).timeout(timeout).json(body);
+        let request = oauth_request(api::client().post(&url), &token).timeout(timeout).json(body);
         async move {
             match request.send().await {
                 Ok(response) => Some(read(response).await),
@@ -261,9 +283,10 @@ pub(crate) async fn signed_post_timeout(url: &str, body: &Value, timeout: Durati
         }
     };
     let answer = send(token.clone()).await;
-    if matches!(answer, Some((401, _))) && crate::oauth::refresh_stored(true).await {
-        let token = crate::cloud::claude_ai_token().unwrap_or(token);
-        return Ok(send(token).await);
+    if matches!(answer, Some((401, _))) {
+        if let Some(renewed) = endpoint.renewed(&token).await {
+            return Ok(send(renewed).await);
+        }
     }
     Ok(answer)
 }
@@ -272,20 +295,18 @@ fn transient(status: u16) -> bool {
     matches!(status, 408 | 429) || status >= 500
 }
 
-pub(crate) async fn create_code_session(title: &str, cwd: &str, model: &str, tags: &[String]) -> Result<String, Failure> {
+pub(crate) async fn create_code_session(endpoint: &Endpoint, title: &str, cwd: &str, model: &str, tags: &[String]) -> Result<String, Failure> {
     let body = json!({
         "title": title,
         "bridge": {},
         "tags": tags,
         "config": {"cwd": cwd, "model": model},
     });
-    let url = format!("{}/v1/code/sessions", api_base());
-    let mut last = None;
     for attempt in 0..3 {
         if attempt > 0 {
             tokio::time::sleep(Duration::from_millis(500 << attempt)).await;
         }
-        match signed_post(&url, &body).await? {
+        match signed_post(endpoint, "/v1/code/sessions", &body).await? {
             Some((200 | 201, data)) => {
                 let id = data.pointer("/session/id").and_then(Value::as_str).unwrap_or_default();
                 if id.starts_with("cse_") && id.len() > 4 {
@@ -294,52 +315,72 @@ pub(crate) async fn create_code_session(title: &str, cwd: &str, model: &str, tag
                 return Err(Failure::terminal("Session creation failed \u{2014} see debug log"));
             }
             Some((401, _)) => {
-                return Err(Failure::auth("Claude.ai login was rejected \u{2014} run /login, then /remote-control"));
+                return Err(endpoint.rejected("Claude.ai login was rejected \u{2014} run /login, then /remote-control"));
             }
             Some((status, _)) if !transient(status) => {
                 return Err(Failure::terminal(format!(
                     "Session creation failed (server {status}) \u{2014} see debug log"
                 )));
             }
-            other => last = other,
+            _ => {}
         }
     }
-    let _ = last;
-    Err(Failure::terminal("Session creation failed \u{2014} see debug log"))
+    Err(endpoint.not_created())
 }
 
 struct Credentials {
     worker_jwt: String,
     api_base_url: String,
     worker_epoch: u64,
+    /// The address that people use for the relay, when it has one of its own.
+    page: Option<String>,
 }
 
-fn parse_credentials(data: &Value) -> Option<Credentials> {
+/// `relay` is the address of the relay that answered. The worker goes back to
+/// it, because behind a proxy the relay does not know its own address.
+fn parse_credentials(data: &Value, relay: Option<&str>) -> Option<Credentials> {
     let epoch = match data.get("worker_epoch") {
         Some(Value::Number(number)) => number.as_u64(),
         Some(Value::String(text)) => text.parse().ok(),
         _ => None,
     };
     let jwt = data.str_at("worker_jwt")?;
-    let base = data.str_at("api_base_url")?;
+    let base = relay.or_else(|| data.str_at("api_base_url"))?;
     data.f64_at("expires_in")?;
-    Some(Credentials { worker_jwt: jwt.to_string(), api_base_url: base.to_string(), worker_epoch: epoch? })
+    let page = relay.and_then(|_| crate::relay::base_url(data.str_at("url")?).ok());
+    Some(Credentials { worker_jwt: jwt.to_string(), api_base_url: base.to_string(), worker_epoch: epoch?, page })
 }
 
 const UNEXPECTED_CREDENTIALS: &str = "Remote Control received an unexpected response from the server \u{2014} run /remote-control to retry";
 
-async fn fetch_credentials(cse: &str, reattached: bool) -> Result<Credentials, Failure> {
-    let url = format!("{}/v1/code/sessions/{cse}/bridge", api_base());
+/// What a worker request tells the server. A relay that restarted knows no
+/// session, so each request describes the session again.
+fn attach_body(endpoint: &Endpoint, start: &Start) -> Value {
+    match endpoint {
+        Endpoint::ClaudeAi => json!({}),
+        Endpoint::Relay { .. } => json!({
+            "title": start.title,
+            "cwd": start.cwd,
+            "model": start.profile.model,
+            "host": super::host_name(),
+        }),
+    }
+}
+
+async fn fetch_credentials(endpoint: &Endpoint, cse: &str, body: &Value, reattached: bool) -> Result<Credentials, Failure> {
+    let path = format!("/v1/code/sessions/{cse}/bridge");
+    let base = endpoint.base();
     for attempt in 0..3 {
         if attempt > 0 {
             tokio::time::sleep(Duration::from_millis(500 << attempt)).await;
         }
-        match signed_post(&url, &json!({})).await? {
+        match signed_post(endpoint, &path, body).await? {
             Some((200, data)) => {
-                return parse_credentials(&data).ok_or_else(|| Failure::terminal(UNEXPECTED_CREDENTIALS));
+                let relay = endpoint.is_relay().then_some(base.as_str());
+                return parse_credentials(&data, relay).ok_or_else(|| Failure::terminal(UNEXPECTED_CREDENTIALS));
             }
             Some((401, _)) => {
-                return Err(Failure::auth("Claude.ai login expired \u{2014} run /login, then /remote-control"));
+                return Err(endpoint.rejected("Claude.ai login expired \u{2014} run /login, then /remote-control"));
             }
             Some((status, _)) if !transient(status) => {
                 return Err(Failure::terminal(format!(
@@ -374,32 +415,40 @@ type RefreshFuture = std::pin::Pin<Box<dyn Future<Output = bool> + Send>>;
 #[derive(Clone)]
 pub(crate) struct Remint {
     base: String,
-    token: fn() -> TokenFuture,
-    refresh: fn() -> RefreshFuture,
+    token: Arc<dyn Fn() -> TokenFuture + Send + Sync>,
+    /// None for a relay: its token is fixed, so a refusal is final.
+    refresh: Option<fn() -> RefreshFuture>,
+    body: Value,
 }
 
 impl Remint {
-    fn signed_in() -> Remint {
+    fn of(endpoint: &Endpoint, body: Value) -> Remint {
+        let signed_in = endpoint.clone();
         Remint {
-            base: api_base(),
-            token: || Box::pin(api::access_token()),
-            refresh: || Box::pin(crate::oauth::refresh_stored(true)),
+            base: endpoint.base(),
+            token: Arc::new(move || {
+                let endpoint = signed_in.clone();
+                Box::pin(async move { endpoint.token().await })
+            }),
+            refresh: (!endpoint.is_relay()).then_some(|| Box::pin(crate::oauth::refresh_stored(true))),
+            body,
         }
     }
 
     #[cfg(test)]
     pub(crate) fn for_test(base: &str, token: fn() -> TokenFuture, refresh: fn() -> RefreshFuture) -> Remint {
-        Remint { base: base.to_string(), token, refresh }
+        Remint { base: base.to_string(), token: Arc::new(token), refresh: Some(refresh), body: json!({}) }
     }
 
     async fn mint(&self, cse: &str) -> Minted {
         let Some(token) = (self.token)().await else { return Minted::NoToken };
         let url = format!("{}/v1/code/sessions/{cse}/bridge", self.base.trim_end_matches('/'));
-        let Ok(response) = oauth_request(api::client().post(url), &token).json(&json!({})).send().await else {
+        let Ok(response) = oauth_request(api::client().post(url), &token).json(&self.body).send().await else {
             return Minted::Unreachable;
         };
+        let relay = self.refresh.is_none().then_some(self.base.as_str());
         match read(response).await {
-            (200, data) => parse_credentials(&data).map_or_else(|| Minted::Denied(Failure::terminal(UNEXPECTED_CREDENTIALS)), Minted::Credentials),
+            (200, data) => parse_credentials(&data, relay).map_or_else(|| Minted::Denied(Failure::terminal(UNEXPECTED_CREDENTIALS)), Minted::Credentials),
             (401, _) => Minted::Rejected,
             (status, _) if transient(status) => Minted::Unreachable,
             (status, _) => Minted::Denied(Failure::terminal(format!(
@@ -425,38 +474,50 @@ impl Remint {
     }
 
     async fn recover(&self, cse: &str, code: u16, patience: bool) -> Result<Credentials, Failure> {
-        let needs_refresh = recovery::needs_oauth_refresh(code);
-        let before = (self.token)().await;
-        let refreshed = if needs_refresh { (self.refresh)().await } else { true };
-        let mut minted = self.mint_retrying(cse).await;
-        if needs_refresh && !refreshed && matches!(minted, Minted::Unreachable | Minted::Rejected) {
-            let mut adopted = false;
-            for attempt in 1..=3 {
-                tokio::time::sleep(recovery::jittered(attempt, 2000, u64::MAX, recovery::random())).await;
-                let now = (self.token)().await;
-                if now.is_some() && now != before {
-                    adopted = true;
-                    minted = self.mint_retrying(cse).await;
-                    break;
-                }
-            }
-            if matches!(minted, Minted::Rejected) && !adopted {
-                return Err(Failure::auth(REFRESH_FAILED));
-            }
-        }
-        // A refusal the code's own refresh did not cover gets a late one.
-        if matches!(minted, Minted::Rejected) && (!needs_refresh || refreshed) && (self.refresh)().await {
-            minted = self.mint_retrying(cse).await;
-        }
+        let mut minted = match self.refresh {
+            Some(refresh) => self.mint_refreshed(refresh, cse, recovery::needs_oauth_refresh(code)).await?,
+            None => self.mint_retrying(cse).await,
+        };
         if matches!(minted, Minted::Unreachable) {
             minted = self.remint_loop(cse, code, recovery::remint_cap(code, patience)).await;
         }
         match minted {
             Minted::Credentials(credentials) => Ok(credentials),
+            Minted::Rejected if self.refresh.is_none() => Err(Failure::terminal(super::endpoint::RELAY_REJECTED)),
             Minted::Rejected => Err(Failure::auth(LOGIN_REJECTED)),
             Minted::Denied(failure) => Err(failure),
             Minted::NoToken => Err(Failure::auth(NO_OAUTH_TOKEN)),
             Minted::Unreachable => Err(Failure::terminal(recovery::UNREACHABLE_FOR_30_MINUTES)),
+        }
+    }
+
+    async fn mint_refreshed(&self, refresh: fn() -> RefreshFuture, cse: &str, needs_refresh: bool) -> Result<Minted, Failure> {
+        let before = (self.token)().await;
+        let refreshed = if needs_refresh { refresh().await } else { true };
+        let mut minted = self.mint_retrying(cse).await;
+        if needs_refresh && !refreshed && matches!(minted, Minted::Unreachable | Minted::Rejected) {
+            minted = self.mint_adopted(cse, before, minted).await?;
+        }
+        // A refusal the code's own refresh did not cover gets a late one.
+        if matches!(minted, Minted::Rejected) && (!needs_refresh || refreshed) && refresh().await {
+            minted = self.mint_retrying(cse).await;
+        }
+        Ok(minted)
+    }
+
+    /// Mints again if another process signed in meanwhile. Otherwise `minted`
+    /// stands, and a refusal is final.
+    async fn mint_adopted(&self, cse: &str, before: Option<String>, minted: Minted) -> Result<Minted, Failure> {
+        for attempt in 1..=3 {
+            tokio::time::sleep(recovery::jittered(attempt, 2000, u64::MAX, recovery::random())).await;
+            let now = (self.token)().await;
+            if now.is_some() && now != before {
+                return Ok(self.mint_retrying(cse).await);
+            }
+        }
+        match minted {
+            Minted::Rejected => Err(Failure::auth(REFRESH_FAILED)),
+            minted => Ok(minted),
         }
     }
 
@@ -480,11 +541,11 @@ impl Remint {
                 }
                 Minted::Rejected if !refreshed => {
                     refreshed = true;
-                    if (self.refresh)().await {
-                        crate::skills::debug_log_line("[remote-bridge] Re-mint rejected after outage \u{2014} OAuth refresh succeeded; retrying with the refreshed credential");
-                    } else {
+                    let Some(refresh) = self.refresh else { return Minted::Rejected };
+                    if !refresh().await {
                         return Minted::Rejected;
                     }
+                    crate::skills::debug_log_line("[remote-bridge] Re-mint rejected after outage \u{2014} OAuth refresh succeeded; retrying with the refreshed credential");
                 }
                 minted => {
                     if matches!(minted, Minted::Credentials(_)) {
@@ -501,54 +562,55 @@ impl Remint {
     }
 }
 
-async fn session_action(cse: &str, action: &str) -> Option<u16> {
-    let token = api::access_token().await?;
+async fn session_action(endpoint: &Endpoint, cse: &str, action: &str) -> Option<u16> {
+    let token = endpoint.token().await?;
+    if endpoint.is_relay() {
+        return session_action_as(endpoint, cse, action, &token, None).await;
+    }
     let org = config::global_oauth_account()?
         .get("organizationUuid")?
         .as_str()
         .filter(|value| !value.is_empty())?
         .to_string();
-    session_action_as(cse, action, &token, org).await
+    session_action_as(endpoint, cse, action, &token, Some(org)).await
 }
 
-async fn session_action_as(cse: &str, action: &str, token: &str, org: String) -> Option<u16> {
-    let url = format!("{}/v1/sessions/{}/{action}", api_base(), api::session_form(cse));
-    let response = oauth_request(api::client().post(url), token)
-        .header("anthropic-beta", SESSIONS_BETA)
-        .header("x-organization-uuid", org)
-        .json(&json!({}))
-        .send()
-        .await
-        .ok()?;
+async fn session_action_as(endpoint: &Endpoint, cse: &str, action: &str, token: &str, org: Option<String>) -> Option<u16> {
+    let url = format!("{}/v1/sessions/{}/{action}", endpoint.base(), api::session_form(cse));
+    let mut request = oauth_request(api::client().post(url), token).header("anthropic-beta", SESSIONS_BETA);
+    if let Some(org) = org {
+        request = request.header("x-organization-uuid", org);
+    }
+    let response = request.json(&json!({})).send().await.ok()?;
     Some(response.status().as_u16())
 }
 
-async fn archive(cse: &str) -> Option<u16> {
-    session_action(cse, "archive").await
+async fn archive(endpoint: &Endpoint, cse: &str) -> Option<u16> {
+    session_action(endpoint, cse, "archive").await
 }
 
-async fn archive_abandoned(cse: &str) {
+async fn archive_abandoned(endpoint: &Endpoint, cse: &str) {
     for attempt in 0..8u32 {
         if attempt > 0 {
             tokio::time::sleep(Duration::from_millis((2_000u64 << (attempt - 1).min(4)).min(30_000))).await;
         }
-        if archive(cse).await.is_some_and(|status| (200..300).contains(&status) || status == 409) {
+        if archive(endpoint, cse).await.is_some_and(|status| (200..300).contains(&status) || status == 409) {
             return;
         }
     }
 }
 
-pub async fn archive_stale(cse: &str, owner: &Owner) {
-    if !owner.matches(&Owner::of_login()) {
+pub async fn archive_stale(endpoint: &Endpoint, cse: &str, owner: &Owner) {
+    if !endpoint.is_relay() && !owner.matches(&Owner::of_login()) {
         return;
     }
-    if let Some(status) = archive(cse).await {
+    if let Some(status) = archive(endpoint, cse).await {
         crate::skills::debug_log_line(&format!("[remote-bridge] Archived stale session {cse} (status={status})"));
     }
 }
 
 pub async fn archive_fork(cse: &str) {
-    match archive(cse).await {
+    match archive(&Endpoint::ClaudeAi, cse).await {
         Some(200 | 409) => {}
         status => crate::skills::debug_log_line(&format!(
             "[rc-fork] Could not archive abandoned fork session {cse}: {}",
@@ -1253,6 +1315,7 @@ pub fn answer_initialize(request_id: &str, model: &str, permission_mode: &str, c
 }
 
 pub struct Start {
+    pub endpoint: Endpoint,
     pub title: String,
     pub cwd: String,
     pub profile: Profile,
@@ -1297,6 +1360,7 @@ struct Presence {
 
 #[derive(Default)]
 struct Shared {
+    endpoint: Endpoint,
     link: Mutex<Option<Link>>,
     presence: Mutex<Presence>,
     mirror: Mutex<Option<(UnboundedSender<MirrorBatch>, tokio::task::JoinHandle<()>)>>,
@@ -1415,7 +1479,7 @@ impl ReplBridge {
 
     pub fn start_with(start: Start, extra: Extra) -> ReplBridge {
         let (tx, events) = unbounded_channel();
-        let shared = Arc::new(Shared::default());
+        let shared = Arc::new(Shared { endpoint: start.endpoint.clone(), ..Shared::default() });
         shared.never_archive.store(extra.never_archive, std::sync::atomic::Ordering::SeqCst);
         shared.work_secret.store(extra.work_secret.is_some(), std::sync::atomic::Ordering::SeqCst);
         *ACTIVE.lock() = Some(shared.clone());
@@ -1444,9 +1508,9 @@ impl ReplBridge {
         self.shared.never_archive.store(keep, Ordering::SeqCst);
         let Some(cse) = self.session() else { return };
         if keep {
-            forget_placeholder(&cse);
+            self.shared.forget_placeholder(&cse);
         } else {
-            note_placeholder(&cse, None);
+            self.shared.note_placeholder(&cse, None);
         }
     }
 
@@ -1485,8 +1549,9 @@ impl ReplBridge {
         presence.last = Some(Instant::now());
         let connected_at = presence.connected_at.get_or_insert_with(now_iso).clone();
         drop(presence);
+        let endpoint = self.shared.endpoint.clone();
         tokio::spawn(async move {
-            post_presence(&cse, json!({"client_id": client_id(), "connected_at": connected_at})).await;
+            post_presence(&endpoint, &cse, json!({"client_id": client_id(), "connected_at": connected_at})).await;
         });
     }
 
@@ -1607,9 +1672,9 @@ pub fn fast_mode_notice(was: bool, now: bool, suffix: &str) -> Option<String> {
     Some(format!("Fast mode ON{credits}"))
 }
 
-async fn post_presence(cse: &str, body: Value) {
-    let Some(token) = api::access_token().await else { return };
-    let url = format!("{}/v1/code/sessions/{cse}/client/presence", api_base());
+async fn post_presence(endpoint: &Endpoint, cse: &str, body: Value) {
+    let Some(token) = endpoint.token().await else { return };
+    let url = format!("{}/v1/code/sessions/{cse}/client/presence", endpoint.base());
     let _ = api::client()
         .post(url)
         .header("accept", ACCEPT)
@@ -1666,7 +1731,7 @@ async fn teardown_shared(
             let owner = shared.owner_credential.lock().take();
             if let Some((token, organization)) = owner {
                 let status = match organization {
-                    Some(organization) => session_action_as(&cse, "archive", &token, organization).await,
+                    Some(organization) => session_action_as(&shared.endpoint, &cse, "archive", &token, Some(organization)).await,
                     None => None,
                 };
                 crate::skills::debug_log_line(&format!(
@@ -1676,12 +1741,12 @@ async fn teardown_shared(
             } else {
                 let pulsed = shared.presence.lock().connected_at.is_some();
                 if pulsed {
-                    post_presence(&cse, json!({"client_id": client_id(), "clear": true})).await;
+                    post_presence(&shared.endpoint, &cse, json!({"client_id": client_id(), "clear": true})).await;
                 }
-                archive(&cse).await;
+                archive(&shared.endpoint, &cse).await;
             }
             transport.close_disconnected().await;
-            forget_placeholder(&cse);
+            shared.forget_placeholder(&cse);
         },
     ).await;
 }
@@ -1705,20 +1770,29 @@ async fn finish_teardown<E, Flush, FlushFuture, Cleanup>(
     cleanup.await;
 }
 
-fn note_placeholder(cse: &str, title: Option<&str>) {
-    let mut record = json!({
-        "pid": std::process::id(),
-        "createdAt": crate::transcript::now_millis() as u64,
-    });
-    if let Some(title) = title {
-        let sha = sha2::Sha256::digest(title.as_bytes());
-        record["titleSha"] = json!(sha.iter().take(6).map(|byte| format!("{byte:02x}")).collect::<String>());
+/// Claude Code reads these records and acts on them at claude.ai, so a session
+/// on a relay has none.
+impl Shared {
+    fn note_placeholder(&self, cse: &str, title: Option<&str>) {
+        if self.endpoint.is_relay() {
+            return;
+        }
+        let mut record = json!({
+            "pid": std::process::id(),
+            "createdAt": crate::transcript::now_millis() as u64,
+        });
+        if let Some(title) = title {
+            let sha = sha2::Sha256::digest(title.as_bytes());
+            record["titleSha"] = json!(sha.iter().take(6).map(|byte| format!("{byte:02x}")).collect::<String>());
+        }
+        config::set_global_path(&["replBridgePlaceholders", cse], Some(record));
     }
-    config::set_global_path(&["replBridgePlaceholders", cse], Some(record));
-}
 
-fn forget_placeholder(cse: &str) {
-    config::set_global_path(&["replBridgePlaceholders", cse], None);
+    fn forget_placeholder(&self, cse: &str) {
+        if !self.endpoint.is_relay() {
+            config::set_global_path(&["replBridgePlaceholders", cse], None);
+        }
+    }
 }
 
 fn head_branch(head: &std::path::Path) -> Option<String> {
@@ -1778,81 +1852,92 @@ impl BranchWatch {
     }
 }
 
-async fn run(start: Start, extra: Extra, shared: Arc<Shared>, tx: UnboundedSender<Event>) {
-    let Start { title, cwd, profile, context_window, reattach } = start;
-    let tags = if extra.tags.is_empty() { vec![TAG.to_string()] } else { extra.tags.clone() };
-    if extra.work_secret.is_some() && reattach.is_none() {
+/// What became of the session that this start wants back.
+async fn land(endpoint: &Endpoint, reattach: &Reattach) -> Landing {
+    crate::skills::debug_log_line(&format!("[remote-bridge] Reattaching to session {}", reattach.cse));
+    let outcome = unarchive_outcome(&reattach.cse, session_action(endpoint, &reattach.cse, "unarchive").await);
+    let landing = reattach_landing(reattach, outcome);
+    let status = match outcome {
+        Unarchived::Gone(Some(status)) => status.to_string(),
+        _ => "invalid".to_string(),
+    };
+    match landing {
+        Landing::Fail => crate::skills::debug_log_line(&format!(
+            "[remote-bridge] Reattach-or-fail: {} gone (unarchive {status}); failing terminally instead of minting fresh",
+            reattach.cse
+        )),
+        Landing::Fresh => crate::skills::debug_log_line(&format!(
+            "[remote-bridge] Reattach {} gone (unarchive {status}); minting fresh session",
+            reattach.cse
+        )),
+        Landing::Reattach => {}
+    }
+    landing
+}
+
+/// The session that this start serves, and whether it existed before. None
+/// after a failure, which is already reported.
+async fn open_session(start: &Start, extra: &Extra, tx: &UnboundedSender<Event>) -> Option<(String, bool)> {
+    if extra.work_secret.is_some() && start.reattach.is_none() {
         crate::skills::debug_log_line("[bridge:repl] Skipping: work secret supplied but this init has no session to reattach (no target, or the target was vetoed)");
         let _ = tx.send(Event::Failed(Failure::terminal("Remote Control could not attach: no session to attach the host credential to")));
-        return;
+        return None;
     }
-    let landing = match &reattach {
-        Some(reattach) => {
-            crate::skills::debug_log_line(&format!("[remote-bridge] Reattaching to session {}", reattach.cse));
-            let outcome = unarchive_outcome(&reattach.cse, session_action(&reattach.cse, "unarchive").await);
-            let landing = reattach_landing(reattach, outcome);
-            let status = match outcome {
-                Unarchived::Gone(Some(status)) => status.to_string(),
-                _ => "invalid".to_string(),
-            };
-            match landing {
-                Landing::Fail => crate::skills::debug_log_line(&format!(
-                    "[remote-bridge] Reattach-or-fail: {} gone (unarchive {status}); failing terminally instead of minting fresh",
-                    reattach.cse
-                )),
-                Landing::Fresh => crate::skills::debug_log_line(&format!(
-                    "[remote-bridge] Reattach {} gone (unarchive {status}); minting fresh session",
-                    reattach.cse
-                )),
-                Landing::Reattach => {}
-            }
-            landing
-        }
+    let landing = match &start.reattach {
+        Some(reattach) => land(&start.endpoint, reattach).await,
         None => Landing::Fresh,
     };
-    let (cse, reattached) = match (landing, reattach) {
+    match (landing, &start.reattach) {
         (Landing::Fail, _) => {
             let _ = tx.send(Event::PointerDead);
             let _ = tx.send(Event::Failed(Failure::terminal(PREVIOUS_UNAVAILABLE)));
-            return;
+            return None;
         }
-        (Landing::Reattach, Some(reattach)) => (reattach.cse, true),
-        _ => match create_code_session(&title, &cwd, &profile.model, &tags).await {
-            Ok(cse) => {
-                crate::skills::debug_log_line(&format!("[remote-bridge] Created session {cse}"));
-                (cse, false)
-            }
-            Err(failure) => {
-                let _ = tx.send(Event::Failed(failure));
-                return;
-            }
-        },
-    };
-    if !extra.never_archive {
-        note_placeholder(&cse, Some(&title));
+        (Landing::Reattach, Some(reattach)) => return Some((reattach.cse.clone(), true)),
+        _ => {}
     }
-    let fetched = match extra.work_secret.as_deref() {
-        Some(secret) => super::sdk_bridge::work_secret_credentials(secret, &cse).await.map(|(worker_jwt, worker_epoch)| Credentials {
-            worker_jwt,
-            api_base_url: api_base(),
-            worker_epoch,
-        }),
-        None => fetch_credentials(&cse, reattached).await,
+    let tags = if extra.tags.is_empty() { vec![TAG.to_string()] } else { extra.tags.clone() };
+    match create_code_session(&start.endpoint, &start.title, &start.cwd, &start.profile.model, &tags).await {
+        Ok(cse) => {
+            crate::skills::debug_log_line(&format!("[remote-bridge] Created session {cse}"));
+            Some((cse, false))
+        }
+        Err(failure) => {
+            let _ = tx.send(Event::Failed(failure));
+            None
+        }
+    }
+}
+
+async fn first_credentials(endpoint: &Endpoint, extra: &Extra, cse: &str, body: &Value, reattached: bool) -> Result<Credentials, Failure> {
+    let Some(secret) = extra.work_secret.as_deref() else {
+        return fetch_credentials(endpoint, cse, body, reattached).await;
     };
-    let credentials = match fetched {
+    let (worker_jwt, worker_epoch) = super::sdk_bridge::work_secret_credentials(secret, cse).await?;
+    Ok(Credentials { worker_jwt, api_base_url: api_base(), worker_epoch, page: None })
+}
+
+async fn run(start: Start, extra: Extra, shared: Arc<Shared>, tx: UnboundedSender<Event>) {
+    let Some((cse, reattached)) = open_session(&start, &extra, &tx).await else { return };
+    if !extra.never_archive {
+        shared.note_placeholder(&cse, Some(&start.title));
+    }
+    let body = attach_body(&start.endpoint, &start);
+    let credentials = match first_credentials(&start.endpoint, &extra, &cse, &body, reattached).await {
         Ok(credentials) => credentials,
         Err(failure) => {
             let _ = tx.send(Event::Failed(failure));
             // Only a session this start created is abandoned (`!Le`).
             if !reattached {
-                archive_abandoned(&cse).await;
+                archive_abandoned(&start.endpoint, &cse).await;
             }
-            forget_placeholder(&cse);
+            shared.forget_placeholder(&cse);
             return;
         }
     };
+    let url = start.endpoint.session_url(&cse, credentials.page.as_deref());
     let epoch = credentials.worker_epoch;
-    let mut transport = WorkerTransport::new(WorkerConfig {
+    let transport = WorkerTransport::new(WorkerConfig {
         session_url: api::sdk_url(&credentials.api_base_url, &cse),
         token: credentials.worker_jwt,
         epoch,
@@ -1860,23 +1945,31 @@ async fn run(start: Start, extra: Extra, shared: Arc<Shared>, tx: UnboundedSende
     });
     // A worker on the claude.ai sign-in recovers from its own closes; one on
     // the host's work secret takes its credentials from the host.
-    let remint = (!shared.work_secret.load(std::sync::atomic::Ordering::SeqCst)).then(Remint::signed_in);
+    let remint = (!shared.work_secret.load(std::sync::atomic::Ordering::SeqCst)).then(|| Remint::of(&start.endpoint, body));
     arm_worker(&shared, &transport, remint.is_some());
     *shared.link.lock() = Some(Link { cse: cse.clone(), transport: transport.clone() });
     config::set_global_path(&["hasUsedRemoteControl"], Some(json!(true)));
-    transport.get_worker("").await;
-    transport.put_worker(json!({"external_metadata": {"permission_mode": profile.permission_mode}}));
+    let metadata = introduce(&transport, &start, &cse).await;
+    let Some((transport, rebuilt)) = register(&shared, &tx, &cse, transport, epoch, remint.as_ref()).await else { return };
+    transport.put_worker(json!({"external_metadata": metadata}));
     transport.flush().await;
-    let idle = json!({
-        "worker_status": "idle",
-        "worker_epoch": epoch,
-        "external_metadata": {"pending_action": null, "pending_actions": null, "task_summary": null},
-    });
+    let _branches = BranchWatch::start(&shared, &transport, std::path::Path::new(&start.cwd)).await;
+    let inbound = open_conversation(&shared, &transport, &start.profile, &cse, extra.backfill, rebuilt).await;
+    let _ = tx.send(Event::Connected { url, cse: cse.clone(), reattached });
+    serve(&shared, &tx, &cse, &transport, inbound, remint.as_ref()).await;
+}
+
+/// Tells the server the permission mode and gives the metadata that follows
+/// once the worker is registered.
+async fn introduce(transport: &WorkerTransport, start: &Start, cse: &str) -> Value {
+    transport.get_worker("").await;
+    transport.put_worker(json!({"external_metadata": {"permission_mode": start.profile.permission_mode}}));
+    transport.flush().await;
     let mut metadata = json!({
-        "model": profile.model,
+        "model": start.profile.model,
         "effort_level": null,
         "is_ultracode_active": null,
-        "context_usage": {"used_tokens": 0, "max_tokens": context_window},
+        "context_usage": {"used_tokens": 0, "max_tokens": start.context_window},
         "cross_session_inbound": "available",
     });
     // A known quota state goes up first as an event, then rides the
@@ -1894,69 +1987,84 @@ async fn run(start: Start, extra: Extra, shared: Arc<Shared>, tx: UnboundedSende
         }
         metadata["rate_limit_info"] = info;
     }
-    let mut rebuilt_stream = None;
-    match &remint {
-        Some(remint) => match transport.register("idle").await {
-            Registered::Ok => {}
-            Registered::Conflict => {
-                let _ = tx.send(Event::Failed(Failure::terminal(format!("Transport closed: {}", close_reason(4090, None)))));
-                forget_placeholder(&cse);
-                return;
-            }
-            Registered::Failed => {
-                crate::skills::debug_log_line("[bridge:repl] CCR v2 initialize failed");
-                match recover(&shared, &tx, &cse, &transport, 4091, remint, false).await {
-                    Ok((worker, stream)) => {
-                        transport = worker;
-                        rebuilt_stream = Some(stream);
+    metadata
+}
+
+/// Registers the worker, on fresh credentials when the first ones fail. Gives
+/// the worker to use and the stream of a rebuilt one. None after a failure,
+/// which is already reported.
+async fn register(
+    shared: &Arc<Shared>,
+    tx: &UnboundedSender<Event>,
+    cse: &str,
+    transport: WorkerTransport,
+    epoch: u64,
+    remint: Option<&Remint>,
+) -> Option<(WorkerTransport, Option<UnboundedReceiver<Inbound>>)> {
+    let Some(remint) = remint else {
+        transport.put_worker(json!({
+            "worker_status": "idle",
+            "worker_epoch": epoch,
+            "external_metadata": {"pending_action": null, "pending_actions": null, "task_summary": null},
+        }));
+        transport.flush().await;
+        return Some((transport, None));
+    };
+    let failure = match transport.register("idle").await {
+        Registered::Ok => return Some((transport, None)),
+        Registered::Conflict => Failure::terminal(format!("Transport closed: {}", close_reason(4090, None))),
+        Registered::Failed => {
+            crate::skills::debug_log_line("[bridge:repl] CCR v2 initialize failed");
+            match recover(shared, tx, cse, &transport, 4091, remint, false).await {
+                Ok((worker, stream)) => return Some((worker, Some(stream))),
+                Err(failure) => {
+                    if let Some(link) = shared.link.lock().take() {
+                        link.transport.close();
                     }
-                    Err(failure) => {
-                        if let Some(link) = shared.link.lock().take() {
-                            link.transport.close();
-                        }
-                        let _ = tx.send(Event::Failed(failure));
-                        forget_placeholder(&cse);
-                        return;
-                    }
+                    failure
                 }
             }
-        },
-        None => {
-            transport.put_worker(idle);
-            transport.flush().await;
         }
-    }
-    transport.put_worker(json!({"external_metadata": metadata}));
-    transport.flush().await;
-    let _branches = BranchWatch::start(&shared, &transport, std::path::Path::new(&cwd)).await;
-    transport.send_event(background_tasks_event(&cse));
+    };
+    let _ = tx.send(Event::Failed(failure));
+    shared.forget_placeholder(cse);
+    None
+}
+
+async fn open_conversation(
+    shared: &Arc<Shared>,
+    transport: &WorkerTransport,
+    profile: &Profile,
+    cse: &str,
+    mut history: Vec<Value>,
+    rebuilt: Option<UnboundedReceiver<Inbound>>,
+) -> UnboundedReceiver<Inbound> {
+    transport.send_event(background_tasks_event(cse));
     transport.flush().await;
     super::dialog::reset();
     super::permission_forward::reset();
-    let rebuilt = rebuilt_stream.is_some();
-    let inbound = rebuilt_stream.unwrap_or_else(|| transport.open_stream());
-    transport.send_event(profile.init_event(&cse));
+    let beats = rebuilt.is_some();
+    let inbound = rebuilt.unwrap_or_else(|| transport.open_stream());
+    transport.send_event(profile.init_event(cse));
     // The session announces itself again once its own state settles: a
     // second init and the permission status ride the same batch.
-    transport.send_event(profile.init_event(&cse));
-    transport.send_event(status_event(&cse, &profile.permission_mode));
-    if !extra.backfill.is_empty() {
-        crate::skills::debug_log_line(&format!("[remote-bridge] Flushing {} history events", extra.backfill.len()));
-        let mut history = extra.backfill;
+    transport.send_event(profile.init_event(cse));
+    transport.send_event(status_event(cse, &profile.permission_mode));
+    if !history.is_empty() {
+        crate::skills::debug_log_line(&format!("[remote-bridge] Flushing {} history events", history.len()));
         for event in &mut history {
             event["session_id"] = json!(cse);
         }
         transport.send_events(history);
     }
-    if !rebuilt {
+    if !beats {
         transport.start_heartbeat();
     }
-    start_mirror(&shared, transport.clone());
+    start_mirror(shared, transport.clone());
     if let Some(goal) = crate::goal::active() {
-        transport.send_event(goal_event(&cse, Some(&goal)));
+        transport.send_event(goal_event(cse, Some(&goal)));
     }
-    let _ = tx.send(Event::Connected { url: session_url(&cse), cse: cse.clone(), reattached });
-    serve(&shared, &tx, &cse, &transport, inbound, remint.as_ref()).await;
+    inbound
 }
 
 async fn serve(
@@ -2184,6 +2292,17 @@ fn announce_reconnected(tx: &UnboundedSender<Event>) {
     if let Some(steps) = super::permission_forward::reconnected() {
         mirror_live(|_| steps);
     }
+    // A relay drops the open requests when a worker attaches, because the
+    // terminal may have answered them while the connection was down.
+    if on_relay() {
+        let mut asked = super::permission_forward::pending_requests();
+        mirror_live(|cse| {
+            for request in &mut asked {
+                request["session_id"] = json!(cse);
+            }
+            vec![Step::Events(asked)]
+        });
+    }
 }
 
 fn arm_worker(shared: &Arc<Shared>, transport: &WorkerTransport, recovers: bool) {
@@ -2321,7 +2440,7 @@ fn fail_connected(shared: &Shared, tx: &UnboundedSender<Event>, detail: String) 
 fn fail_with(shared: &Shared, tx: &UnboundedSender<Event>, failure: Failure) {
     if let Some(link) = shared.link.lock().take() {
         link.transport.close();
-        forget_placeholder(&link.cse);
+        shared.forget_placeholder(&link.cse);
     }
     let _ = tx.send(Event::Failed(failure));
 }

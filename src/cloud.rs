@@ -1837,7 +1837,7 @@ pub(crate) fn remote_control_policy_lock() -> Option<String> {
     reason
 }
 
-async fn bridge_policy_refusal() -> Option<String> {
+pub(crate) async fn bridge_policy_refusal() -> Option<String> {
     crate::policy_limits::hydrate().await;
     remote_control_policy_lock()
 }
@@ -1913,7 +1913,13 @@ pub fn remote_control_command_listed() -> bool {
         && remote_control_by_plan()
 }
 
+/// Whether a terminal session offers `/remote-control`, for claude.ai or for a
+/// relay.
 pub fn remote_control_command_enabled(has_credential: bool) -> bool {
+    claude_ai_command_enabled(has_credential) || crate::bridge::endpoint::relay_offered()
+}
+
+pub fn claude_ai_command_enabled(has_credential: bool) -> bool {
     remote_control_command_listed()
         || (!has_credential
             && first_party_base_url()

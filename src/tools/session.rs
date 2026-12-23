@@ -375,18 +375,22 @@ pub fn send_message(rt: &Runtime, input: &Value, tool_use_id: &str) -> ToolOutpu
     )
 }
 
+/// Whether Remote Control would list the other sessions of the account. A
+/// relay lists none.
+fn remote_control_lists_sessions() -> bool {
+    crate::org_state::remote_control_hybrid_reason().is_none()
+        && crate::cloud::remote_control_command_listed()
+        && !crate::bridge::endpoint::relay_named()
+}
+
 fn remote_control_off_note() -> Option<String> {
     let entry = crate::config::startup_entrypoint(!crate::transcript::interactive());
-    let eligible = || {
-        crate::org_state::remote_control_hybrid_reason().is_none()
-            && crate::cloud::remote_control_command_listed()
-    };
     let off = || {
         !crate::skills::child_session()
             && !crate::bridge::repl::connected()
             && cross_session_messaging()
             && crate::config::growthbook_gate("tengu_ethereal_curry")
-            && eligible()
+            && remote_control_lists_sessions()
             && crate::policy_limits::allowed("allow_remote_control")
     };
     let puppy = || matches!(crate::config::growthbook_feature("tengu_elegant_puppy"), Some(Value::Bool(true)));
@@ -430,13 +434,29 @@ pub(crate) fn agent_push_enabled() -> bool {
     crate::config::read_global_root().get("agentPushNotifEnabled") == Some(&Value::Bool(true))
 }
 
+/// Why a notification is not sent at all: the reason code and the text for the
+/// model.
+fn push_refusal(persistent: bool, transport: bool) -> Option<(&'static str, &'static str)> {
+    if persistent {
+        return None;
+    }
+    if transport && !agent_push_enabled() {
+        return Some(("config_off", "Push not sent \u{2014} mobile push is disabled in /config."));
+    }
+    let presence_checked = !crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK");
+    (presence_checked && crate::notify::user_present()).then_some((
+        "user_present",
+        "Not sent \u{2014} this terminal is active, so your output here already reaches the user; a separate notification would be redundant.",
+    ))
+}
+
 pub fn push_notification(rt: &Arc<Runtime>, input: &Value) -> ToolOutput {
     let message = input.get("message").cloned().unwrap_or(Value::Null);
     let sent_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let remote = crate::env_registry::env_bool("CLAUDE_CODE_REMOTE");
     let persistent = remote || (super::bridge_child() && super::sdk_host());
-    let transport = persistent || crate::bridge::repl::connected();
-    let refused = |reason: &str, text: &str| {
+    let transport = persistent || crate::bridge::repl::claude_ai_connected();
+    if let Some((reason, text)) = push_refusal(persistent, transport) {
         let mut output = ToolOutput::ok(text);
         output.result = Some(json!({
             "message": message,
@@ -445,17 +465,7 @@ pub fn push_notification(rt: &Arc<Runtime>, input: &Value) -> ToolOutput {
             "disabledReason": reason,
             "sentAt": sent_at,
         }));
-        output
-    };
-    if transport && !persistent && !agent_push_enabled() {
-        return refused("config_off", "Push not sent \u{2014} mobile push is disabled in /config.");
-    }
-    let presence_checked = !crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK");
-    if !persistent && presence_checked && crate::notify::user_present() {
-        return refused(
-            "user_present",
-            "Not sent \u{2014} this terminal is active, so your output here already reaches the user; a separate notification would be redundant.",
-        );
+        return output;
     }
     let local_sent = rt.interactive;
     if local_sent {

@@ -556,21 +556,62 @@ static SETTINGS_LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// A later source cannot undo a disable. Unreadable policy, `--settings`
 /// and user settings files keep Remote Control off until fixed.
 pub(crate) fn remote_control_off_in_settings() -> bool {
+    ensure_settings_loaded();
+    let by_source = setting_by_source(DISABLE_REMOTE_CONTROL);
+    let unlisted_user = unlisted_user_setting(&by_source, DISABLE_REMOTE_CONTROL);
+    remote_control_off_from(&by_source, unlisted_user.as_ref())
+        || crate::managed_settings::any_tier_sets(DISABLE_REMOTE_CONTROL, &Value::Bool(true))
+        || trusted_setting_unread(DISABLE_REMOTE_CONTROL)
+}
+
+fn ensure_settings_loaded() {
     if !SETTINGS_LOADED.load(std::sync::atomic::Ordering::SeqCst) {
         load_settings(&std::env::current_dir().unwrap_or_default(), None, None, false);
     }
-    let by_source = setting_by_source(DISABLE_REMOTE_CONTROL);
-    let unlisted_user = (!by_source.iter().any(|(source, _)| source == "userSettings"))
-        .then(|| read_json_cached(&config_dir().join("settings.json")))
-        .flatten()
-        .and_then(|user| user.get(DISABLE_REMOTE_CONTROL).cloned());
-    remote_control_off_from(&by_source, unlisted_user.as_ref())
-        || crate::managed_settings::any_tier_sets(DISABLE_REMOTE_CONTROL, &Value::Bool(true))
-        || crate::managed_settings::load_records_bind(DISABLE_REMOTE_CONTROL)
-        || {
-            let files = remote_control_watched_files();
-            crate::settings_errors::any(|error| file_binds(&error.file, &error.path, error.stops(), &files, DISABLE_REMOTE_CONTROL))
+}
+
+/// The user's own value of a key when this session does not load the user
+/// settings.
+fn unlisted_user_setting(by_source: &[(String, Value)], key: &str) -> Option<Value> {
+    if by_source.iter().any(|(source, _)| source == "userSettings") {
+        return None;
+    }
+    read_json_cached(&config_dir().join("settings.json"))?.get(key).cloned()
+}
+
+/// Whether an error hides what policy, `--settings` or user settings say
+/// about `key`.
+fn trusted_setting_unread(key: &str) -> bool {
+    let files = remote_control_watched_files();
+    crate::managed_settings::load_records_bind(key)
+        || crate::settings_errors::any(|error| file_binds(&error.file, &error.path, error.stops(), &files, key))
+}
+
+/// A text that only the person, the command line or an administrator can set.
+/// The settings of a project are ignored, and so is their `env` block.
+pub(crate) fn trusted_text(key: &str, variable: &str) -> Result<Option<String>, String> {
+    ensure_settings_loaded();
+    if trusted_setting_unread(key) {
+        return Err(format!("{key} is unknown, because a settings file has an error"));
+    }
+    let given = launch_env_os(variable)
+        .map(|value| value.into_string().map_err(|_| format!("{variable} is not valid UTF-8")))
+        .transpose()?;
+    let by_source = setting_by_source(key);
+    let unlisted_user = unlisted_user_setting(&by_source, key);
+    trusted_text_from(&by_source, unlisted_user, given, key)
+}
+
+fn trusted_text_from(by_source: &[(String, Value)], unlisted_user: Option<Value>, given: Option<String>, key: &str) -> Result<Option<String>, String> {
+    let of = |name: &str| by_source.iter().rev().find(|(source, _)| source == name).map(|(_, value)| value.clone());
+    let values = [of("policySettings"), given.map(Value::String), of("flagSettings"), of("userSettings"), unlisted_user];
+    for value in values.into_iter().flatten() {
+        let Value::String(text) = value else { return Err(format!("{key} must be a text")) };
+        if !text.trim().is_empty() {
+            return Ok(Some(text.trim().to_string()));
         }
+    }
+    Ok(None)
 }
 
 fn remote_control_watched_files() -> Vec<String> {
@@ -609,6 +650,22 @@ mod remote_control_off_tests {
         assert!(remote_control_off_from(&rows(&[("localSettings", json!(true)), ("policySettings", json!(false))]), None));
         assert!(remote_control_off_from(&[], Some(&json!(true))), "user settings left out by --setting-sources still tighten");
         assert!(!remote_control_off_from(&rows(&[("userSettings", json!("true"))]), None));
+    }
+
+    // An administrator decides first, then the start of this session, then the
+    // person's own file. A project has no say.
+    #[test]
+    fn a_trusted_text_comes_from_the_strongest_trusted_source() {
+        let mut sources = rows(&[("userSettings", json!("user")), ("projectSettings", json!("project")), ("localSettings", json!("local"))]);
+        let read = |sources: &[(String, Value)], given: Option<&str>| trusted_text_from(sources, None, given.map(str::to_string), "key");
+        assert_eq!(read(&sources, None), Ok(Some("user".into())));
+        sources.push(("flagSettings".into(), json!("flag")));
+        assert_eq!(read(&sources, None), Ok(Some("flag".into())));
+        assert_eq!(read(&sources, Some("environment")), Ok(Some("environment".into())));
+        sources.push(("policySettings".into(), json!("policy")));
+        assert_eq!(read(&sources, Some("environment")), Ok(Some("policy".into())));
+        assert_eq!(read(&rows(&[("projectSettings", json!("project")), ("localSettings", json!("local"))]), None), Ok(None));
+        assert!(read(&rows(&[("userSettings", json!(["user"]))]), None).is_err());
     }
 
     #[test]

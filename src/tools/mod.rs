@@ -3033,6 +3033,26 @@ pub fn structured_output_def(schema: Value) -> ToolDef {
     }
 }
 
+fn first_party_traffic(policy: &str) -> bool {
+    crate::tips::provider() == "firstParty" && !crate::config::essential_traffic_only() && crate::policy_limits::allowed(policy)
+}
+
+/// Whether something carries a file to the person. A relay does not.
+fn file_transport() -> bool {
+    let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
+    crate::bridge::repl::claude_ai_connected()
+        || set("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE")
+        || crate::config::env_flag("CLAUDE_CODE_REMOTE") == Some(true)
+        || (bridge_child() && crate::config::growthbook_gate("tengu_bridge_child_file_upload"))
+}
+
+fn send_user_file_enabled() -> bool {
+    let by_path = crate::env_registry::env_bool("CLAUDE_CODE_ATTACHMENTS_BY_PATH");
+    (by_path || (first_party_traffic("allow_send_file") && file_transport()))
+        && crate::config::growthbook_gate("tengu_send_user_file")
+        && !brief::brief_mode()
+}
+
 pub fn tool_enabled(name: &str) -> bool {
     match name {
         // `blockWritesOutsideWorkingDirectories` takes the tools that move the
@@ -3043,30 +3063,10 @@ pub fn tool_enabled(name: &str) -> bool {
         // is the bridge child's upload lane (first-party, nonessential
         // traffic allowed, both rollouts defaulting on).
         "FetchInboxMessage" => sdk_host() && bridge_child(),
-        "SendUserFile" => {
-            let set = |name: &str| crate::runtime_env::var(name).is_ok_and(|value| !value.is_empty());
-            let by_path = crate::env_registry::env_bool("CLAUDE_CODE_ATTACHMENTS_BY_PATH");
-            let uploads_allowed = by_path
-                || (crate::tips::provider() == "firstParty"
-                    && !crate::config::essential_traffic_only()
-                    && crate::policy_limits::allowed("allow_send_file"));
-            let transport = crate::bridge::repl::connected()
-                || set("CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE")
-                || crate::config::env_flag("CLAUDE_CODE_REMOTE") == Some(true)
-                || by_path
-                || (bridge_child() && crate::config::growthbook_gate("tengu_bridge_child_file_upload"));
-            uploads_allowed
-                && crate::config::growthbook_gate("tengu_send_user_file")
-                && transport
-                && !brief::brief_mode()
-        }
+        "SendUserFile" => send_user_file_enabled(),
         "ListAgents" => session::cross_session_messaging(),
         "SendUserMessage" => brief::enabled(),
-        "DesignSync" => {
-            crate::policy_limits::allowed("allow_design_sync")
-                && !crate::config::essential_traffic_only()
-                && crate::tips::provider() == "firstParty"
-        }
+        "DesignSync" => first_party_traffic("allow_design_sync"),
         "WebSearch" => crate::tips::provider() != "bedrock",
         "WebFetch" => {
             crate::config::env_flag("CLAUDE_CODE_DISABLE_WEB_FETCH") != Some(true)

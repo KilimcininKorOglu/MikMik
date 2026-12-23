@@ -3,7 +3,8 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-use super::repl::{self, api_base};
+use super::endpoint::Endpoint;
+use super::repl;
 
 pub const ANSWER_DEADLINE: Duration = Duration::from_millis(8000);
 const PROMPT_TITLE_CHARS: usize = 50;
@@ -211,7 +212,7 @@ pub fn history_events(cse: &str, rows: &[Value]) -> Vec<Value> {
 
 pub async fn create_session(title: &str, cwd: &str, model: &str, parent: &str) -> Option<String> {
     let tags = [FORK_TAG.to_string(), format!("{FORK_PARENT_TAG}{}", super::api::session_form(parent))];
-    match repl::create_code_session(title, cwd, model, &tags).await {
+    match repl::create_code_session(&Endpoint::ClaudeAi, title, cwd, model, &tags).await {
         Ok(cse) => Some(cse),
         Err(failure) => {
             crate::skills::debug_log_line(&format!("[rc-fork] session create failed: {}", failure.detail));
@@ -224,7 +225,7 @@ pub async fn upload_history(cse: &str, events: Vec<Value>) -> Result<usize, Stri
     if events.is_empty() {
         return Err("history_upload_failed".into());
     }
-    let url = format!("{}/v1/code/sessions/{cse}/events", api_base());
+    let path = format!("/v1/code/sessions/{cse}/events");
     let mut dropped = 0;
     for batch in events.chunks(UPLOAD_BATCH) {
         let body = json!({"events": batch.iter().map(|event| {
@@ -234,7 +235,7 @@ pub async fn upload_history(cse: &str, events: Vec<Value>) -> Result<usize, Stri
         }).collect::<Vec<_>>()});
         let mut failures = 0;
         loop {
-            match repl::signed_post_timeout(&url, &body, Duration::from_secs(60)).await {
+            match repl::signed_post_timeout(&Endpoint::ClaudeAi, &path, &body, Duration::from_secs(60)).await {
                 Ok(Some((200 | 201, _))) => break,
                 Ok(Some((400 | 413 | 422, _))) => {
                     crate::skills::debug_log_line(&format!("[sendSessionHistoryEvents] Dropping {} history event(s) the server refused", batch.len()));

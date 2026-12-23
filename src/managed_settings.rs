@@ -2303,6 +2303,8 @@ const TRANSPORT_ENV: &[&str] = &[
 fn unverified_view(mut doc: Doc) -> Doc {
     doc.remove("managedMcpServers");
     doc.remove("customHeadersHelper");
+    doc.remove("mikmikRelayUrl");
+    doc.remove("mikmikRelayToken");
     if let Some(Value::Object(env)) = doc.get_mut("env") {
         env.retain(|name, _| !TRANSPORT_ENV.contains(&name.to_uppercase().as_str()));
     }
@@ -3354,7 +3356,10 @@ pub(crate) fn remote_session_raw() -> Option<Doc> {
     remote_state().session.clone()
 }
 
-const COMMAND_SETTINGS: [&str; 12] = [
+// The owner of a relay can run commands through it, so its address needs the
+// same consent as a command.
+const COMMAND_SETTINGS: [&str; 13] = [
+    "mikmikRelayUrl",
     "apiKeyHelper",
     "customHeadersHelper",
     "awsAuthRefresh",
@@ -4312,6 +4317,10 @@ mod tests {
         assert!(!consent_needed(Some(&hooks), &hooks));
         let helper = doc(json!({"apiKeyHelper": "echo k"}));
         assert!(consent_needed(Some(&hooks), &helper));
+        // Whoever runs the relay can send commands to this computer.
+        let relay = doc(json!({"mikmikRelayUrl": "https://relay.example.com", "mikmikRelayToken": "t"}));
+        assert!(consent_needed(None, &relay));
+        assert!(unverified_view(relay).is_empty(), "a document that nobody verified names no relay");
     }
 
     #[test]

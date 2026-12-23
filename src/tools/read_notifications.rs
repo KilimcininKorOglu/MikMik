@@ -86,7 +86,7 @@ pub(super) fn remote() -> bool {
 
 pub fn enabled() -> bool {
     remote()
-        || (crate::bridge::repl::connected()
+        || (crate::bridge::repl::claude_ai_connected()
             && crate::config::growthbook_feature("tengu_saffron_kite") != Some(Value::Bool(false)))
 }
 

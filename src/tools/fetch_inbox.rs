@@ -45,7 +45,7 @@ pub fn prompt(project: bool) -> &'static str {
 }
 
 pub fn enabled() -> bool {
-    crate::bridge::repl::connected() || (super::sdk_host() && super::bridge_child())
+    crate::bridge::repl::claude_ai_connected() || (super::sdk_host() && super::bridge_child())
 }
 
 pub fn input_schema() -> Value {

@@ -42,6 +42,31 @@ fn recap_refuses_relayed() -> bool {
 }
 
 impl App {
+    fn rc_builtin_command(&self, typed: &str, args: &str) -> Option<Command> {
+        let registry = || {
+            crate::commands::SLASH_COMMANDS
+                .iter()
+                .chain(crate::commands::HIDDEN_COMMANDS)
+                .chain(crate::commands::open_gated_commands())
+        };
+        let command = registry()
+            .find(|command| command.name.trim_start_matches('/') == typed)
+            .or_else(|| registry().collect::<Vec<_>>().into_iter().rev().find(|command| command.aliases.contains(&typed)))
+            .filter(|command| command.name != "/remote-control" || crate::cloud::remote_control_command_enabled(self.rt.api.has_auth()))?;
+        Some(Command {
+            name: command.name.trim_start_matches('/').to_string(),
+            args: args.to_string(),
+            dispatch: commands::registry_dispatch(command),
+        })
+    }
+
+    fn rc_custom_or_skill(&self, typed: &str) -> bool {
+        crate::commands::find_custom(&self.custom_commands, typed).is_some()
+            || crate::skills::discover(&self.cwd)
+                .iter()
+                .any(|skill| skill.path.is_some() && (skill.name == typed || skill.front_name.as_deref() == Some(typed)))
+    }
+
     pub(super) fn rc_inbound_command(&mut self, raw: &str) -> Option<Command> {
         if self.rt.disable_slash_commands {
             return None;
@@ -50,32 +75,14 @@ impl App {
         if typed.is_empty() {
             return None;
         }
-        let registry = || {
-            crate::commands::SLASH_COMMANDS
-                .iter()
-                .chain(crate::commands::HIDDEN_COMMANDS)
-                .chain(crate::commands::open_gated_commands())
-        };
-        let builtin = registry()
-            .find(|command| command.name.trim_start_matches('/') == typed)
-            .or_else(|| registry().collect::<Vec<_>>().into_iter().rev().find(|command| command.aliases.contains(&typed)))
-            .filter(|command| command.name != "/remote-control" || crate::cloud::remote_control_command_enabled(self.rt.api.has_auth()));
-        if let Some(command) = builtin {
-            return Some(Command {
-                name: command.name.trim_start_matches('/').to_string(),
-                args: args.to_string(),
-                dispatch: commands::registry_dispatch(command),
-            });
+        if let Some(command) = self.rc_builtin_command(typed, args) {
+            return Some(command);
         }
         if matches!(typed, "usage-credits" | "extra-usage") && crate::usage_credits::enabled() {
             return Some(Command { name: typed.to_string(), args: args.to_string(), dispatch: commands::dispatch(typed, false) });
         }
         self.refresh_custom_commands();
-        let custom = crate::commands::find_custom(&self.custom_commands, typed).is_some();
-        let skill = crate::skills::discover(&self.cwd)
-            .iter()
-            .any(|skill| skill.path.is_some() && (skill.name == typed || skill.front_name.as_deref() == Some(typed)));
-        (custom || skill).then(|| Command {
+        self.rc_custom_or_skill(typed).then(|| Command {
             name: typed.to_string(),
             args: args.to_string(),
             dispatch: commands::dispatch(typed, true),

@@ -58,7 +58,7 @@ pub fn lane() -> &'static str {
     if crate::env_registry::env_bool("CLAUDE_CODE_ATTACHMENTS_BY_PATH") {
         return "none";
     }
-    if crate::bridge::repl::enabled() {
+    if crate::bridge::repl::claude_ai_enabled() {
         return "repl";
     }
     if crate::env_registry::env_bool("CLAUDE_CODE_BRIEF_UPLOAD") {

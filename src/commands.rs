@@ -629,7 +629,7 @@ pub fn open_gated_commands() -> impl Iterator<Item = &'static SlashCommand> {
         // `availability: ["claude-ai", "console-profile"]`, `isEnabled:
         // bt() || ezt()` and the cloud-session `policyGate`.
         "/remote-env" | "/teleport" => crate::oauth::load().is_some(),
-        "/remote-control" => crate::cloud::remote_control_command_listed(),
+        "/remote-control" => crate::bridge::endpoint::command_listed(),
         "/skill-doctor" => listed_skill("skill-doctor"),
         "/ultrareview" => crate::ultrareview::available(),
         "/upgrade" => crate::account_commands::upgrade_enabled(),

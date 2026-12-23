@@ -1339,7 +1339,7 @@ pub fn note_shell_tool(tools: &[String]) {
 }
 
 pub fn attribution_enabled(cwd: &Path) -> bool {
-    crate::bridge::repl::connected() || crate::bridge::repl::attribution_url().is_some()
+    crate::bridge::repl::claude_ai_connected() || crate::bridge::repl::attribution_url().is_some()
         || (SHELL_TOOL.load(std::sync::atomic::Ordering::Relaxed) && git_instructions_enabled(cwd)
             && crate::env_registry::env_tri("CLAUDE_CODE_ATTRIBUTION_ANNOUNCEMENT").unwrap_or_else(|| crate::flags::on("tengu_reflective_wolf")))
 }

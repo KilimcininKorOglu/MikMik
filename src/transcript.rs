@@ -3006,7 +3006,7 @@ pub fn attach_remote_session_change(model: &str) -> Value {
         if !pr.is_empty() { pr.push_str("\n\n"); }
         pr.push_str(link);
     }
-    let file_hint = crate::bridge::repl::connected() && crate::tools::tool_enabled("SendUserFile");
+    let file_hint = crate::bridge::repl::claude_ai_connected() && crate::tools::tool_enabled("SendUserFile");
     let policy = crate::managed_settings::resolve();
     let managed = |key: &str| policy.as_ref().and_then(|v| v.get("attribution"))
         .and_then(|v| v[key].as_str()).is_some_and(|s| !s.is_empty());

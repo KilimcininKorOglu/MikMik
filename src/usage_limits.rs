@@ -91,7 +91,7 @@ pub(crate) fn background() -> bool {
 }
 
 pub(crate) fn hosted() -> bool {
-    crate::bridge::repl::enabled() || session_ingress()
+    crate::bridge::repl::claude_ai_enabled() || session_ingress()
 }
 
 pub(crate) fn wall_capable() -> bool {

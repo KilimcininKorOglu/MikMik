@@ -6,6 +6,7 @@ use serde_json::Value;
 const HOST_SUPPLIED: &[&str] = &[
     // Read directly from machine policy or the launch environment. Never
     // promote a settings override to a child process's launch environment.
+    "MIKMIK_RELAY_URL", "MIKMIK_RELAY_TOKEN",
     "CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS", "CLAUDE_CODE_SKIP_GOOGLE_CREDENTIAL_CHECK",
     "CLAUDE_CODE_RESUME_TRANSCRIPT_PATH", "CLAUDE_SESSION_IDENTITY_TOKEN_FILE", "SELF_HOSTED_RUNNER_SESSION_IDENTITY_TOKEN",
     "CLAUDE_RUNNER_DENY_READ_FILE", "CLAUDE_RUNNER_DENY_READ_REAL_FILE", "CLAUDE_RUNNER_DENY_READ_IN_SANDBOX",

@@ -741,6 +741,8 @@ static FIELDS: LazyLock<Vec<(&'static str, S)>> = LazyLock::new(|| {
         ("disableReplyCheck", boolean().optional()),
         ("disableAgentView", boolean().optional()),
         ("disableRemoteControl", boolean().optional()),
+        ("mikmikRelayUrl", text().optional()),
+        ("mikmikRelayToken", text().optional()),
         ("disableWorkflows", boolean().optional()),
         ("disableArtifact", boolean().optional()),
         ("enableArtifact", boolean().optional()),

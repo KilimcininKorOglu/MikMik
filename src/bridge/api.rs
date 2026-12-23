@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
+use super::endpoint::Endpoint;
 use crate::config;
 
 pub const BETA: &str = "environments-2025-11-01";
@@ -362,9 +363,20 @@ pub async fn get_share(base: &str, id: &str, timeout: Duration) -> Result<Value,
 pub async fn get_session(base: &str, id: &str) -> Result<Value, Option<u16>> {
     let token = access_token().await.ok_or(None)?;
     let org = crate::oauth::organization_uuid().await.ok_or(None)?;
-    let request = sessions_request(client().get(format!("{base}/v1/sessions/{}", session_form(id))), &token)
-        .header("anthropic-beta", SESSIONS_BETA)
-        .header("x-organization-uuid", org);
+    fetch_session(base, id, &token, Some(org)).await
+}
+
+/// Reads the session on the server that `endpoint` names. A relay knows no
+/// organizations.
+pub async fn get_session_at(endpoint: &Endpoint, id: &str) -> Result<Value, Option<u16>> {
+    match endpoint {
+        Endpoint::ClaudeAi => get_session(&endpoint.base(), id).await,
+        Endpoint::Relay { url, token } => fetch_session(url, id, token, None).await,
+    }
+}
+
+async fn fetch_session(base: &str, id: &str, token: &str, org: Option<String>) -> Result<Value, Option<u16>> {
+    let request = session_request(client().get(format!("{base}/v1/sessions/{}", session_form(id))), token, org);
     let (status, data) = exchange(request, 10_000).await.map_err(|_| None)?;
     if status != 200 {
         return Err(Some(status));
@@ -372,12 +384,29 @@ pub async fn get_session(base: &str, id: &str) -> Result<Value, Option<u16>> {
     Ok(data)
 }
 
+fn session_request(builder: reqwest::RequestBuilder, token: &str, org: Option<String>) -> reqwest::RequestBuilder {
+    let request = sessions_request(builder, token).header("anthropic-beta", SESSIONS_BETA);
+    match org {
+        Some(org) => request.header("x-organization-uuid", org),
+        None => request,
+    }
+}
+
 pub async fn update_session_title(base: &str, id: &str, title: &str) -> Option<u16> {
     let token = access_token().await?;
     let org = crate::oauth::organization_uuid().await?;
-    let request = sessions_request(client().patch(format!("{base}/v1/sessions/{}", session_form(id))), &token)
-        .header("anthropic-beta", SESSIONS_BETA)
-        .header("x-organization-uuid", org)
+    send_session_title(base, id, title, &token, Some(org)).await
+}
+
+pub async fn update_session_title_at(endpoint: &Endpoint, id: &str, title: &str) -> Option<u16> {
+    match endpoint {
+        Endpoint::ClaudeAi => update_session_title(&endpoint.base(), id, title).await,
+        Endpoint::Relay { url, token } => send_session_title(url, id, title, token, None).await,
+    }
+}
+
+async fn send_session_title(base: &str, id: &str, title: &str, token: &str, org: Option<String>) -> Option<u16> {
+    let request = session_request(client().patch(format!("{base}/v1/sessions/{}", session_form(id))), token, org)
         .json(&json!({"title": title}));
     exchange(request, 10_000).await.ok().map(|(status, _)| status)
 }

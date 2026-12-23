@@ -187,6 +187,7 @@ async fn enable(ctx: Ctx, request: Request) -> HandlerResult {
     let title = name.map(str::to_string).or_else(|| message_title(rows)).unwrap_or_else(super::default_session_title);
     let never_archive = request.bool_at("keep_session_on_exit") == Some(true);
     let start = Start {
+        endpoint: super::endpoint::Endpoint::ClaudeAi,
         title,
         cwd: cwd.display().to_string(),
         profile: repl::Profile::new(&cwd, &model, &mode, &effort, rt.disable_slash_commands),
@@ -485,8 +486,8 @@ pub(crate) fn shareable_history<'a>(rows: &'a [Value], login: &repl::Owner, host
     rows
 }
 
-fn history(rows: &[Value]) -> Vec<Value> {
-    let eligible: Vec<&Value> = rows.iter().filter(|row| eligible(row)).collect();
+pub(super) fn history<'a>(rows: impl IntoIterator<Item = &'a Value>) -> Vec<Value> {
+    let eligible: Vec<&Value> = rows.into_iter().filter(|row| eligible(row)).collect();
     let total = eligible.len();
     let kept = capped(eligible, HISTORY_CAP);
     if kept.len() < total {
@@ -705,6 +706,24 @@ pub(crate) enum BridgeLine {
     Refused(String),
 }
 
+fn builtin_command(name: &str, rt: &Runtime) -> Option<&'static crate::commands::SlashCommand> {
+    let registry = || crate::commands::SLASH_COMMANDS.iter().chain(crate::commands::HIDDEN_COMMANDS).chain(crate::commands::open_gated_commands());
+    // `settings` is `/config`'s alias and also listed under `/autocompact`
+    // ahead of it, so aliases are looked up from the end.
+    registry()
+        .find(|command| command.name.trim_start_matches('/') == name)
+        .or_else(|| registry().collect::<Vec<_>>().into_iter().rev().find(|command| command.aliases.contains(&name)))
+        .filter(|command| command.name != "/remote-control" || crate::cloud::claude_ai_command_enabled(rt.api.has_auth()))
+}
+
+fn custom_or_skill(name: &str, rt: &Runtime) -> bool {
+    let cwd = rt.cwd();
+    crate::commands::find_custom(&crate::commands::dispatchable_commands(&cwd), name).is_some()
+        || crate::skills::discover(&cwd)
+            .iter()
+            .any(|skill| skill.path.is_some() && (skill.name == name || skill.front_name.as_deref() == Some(name)))
+}
+
 pub(crate) fn bridge_line(line: &str, typed: bool, rt: &Runtime) -> BridgeLine {
     use super::commands::{self, Dispatch};
     if !typed || rt.disable_slash_commands {
@@ -713,27 +732,14 @@ pub(crate) fn bridge_line(line: &str, typed: bool, rt: &Runtime) -> BridgeLine {
     let Some((name, _)) = crate::skills::slash_parts(line).filter(|(name, _)| !name.is_empty()) else {
         return BridgeLine::Text;
     };
-    let registry = || crate::commands::SLASH_COMMANDS.iter().chain(crate::commands::HIDDEN_COMMANDS).chain(crate::commands::open_gated_commands());
-    // `settings` is `/config`'s alias and also listed under `/autocompact`
-    // ahead of it, so aliases are looked up from the end.
-    let builtin = registry()
-        .find(|command| command.name.trim_start_matches('/') == name)
-        .or_else(|| registry().collect::<Vec<_>>().into_iter().rev().find(|command| command.aliases.contains(&name)))
-        .filter(|command| command.name != "/remote-control" || crate::cloud::remote_control_command_enabled(rt.api.has_auth()));
-    let (canonical, dispatch) = if let Some(command) = builtin {
+    let (canonical, dispatch) = if let Some(command) = builtin_command(name, rt) {
         (command.name.trim_start_matches('/').to_string(), commands::registry_dispatch(command))
     } else if matches!(name, "usage-credits" | "extra-usage") && crate::usage_credits::enabled() {
         (name.to_string(), commands::dispatch(name, false))
-    } else {
-        let cwd = rt.cwd();
-        let custom = crate::commands::find_custom(&crate::commands::dispatchable_commands(&cwd), name).is_some();
-        let skill = crate::skills::discover(&cwd)
-            .iter()
-            .any(|skill| skill.path.is_some() && (skill.name == name || skill.front_name.as_deref() == Some(name)));
-        if !(custom || skill) {
-            return BridgeLine::Text;
-        }
+    } else if custom_or_skill(name, rt) {
         (name.to_string(), commands::dispatch(name, true))
+    } else {
+        return BridgeLine::Text;
     };
     match dispatch {
         Dispatch::Run => BridgeLine::Run,
