@@ -107,6 +107,64 @@ fn home() -> PathBuf {
     crate::platform::home_dir().unwrap_or_default()
 }
 
+const BINARY: &str = if cfg!(windows) { "mikmik.exe" } else { "mikmik" };
+
+/// The file that `install.sh` and `install.ps1` write by default. The `claude`
+/// command beside it belongs to Claude Code.
+fn launcher() -> PathBuf {
+    let dir = if cfg!(windows) {
+        let local = crate::runtime_env::var_os("LOCALAPPDATA").filter(|dir| !dir.is_empty()).map(PathBuf::from);
+        local.unwrap_or_else(|| home().join("AppData").join("Local")).join("mikmik").join("bin")
+    } else {
+        home().join(".local").join("bin")
+    };
+    dir.join(BINARY)
+}
+
+/// Whether the `mikmik` on the `PATH` is `file` or a link to it.
+fn on_path_as_mikmik(file: &Path) -> bool {
+    crate::platform::which(BINARY)
+        .and_then(|found| crate::platform::canonicalize(found).ok())
+        .is_some_and(|found| crate::platform::canonicalize(file).is_ok_and(|file| file == found))
+}
+
+/// The `mikmik` command that the installation checks look at. The install
+/// scripts accept any directory, so a running `mikmik` is that command itself.
+/// So is a program with another name that `mikmik` links to, as in the npm
+/// package.
+fn installed_command(exe: &str) -> PathBuf {
+    let running = Path::new(exe);
+    if running.file_name().is_some_and(|name| name == BINARY) || on_path_as_mikmik(running) {
+        running.to_path_buf()
+    } else {
+        launcher()
+    }
+}
+
+pub(crate) fn running_command() -> PathBuf {
+    installed_command(&exec_path())
+}
+
+/// `dir` with the home directory written as `name`.
+pub(crate) fn with_home(dir: &Path, name: &str) -> String {
+    let home = home();
+    match dir.strip_prefix(&home) {
+        Ok(rest) if !home.as_os_str().is_empty() => format!("{name}/{}", rest.display()),
+        _ => dir.display().to_string(),
+    }
+}
+
+/// Whether a shell finds `command`, through its own directory or through a link.
+pub(crate) fn reachable(command: &Path) -> bool {
+    let dir = command.parent().unwrap_or(command);
+    let spellings = [dir.display().to_string(), with_home(dir, "~"), with_home(dir, "$HOME")].map(PathBuf::from);
+    let same = |entry: &Path, wanted: &Path| {
+        entry == wanted || (cfg!(windows) && entry.as_os_str().eq_ignore_ascii_case(wanted.as_os_str()))
+    };
+    let path = crate::runtime_env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path).any(|entry| spellings.iter().any(|wanted| same(&entry, wanted))) || on_path_as_mikmik(command)
+}
+
 fn exec_path() -> String {
     std::env::current_exe()
         .map(|path| crate::platform::canonicalize(&path).unwrap_or(path).to_string_lossy().into_owned())
@@ -267,7 +325,7 @@ fn npm_global_installation(this: &str, cwd: &Path) -> Option<Installation> {
     (!cask && package.exists()).then(|| Installation { kind: "npm-global", path: bin.display().to_string() })
 }
 
-fn installations(this: &str, method_native: bool) -> Vec<Installation> {
+fn installations(this: &str) -> Vec<Installation> {
     let home = home();
     let mut found = Vec::new();
     if local_install_exists() {
@@ -275,15 +333,9 @@ fn installations(this: &str, method_native: bool) -> Vec<Installation> {
     }
     let cwd = std::env::current_dir().unwrap_or_else(|_| home.clone());
     found.extend(npm_global_installation(this, &cwd));
-    let launcher = home.join(".local").join("bin").join(crate::updater::LAUNCHER);
+    let launcher = launcher();
     if std::fs::metadata(&launcher).is_ok() {
         found.push(Installation { kind: "native", path: launcher.display().to_string() });
-    }
-    if method_native {
-        let data = home.join(".local").join("share").join("claude");
-        if data.exists() && !found.iter().any(|install| install.kind == "native") {
-            found.push(Installation { kind: "native", path: data.display().to_string() });
-        }
     }
     found
 }
@@ -397,51 +449,22 @@ fn leftover_local_issue(kind: InstallType, local_install: bool) -> Option<Issue>
     })
 }
 
-fn foreign_launcher_issue(bin: &Path) -> Option<Issue> {
-    let launcher = bin.join("claude");
-    let shown = launcher.display().to_string();
-    let ours = match std::fs::symlink_metadata(&launcher) {
-        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
-        Ok(meta) if !meta.file_type().is_symlink() => false,
-        Ok(_) => std::fs::read_link(&launcher).is_ok_and(|target| {
-            resolve(launcher.parent().unwrap_or(Path::new("/")), &target)
-                .to_string_lossy()
-                .contains("/claude/versions/")
-        }),
+fn off_path_issue(command: &Path) -> Option<Issue> {
+    let dir = command.parent().filter(|_| !reachable(command))?;
+    let fix = if cfg!(windows) {
+        "Add it by opening: System Properties \u{2192} Environment Variables \u{2192} Edit User PATH \u{2192} New \u{2192} Add the path above. Then restart your terminal.".to_string()
+    } else {
+        let file = shell_config_file();
+        let exported = with_home(dir, "$HOME");
+        format!("Run: echo 'export PATH=\"{exported}:$PATH\"' >> {file} then open a new terminal or run: source {file}")
     };
-    let npm_shim = crate::platform::canonicalize(&launcher).is_ok_and(|real| {
-        let real = real.to_string_lossy();
-        real.ends_with(".js") || real.contains("node_modules")
-    });
-    (!ours && !npm_shim).then(|| Issue {
-        issue: format!("{shown} was not created by the native installer (it is not a symlink into the versions/ directory), so auto-update leaves it untouched."),
-        fix: format!("If you put a launcher wrapper there on purpose, this is expected \u{2014} new versions still install under $XDG_DATA_HOME/claude/versions, your launcher decides what runs, and automatic version cleanup is disabled on this machine (the installer cannot tell which version your launcher needs, so it keeps them all). To let MikMik manage the launcher again, remove {shown} and run `mikmik update`."),
-    })
+    Some(Issue { issue: format!("Native installation exists but {} is not in your PATH", with_home(dir, "~")), fix })
 }
 
-fn off_path_issue(bin: &Path) -> Option<Issue> {
-    let wanted = bin.display().to_string();
-    let path = crate::runtime_env::var("PATH").unwrap_or_default();
-    let on_path = path.split(':').any(|entry| {
-        entry.trim_end_matches('/') == wanted
-            || matches!(entry.trim_end_matches(['/', '\\']), "~/.local/bin" | "$HOME/.local/bin")
-    });
-    if on_path {
-        return None;
-    }
-    let file = shell_config_file();
-    Some(Issue {
-        issue: "Native installation exists but ~/.local/bin is not in your PATH".into(),
-        fix: format!("Run: echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> {file} then open a new terminal or run: source {file}"),
-    })
-}
-
-fn install_warnings(kind: InstallType, method: Option<&str>) -> Vec<Issue> {
+fn install_warnings(kind: InstallType, method: Option<&str>, command: &Path) -> Vec<Issue> {
     let mut issues = Vec::new();
     if kind == InstallType::Native {
-        let bin = home().join(".local").join("bin");
-        issues.extend(foreign_launcher_issue(&bin));
-        issues.extend(off_path_issue(&bin));
+        issues.extend(off_path_issue(command));
     }
     if !env_truthy("DISABLE_INSTALLATION_CHECKS") {
         if let Some(issue) = config_mismatch_issue(kind, method) {
@@ -460,42 +483,45 @@ fn install_warnings(kind: InstallType, method: Option<&str>) -> Vec<Issue> {
     issues
 }
 
-fn launcher_errors(kind: InstallType, method: Option<&str>) -> Vec<String> {
-    if env_truthy("DISABLE_INSTALLATION_CHECKS") || !(kind == InstallType::Native || method == Some("native")) {
-        return Vec::new();
-    }
-    let bin = home().join(".local").join("bin");
-    let launcher = bin.join("claude");
-    let shown = launcher.display();
+fn command_errors(command: &Path) -> Vec<String> {
+    let dir = command.parent().unwrap_or(command);
+    let shown = command.display();
     let mut errors = Vec::new();
-    if std::fs::metadata(&bin).is_err() {
-        errors.push(format!("claude command at {shown} missing or broken ({} does not exist)", bin.display()));
+    if std::fs::metadata(dir).is_err() {
+        errors.push(format!("mikmik command at {shown} missing or broken ({} does not exist)", dir.display()));
     }
-    match std::fs::read_link(&launcher) {
+    match std::fs::read_link(command) {
         Ok(target) => {
-            if !runnable(&resolve(&bin, &target)) {
-                errors.push(format!("claude command at {shown} missing or broken (symlink points to {})", target.display()));
+            if !updater::executable(&resolve(dir, &target)) {
+                errors.push(format!("mikmik command at {shown} missing or broken (symlink points to {})", target.display()));
             }
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            errors.push(format!("claude command at {shown} missing or broken"));
+            errors.push(format!("mikmik command at {shown} missing or broken"));
         }
         Err(_) => {
-            if !runnable(&launcher) {
-                errors.push(format!("claude command at {shown} missing or broken (not a valid MikMik binary)"));
+            if !updater::executable(command) {
+                errors.push(format!("mikmik command at {shown} missing or broken (not a valid MikMik binary)"));
             }
         }
     }
     errors
 }
 
+fn repair_issues(kind: InstallType, command: &Path) -> Vec<Issue> {
+    if kind != InstallType::Native || env_truthy("DISABLE_INSTALLATION_CHECKS") {
+        return Vec::new();
+    }
+    let fix = "Run mikmik install to repair the installation.";
+    command_errors(command).into_iter().map(|issue| Issue { issue, fix: fix.into() }).collect()
+}
+
 fn diagnose(exe: &str, method: Option<&str>, doctor_probes: bool) -> Diagnosis {
     let (kind, package_manager) = detect(exe);
-    let multiple = installations(exe, method == Some("native"));
-    let mut warnings = install_warnings(kind, method);
-    for message in launcher_errors(kind, method) {
-        warnings.push(Issue { issue: message, fix: "Run mikmik install to repair the installation.".into() });
-    }
+    let multiple = installations(exe);
+    let command = installed_command(exe);
+    let mut warnings = install_warnings(kind, method, &command);
+    warnings.extend(repair_issues(kind, &command));
     if doctor_probes {
         for (issue, fix) in [crate::doctor::keychain_issue(), crate::doctor::sandbox_issue()].into_iter().flatten() {
             warnings.push(Issue { issue, fix });
@@ -541,10 +567,10 @@ fn installation_path(exe: &str) -> String {
     if let Ok(real) = crate::platform::canonicalize(exe) {
         return real.to_string_lossy().into_owned();
     }
-    if let Some(found) = crate::platform::which("claude") {
+    if let Some(found) = crate::platform::which(BINARY) {
         return found.display().to_string();
     }
-    let launcher = home().join(".local").join("bin").join(crate::updater::LAUNCHER);
+    let launcher = launcher();
     if std::fs::metadata(&launcher).is_ok() {
         return launcher.display().to_string();
     }
@@ -1437,6 +1463,99 @@ mod tests {
         crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", file.join("config"));
         assert!(!record_method("native", &[]), "nothing was written");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_command_check_names_a_missing_or_unusable_mikmik() {
+        let dir = crate::util::test_kit::scratch("command-check");
+        let command = dir.join("mikmik");
+        let shown = command.display();
+        assert_eq!(command_errors(&command), [format!("mikmik command at {shown} missing or broken")]);
+
+        std::fs::write(&command, b"binary").unwrap();
+        crate::platform::set_mode(&command, 0o644).unwrap();
+        assert_eq!(command_errors(&command), [format!("mikmik command at {shown} missing or broken (not a valid MikMik binary)")]);
+
+        crate::platform::set_mode(&command, 0o755).unwrap();
+        assert!(command_errors(&command).is_empty(), "install.sh installs a plain file, not a symlink");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_running_mikmik_is_the_installed_command_in_any_directory() {
+        let elsewhere = Path::new("/opt/tools").join(BINARY);
+        assert_eq!(installed_command(elsewhere.to_str().unwrap()), elsewhere);
+        assert_eq!(installed_command("/work/target/release/claude"), launcher());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_program_that_the_mikmik_on_the_path_leads_to_is_the_installed_command() {
+        if !crate::runtime_env::alone("cmd_update::tests::a_program_that_the_mikmik_on_the_path_leads_to_is_the_installed_command") {
+            return;
+        }
+        // The npm package ships the program as bin/claude.exe and links mikmik to it.
+        let root = crate::platform::canonicalize(&crate::util::test_kit::scratch("npm-command")).unwrap();
+        let program = root.join("claude.exe");
+        std::fs::write(&program, b"binary").unwrap();
+        crate::platform::set_mode(&program, 0o755).unwrap();
+        let bin = root.join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        crate::platform::symlink(&program, &bin.join("mikmik")).unwrap();
+        crate::runtime_env::set_var("PATH", &bin);
+
+        let command = installed_command(program.to_str().unwrap());
+        assert_eq!(command, program);
+        assert!(command_errors(&command).is_empty());
+        assert!(off_path_issue(&command).is_none());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_default_command_is_the_file_of_the_install_scripts_and_not_claude() {
+        let expected = if cfg!(windows) { "mikmik\\bin\\mikmik.exe" } else { ".local/bin/mikmik" };
+        assert!(launcher().ends_with(expected), "{}", launcher().display());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_command_outside_the_path_is_reported_with_its_own_directory() {
+        if !crate::runtime_env::alone("cmd_update::tests::a_command_outside_the_path_is_reported_with_its_own_directory") {
+            return;
+        }
+        crate::runtime_env::set_var("HOME", "/home/example");
+        crate::runtime_env::set_var("PATH", "/usr/bin:/opt/tools/");
+        let issue = |command: &str| off_path_issue(Path::new(command)).map(|issue| (issue.issue, issue.fix));
+        assert_eq!(issue("/opt/tools/mikmik"), None);
+        let (home, home_fix) = issue("/home/example/.local/bin/mikmik").unwrap();
+        assert_eq!(home, "Native installation exists but ~/.local/bin is not in your PATH");
+        assert!(home_fix.contains("export PATH=\"$HOME/.local/bin:$PATH\""), "{home_fix}");
+        let (other, other_fix) = issue("/srv/apps/mikmik").unwrap();
+        assert_eq!(other, "Native installation exists but /srv/apps is not in your PATH");
+        assert!(other_fix.contains("export PATH=\"/srv/apps:$PATH\""), "{other_fix}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_finished_install_leaves_no_advice_to_run_install() {
+        if !crate::runtime_env::alone("cmd_update::tests::a_finished_install_leaves_no_advice_to_run_install") {
+            return;
+        }
+        let home = crate::platform::canonicalize(&crate::util::test_kit::scratch("installed-home")).unwrap();
+        crate::runtime_env::set_var("HOME", &home);
+        let command = home.join(".local/bin/mikmik");
+        std::fs::create_dir_all(command.parent().unwrap()).unwrap();
+        std::fs::write(&command, b"binary").unwrap();
+        crate::platform::set_mode(&command, 0o755).unwrap();
+
+        for exe in [command.to_str().unwrap(), "/work/target/release/claude"] {
+            let diagnosis = diagnose(exe, Some("native"), false);
+            let advice: Vec<_> = diagnosis.warnings.iter().filter(|warning| warning.fix.contains("mikmik install")).map(|w| &w.issue).collect();
+            assert!(advice.is_empty(), "{exe}: {advice:?}");
+            assert!(diagnosis.multiple.iter().any(|install| install.kind == "native" && Path::new(&install.path) == command));
+        }
+        std::fs::remove_dir_all(home).unwrap();
     }
 }
 

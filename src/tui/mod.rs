@@ -16151,41 +16151,35 @@ impl App {
         }
     }
 
-    fn panel_diags(&self) -> Vec<panel::DiagLine> {
+    fn off_path_diags(command: &std::path::Path) -> Vec<panel::DiagLine> {
         use panel::DiagLine;
-        let home = crate::platform::home_dir().unwrap_or_default();
-        let bin_dir = home.join(".local").join("bin");
-        let bin = bin_dir.to_string_lossy().into_owned();
-        let on_path = std::env::split_paths(&crate::runtime_env::var_os("PATH").unwrap_or_default()).any(|entry| {
-            if cfg!(windows) { entry.to_string_lossy().to_lowercase() == bin.to_lowercase() } else { entry == bin_dir }
-        });
-        let binary = bin_dir.join(crate::updater::LAUNCHER);
-        let mut out = Vec::new();
-        if !on_path && cfg!(windows) {
-            out.push(DiagLine::Warn(format!(
+        let Some(dir) = command.parent().filter(|_| !crate::cmd_update::reachable(command)) else {
+            return Vec::new();
+        };
+        if cfg!(windows) {
+            return vec![DiagLine::Warn(format!(
                 "Native installation exists but {} is not in your PATH. Add it by opening: System Properties \u{2192} Environment Variables \u{2192} Edit User PATH \u{2192} New \u{2192} Add the path above. Then restart your terminal.",
-                bin.replace('/', "\\")
-            )));
-        } else if !on_path {
-            out.push(DiagLine::Warn(
-                "Native installation exists but ~/.local/bin is not in your PATH. Run:".into(),
-            ));
-            // The file named follows $SHELL (measured on macOS, where bash
-            // reads its login profile); any other shell gets a generic name.
-            let shell = crate::runtime_env::var("SHELL").unwrap_or_default();
-            let file = match shell.rsplit('/').next().unwrap_or("") {
-                name if name.contains("zsh") => "~/.zshrc",
-                name if name.contains("bash") => "~/.bash_profile",
-                name if name.contains("fish") => "~/.config/fish/config.fish",
-                _ => "your shell config file",
-            };
-            out.push(DiagLine::Echo(format!(
-                "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> {file} && source {file}"
-            )));
+                dir.display()
+            ))];
         }
-        for text in crate::settings_errors::status_setting_lines() {
-            out.push(DiagLine::Warn(text));
-        }
+        // The file named follows $SHELL (measured on macOS, where bash
+        // reads its login profile); any other shell gets a generic name.
+        let shell = crate::runtime_env::var("SHELL").unwrap_or_default();
+        let file = match shell.rsplit('/').next().unwrap_or("") {
+            name if name.contains("zsh") => "~/.zshrc",
+            name if name.contains("bash") => "~/.bash_profile",
+            name if name.contains("fish") => "~/.config/fish/config.fish",
+            _ => "your shell config file",
+        };
+        let shown = crate::cmd_update::with_home(dir, "~");
+        let exported = crate::cmd_update::with_home(dir, "$HOME");
+        vec![
+            DiagLine::Warn(format!("Native installation exists but {shown} is not in your PATH. Run:")),
+            DiagLine::Echo(format!("echo 'export PATH=\"{exported}:$PATH\"' >> {file} && source {file}")),
+        ]
+    }
+
+    fn install_method_diag() -> Option<panel::DiagLine> {
         let root = config::read_global_root();
         let method = match root.get("installMethod") {
             None => match root.get("autoUpdaterStatus").and_then(Value::as_str) {
@@ -16197,22 +16191,36 @@ impl App {
             Some(Value::String(method)) => method.clone(),
             Some(other) => other.to_string(),
         };
-        if method != "native" {
-            out.push(DiagLine::Warn(format!(
+        (method != "native").then(|| {
+            panel::DiagLine::Warn(format!(
                 "Running native installation but config install method is '{method}'\nRun `mikmik install` to update configuration"
-            )));
+            ))
+        })
+    }
+
+    fn missing_command_diag(command: &std::path::Path) -> Option<panel::DiagLine> {
+        if command.exists() {
+            return None;
         }
-        if !binary.exists() {
-            let detail = if std::path::Path::new(&bin).exists() {
-                String::new()
-            } else {
-                format!(" ({bin} does not exist)")
-            };
-            out.push(DiagLine::Warn(format!(
-                "claude command at {} missing or broken{detail}\nRun mikmik install to repair the installation.",
-                binary.display()
-            )));
+        let detail = match command.parent() {
+            Some(dir) if !dir.exists() => format!(" ({} does not exist)", dir.display()),
+            _ => String::new(),
+        };
+        Some(panel::DiagLine::Warn(format!(
+            "mikmik command at {} missing or broken{detail}\nRun mikmik install to repair the installation.",
+            command.display()
+        )))
+    }
+
+    fn panel_diags(&self) -> Vec<panel::DiagLine> {
+        use panel::DiagLine;
+        let command = crate::cmd_update::running_command();
+        let mut out = Self::off_path_diags(&command);
+        for text in crate::settings_errors::status_setting_lines() {
+            out.push(DiagLine::Warn(text));
         }
+        out.extend(Self::install_method_diag());
+        out.extend(Self::missing_command_diag(&command));
         for text in instruction_size_warnings(&config::collect_memory(&self.cwd, self.rt.bare), &self.model) {
             out.push(DiagLine::Warn(text));
         }
