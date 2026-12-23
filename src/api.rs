@@ -3303,7 +3303,8 @@ impl ApiClient {
             .map(|s| s.to_string())
             .or_else(|| crate::runtime_env::var("ANTHROPIC_MODEL").ok())
             .or_else(|| settings.model.clone())
-            .unwrap_or_else(|| "claude-sonnet-5-5".to_string());
+            .or_else(|| crate::model::newest("sonnet"))
+            .unwrap_or_else(|| "sonnet".to_string());
         let configured = crate::runtime_env::var("ANTHROPIC_BASE_URL")
             .ok()
             .or_else(|| credential.profile_base_url.clone());

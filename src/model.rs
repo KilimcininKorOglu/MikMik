@@ -8,6 +8,8 @@ pub mod unknown;
 pub mod served;
 mod third_party_picker;
 pub mod upgrade;
+#[cfg(test)]
+mod newest_tests;
 
 pub struct ModelInfo {
     pub id: &'static str,
@@ -113,6 +115,14 @@ pub fn family_alias(model: &str) -> Option<&'static str> {
         .map(|(_, id)| *id)
 }
 
+/// The newest version of a family: on the Claude API the one the published
+/// catalog names, else the compiled one. It ignores `ANTHROPIC_DEFAULT_*_MODEL`.
+pub(crate) fn newest(family: &str) -> Option<String> {
+    let compiled = family_alias(family)?;
+    let served = matches!(provider(), Provider::FirstParty).then(|| served::family_alias(family)).flatten();
+    Some(served.unwrap_or_else(|| compiled.to_string()))
+}
+
 pub fn legacy_remap(model: &str) -> Option<String> {
     let raw = model.trim().to_ascii_lowercase();
     let raw = raw.strip_suffix("[1m]").unwrap_or(&raw);
@@ -154,12 +164,10 @@ pub fn family_default(family: &str) -> String {
         _ => latest,
     }};
     let key = format!("ANTHROPIC_DEFAULT_{}_MODEL", family.to_ascii_uppercase());
-    let Ok(value) = crate::runtime_env::var(&key) else {
-        return served::family_alias(family).unwrap_or_else(|| latest.to_string());
-    };
+    let value = crate::runtime_env::var(&key).unwrap_or_default();
     let value = value.trim();
     if value.is_empty() {
-        return latest.to_string();
+        return served::family_alias(family).unwrap_or_else(|| latest.to_string());
     }
     let base = canonical(value);
     let native = info_by_id(&base)
@@ -175,6 +183,13 @@ pub fn family_default(family: &str) -> String {
 pub fn info(model: &str) -> Option<&'static ModelInfo> {
     let id = family_alias(model).map(str::to_string).unwrap_or_else(|| capability_id(model));
     info_by_id(&id)
+}
+
+/// The compiled model whose own rules hold for `model`: itself, or the one that
+/// a newer model from the catalog builds on. Compare this id, not `canonical`,
+/// where a rule names the newest model of a family.
+pub(crate) fn rules_id(model: &str) -> String {
+    served::predecessor(model).map_or_else(|| canonical(model), str::to_string)
 }
 
 pub fn capability_id(model: &str) -> String {
@@ -194,6 +209,9 @@ fn info_by_id(id: &str) -> Option<&'static ModelInfo> {
 }
 
 pub fn display(model: &str) -> Option<String> {
+    if let Some(name) = served::successor_name(model) {
+        return Some(name);
+    }
     let id = canonical(model);
     let resolved = family_alias(model).map(str::to_string).unwrap_or_else(|| id.clone());
     let row = info_by_id(&resolved)?;
@@ -1041,6 +1059,10 @@ pub fn identity_display(model: &str) -> Option<String> {
 }
 
 pub fn knowledge_cutoff(model: &str) -> Option<&'static str> {
+    // The date of an older model would be false for a newer one.
+    if served::predecessor(model).is_some() {
+        return None;
+    }
     let id = family_alias(model)
         .map(str::to_string)
         .unwrap_or_else(|| capability_id(model));

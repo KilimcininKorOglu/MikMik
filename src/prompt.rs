@@ -485,10 +485,10 @@ fn budget(settings: &serde_json::Map<String, serde_json::Value>) -> u64 {
     15_000_000
 }
 
-fn harness_source(model: &str) -> &'static str {
+pub(crate) fn harness_source(model: &str) -> &'static str {
     let id = crate::model::family_alias(model)
         .map(str::to_string)
-        .unwrap_or_else(|| crate::model::canonical(model));
+        .unwrap_or_else(|| crate::model::rules_id(model));
     if crate::model::full_prompt(model) {
         return HARNESS_FULL;
     }

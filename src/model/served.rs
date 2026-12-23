@@ -167,8 +167,14 @@ fn listed_capability(model: &str, capability: &str) -> Option<bool> {
 }
 
 pub(crate) fn capability(model: &str, capability: &str) -> Option<bool> {
+    let successor = successor_row(model);
+    if let Some((row, _)) = successor.as_ref().filter(|_| capability == "fast_mode") {
+        // The row offers fast mode in a field of its own, so a missing field is
+        // a "no" and not a gap that the predecessor fills in.
+        return Some(row.get("fast_mode").is_some_and(Value::is_object));
+    }
     match listed_capability(model, capability) {
-        Some(false) if !described(model) => None,
+        Some(false) if successor.is_none() && !described(model) => None,
         other => other,
     }
 }
@@ -507,6 +513,43 @@ fn described_in(catalog: &Catalog, row: &Value) -> bool {
     !needs_newer_build(row) && describable(catalog, row)
 }
 
+/// The compiled model that a row of the Claude API builds on: the newest one of
+/// its family. The row's own values win, and this model fills in what the row
+/// leaves out. `None` for a model this build knows and for a row it must not run.
+fn predecessor_in(catalog: &Catalog, row: &Value) -> Option<&'static str> {
+    if !first_party_api() || known(id_of(row)) || needs_newer_build(row) || !offered_as_itself(catalog, row) {
+        return None;
+    }
+    let runtime = row.get("runtime")?;
+    let family = named_family(row, runtime)?;
+    (states_nothing_invalid(runtime) && first_party_id_fits(row)).then(|| super::family_alias(&family)).flatten()
+}
+
+fn states_nothing_invalid(runtime: &Value) -> bool {
+    ceilings_fit(runtime) && default_output_fits(runtime) != Some(false) && efforts_fit(runtime) != Some(false)
+}
+
+fn successor_row(model: &str) -> Option<(Value, &'static str)> {
+    if known(model) {
+        return None;
+    }
+    let catalog = catalog()?;
+    let row = facts_row(&catalog, model)?;
+    let predecessor = predecessor_in(&catalog, &row)?;
+    Some((row, predecessor))
+}
+
+/// The compiled model that `model`, a newer one from the catalog, builds on.
+pub(crate) fn predecessor(model: &str) -> Option<&'static str> {
+    successor_row(model).map(|(_, predecessor)| predecessor)
+}
+
+/// The catalog's name for a model newer than this build.
+pub(crate) fn successor_name(model: &str) -> Option<String> {
+    let (row, _) = successor_row(model)?;
+    text(&row, "name").map(super::access::label).filter(|name| !name.is_empty())
+}
+
 pub(crate) fn spelling_key(model: &str) -> String {
     let mut lower = model.to_lowercase();
     for tag in ["[1m]", "[2m]"] {
@@ -585,7 +628,7 @@ fn status(catalog: &Catalog, model: &str) -> &'static str {
 }
 
 pub(crate) fn mapped_target(model: &str) -> Option<String> {
-    knowledge(facts_catalog().as_deref(), super::behaves_as_picker().as_ref(), model).1
+    knowledge(facts_catalog().as_deref(), super::behaves_as_picker().as_ref(), model).1.or_else(|| predecessor(model).map(str::to_string))
 }
 
 fn described_row(model: &str) -> bool {
@@ -600,7 +643,8 @@ pub(crate) fn described(model: &str) -> bool {
 fn runnable(catalog: &Catalog, row: &Value) -> bool {
     let status = status(catalog, id_of(row));
     if first_party_api() {
-        !needs_newer_build(row) && (status != "unknown" || row.get("min_claude_code_version").is_some_and(|min| !min.is_null()))
+        !needs_newer_build(row)
+            && (status != "unknown" || row.get("min_claude_code_version").is_some_and(|min| !min.is_null()) || predecessor_in(catalog, row).is_some())
     } else {
         status != "unknown"
     }

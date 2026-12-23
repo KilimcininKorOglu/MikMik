@@ -2191,6 +2191,7 @@ fn escape_draft(editor: &mut Editor, kill_ring: &mut Option<String>, shown_hint:
 }
 
 pub fn run(args: &Args) -> i32 {
+    crate::model_catalog::published::start(false);
     run_inner(args, None, None)
 }
 

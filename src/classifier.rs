@@ -948,11 +948,11 @@ fn log_skip_once(key: String, line: String) {
     }
 }
 
-fn vetted(model: Option<&str>, origin: &str) -> Option<String> {
+pub(crate) fn vetted(model: Option<&str>, origin: &str) -> Option<String> {
     let model = model.filter(|model| !model.is_empty())?;
     let refusal = if !crate::model::access::permitted(model) {
         Some(("your organization's model policy does not allow it", "Unset it or pin a model your organization's policy allows.".to_string()))
-    } else if origin == "env" && NO_ESCALATED_CHECK.contains(&crate::model::canonical(model).as_str()) {
+    } else if origin == "env" && NO_ESCALATED_CHECK.contains(&crate::model::rules_id(model).as_str()) {
         Some(("the API's safeguards refuse the classifier's escalated check on it", format!("Unset it or pin a different model, such as {}.", MODEL.trim_end_matches("[1m]"))))
     } else {
         None
@@ -967,13 +967,13 @@ fn vetted(model: Option<&str>, origin: &str) -> Option<String> {
     None
 }
 
-fn probe_model(main: &str) -> Option<String> {
+pub(crate) fn probe_model(main: &str) -> Option<String> {
     if !probe_eligible(main) {
         return None;
     }
     let written = crate::runtime_env::var("CLAUDE_CODE_3P_PROBE_WROTE_SONNET_DEFAULT").ok();
     let mut pin = crate::runtime_env::var("ANTHROPIC_DEFAULT_SONNET_MODEL").ok().filter(|pin| Some(pin) != written.as_ref());
-    if let Some(named) = pin.as_deref().filter(|named| UNPROBED.contains(&crate::model::canonical(named).as_str())) {
+    if let Some(named) = pin.as_deref().filter(|named| UNPROBED.contains(&crate::model::rules_id(named).as_str())) {
         static WARNED: std::sync::Once = std::sync::Once::new();
         let line = format!("Auto mode classifier: ANTHROPIC_DEFAULT_SONNET_MODEL={named} cannot serve as the classifier; using the Sonnet 5 default instead");
         WARNED.call_once(|| crate::skills::debug_log_line(&line));

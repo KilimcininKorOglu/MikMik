@@ -4051,8 +4051,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         oauth::warn_sign_in_ending(settings.api_key_helper.is_some());
         oauth::warn_ant_profile_billing(settings.api_key_helper.is_some());
     }
-    crate::model_catalog::published::decide(is_print);
-    crate::model_catalog::published::refresh_in_background(!is_print);
+    crate::model_catalog::published::start(is_print);
 
     // `--model`, then the main-thread agent's own model, then the
     // environment and the settings.
@@ -4106,6 +4105,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     let small_model = crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL")
         .ok()
         .or_else(|| settings.small_fast_model.clone())
+        .or_else(|| model::newest("haiku"))
         .unwrap_or_else(|| DEFAULT_SMALL_MODEL.to_string());
 
     let output_is_text = cli

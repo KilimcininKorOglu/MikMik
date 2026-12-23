@@ -17281,26 +17281,18 @@ pub fn resolve_model_alias(input: &str) -> String {
 }
 
 pub fn resolve_model_display_alias(input: &str) -> String {
-    if matches!(crate::tips::provider(), "anthropicAws" | "anthropicGoogleCloud" | "mantle" | "bedrock" | "vertex" | "foundry") {
-        let lower = input.to_ascii_lowercase();
-        let (family, suffix) = lower.strip_suffix("[1m]").map_or((lower.as_str(), ""), |base| (base, "[1m]"));
-        if matches!(family, "sonnet" | "opus" | "haiku" | "fable") {
-            return format!("{}{suffix}", crate::model::family_default(family));
-        }
-    }
-    match input.to_ascii_lowercase().as_str() {
-        "sonnet" => "claude-sonnet-5-5".to_string(),
-        "opus" => "claude-opus-5-5".to_string(),
-        "haiku" => "claude-haiku-5-5".to_string(),
-        "fable" => "claude-fable-5-2".to_string(),
-        "sonnet[1m]" => "claude-sonnet-5-5[1m]".to_string(),
-        "opus[1m]" => "claude-opus-5-5[1m]".to_string(),
-        "haiku[1m]" => "claude-haiku-5-5[1m]".to_string(),
-        "fable[1m]" => "claude-fable-5-2[1m]".to_string(),
+    let lower = input.to_ascii_lowercase();
+    if lower == "opusplan" {
         // `opusplan` has no plan model of its own: it rides the Sonnet default.
-        "opusplan" => crate::model::family_default("sonnet"),
-        _ => input.to_string(),
+        return crate::model::family_default("sonnet");
     }
+    let (family, suffix) = lower.strip_suffix("[1m]").map_or((lower.as_str(), ""), |base| (base, "[1m]"));
+    if !is_family_alias(family) {
+        return input.to_string();
+    }
+    let cloud = matches!(crate::tips::provider(), "anthropicAws" | "anthropicGoogleCloud" | "mantle" | "bedrock" | "vertex" | "foundry");
+    let newest = if cloud { None } else { crate::model::newest(family) };
+    format!("{}{suffix}", newest.unwrap_or_else(|| crate::model::family_default(family)))
 }
 
 pub fn family_default(alias: &str) -> Option<String> {
@@ -17347,18 +17339,18 @@ pub fn default_model() -> String {
     crate::model::access::default_for(tier_default_model())
 }
 
-pub(crate) fn tier_default_model() -> String {
-    let opus = match crate::tips::provider() {
+fn defaults_to_opus() -> bool {
+    match crate::tips::provider() {
         "firstParty" => paid_sign_in(),
         "foundry" => false,
         "bedrock" | "vertex" => !crate::model_switch::sonnet_only(),
         _ => true,
-    };
-    let configured = if opus {
-        family_default("opus").unwrap_or_else(|| "claude-opus-5-5".into())
-    } else {
-        family_default("sonnet").unwrap_or_else(|| "claude-sonnet-5-5".into())
-    };
+    }
+}
+
+pub(crate) fn tier_default_model() -> String {
+    let family = if defaults_to_opus() { "opus" } else { "sonnet" };
+    let configured = family_default(family).or_else(|| crate::model::newest(family)).unwrap_or_else(|| family.to_string());
     let configured = configured.trim();
     if configured.contains('[') {
         return configured.to_string();

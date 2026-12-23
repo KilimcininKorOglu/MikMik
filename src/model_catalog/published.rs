@@ -1567,11 +1567,11 @@ pub(crate) fn off_reason() -> Option<&'static str> {
         reason = base_off_reason(true);
     }
     match reason {
-        Some(reason @ ("env_off" | "bare" | "essential_traffic" | "unix_socket" | "policy")) => Some(reason),
         Some("not_first_party") => third_party_reason(),
         Some("not_claude_ai_auth") => (!crate::policy_limits::allowed("allow_model_catalog")).then_some("policy"),
-        // A claude.ai sign-in: the served catalog applies instead.
-        _ => Some("served_applies"),
+        // The reference stops here for a claude.ai sign-in, because it downloads
+        // a list of its own for the account. MikMik has no such list.
+        other => other,
     }
 }
 
@@ -1609,11 +1609,14 @@ fn platform_off(reason: &str) -> bool {
 }
 
 fn headless_may_fetch() -> bool {
-    first_party_api() && configured_flag() != "off"
+    first_party_api()
 }
 
+/// The Claude API always uses the list. A remote feature flag decides this in
+/// the reference, and MikMik does not fetch those flags.
 fn configured_mode() -> &'static str {
-    if (provider() == "firstParty" || anthropic_cloud(provider())) && !facts_only() {
+    let flagged = !first_party_api() && (provider() == "firstParty" || anthropic_cloud(provider()));
+    if flagged && !facts_only() {
         configured_flag()
     } else {
         "primary"
@@ -1668,7 +1671,14 @@ fn wait_for(allow_network: bool, wait_ms: u64) -> Option<Outcome> {
     receiver.recv_timeout(std::time::Duration::from_millis(wait_ms)).ok()
 }
 
-pub fn decide(headless: bool) {
+/// Chooses the list for this process and renews the saved copy. Every process
+/// that resolves a model name calls this before it does so.
+pub fn start(headless: bool) {
+    decide(headless);
+    refresh_in_background(!headless);
+}
+
+fn decide(headless: bool) {
     let may_fetch = !headless || headless_may_fetch();
     let waits = may_fetch && first_party_api();
     let unconfirmed = hosts_own_catalog() && unconfirmed_remote_source();
@@ -1825,7 +1835,7 @@ pub fn decide(headless: bool) {
     ));
 }
 
-pub fn refresh_in_background(interactive: bool) {
+fn refresh_in_background(interactive: bool) {
     if off_reason().is_some() {
         return;
     }
@@ -1992,6 +2002,33 @@ mod tests {
         assert!(catalog.state.as_ref().is_some_and(|state| !state.contains_key("selection_source") && state["model"] == "claude-opus-5-5"));
         assert!(parse_document(&serde_json::json!({"schema_version": 2, "version": 1, "surfaces": {}})).is_none());
         assert!(parse_document(&serde_json::json!({"schema_version": 1, "version": -1, "surfaces": {}})).is_none());
+    }
+
+    #[test]
+    fn every_claude_api_sign_in_uses_the_list_unless_a_switch_turns_it_off() {
+        if !crate::runtime_env::alone("model_catalog::published::tests::every_claude_api_sign_in_uses_the_list_unless_a_switch_turns_it_off") {
+            return;
+        }
+        let dir = crate::util::test_kit::scratch("catalog-switches");
+        crate::runtime_env::set_var("CLAUDE_CONFIG_DIR", &dir);
+        let sign_ins = [("CLAUDE_CODE_OAUTH_TOKEN", "test-token"), ("ANTHROPIC_API_KEY", "test-key")];
+        let switches = [
+            ("CLAUDE_CODE_MODEL_CATALOG", "off", "env_off"),
+            ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1", "essential_traffic"),
+            ("ANTHROPIC_UNIX_SOCKET", "/tmp/example.sock", "unix_socket"),
+            ("ANTHROPIC_BASE_URL", "https://example.com", "gateway_flag_off"),
+        ];
+        for (sign_in, secret) in sign_ins {
+            crate::runtime_env::set_var(sign_in, secret);
+            assert_eq!((off_reason(), mode(), headless_may_fetch()), (None, "primary", true), "{sign_in}");
+            for (switch, value, reason) in switches {
+                crate::runtime_env::set_var(switch, value);
+                assert_eq!((off_reason(), mode()), (Some(reason), "off"), "{sign_in} with {switch}");
+                crate::runtime_env::remove_var(switch);
+            }
+            crate::runtime_env::remove_var(sign_in);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

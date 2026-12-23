@@ -42,7 +42,7 @@ const DEFAULT_LIMITS: Limits = Limits {
 pub fn limits_for(model: &str) -> Limits {
     let id = crate::model::family_alias(model)
         .map(str::to_string)
-        .unwrap_or_else(|| crate::model::canonical(model));
+        .unwrap_or_else(|| crate::model::rules_id(model));
     let catalog = matches!(
         id.as_str(),
         "claude-haiku-5-5"

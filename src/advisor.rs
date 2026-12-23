@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 const ALIASES: [&str; 3] = ["fable", "opus", "sonnet"];
 
 pub fn rank(model: &str) -> Option<u8> {
+    let model = crate::model::served::predecessor(model).unwrap_or(model);
     Some(match crate::model::canonical(model).as_str() {
         "claude-haiku-4-5" => 1,
         "claude-sonnet-4-6" => 2,

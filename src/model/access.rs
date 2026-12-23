@@ -151,9 +151,10 @@ fn resolve(model: &str) -> String {
     }
 }
 
+/// The model an alias stands for when no environment variable names another one.
 fn builtin(model: &str) -> Option<String> {
     let base = strip_1m(model);
-    let latest = |family: &str| super::LATEST.iter().find(|(alias, _)| *alias == family).map(|(_, id)| id.to_string());
+    let latest = super::newest;
     match base {
         "opus" | "best" => latest("opus"),
         "sonnet" | "opusplan" => latest("sonnet"),
@@ -2014,6 +2015,30 @@ mod tests {
 
     fn ok(model: &str, settings: &Settings) -> bool {
         allowed_by(model, &Check::default(), settings)
+    }
+
+    #[test]
+    fn a_rule_of_the_organization_judges_the_version_that_an_alias_sends() {
+        if !crate::runtime_env::alone("model::access::tests::a_rule_of_the_organization_judges_the_version_that_an_alias_sends") {
+            return;
+        }
+        super::super::newest_tests::install_newer_models();
+        assert!(ok("opus", &settings(None, false, &[])), "no rule");
+
+        for alias in ["opus", "opus[1m]", "best"] {
+            assert!(denied_by(alias, &settings(None, false, &["claude-opus-9", "claude-fable-9"])), "{alias} is denied");
+        }
+        assert!(!denied_by("opus", &settings(None, false, &["claude-opus-5-5"])), "a rule for another version");
+
+        let only = |id: &str| [id.to_string()];
+        for env_free in [false, true] {
+            let allows = |id: &str| {
+                let list = only(id);
+                allowed_by("opus", &Check { allowlist: Some(&list), env_free, ..Check::default() }, &settings(None, false, &[]))
+            };
+            assert!(allows("claude-opus-9"), "env_free: {env_free}");
+            assert!(!allows("claude-opus-5-5"), "env_free: {env_free}");
+        }
     }
 
     #[test]

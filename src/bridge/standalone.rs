@@ -1641,6 +1641,7 @@ pub async fn run(args: &[String]) -> i32 {
             }
         }
     }
+    crate::model_catalog::published::start(false);
     let cwd = std::env::current_dir().unwrap_or_default();
     if let Err(message) = super::trust_dialog::ensure_trusted(&cwd) {
         console_error!("{message}");

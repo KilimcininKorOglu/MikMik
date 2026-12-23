@@ -107,6 +107,10 @@ fn identity(model: &str) -> String {
     model::canonical(&strip_1m(model))
 }
 
+fn rules_model(model: &str) -> String {
+    model::rules_id(&strip_1m(model))
+}
+
 pub(crate) fn smaller_window(original: &str, candidate: &str) -> bool {
     window(candidate) < window(original)
 }
@@ -382,7 +386,7 @@ pub(crate) async fn ask_host(payload: Value, abort: &std::sync::atomic::AtomicBo
 fn compiled_routes(model: &str) -> &'static [(&'static str, &'static str)] {
     const DEFAULT: &[(&str, &str)] = &[("bio", "claude-opus-5"), ("cyber", OPUS_4_8), ("frontier_llm", "claude-opus-5")];
     const SONNET: &[(&str, &str)] = &[("cyber", "claude-sonnet-5"), ("frontier_llm", "claude-sonnet-5")];
-    let id = identity(model);
+    let id = Some(identity(model)).filter(|id| newer_sonnet(id)).unwrap_or_else(|| rules_model(model));
     match id.as_str() {
         "claude-fable-5-2" => &[("bio", "claude-opus-5"), ("cyber", OPUS_4_8), ("cryptanalysis", "claude-fable-5-1"), ("frontier_llm", "claude-opus-5")],
         "claude-opus-5-5" => &[("bio", "claude-opus-5"), ("cyber", OPUS_4_8), ("cryptanalysis", "claude-opus-5"), ("frontier_llm", "claude-opus-5")],
@@ -517,7 +521,7 @@ fn sonnet(model: &str) -> bool {
 fn first_time(model: &str, category: Option<&str>, name: &str) -> Option<String> {
     let category = category?;
     let sonnet = sonnet(model);
-    if fable_like(model) || !(sonnet || identity(model) == "claude-opus-5-5") || sonnet && !SONNET_CATEGORIES.contains(&category) {
+    if fable_like(model) || !(sonnet || rules_model(model) == "claude-opus-5-5") || sonnet && !SONNET_CATEGORIES.contains(&category) {
         return None;
     }
     let on = if sonnet { " on a Sonnet model" } else { "" };

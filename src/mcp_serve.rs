@@ -135,7 +135,7 @@ fn runtime(cwd: &Path, model: &str, enabled: Vec<String>, debug: bool) -> Result
         api,
         model: Mutex::new(model.to_string()),
         configured_model: Default::default(),
-        small_model: settings.small_fast_model.clone().unwrap_or_else(|| crate::DEFAULT_SMALL_MODEL.to_string()),
+        small_model: settings.small_fast_model.clone().or_else(|| crate::model::newest("haiku")).unwrap_or_else(|| crate::DEFAULT_SMALL_MODEL.to_string()),
         fallback_models: Vec::new(),
         effort: Mutex::new(crate::model::default_effort(model)),
         owner_session_id: session_id,
@@ -416,6 +416,7 @@ pub async fn run(rest: &[String]) -> i32 {
         }
     };
     let settings = crate::config::load_settings(&cwd, None, None, false).merged;
+    crate::model_catalog::published::start(true);
     let model = match crate::runtime_env::var("ANTHROPIC_MODEL").ok().filter(|model| !model.is_empty()).or_else(|| settings.model.clone()) {
         Some(requested) => crate::requested_model_id(&requested),
         None => crate::agent::default_model(),
