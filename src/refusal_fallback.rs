@@ -389,8 +389,10 @@ fn compiled_routes(model: &str) -> &'static [(&'static str, &'static str)] {
     let id = Some(identity(model)).filter(|id| newer_sonnet(id)).unwrap_or_else(|| rules_model(model));
     match id.as_str() {
         "claude-fable-5-2" => &[("bio", "claude-opus-5"), ("cyber", OPUS_4_8), ("cryptanalysis", "claude-fable-5-1"), ("frontier_llm", "claude-opus-5")],
+        "claude-opus-5-6" => &[("bio", "claude-opus-5"), ("cyber", OPUS_4_8), ("cryptanalysis", "claude-opus-5-5"), ("frontier_llm", "claude-opus-5-5")],
         "claude-opus-5-5" => &[("bio", "claude-opus-5"), ("cyber", OPUS_4_8), ("cryptanalysis", "claude-opus-5"), ("frontier_llm", "claude-opus-5")],
         "claude-opus-5" => &[("cyber", OPUS_4_8)],
+        "claude-sonnet-5-6" => &[("bio", "claude-sonnet-5-5"), ("cyber", "claude-sonnet-5"), ("cryptanalysis", "claude-sonnet-5-5"), ("frontier_llm", "claude-sonnet-5")],
         "claude-sonnet-5-5" => SONNET,
         _ if first_party_family() && newer_sonnet(&id) => &[("bio", "claude-opus-5"), ("cyber", "claude-sonnet-5"), ("frontier_llm", "claude-sonnet-5")],
         _ => DEFAULT,
@@ -521,7 +523,7 @@ fn sonnet(model: &str) -> bool {
 fn first_time(model: &str, category: Option<&str>, name: &str) -> Option<String> {
     let category = category?;
     let sonnet = sonnet(model);
-    if fable_like(model) || !(sonnet || rules_model(model) == "claude-opus-5-5") || sonnet && !SONNET_CATEGORIES.contains(&category) {
+    if fable_like(model) || !(sonnet || matches!(rules_model(model).as_str(), "claude-opus-5-5" | "claude-opus-5-6")) || sonnet && !SONNET_CATEGORIES.contains(&category) {
         return None;
     }
     let on = if sonnet { " on a Sonnet model" } else { "" };

@@ -17318,7 +17318,7 @@ fn is_family_alias(value: &str) -> bool {
 
 fn paid_sign_in() -> bool {
     // Seven weeks of `login-dialog` captures pin the rule: the default is
-    // Opus 5.5 in every case except the two where the only usable credential
+    // Opus in every case except the two where the only usable credential
     // is an env OAuth token and the stored sign-in is absent or refused —
     // `auth-failed-requery-env-token` and `console-keyless-refused` read
     // `Sonnet 5.5 · Claude API` while `env-token` (token plus a stored Claude

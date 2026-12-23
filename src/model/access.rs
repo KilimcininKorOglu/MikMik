@@ -1455,16 +1455,18 @@ impl Probe {
 
 static VALIDATED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-const FALLBACKS_3P: [(&str, &str, &str); 14] = [
+const FALLBACKS_3P: [(&str, &str, &str); 16] = [
     ("fable-5-2", "claude-fable-5-1", "fable"),
     ("fable-5-1", "claude-fable-5", "fable"),
     ("fable-5", "claude-opus-5-5", "fable"),
+    ("opus-5-6", "claude-opus-5-5", "opus"),
     ("opus-5-5", "claude-opus-5", "opus"),
     ("opus-5", "claude-opus-4-8", "opus"),
     ("opus-4-8", "claude-opus-4-7", "opus"),
     ("opus-4-7", "claude-opus-4-6", "opus"),
     ("opus-4-6", "claude-opus-4-5", "opus"),
     ("opus-4-5", "claude-opus-4-1", "opus"),
+    ("sonnet-5-6", "claude-sonnet-5-5", "sonnet"),
     ("sonnet-5-5", "claude-sonnet-5", "sonnet"),
     ("sonnet-5", "claude-sonnet-4-6", "sonnet"),
     ("sonnet-4-6", "claude-sonnet-4-5", "sonnet"),
@@ -1472,10 +1474,11 @@ const FALLBACKS_3P: [(&str, &str, &str); 14] = [
     ("haiku-5-5", "claude-haiku-4-5", "haiku"),
 ];
 
-const PROVIDER_IDS: [(&str, &str, &str, &str, &str, Option<&str>); 14] = [
+const PROVIDER_IDS: [(&str, &str, &str, &str, &str, Option<&str>); 17] = [
     ("claude-fable-5-2", "claude-fable-5-2", "us.anthropic.claude-fable-5-2", "claude-fable-5-2", "claude-fable-5-2", Some("anthropic.claude-fable-5-2")),
     ("claude-fable-5-1", "claude-fable-5-1", "us.anthropic.claude-fable-5-1", "claude-fable-5-1", "claude-fable-5-1", Some("anthropic.claude-fable-5-1")),
     ("claude-fable-5", "claude-fable-5", "us.anthropic.claude-fable-5", "claude-fable-5", "claude-fable-5", Some("anthropic.claude-fable-5")),
+    ("claude-opus-5-6", "claude-opus-5-6", "us.anthropic.claude-opus-5-6", "claude-opus-5-6", "claude-opus-5-6", None),
     ("claude-opus-5-5", "claude-opus-5-5", "us.anthropic.claude-opus-5-5", "claude-opus-5-5", "claude-opus-5-5", Some("anthropic.claude-opus-5-5")),
     ("claude-opus-5", "claude-opus-5", "us.anthropic.claude-opus-5", "claude-opus-5", "claude-opus-5", Some("anthropic.claude-opus-5")),
     ("claude-opus-4-8", "claude-opus-4-8", "us.anthropic.claude-opus-4-8", "claude-opus-4-8", "claude-opus-4-8", Some("anthropic.claude-opus-4-8")),
@@ -1483,6 +1486,8 @@ const PROVIDER_IDS: [(&str, &str, &str, &str, &str, Option<&str>); 14] = [
     ("claude-opus-4-6", "claude-opus-4-6", "us.anthropic.claude-opus-4-6-v1", "claude-opus-4-6", "claude-opus-4-6", None),
     ("claude-opus-4-5", "claude-opus-4-5-20251101", "us.anthropic.claude-opus-4-5-20251101-v1:0", "claude-opus-4-5@20251101", "claude-opus-4-5", None),
     ("claude-opus-4-1", "claude-opus-4-1-20250805", "us.anthropic.claude-opus-4-1-20250805-v1:0", "claude-opus-4-1@20250805", "claude-opus-4-1", None),
+    ("claude-sonnet-5-6", "claude-sonnet-5-6", "us.anthropic.claude-sonnet-5-6", "claude-sonnet-5-6", "claude-sonnet-5-6", None),
+    ("claude-sonnet-5-5", "claude-sonnet-5-5", "us.anthropic.claude-sonnet-5-5", "claude-sonnet-5-5", "claude-sonnet-5-5", Some("anthropic.claude-sonnet-5-5")),
     ("claude-sonnet-5", "claude-sonnet-5", "us.anthropic.claude-sonnet-5", "claude-sonnet-5", "claude-sonnet-5", Some("anthropic.claude-sonnet-5")),
     ("claude-sonnet-4-6", "claude-sonnet-4-6", "us.anthropic.claude-sonnet-4-6", "claude-sonnet-4-6", "claude-sonnet-4-6", None),
     ("claude-sonnet-4-5", "claude-sonnet-4-5-20250929", "us.anthropic.claude-sonnet-4-5-20250929-v1:0", "claude-sonnet-4-5@20250929", "claude-sonnet-4-5", None),
@@ -2125,7 +2130,7 @@ mod tests {
 
     #[test]
     fn the_newest_allowed_walk_stops_at_a_retired_model() {
-        let sonnets = settings(Some(&["sonnet"]), false, &["claude-sonnet-5-5"]);
+        let sonnets = settings(Some(&["sonnet"]), false, &["claude-sonnet-5-6", "claude-sonnet-5-5"]);
         assert_eq!(newest_in("sonnet", &sonnets, |_| false).as_deref(), Some("claude-sonnet-5"));
         assert_eq!(newest_in("sonnet", &sonnets, |id| id == "claude-sonnet-5"), None);
         assert_eq!(newest_in("sonnet", &sonnets, |id| id == "claude-sonnet-5-5"), None);

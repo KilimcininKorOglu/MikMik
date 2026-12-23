@@ -20,7 +20,7 @@ const fn m(id: &'static str, first_party: &'static str, bedrock: &'static str, v
     Model { id, first_party, bedrock, vertex, beta_1m }
 }
 
-const CATALOG: [Model; 24] = [
+const CATALOG: [Model; 26] = [
     m("claude-3-5-haiku", "claude-3-5-haiku-20241022", "us.anthropic.claude-3-5-haiku-20241022-v1:0", "claude-3-5-haiku@20241022", false),
     m("claude-haiku-4-5", "claude-haiku-4-5-20251001", "us.anthropic.claude-haiku-4-5-20251001-v1:0", "claude-haiku-4-5@20251001", false),
     m("claude-haiku-5-5", "claude-haiku-5-5", "us.anthropic.claude-haiku-5-5", "claude-haiku-5-5", true),
@@ -31,6 +31,7 @@ const CATALOG: [Model; 24] = [
     m("claude-sonnet-4-6", "claude-sonnet-4-6", "us.anthropic.claude-sonnet-4-6", "claude-sonnet-4-6", true),
     m("claude-sonnet-5", "claude-sonnet-5", "us.anthropic.claude-sonnet-5", "claude-sonnet-5", true),
     m("claude-sonnet-5-5", "claude-sonnet-5-5", "us.anthropic.claude-sonnet-5-5", "claude-sonnet-5-5", true),
+    m("claude-sonnet-5-6", "claude-sonnet-5-6", "us.anthropic.claude-sonnet-5-6", "claude-sonnet-5-6", true),
     m("claude-opus-4-0", "claude-opus-4-20250514", "us.anthropic.claude-opus-4-20250514-v1:0", "claude-opus-4@20250514", false),
     m("claude-opus-4-1", "claude-opus-4-1-20250805", "us.anthropic.claude-opus-4-1-20250805-v1:0", "claude-opus-4-1@20250805", false),
     m("claude-opus-4-5", "claude-opus-4-5-20251101", "us.anthropic.claude-opus-4-5-20251101-v1:0", "claude-opus-4-5@20251101", false),
@@ -39,6 +40,7 @@ const CATALOG: [Model; 24] = [
     m("claude-opus-4-8", "claude-opus-4-8", "us.anthropic.claude-opus-4-8", "claude-opus-4-8", true),
     m("claude-opus-5", "claude-opus-5", "us.anthropic.claude-opus-5", "claude-opus-5", true),
     m("claude-opus-5-5", "claude-opus-5-5", "us.anthropic.claude-opus-5-5", "claude-opus-5-5", true),
+    m("claude-opus-5-6", "claude-opus-5-6", "us.anthropic.claude-opus-5-6", "claude-opus-5-6", true),
     m("claude-fable-5", "claude-fable-5", "us.anthropic.claude-fable-5", "claude-fable-5", true),
     m("claude-fable-5-1", "claude-fable-5-1", "us.anthropic.claude-fable-5-1", "claude-fable-5-1", true),
     m("claude-fable-5-2", "claude-fable-5-2", "us.anthropic.claude-fable-5-2", "claude-fable-5-2", true),
@@ -46,8 +48,6 @@ const CATALOG: [Model; 24] = [
     m("claude-mythos-5-1", "claude-mythos-5-1", "", "", true),
     m("claude-mythos-5-2", "claude-mythos-5-2", "", "", true),
 ];
-
-pub(crate) const TIER_DEFAULTS: [&str; 4] = ["claude-sonnet-4-5", "claude-opus-5-5", "claude-haiku-4-5", "claude-fable-5-2"];
 
 const REGION_PREFIXES: [&str; 7] = ["us", "eu", "apac", "jp", "au", "us-gov", "global"];
 
@@ -82,46 +82,25 @@ fn with_prefix(id: &str, prefix: &str) -> String {
     id.to_string()
 }
 
-pub fn bedrock_fallbacks(region: &str) -> [String; 4] {
-    let prefix = region_prefix(region);
-    TIER_DEFAULTS.map(|id| with_prefix(catalog(id).map_or("", |model| model.bedrock), prefix))
+fn bedrock_default(discovered: &[String], tier: usize, region: &str) -> Option<&'static Model> {
+    crate::model_catalog::bedrock_default(TIER_KEYS[tier], region_prefix(region), discovered).and_then(catalog)
+}
+
+pub fn bedrock_fallbacks(discovered: &[String], region: &str) -> [String; 4] {
+    std::array::from_fn(|tier| with_prefix(bedrock_default(discovered, tier, region).map_or("", |model| model.bedrock), region_prefix(region)))
 }
 
 pub fn vertex_fallbacks() -> [String; 4] {
-    TIER_DEFAULTS.map(|id| catalog(id).map_or("", |model| model.vertex).to_string())
-}
-
-fn names_version(id: &str, needle: &str) -> bool {
-    let mut from = 0;
-    while let Some(found) = id[from..].find(needle) {
-        let at = from + found;
-        let rest = id[at + needle.len()..].as_bytes();
-        let minor = rest.first() == Some(&b'-')
-            && rest.get(1).is_some_and(u8::is_ascii_digit)
-            && match rest.get(2) {
-                Some(c) if c.is_ascii_digit() => !rest.get(3).is_some_and(u8::is_ascii_digit),
-                _ => true,
-            };
-        if !rest.first().is_some_and(u8::is_ascii_digit) && !minor {
-            return true;
-        }
-        from = at + 1;
-    }
-    false
+    TIER_KEYS.map(|family| crate::model_catalog::alias_default(family, "vertex").and_then(catalog).map_or("", |model| model.vertex).to_string())
 }
 
 fn bedrock_auto(discovered: &[String], tier: usize, region: &str) -> Option<String> {
-    let needle = catalog(TIER_DEFAULTS[tier])?.first_party;
-    let prefix = format!("{}.", region_prefix(region));
-    discovered
-        .iter()
-        .find(|id| id.starts_with(&prefix) && names_version(id, needle))
-        .or_else(|| discovered.iter().find(|id| names_version(id, needle)))
-        .cloned()
+    let needle = bedrock_default(discovered, tier, region)?.first_party;
+    crate::api::bedrock_profiles::listed(discovered, needle, Some(region_prefix(region))).map(str::to_string)
 }
 
 pub fn bedrock_tiers(discovered: &[String], region: &str) -> [(String, String); 4] {
-    let fallbacks = bedrock_fallbacks(region);
+    let fallbacks = bedrock_fallbacks(discovered, region);
     let pins = existing_pins();
     std::array::from_fn(|tier| {
         let start = pins[tier]
@@ -194,12 +173,12 @@ fn canonical(model: &str) -> String {
             break;
         }
     }
-    const ORDER: [&str; 20] = [
-        "claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1", "claude-mythos-5", "claude-opus-5-5", "claude-opus-5",
-        "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5", "claude-opus-4-1", "", "claude-sonnet-5-5",
+    const ORDER: [&str; 22] = [
+        "claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1", "claude-mythos-5", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
+        "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5", "claude-opus-4-1", "", "claude-sonnet-5-6", "claude-sonnet-5-5",
         "claude-sonnet-5", "claude-sonnet-4-6", "claude-sonnet-4-5", "", "",
     ];
-    for name in &ORDER[..13] {
+    for name in &ORDER[..14] {
         if id.contains(name) {
             return name.to_string();
         }
@@ -207,7 +186,7 @@ fn canonical(model: &str) -> String {
     if bare_major(&id, "claude-opus-4") {
         return "claude-opus-4-0".into();
     }
-    for name in &ORDER[14..18] {
+    for name in &ORDER[15..20] {
         if id.contains(name) {
             return name.to_string();
         }
@@ -824,7 +803,7 @@ impl Bedrock {
     }
 
     async fn verify_bearer(&self) -> Verified {
-        let model = bedrock_fallbacks(&self.region)[2].clone();
+        let model = bedrock_fallbacks(&[], &self.region)[2].clone();
         match self.probe(&model).await {
             Ok(()) => Verified::Ok {
                 identity: "Bedrock API key".into(),

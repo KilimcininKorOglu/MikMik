@@ -137,7 +137,7 @@ fn sign(request: &mut reqwest::Request, creds: &lane::Creds, region: &str) {
     }
 }
 
-fn names(id: &str, needle: &str) -> bool {
+pub(crate) fn names(id: &str, needle: &str) -> bool {
     let mut from = 0;
     while let Some(at) = id.get(from..).and_then(|rest| rest.find(needle)).map(|at| from + at) {
         let rest = id[at + needle.len()..].as_bytes();
@@ -157,18 +157,23 @@ fn names(id: &str, needle: &str) -> bool {
     false
 }
 
+/// The profile that serves a model: under `prefix`, else in the same area, else
+/// any.
 pub(crate) fn listed<'a>(ids: &'a [String], needle: &str, prefix: Option<&str>) -> Option<&'a str> {
+    let under = |prefix: &str| ids.iter().find(|id| id.starts_with(&format!("{prefix}.")) && names(id, needle));
     prefix
-        .and_then(|prefix| ids.iter().find(|id| id.starts_with(&format!("{prefix}.")) && names(id, needle)))
+        .and_then(|prefix| under(prefix).or_else(|| crate::model_catalog::resident_prefixes(prefix).iter().find_map(|near| under(near))))
         .or_else(|| ids.iter().find(|id| names(id, needle)))
         .map(String::as_str)
 }
 
-pub(crate) fn tier_id(tier: usize, region: &str, profiles: Option<&[String]>) -> String {
-    match crate::model_catalog::by_id(crate::onboarding::provider::TIER_DEFAULTS[tier]) {
-        Some(entry) => super::failures::bedrock_catalog_id(entry, profiles, &super::failures::bedrock_region_prefix(region)),
-        None => crate::onboarding::provider::bedrock_fallbacks(region)[tier].clone(),
-    }
+pub(crate) fn region_prefix(region: &str) -> String {
+    super::failures::bedrock_region_prefix(region)
+}
+
+/// The profile that a request for a built-in model names.
+pub(crate) fn wire_id(entry: &crate::model_catalog::Entry, region: &str, profiles: Option<&[String]>) -> String {
+    super::failures::bedrock_catalog_id(entry, profiles, &region_prefix(region))
 }
 
 #[cfg(test)]
@@ -195,15 +200,16 @@ mod tests {
     }
 
     #[test]
-    fn a_tier_routes_to_the_profile_the_account_lists() {
+    fn a_model_routes_to_the_profile_the_account_lists() {
         if crate::runtime_env::var_os("ANTHROPIC_BEDROCK_REGION_PREFIX").is_some() {
             return;
         }
         let ids: Vec<String> = ["global.anthropic.claude-sonnet-4-5-20250929-v1:0", "eu.anthropic.claude-haiku-4-5-20251001-v1:0"].map(String::from).to_vec();
-        assert_eq!(tier_id(0, "eu-west-1", Some(&ids)), "global.anthropic.claude-sonnet-4-5-20250929-v1:0");
-        assert_eq!(tier_id(2, "eu-west-1", Some(&ids)), "eu.anthropic.claude-haiku-4-5-20251001-v1:0");
-        assert_eq!(tier_id(0, "eu-west-1", None), "eu.anthropic.claude-sonnet-4-5-20250929-v1:0");
-        assert_eq!(tier_id(0, "eu-west-1", Some(&[])), "eu.anthropic.claude-sonnet-4-5-20250929-v1:0");
+        let wire = |key: &str, profiles: Option<&[String]>| wire_id(crate::model_catalog::by_key(key).unwrap(), "eu-west-1", profiles);
+        assert_eq!(wire("sonnet45", Some(&ids)), "global.anthropic.claude-sonnet-4-5-20250929-v1:0");
+        assert_eq!(wire("haiku45", Some(&ids)), "eu.anthropic.claude-haiku-4-5-20251001-v1:0");
+        assert_eq!(wire("sonnet45", None), "eu.anthropic.claude-sonnet-4-5-20250929-v1:0");
+        assert_eq!(wire("sonnet45", Some(&[])), "eu.anthropic.claude-sonnet-4-5-20250929-v1:0");
     }
 
     #[tokio::test]

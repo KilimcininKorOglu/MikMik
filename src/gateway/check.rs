@@ -731,6 +731,12 @@ fn route(model: &str, upstream: &Js, models: &[Js], auto_include: bool) -> Route
     resolve(model, upstream, models, auto_include, false)
 }
 
+/// The built-in row of `model`, if the operator lists the model or the gateway
+/// includes it without that.
+fn catalog_row(model: &str, listed: bool, auto_include: bool) -> Option<&'static crate::model_catalog::Entry> {
+    crate::model_catalog::by_provider_id(model).filter(|row| listed || auto_include && !super::upstream::LISTED_ONLY.contains(&row.key))
+}
+
 pub fn resolve(model: &str, upstream: &Js, models: &[Js], auto_include: bool, cri: bool) -> Route {
     let refused = |list_skip: bool, error: String| Route { ok: false, list_skip, error, model: String::new() };
     let name = text(upstream.get("name"));
@@ -742,7 +748,7 @@ pub fn resolve(model: &str, upstream: &Js, models: &[Js], auto_include: bool, cr
         return Route { ok: true, list_skip: false, error: String::new(), model: mapped.to_string() };
     }
     let provider = text(upstream.get("provider"));
-    if let Some(row) = crate::model_catalog::by_provider_id(model).filter(|_| auto_include || entry.is_some()) {
+    if let Some(row) = catalog_row(model, entry.is_some(), auto_include) {
         let region = text(upstream.get("region"));
         let us_like = region.is_empty() || region_group(region) == "us" || region.starts_with("ca-");
         let served = match provider {
@@ -1125,6 +1131,17 @@ mod tests {
     }
 
     #[test]
+    fn a_gateway_serves_the_5_6_models_only_when_its_models_list_names_them() {
+        let upstream = yaml("{name: a, provider: anthropic}");
+        for model in ["claude-opus-5-6", "claude-sonnet-5-6"] {
+            assert!(!route(model, &upstream, &[], true).ok, "{model} is not listed");
+            let served = route(model, &upstream, &[yaml(&format!("{{id: {model}}}"))], true);
+            assert!(served.ok && served.model == model, "{model}: {}", served.error);
+        }
+        assert!(route("claude-opus-5-5", &upstream, &[], true).ok);
+    }
+
+    #[test]
     fn a_cri_only_config_hears_the_reference_warnings_in_order() {
         let text = "listen: {host: 127.0.0.1}\nupstreams:\n  - {provider: anthropic, auth: {api_key: k}}\n  - {provider: bedrock, name: gov, region: us-gov-west-1}\nsession: {jwt_secret: \"0123456789abcdef0123456789abcdef\"}\nstore: {postgres_url: postgres://db/gw}\ncri: {enabled: true, audience: [a], org_allowlist: [acme]}\nload_test_mode: {enabled: true}\nadmin: {pooled_priority_order: [g]}\n";
         let config = super::super::schema::config().parse(&yaml(text)).unwrap();
@@ -1262,7 +1279,7 @@ mod tests {
         let served = policies(&config).unwrap().unwrap();
         let found = warnings(&config, Some(served.served.as_slice()), &|_| None);
         assert!(found.contains(&"managed policy 0 availableModels is an empty list. Claude Code reads that as \"Default model only\", but the gateway checks requests against the list itself, so every inference request for this role will be rejected, Default included. List the models this role may use.".to_string()));
-        assert!(found.contains(&"managed policies 1, 5: availableModels leaves out claude-opus-4-7, the model Claude Code (as of this release) starts on when nobody has picked one, and neither model nor enforceAvailableModels is set, so those developers get a 400 on every request until they pick a listed model with /model. Add enforceAvailableModels: true so the Default option resolves to a listed model, or set model.".to_string()), "{found:#?}");
+        assert!(found.contains(&"managed policies 1, 5: availableModels leaves out claude-opus-5-5, the model Claude Code (as of this release) starts on when nobody has picked one, and neither model nor enforceAvailableModels is set, so those developers get a 400 on every request until they pick a listed model with /model. Add enforceAvailableModels: true so the Default option resolves to a listed model, or set model.".to_string()), "{found:#?}");
     }
 
     #[test]

@@ -204,7 +204,7 @@ fn fast_mode_stays_with_a_model_that_offers_it() {
     }
     install_newer_models();
     assert!(!crate::fast_mode::model_supports("claude-opus-9"));
-    assert_eq!(crate::fast_mode::model_display(), display(&compiled("opus")).unwrap());
+    assert_eq!(crate::fast_mode::model_display(), "Opus 5.5", "the newest Opus that has fast mode");
 
     let mut row = newer_row("claude-opus-9", "opus", "Opus 9");
     row["fast_mode"] = json!({"type": "toggle", "name": "Fast mode"});

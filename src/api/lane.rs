@@ -172,20 +172,15 @@ impl Lane {
         }
     }
 
+    /// The model id that a request sends. An Anthropic id becomes the one of the
+    /// provider. Every other name goes out as the person wrote it.
     pub fn wire_model(&self, model: &str) -> String {
-        let tier = tier_index(model);
-        if crate::model::canonical(model) == "claude-sonnet-5-5"
-            && matches!(self, Lane::Vertex(..) | Lane::Foundry(..))
-        {
-            return model.to_string();
-        }
-        match (self, tier) {
-            (Lane::Bedrock(Bedrock { region, .. }, _), Some(tier)) => {
-                super::bedrock_profiles::tier_id(tier, region, super::bedrock_profiles::settled().as_deref())
+        match (self, crate::model_catalog::by_anthropic_id(model)) {
+            (Lane::Bedrock(Bedrock { region, .. }, _), Some(entry)) => {
+                super::bedrock_profiles::wire_id(entry, region, super::bedrock_profiles::settled().as_deref())
             }
-            (Lane::Vertex(..), Some(tier)) => crate::onboarding::provider::vertex_fallbacks()[tier].clone(),
-            // Foundry and the gateway serve the catalog id itself.
-            (Lane::Foundry(..), Some(tier)) => TIER_IDS[tier].to_string(),
+            (Lane::Vertex(..), Some(entry)) => entry.vertex.unwrap_or(entry.first_party).to_string(),
+            (Lane::Foundry(..), Some(entry)) => entry.foundry.unwrap_or(entry.first_party).to_string(),
             (Lane::AnthropicAws(..) | Lane::AnthropicGoogleCloud(..), _) => cloud_model(model, false),
             (Lane::Mantle(..), _) => cloud_model(model, true),
             _ => model.to_string(),
@@ -400,27 +395,9 @@ impl Lane {
     }
 }
 
-const TIER_IDS: [&str; 4] = ["claude-sonnet-4-5", "claude-opus-5-5", "claude-haiku-4-5", "claude-fable-5-2"];
-
-const TIER_ALIASES: [(&str, usize); 4] = [
-    ("claude-sonnet-5-5", 0),
-    ("claude-sonnet-4-5", 0),
-    ("claude-opus-5-5", 1),
-    ("claude-fable-5-2", 3),
-];
-
 pub const WEB_SEARCH: &str = "web-search-2025-03-05";
 pub const TOOL_SEARCH_TOOL: &str = "tool-search-tool-2025-10-19";
 const THINKING_TOKEN_COUNT: &str = "thinking-token-count-2026-05-13";
-
-fn tier_index(model: &str) -> Option<usize> {
-    let canonical = crate::model::canonical(model);
-    let canonical = canonical.strip_suffix("[1m]").unwrap_or(&canonical);
-    let canonical = canonical.split('@').next().unwrap_or(&canonical);
-    TIER_ALIASES.iter().find(|(id, _)| *id == canonical).map(|(_, tier)| *tier)
-        .or_else(|| crate::onboarding::provider::TIER_DEFAULTS.iter()
-            .position(|id| *id == canonical))
-}
 
 fn cloud_model(model: &str, mantle: bool) -> String {
     let canonical = crate::model::canonical(model);
@@ -664,6 +641,7 @@ const VERTEX_REGION_VARS: &[(&str, &str)] = &[
     ("claude-sonnet-4-5", "VERTEX_REGION_CLAUDE_4_5_SONNET"),
     ("claude-sonnet-4-6", "VERTEX_REGION_CLAUDE_4_6_SONNET"),
     ("claude-sonnet-5-5", "VERTEX_REGION_CLAUDE_5_5_SONNET"),
+    ("claude-sonnet-5-6", "VERTEX_REGION_CLAUDE_5_6_SONNET"),
     ("claude-3-5-haiku", "VERTEX_REGION_CLAUDE_3_5_HAIKU"),
     ("claude-fable-5-1", "VERTEX_REGION_CLAUDE_FABLE_5_1"),
     ("claude-fable-5-2", "VERTEX_REGION_CLAUDE_FABLE_5_2"),
@@ -675,11 +653,19 @@ const VERTEX_REGION_VARS: &[(&str, &str)] = &[
     ("claude-opus-4-7", "VERTEX_REGION_CLAUDE_4_7_OPUS"),
     ("claude-opus-4-8", "VERTEX_REGION_CLAUDE_4_8_OPUS"),
     ("claude-opus-5-5", "VERTEX_REGION_CLAUDE_5_5_OPUS"),
+    ("claude-opus-5-6", "VERTEX_REGION_CLAUDE_5_6_OPUS"),
     ("claude-sonnet-4", "VERTEX_REGION_CLAUDE_4_0_SONNET"),
     ("claude-sonnet-5", "VERTEX_REGION_CLAUDE_5_SONNET"),
     ("claude-fable-5", "VERTEX_REGION_CLAUDE_FABLE_5"),
     ("claude-opus-4", "VERTEX_REGION_CLAUDE_4_0_OPUS"),
     ("claude-opus-5", "VERTEX_REGION_CLAUDE_5_OPUS"),
+];
+
+/// A region variable and the one of the version before, which holds until the
+/// person sets the newer one.
+const INHERITED_REGION_VARS: [(&str, &str); 2] = [
+    ("VERTEX_REGION_CLAUDE_5_6_OPUS", "VERTEX_REGION_CLAUDE_5_5_OPUS"),
+    ("VERTEX_REGION_CLAUDE_5_6_SONNET", "VERTEX_REGION_CLAUDE_5_5_SONNET"),
 ];
 
 fn names_line(id: &str, prefix: &str) -> bool {
@@ -708,20 +694,24 @@ pub(crate) fn region_shaped(value: &str) -> Option<String> {
     shaped.then(|| value.to_string())
 }
 
-pub(crate) fn vertex_region_for(id: &str) -> String {
-    let shaped = |name: &str| env(name).and_then(|value| region_shaped(value.trim()));
+/// The region that the settings give a model, where `shaped` reads a valid
+/// region from a variable. An inherited `global` yields to `CLOUD_ML_REGION`.
+pub(crate) fn vertex_region_set(id: &str, shaped: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     let var = vertex_region_var(id);
-    (var != "CLOUD_ML_REGION").then(|| shaped(var)).flatten()
-        .or_else(|| shaped("CLOUD_ML_REGION"))
-        .unwrap_or_else(|| "us-east5".to_string())
+    let shared = shaped("CLOUD_ML_REGION");
+    let inherited = || {
+        let (_, older) = INHERITED_REGION_VARS.iter().find(|(newer, _)| *newer == var)?;
+        shaped(older).filter(|region| region != "global" || shared.is_none())
+    };
+    shaped(var).or_else(inherited).or_else(|| shared.clone())
+}
+
+pub(crate) fn vertex_region_for(id: &str) -> String {
+    vertex_region_set(id, &|name| env(name).and_then(|value| region_shaped(value.trim()))).unwrap_or_else(|| "us-east5".to_string())
 }
 
 fn vertex_region(model: &str) -> String {
-    let served = match tier_index(model) {
-        Some(tier) => TIER_IDS[tier].to_string(),
-        None => crate::model::canonical(model),
-    };
-    vertex_region_for(&served)
+    vertex_region_for(&crate::model::canonical(model))
 }
 
 fn google_token(refusal: &mut Option<Refusal>) -> Option<String> {
@@ -941,7 +931,8 @@ mod tests {
     fn model_checks_target_the_selected_deployment_not_the_current_model() {
         let target = "claude-opus-4-8";
         for (lane, path) in [
-            (bedrock("us-east-1"), "/model/claude-opus-4-8/invoke"),
+            // Amazon Bedrock page: an Anthropic id resolves to an inference profile.
+            (bedrock("us-east-1"), "/model/us.anthropic.claude-opus-4-8/invoke"),
             (vertex("global", Some("org")), "/projects/org/locations/global/publishers/anthropic/models/claude-opus-4-8:rawPredict"),
             (Lane::Foundry(Foundry { base_url: String::new(), auth: FoundryAuth::Organization }, None), "/v1/messages?beta=true"),
         ] {

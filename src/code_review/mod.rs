@@ -15,6 +15,10 @@ pub const LEVELS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 const TOOL_CAP: u64 = 32;
 
+fn opus_5_5_or_later(model: &str) -> bool {
+    matches!(crate::model::rules_id(model).as_str(), "claude-opus-5-5" | "claude-opus-5-6")
+}
+
 fn level(name: &str) -> Option<&'static str> {
     LEVELS.iter().copied().find(|known| *known == name)
 }
@@ -387,7 +391,7 @@ impl Session {
     fn cell(&self, level: &str) -> Cell {
         match level {
             "low" => Cell::Low,
-            "medium" | "high" if !self.preload && self.model == "claude-opus-5-5" => Cell::Minimal,
+            "medium" | "high" if !self.preload && opus_5_5_or_later(&self.model) => Cell::Minimal,
             "medium" | "high" => Cell::High,
             "xhigh" => Cell::Xhigh,
             _ => Cell::Max,
@@ -694,7 +698,7 @@ pub fn render(args_text: &str, session: &Session) -> String {
     let minimal = cell == Cell::Minimal;
     let filter = fork && session.filter_grades && !session.preload && !session.non_interactive && !session.coordinator
         && !matches!(cell, Cell::Max | Cell::Minimal)
-        && (session.model == "claude-opus-5-5" || session.model.starts_with("claude-fable-"));
+        && (opus_5_5_or_later(&session.model) || session.model.starts_with("claude-fable-"));
     let hidden = match (filter && !args.include_nits, filter && !args.include_pre_existing) {
         (true, true) => "nit or pre_existing",
         (true, false) => "nit",

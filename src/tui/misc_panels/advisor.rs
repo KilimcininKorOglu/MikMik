@@ -8,12 +8,14 @@ use std::path::Path;
 use super::{head, wrap, wrapped};
 use crate::tui::markdown::Theme;
 
-const OPTIONS: [(&str, Option<&str>); 4] = [
-    ("Fable 5.2", Some("fable")),
-    ("Opus 5.5", Some("opus")),
-    ("Sonnet 5.5", Some("sonnet")),
-    ("No advisor", None),
-];
+const OPTIONS: [Option<&str>; 4] = [Some("fable"), Some("opus"), Some("sonnet"), None];
+
+fn label(option: Option<&str>) -> String {
+    match option {
+        Some(alias) => crate::advisor::label(alias),
+        None => "No advisor".to_string(),
+    }
+}
 
 pub(in crate::tui) enum Outcome {
     Stay,
@@ -36,7 +38,7 @@ impl Advisor {
             None => Some(3),
             Some(model) => {
                 let model = crate::config::normalize_model(model);
-                OPTIONS.iter().position(|(_, alias)| {
+                OPTIONS.iter().position(|alias| {
                     alias.is_some_and(|alias| crate::config::normalize_model(alias) == model)
                 })
             }
@@ -61,13 +63,12 @@ impl Advisor {
     }
 
     pub fn choice(index: usize) -> &'static str {
-        OPTIONS[index].1.unwrap_or("off")
+        OPTIONS[index].unwrap_or("off")
     }
 
     pub fn compact_lines(&self, width: usize, height: usize, theme: &Theme) -> Vec<Line<'static>> {
         self.compact.set(true);
-        let (label, _) = OPTIONS[self.focus];
-        let text = format!("❯ {}. {}{}", self.focus + 1, label, if self.current == Some(self.focus) { " ✔" } else { "" });
+        let text = format!("❯ {}. {}{}", self.focus + 1, label(OPTIONS[self.focus]), if self.current == Some(self.focus) { " ✔" } else { "" });
         let visible = height > 0 && width >= 6;
         let mut used = 0;
         let text: String = text.chars().take_while(|ch| {
@@ -97,7 +98,7 @@ impl Advisor {
             wrapped(&mut out, "  ", &format!("The current main model ({main}) does not support the advisor."), inner, Style::default().fg(theme.warning));
             out.push(Line::default());
         }
-        for (index, (label, _)) in OPTIONS.iter().enumerate() {
+        for (index, option) in OPTIONS.into_iter().enumerate() {
             let selected = self.current == Some(index);
             let focused = self.focus == index;
             out.push(Line::from(vec![
@@ -105,7 +106,7 @@ impl Advisor {
                 Span::styled(if focused { "❯" } else { " " }, accent),
                 Span::raw(" "),
                 Span::styled(format!("{}. ", index + 1), dim),
-                Span::styled(*label, if selected { success } else if focused { accent } else { Style::default() }),
+                Span::styled(label(option), if selected { success } else if focused { accent } else { Style::default() }),
                 Span::styled(if selected { " ✔" } else { "" }, success),
             ]));
         }
@@ -267,9 +268,9 @@ mod tests {
 
     #[test]
     fn effective_alias_and_cancel() {
-        let value = Value::String("claude-opus-5-5".into());
+        let value = Value::String("claude-opus-5-6".into());
         let mut picker = Advisor::new(Some(&value));
-        assert!(rows(&picker).iter().any(|row| row.contains("❯ 2. Opus 5.5 ✔")));
+        assert!(rows(&picker).iter().any(|row| row.contains("❯ 2. Opus 5.6 ✔")));
         assert!(matches!(press(&mut picker, KeyCode::Esc), Outcome::Cancel));
     }
 
@@ -370,10 +371,10 @@ mod tests {
         let project = dir.0.join(".claude");
         std::fs::create_dir(&project).unwrap();
         std::fs::write(&user, r#"{"keep":1}"#).unwrap();
-        std::fs::write(project.join("settings.json"), r#"{"advisorModel":"claude-opus-5-5[1m]"}"#).unwrap();
+        std::fs::write(project.join("settings.json"), r#"{"advisorModel":"claude-opus-5-6[1m]"}"#).unwrap();
         assert!(save_at(&user, &dir.0, Some(Value::String("opus".into()))).is_err());
         assert_eq!(std::fs::read_to_string(&user).unwrap(), r#"{"keep":1}"#);
-        std::fs::write(project.join("settings.json"), r#"{"advisorModel":"claude-opus-5-5"}"#).unwrap();
+        std::fs::write(project.join("settings.json"), r#"{"advisorModel":"claude-opus-5-6"}"#).unwrap();
         save_at(&user, &dir.0, Some(Value::String("opus".into()))).unwrap();
     }
 

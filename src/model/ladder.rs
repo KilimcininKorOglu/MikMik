@@ -71,6 +71,8 @@ fn substitution_disabled() -> bool {
 struct Inputs<'a> {
     provider: &'static str,
     env: Getter<'a>,
+    /// The version that a tier's name runs.
+    default: &'a dyn Fn(&str) -> Option<&'static str>,
     overrides: &'a Map<String, Value>,
     pinned_tier: Option<&'static str>,
     retired: &'a dyn Fn(&str) -> bool,
@@ -118,10 +120,9 @@ fn overridden(entry: &Entry, overrides: &Map<String, Value>) -> Option<String> {
 }
 
 fn build(inputs: &Inputs<'_>) -> Vec<Ladder> {
-    let catalog_provider = model_catalog::catalog_provider(inputs.provider);
     let mut defaults = Vec::new();
     for (tier, vars) in TIERS {
-        let Some(key) = model_catalog::alias_default(tier, catalog_provider)
+        let Some(key) = (inputs.default)(tier)
             .and_then(model_catalog::by_id)
             .map(|entry| entry.key)
         else {
@@ -192,6 +193,7 @@ pub fn ladders() -> Vec<Ladder> {
     build(&Inputs {
         provider,
         env: &|name| crate::runtime_env::var(name).ok(),
+        default: &|tier| super::provider_default(tier, provider),
         overrides: &overrides,
         pinned_tier,
         retired: &super::unknown::retired,
@@ -580,7 +582,8 @@ mod tests {
 
     fn ladders_on(provider: &'static str, pairs: &[(&str, &str)], overrides: &Map<String, Value>, retired: &dyn Fn(&str) -> bool) -> Vec<Ladder> {
         let get = env(pairs);
-        build(&Inputs { provider, env: &get, overrides, pinned_tier: None, retired, unavailable: &|_| false })
+        let default = |tier: &str| model_catalog::alias_default(tier, model_catalog::catalog_provider(provider));
+        build(&Inputs { provider, env: &get, default: &default, overrides, pinned_tier: None, retired, unavailable: &|_| false })
     }
 
     #[test]
@@ -589,10 +592,10 @@ mod tests {
         let retired = |id: &str| id == "claude-opus-4-1";
         let ladders = ladders_on("bedrock", &[], &none, &retired);
         let opus = ladders.iter().find(|ladder| ladder.tier == "opus").unwrap();
-        assert_eq!(opus.rungs, ["claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5"]);
+        assert_eq!(opus.rungs, ["claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6", "claude-opus-4-5"]);
         assert_eq!(opus.env_var, "ANTHROPIC_DEFAULT_OPUS_MODEL");
         let sonnet = ladders.iter().find(|ladder| ladder.tier == "sonnet").unwrap();
-        assert_eq!(sonnet.rungs[0], "claude-sonnet-4-5");
+        assert_eq!(sonnet.rungs[0], "claude-sonnet-5-6");
         let haiku = ladders.iter().find(|ladder| ladder.tier == "haiku").unwrap();
         assert_eq!(haiku.env_var, "ANTHROPIC_DEFAULT_HAIKU_MODEL");
         assert_eq!(haiku.rungs[0], "claude-haiku-4-5");
@@ -638,7 +641,7 @@ mod tests {
         overrides.insert("claude-opus-4-7".into(), Value::String("arn:aws:bedrock:custom-opus".into()));
         let ladders = ladders_on("bedrock", &[], &overrides, &|_| false);
         let opus = ladders.iter().find(|ladder| ladder.tier == "opus").unwrap();
-        assert_eq!(opus.rungs, ["claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7"]);
+        assert_eq!(opus.rungs, ["claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7"]);
     }
 
     #[test]

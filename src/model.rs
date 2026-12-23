@@ -10,6 +10,10 @@ mod third_party_picker;
 pub mod upgrade;
 #[cfg(test)]
 mod newest_tests;
+#[cfg(test)]
+mod release_tests;
+
+use crate::model_catalog::LATEST_PER_FAMILY as LATEST;
 
 pub struct ModelInfo {
     pub id: &'static str,
@@ -23,13 +27,6 @@ pub struct ModelInfo {
     pub capabilities: &'static [&'static str],
 }
 
-const LATEST: [(&str, &str); 4] = [
-    ("fable", "claude-fable-5-2"),
-    ("opus", "claude-opus-5-5"),
-    ("sonnet", "claude-sonnet-5-5"),
-    ("haiku", "claude-haiku-5-5"),
-];
-
 const LEGACY_REMAP: [&str; 4] = [
     "claude-opus-4-20250514",
     "claude-opus-4-1-20250805",
@@ -37,7 +34,7 @@ const LEGACY_REMAP: [&str; 4] = [
     "claude-opus-4-1",
 ];
 
-const ONE_M_LABEL: [&str; 12] = [
+const ONE_M_LABEL: [&str; 13] = [
     "claude-haiku-4-5",
     "claude-sonnet-4-0",
     "claude-sonnet-4-5",
@@ -50,6 +47,7 @@ const ONE_M_LABEL: [&str; 12] = [
     "claude-opus-4-8",
     "claude-opus-5",
     "claude-opus-5-5",
+    "claude-opus-5-6",
 ];
 
 const MODEL_ORDER: [&str; 10] = [
@@ -116,11 +114,26 @@ pub fn family_alias(model: &str) -> Option<&'static str> {
 }
 
 /// The newest version of a family: on the Claude API the one the published
-/// catalog names, else the compiled one. It ignores `ANTHROPIC_DEFAULT_*_MODEL`.
+/// catalog names, else the compiled one of the provider. It ignores
+/// `ANTHROPIC_DEFAULT_*_MODEL`.
 pub(crate) fn newest(family: &str) -> Option<String> {
-    let compiled = family_alias(family)?;
+    let compiled = provider_default(family, crate::tips::provider())?;
     let served = matches!(provider(), Provider::FirstParty).then(|| served::family_alias(family)).flatten();
     Some(served.unwrap_or_else(|| compiled.to_string()))
+}
+
+/// The compiled version a family name runs on a provider.
+pub(crate) fn provider_default(family: &str, provider: &str) -> Option<&'static str> {
+    if provider != "bedrock" {
+        return crate::model_catalog::alias_default(family, crate::model_catalog::catalog_provider(provider));
+    }
+    let prefix = crate::api::bedrock_profiles::region_prefix(&crate::api::lane::aws_region());
+    crate::model_catalog::bedrock_default(family, &prefix, &crate::api::bedrock_profiles::settled().unwrap_or_default())
+}
+
+/// Whether the region of a Bedrock account keeps a family at an older version.
+fn held_in_region(family: &str, compiled: &str) -> bool {
+    crate::tips::provider() == "bedrock" && crate::model_catalog::alias_default(family, "bedrock") != Some(compiled)
 }
 
 pub fn legacy_remap(model: &str) -> Option<String> {
@@ -143,40 +156,19 @@ pub fn legacy_remap(model: &str) -> Option<String> {
 }
 
 pub fn family_default(family: &str) -> String {
-    let latest = LATEST
-        .iter()
-        .find(|(alias, _)| *alias == family)
-        .map(|(_, id)| *id)
-        .unwrap_or("claude-opus-5-5");
-    let latest = if crate::tips::provider() == "gateway" {
-        match family {
-            "fable" => "claude-fable-5",
-            "opus" => "claude-opus-4-7",
-            "sonnet" => "claude-sonnet-4-6",
-            "haiku" => "claude-haiku-4-5",
-            _ => latest,
-        }
-    } else { match (family, provider()) {
-        ("sonnet", Provider::Bedrock) => "claude-sonnet-4-5",
-        ("sonnet", Provider::Mantle) => "claude-sonnet-5",
-        ("sonnet", Provider::AnthropicAws) => "claude-sonnet-4-6",
-        ("haiku", Provider::Bedrock | Provider::Vertex | Provider::Foundry | Provider::AnthropicAws | Provider::AnthropicGoogleCloud | Provider::Mantle) => "claude-haiku-4-5",
-        _ => latest,
-    }};
-    let key = format!("ANTHROPIC_DEFAULT_{}_MODEL", family.to_ascii_uppercase());
-    let value = crate::runtime_env::var(&key).unwrap_or_default();
-    let value = value.trim();
-    if value.is_empty() {
-        return served::family_alias(family).unwrap_or_else(|| latest.to_string());
-    }
-    let base = canonical(value);
+    let Some(value) = env_model(family) else {
+        let compiled = provider_default(family, crate::tips::provider()).unwrap_or(family);
+        let served = if held_in_region(family, compiled) { None } else { served::family_alias(family) };
+        return served.unwrap_or_else(|| compiled.to_string());
+    };
+    let base = canonical(&value);
     let native = info_by_id(&base)
         .map(|row| row.context_window >= 1_000_000)
         .unwrap_or(false);
     if native {
         base
     } else {
-        value.to_string()
+        value
     }
 }
 
@@ -817,8 +809,8 @@ pub fn eager_input_streaming(model: &str) -> (bool, bool) {
     match info(model).map(|row| row.id) {
         Some("claude-3-5-haiku" | "claude-sonnet-4-0" | "claude-sonnet-4-5" | "claude-opus-4-5" | "claude-opus-4-6") => (false, true),
         Some(
-            "claude-sonnet-4-6" | "claude-sonnet-5" | "claude-sonnet-5-5" | "claude-opus-4-7" | "claude-opus-4-8" | "claude-opus-5"
-            | "claude-opus-5-5" | "claude-fable-5" | "claude-fable-5-1" | "claude-fable-5-2",
+            "claude-sonnet-4-6" | "claude-sonnet-5" | "claude-sonnet-5-5" | "claude-sonnet-5-6" | "claude-opus-4-7" | "claude-opus-4-8" | "claude-opus-5"
+            | "claude-opus-5-5" | "claude-opus-5-6" | "claude-fable-5" | "claude-fable-5-1" | "claude-fable-5-2",
         ) => (true, true),
         _ => match served::eager_input_streaming(model) {
             Some((bedrock, vertex)) => (bedrock == Some(true), vertex == Some(true)),
@@ -1076,6 +1068,7 @@ pub fn knowledge_cutoff(model: &str) -> Option<&'static str> {
         "claude-opus-5" => Some("May 2026"),
         "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5" | "claude-fable-5-1"
         | "claude-fable-5-2" | "claude-mythos-5-1" | "claude-mythos-5-2" => Some("June 2026"),
+        "claude-opus-5-6" | "claude-sonnet-5-6" => Some("October 2026"),
         _ => None,
     }
 }
@@ -1536,7 +1529,7 @@ pub fn per_turn_effort(model: &str, effort: &str) -> Option<String> {
     transcript_effort(model, effort)
 }
 
-pub const MODEL_CATALOG: [ModelInfo; 24] = [
+pub const MODEL_CATALOG: [ModelInfo; 26] = [
     ModelInfo {
         id: "claude-3-5-haiku",
         family: "haiku",
@@ -1648,6 +1641,17 @@ pub const MODEL_CATALOG: [ModelInfo; 24] = [
         capabilities: &["effort","max_effort","xhigh_effort","adaptive_thinking","mid_conv_tool_change","context_management","rejects_disabled_thinking","per_turn_effort","per_turn_timing","lean_prompt","refusal_fallback","silent_turn_reminder","org_locked_thinking","tool_loaded_text"],
     },
     ModelInfo {
+        id: "claude-sonnet-5-6",
+        family: "sonnet",
+        display: "Sonnet 5.6",
+        pricing: "tier_2_10_cache_read_0_10",
+        context_window: 1000000,
+        max_output: 128000,
+        max_output_upper: 128000,
+        default_effort: Some("medium"),
+        capabilities: &["effort","max_effort","xhigh_effort","adaptive_thinking","mid_conv_tool_change","context_management","rejects_disabled_thinking","per_turn_effort","per_turn_timing","lean_prompt","refusal_fallback","silent_turn_reminder","org_locked_thinking","tool_loaded_text"],
+    },
+    ModelInfo {
         id: "claude-opus-4-0",
         family: "opus",
         display: "Opus 4",
@@ -1734,6 +1738,17 @@ pub const MODEL_CATALOG: [ModelInfo; 24] = [
         max_output_upper: 128000,
         default_effort: Some("medium"),
         capabilities: &["effort","max_effort","xhigh_effort","adaptive_thinking","rejects_disabled_thinking","mid_conv_tool_change","per_turn_effort","per_turn_timing","context_management","fast_mode","lean_prompt","refusal_fallback","opus_5_5_prompt_bundle","tool_loaded_text","artifact_design_cards"],
+    },
+    ModelInfo {
+        id: "claude-opus-5-6",
+        family: "opus",
+        display: "Opus 5.6",
+        pricing: "tier_4_20_cache_read_0_20",
+        context_window: 1000000,
+        max_output: 128000,
+        max_output_upper: 128000,
+        default_effort: Some("medium"),
+        capabilities: &["effort","max_effort","xhigh_effort","adaptive_thinking","rejects_disabled_thinking","mid_conv_tool_change","per_turn_effort","per_turn_timing","context_management","vertex_fast_mode","lean_prompt","refusal_fallback","opus_5_5_prompt_bundle","tool_loaded_text","artifact_design_cards"],
     },
     ModelInfo {
         id: "claude-fable-5",

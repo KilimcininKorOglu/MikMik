@@ -4335,7 +4335,7 @@ impl ApiClient {
         }
         let Some(key) = crate::model_catalog::key_for_spelling(&request.model) else { return };
         let Some(tier) = crate::model_catalog::tier_of(key) else { return };
-        let Some(default) = crate::model_catalog::alias_default(tier, "bedrock") else { return };
+        let Some(default) = crate::model::provider_default(tier, "bedrock") else { return };
         if self.lane.wire_model(&request.model) != self.lane.wire_model(default) {
             return;
         }
@@ -4359,8 +4359,7 @@ impl ApiClient {
             return None;
         }
         let env = *settings.last()?;
-        let id = crate::model_catalog::alias_default(tier, "bedrock")?;
-        let default = crate::model_catalog::by_id(id)?;
+        let default = crate::model_catalog::by_id(crate::model::provider_default(tier, "bedrock")?)?;
         let overrides = crate::config::setting_by_source("modelOverrides");
         let overridden = |first_party: &str| overrides.iter().any(|(_, value)| value.get(first_party).is_some());
         if overridden(default.first_party) {
@@ -4374,12 +4373,7 @@ impl ApiClient {
         if verdict == failures::Verdict::Outdated {
             return None;
         }
-        let mut rungs: Vec<(&'static str, bool)> = crate::model_catalog::older_in_tier(default.key, tier, false).into_iter().map(|key| (key, false)).collect();
-        if tier == "opus" {
-            rungs.push(("sonnet45", true));
-            rungs.extend(crate::model_catalog::older_in_tier("sonnet45", "sonnet", false).into_iter().map(|key| (key, true)));
-        }
-        for (key, cross_tier) in rungs {
+        for (key, cross_tier) in fallback_rungs(default.key, tier, "bedrock") {
             let Some(entry) = crate::model_catalog::by_key(key) else { continue };
             if overridden(entry.first_party) {
                 continue;
@@ -4452,12 +4446,7 @@ impl ApiClient {
         if verdict == failures::Verdict::Outdated {
             return None;
         }
-        let mut rungs: Vec<(&'static str, bool)> = crate::model_catalog::older_in_tier(default.key, tier, false).into_iter().map(|key| (key, false)).collect();
-        if tier == "opus" {
-            rungs.push(("sonnet55", true));
-            rungs.extend(crate::model_catalog::older_in_tier("sonnet55", "sonnet", false).into_iter().map(|key| (key, true)));
-        }
-        for (key, cross_tier) in rungs {
+        for (key, cross_tier) in fallback_rungs(default.key, tier, "vertex") {
             let Some(entry) = crate::model_catalog::by_key(key) else { continue };
             let Some(model) = entry.vertex.filter(|_| !overridden(entry.first_party)) else { continue };
             if !crate::model::access::permitted(model) {
@@ -7292,6 +7281,17 @@ pub(crate) fn text_request(model: &str, system: Option<&str>, prompt: &str, max_
         fallback_credit_lane: false,
         fallback_model: None,
     }
+}
+
+/// The versions to try after the default of a tier, newest first, and whether
+/// each belongs to another tier. Opus ends with the Sonnet versions.
+fn fallback_rungs(default: &str, tier: &str, provider: &str) -> Vec<(&'static str, bool)> {
+    let mut rungs: Vec<(&'static str, bool)> = crate::model_catalog::older_in_tier(default, tier, false).into_iter().map(|key| (key, false)).collect();
+    let sonnet = crate::model::provider_default("sonnet", provider).and_then(crate::model_catalog::by_id);
+    if let (Some(sonnet), "opus") = (sonnet, tier) {
+        rungs.extend(crate::model_catalog::older_in_tier(sonnet.key, "sonnet", true).into_iter().map(|key| (key, true)));
+    }
+    rungs
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

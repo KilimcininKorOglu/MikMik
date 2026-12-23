@@ -171,15 +171,23 @@ fn vertex(inputs: &Inputs) -> Vec<Warning> {
             out.push(warning(format!("region:{var}"), format!("{var} isn't a valid region name \u{b7} using {fallback} instead \u{b7} correct it and restart")));
         }
     }
-    let var = crate::api::lane::vertex_region_var(&crate::model::canonical(inputs.session_model));
-    if shaped("CLOUD_ML_REGION").is_none() && shaped(var).is_none() {
-        let mut regions = inputs.vertex_vars.iter().filter_map(|name| shaped(name).flatten());
-        if let Some(other) = regions.next().filter(|other| other != &fallback && regions.all(|region| region == *other)) {
-            let shown = crate::model_catalog::by_id(inputs.session_model).and_then(|entry| entry.vertex).unwrap_or(inputs.session_model);
-            out.push(warning(format!("region:{var}"), format!("No Vertex region is set for {shown} · it runs in {fallback}, not {other} · set CLOUD_ML_REGION")));
-        }
-    }
+    out.extend(unset_vertex_region(inputs, &shaped, &fallback));
     out
+}
+
+/// The warning for a session model without a region of its own, when every other
+/// model has the same region.
+fn unset_vertex_region(inputs: &Inputs, shaped: &dyn Fn(&str) -> Option<Option<String>>, fallback: &str) -> Option<Warning> {
+    let session = crate::model::canonical(inputs.session_model);
+    let var = crate::api::lane::vertex_region_var(&session);
+    let set = crate::api::lane::vertex_region_set(&session, &|name| shaped(name).flatten()).is_some();
+    if set || shaped("CLOUD_ML_REGION").is_some() || shaped(var).is_some() {
+        return None;
+    }
+    let mut regions = inputs.vertex_vars.iter().filter_map(|name| shaped(name).flatten());
+    let other = regions.next().filter(|other| other != fallback && regions.all(|region| region == *other))?;
+    let shown = crate::model_catalog::by_id(inputs.session_model).and_then(|entry| entry.vertex).unwrap_or(inputs.session_model);
+    Some(warning(format!("region:{var}"), format!("No Vertex region is set for {shown} · it runs in {fallback}, not {other} · set CLOUD_ML_REGION")))
 }
 
 fn has_1m(value: &str) -> bool {

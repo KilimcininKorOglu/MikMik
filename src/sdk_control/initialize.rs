@@ -900,21 +900,18 @@ pub fn agents_listing(cwd: &Path) -> Vec<Value> {
         .collect()
 }
 
-/// How Bedrock and Vertex spell a tier model on the wire: the region-prefixed
-/// inference profile, the `@date` version. Other models, and every model on
-/// Foundry, keep their id; none keeps a `[1m]` tag.
+/// How Bedrock and Vertex spell a built-in model on the wire: the
+/// region-prefixed inference profile, the `@date` version. Other names, and
+/// every model on Foundry, keep their id; none keeps a `[1m]` tag.
 fn provider_spelling(model: &str) -> String {
     let bare = model.strip_suffix("[1m]").unwrap_or(model);
-    let Some(tier) = crate::onboarding::provider::TIER_DEFAULTS.iter().position(|id| *id == bare) else {
-        return bare.to_string();
-    };
-    match crate::tips::provider() {
-        "bedrock" => crate::api::bedrock_profiles::tier_id(
-            tier,
+    match (crate::tips::provider(), crate::model_catalog::by_anthropic_id(bare)) {
+        ("bedrock", Some(entry)) => crate::api::bedrock_profiles::wire_id(
+            entry,
             &crate::api::lane::aws_region(),
             crate::api::bedrock_profiles::settled().as_deref(),
         ),
-        "vertex" => crate::onboarding::provider::vertex_fallbacks()[tier].clone(),
+        ("vertex", Some(entry)) => entry.vertex.unwrap_or(bare).to_string(),
         _ => bare.to_string(),
     }
 }

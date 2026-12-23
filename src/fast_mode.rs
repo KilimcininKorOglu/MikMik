@@ -161,15 +161,32 @@ fn skip_org_check() -> bool {
     crate::tips::provider() != "firstParty" || crate::env_registry::env_bool("CLAUDE_CODE_SKIP_FAST_MODE_ORG_CHECK")
 }
 
+/// The model that fast mode moves to: the default Opus, or the newest one before
+/// it that has fast mode.
 fn fallback_model() -> String {
     if crate::tips::provider() == "vertex" {
         return "claude-fable-5-2".to_string();
     }
     let opus = crate::model::family_default("opus");
-    // A newer Opus from the catalog can lack fast mode.
-    match crate::model::served::predecessor(&opus) {
-        Some(older) if !model_supports(&opus) => older.to_string(),
-        _ => opus,
+    if model_supports(&opus) {
+        return opus;
+    }
+    let key = crate::model_catalog::key_for(&crate::model::rules_id(&opus)).unwrap_or_default();
+    crate::model_catalog::older_in_tier(key, "opus", true)
+        .into_iter()
+        .filter_map(crate::model_catalog::by_key)
+        .map(|entry| entry.id.to_string())
+        .find(|older| model_supports(older))
+        .unwrap_or(opus)
+}
+
+/// `fallback_model` with the context window that `model` asks for.
+fn fallback_like(model: &str) -> String {
+    let fallback = fallback_model();
+    if model.ends_with("[1m]") && !fallback.ends_with("[1m]") {
+        format!("{fallback}[1m]")
+    } else {
+        fallback
     }
 }
 
@@ -244,7 +261,7 @@ pub fn unavailable_reason(ask: Ask) -> Option<Unavailable> {
     if region_without_tier() {
         return Some(Unavailable::DisabledByEnv);
     }
-    if !crate::model::access::allowed(if crate::tips::provider() == "vertex" { "claude-fable-5-2" } else { "opus" }) {
+    if !crate::model::access::allowed(&fallback_model()) {
         let current = store().model.clone();
         if !(model_supports(&current) && crate::model::access::allowed(&current)) {
             return Some(Unavailable::ModelNotAllowed);
@@ -379,7 +396,7 @@ const FABLE_5_2_RATES: Rates = (16.0, 80.0, 0.4, 20.0);
 pub fn tier_rates(id: &str) -> Option<Rates> {
     match crate::model::rules_id(id).as_str() {
         "claude-fable-5-2" => Some(FABLE_5_2_RATES),
-        "claude-opus-5-5" => Some(OPUS_5_5_RATES),
+        "claude-opus-5-5" | "claude-opus-5-6" => Some(OPUS_5_5_RATES),
         "claude-opus-4-8" | "claude-opus-5" => Some(OPUS_5_RATES),
         "claude-opus-4-6" | "claude-opus-4-7" => Some(OPUS_4_6_RATES),
         _ => None,
@@ -408,12 +425,35 @@ pub fn promotion(current: &str) -> Option<Option<String>> {
         .pop()
         .and_then(|(_, value)| value.as_str().map(str::to_string))
         .unwrap_or_else(crate::agent::default_model);
-    let opus = crate::agent::default_model();
-    if crate::model::same_model(&configured, &opus) {
+    let default = crate::agent::default_model();
+    let target = if model_supports(&default) { default } else { fallback_like(&default) };
+    if crate::model::same_model(&configured, &target) {
         Some(None)
     } else {
-        Some(Some(opus))
+        Some(Some(target))
     }
+}
+
+/// The model a new session starts on. With fast mode on, a session that asks for
+/// no version of Opus starts on the newest one that has fast mode.
+pub(crate) fn starting_model(model: String, requested: Option<&str>, print: bool) -> String {
+    store().print = print;
+    seed();
+    let by_name = requested.is_none_or(|name| matches!(name.trim().to_ascii_lowercase().trim_end_matches("[1m]"), "opus" | "default"));
+    let opus = crate::model::info(&crate::model::rules_id(&model)).is_some_and(|row| row.family == "opus");
+    if !by_name || !opus || crate::model::env_model("opus").is_some() || crate::bg_rv::background_session() || !starts_on() {
+        return model;
+    }
+    let fast = fallback_like(&model);
+    if !model_supports(&model) && model_supports(&fast) && crate::model::access::allowed(&fast) {
+        fast
+    } else {
+        model
+    }
+}
+
+fn starts_on() -> bool {
+    available() && allowed() && settings_on()
 }
 
 pub fn start(model: &str, print: bool) {
@@ -425,7 +465,7 @@ pub fn start(model: &str, print: bool) {
 }
 
 fn initial(model: &str) -> bool {
-    available() && allowed() && model_supports(model) && settings_on()
+    starts_on() && model_supports(model)
 }
 
 pub fn session_on() -> bool {

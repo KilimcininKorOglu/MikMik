@@ -374,6 +374,8 @@ pub fn fetch_error(error: &reqwest::Error) -> String {
 
 const BUILTIN: &[&str] = &["haiku45", "haiku55", "sonnet45", "sonnet46", "sonnet5", "sonnet55", "opus41", "opus46", "opus47", "opus48", "opus5", "opus55", "fable5", "fable51", "fable52"];
 const LEADING: [&str; 3] = ["opus46", "sonnet55", "haiku45"];
+/// Built-in models that a gateway serves only when its `models` list names them.
+pub const LISTED_ONLY: [&str; 2] = ["sonnet56", "opus56"];
 
 pub fn builtin_order() -> Vec<&'static str> {
     let rest = BUILTIN.iter().rev().filter(|key| !LEADING.contains(key)).copied();

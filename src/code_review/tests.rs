@@ -193,6 +193,21 @@ fn a_typed_review_forks_at_its_cell_effort_unless_report_findings_keeps_it_inlin
 }
 
 #[test]
+fn a_review_on_opus_5_6_follows_the_rules_for_opus_5_5_or_later() {
+    let gold = golden(include_bytes!("golden/di.json.gz"));
+    let case = gold["reviews"].as_array().unwrap().iter().find(|case| case["name"] == "sonnet5-low-fork").unwrap();
+    let review = |model: &str, filter_grades: bool, args: &str| {
+        let session = Session { model: model.into(), filter_grades, ..session_of(&case["ctx"]) };
+        render(args, &session)
+    };
+    for (filter_grades, args) in [(false, "medium"), (false, "high"), (true, "low"), (true, "xhigh")] {
+        let newest = review("claude-opus-5-6", filter_grades, args);
+        assert_eq!(newest, review("claude-opus-5-5", filter_grades, args), "{args}");
+        assert_ne!(newest, review("claude-opus-5", filter_grades, args), "{args}");
+    }
+}
+
+#[test]
 fn remotes_name_their_repository_and_forge() {
     let repo = Repo::parse("git@github.com:acme/app.git").unwrap();
     assert_eq!((repo.host.as_str(), repo.owner.as_str(), repo.name.as_str()), ("github.com", "acme", "app"));

@@ -20,7 +20,7 @@ pub struct Entry {
     pub fallback_3p: Option<&'static str>,
 }
 
-pub const ENTRIES: [Entry; 21] = [
+pub const ENTRIES: [Entry; 23] = [
     Entry {
         key: "haiku35",
         id: "claude-3-5-haiku",
@@ -202,6 +202,24 @@ pub const ENTRIES: [Entry; 21] = [
         fallback_3p: Some("claude-sonnet-5"),
     },
     Entry {
+        key: "sonnet56",
+        id: "claude-sonnet-5-6",
+        family: "sonnet",
+        display_name: "Sonnet 5.6",
+        first_party: "claude-sonnet-5-6",
+        bedrock: Some("us.anthropic.claude-sonnet-5-6"),
+        vertex: Some("claude-sonnet-5-6"),
+        foundry: Some("claude-sonnet-5-6"),
+        anthropic_aws: Some("claude-sonnet-5-6"),
+        anthropic_google_cloud: Some("claude-sonnet-5-6"),
+        mantle: None,
+        gateway: "claude-sonnet-5-6",
+        eager_bedrock: true,
+        eager_vertex: true,
+        native_1m: true,
+        fallback_3p: Some("claude-sonnet-5-5"),
+    },
+    Entry {
         key: "opus40",
         id: "claude-opus-4-0",
         family: "opus",
@@ -346,6 +364,24 @@ pub const ENTRIES: [Entry; 21] = [
         fallback_3p: Some("claude-opus-5"),
     },
     Entry {
+        key: "opus56",
+        id: "claude-opus-5-6",
+        family: "opus",
+        display_name: "Opus 5.6",
+        first_party: "claude-opus-5-6",
+        bedrock: Some("us.anthropic.claude-opus-5-6"),
+        vertex: Some("claude-opus-5-6"),
+        foundry: Some("claude-opus-5-6"),
+        anthropic_aws: Some("claude-opus-5-6"),
+        anthropic_google_cloud: Some("claude-opus-5-6"),
+        mantle: None,
+        gateway: "claude-opus-5-6",
+        eager_bedrock: true,
+        eager_vertex: true,
+        native_1m: true,
+        fallback_3p: Some("claude-opus-5-5"),
+    },
+    Entry {
         key: "fable5",
         id: "claude-fable-5",
         family: "fable",
@@ -402,13 +438,17 @@ pub const ENTRIES: [Entry; 21] = [
 ];
 
 const ALIASES: [(&str, &str, &[(&str, &str)]); 4] = [
-    ("opus", "claude-opus-5-5", &[("bedrock", "claude-opus-5-5"), ("vertex", "claude-opus-5-5"), ("foundry", "claude-opus-5-5"), ("mantle", "claude-opus-5-5"), ("anthropic_aws", "claude-opus-5-5"), ("gateway", "claude-opus-4-7")]),
-    ("sonnet", "claude-sonnet-5-5", &[("bedrock", "claude-sonnet-4-5"), ("vertex", "claude-sonnet-5-5"), ("foundry", "claude-sonnet-5-5"), ("mantle", "claude-sonnet-5"), ("anthropic_aws", "claude-sonnet-4-6"), ("gateway", "claude-sonnet-4-6")]),
+    ("opus", "claude-opus-5-6", &[("bedrock", "claude-opus-5-6"), ("vertex", "claude-opus-5-6"), ("foundry", "claude-opus-5-6"), ("mantle", "claude-opus-5-5"), ("anthropic_aws", "claude-opus-5-6"), ("gateway", "claude-opus-5-5")]),
+    ("sonnet", "claude-sonnet-5-6", &[("bedrock", "claude-sonnet-5-6"), ("vertex", "claude-sonnet-5-6"), ("foundry", "claude-sonnet-5-6"), ("mantle", "claude-sonnet-5-5"), ("anthropic_aws", "claude-sonnet-5-6"), ("gateway", "claude-sonnet-5-5")]),
     ("haiku", "claude-haiku-5-5", &[("bedrock", "claude-haiku-4-5"), ("vertex", "claude-haiku-4-5"), ("foundry", "claude-haiku-4-5"), ("mantle", "claude-haiku-4-5"), ("anthropic_aws", "claude-haiku-4-5"), ("anthropic_google_cloud", "claude-haiku-4-5"), ("gateway", "claude-haiku-4-5")]),
     ("fable", "claude-fable-5-2", &[("gateway", "claude-fable-5")]),
 ];
 
-pub const LATEST_PER_FAMILY: [(&str, &str); 4] = [("fable", "claude-fable-5-2"), ("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-5-5"), ("haiku", "claude-haiku-5-5")];
+pub const LATEST_PER_FAMILY: [(&str, &str); 4] = [("fable", "claude-fable-5-2"), ("opus", "claude-opus-5-6"), ("sonnet", "claude-sonnet-5-6"), ("haiku", "claude-haiku-5-5")];
+
+/// What a name runs on Bedrock in the European Union and the Asia Pacific until
+/// the account lists the default version there.
+const RESIDENT_DEFAULTS: [(&str, &str); 2] = [("opus", "claude-opus-5-5"), ("sonnet", "claude-sonnet-4-5")];
 
 pub fn by_key(key: &str) -> Option<&'static Entry> {
     ENTRIES.iter().find(|entry| entry.key == key)
@@ -455,6 +495,18 @@ pub fn by_provider_id(model: &str) -> Option<&'static Entry> {
     })
 }
 
+/// The model that an Anthropic id names. An inference profile, an ARN and any
+/// other name of a deployment find nothing, because a request sends those as the
+/// person wrote them.
+pub fn by_anthropic_id(model: &str) -> Option<&'static Entry> {
+    let lower = model.trim().to_ascii_lowercase();
+    let bare = lower.strip_suffix("[1m]").unwrap_or(&lower);
+    if bare.contains("anthropic.") {
+        return None;
+    }
+    by_id(bare).or_else(|| by_provider_id(bare))
+}
+
 impl Entry {
     pub fn on(&self, provider: &str) -> Option<&'static str> {
         match provider {
@@ -489,6 +541,31 @@ pub fn older_in_tier(key: &str, tier: &str, inclusive: bool) -> Vec<&'static str
 pub fn alias_default(family: &str, provider: &str) -> Option<&'static str> {
     let (_, default, per_provider) = ALIASES.iter().find(|(name, _, _)| *name == family)?;
     Some(per_provider.iter().find(|(name, _)| *name == provider).map_or(*default, |(_, id)| *id))
+}
+
+/// The Bedrock prefixes that keep a request inside the same area as `prefix`:
+/// the European Union or the Asia Pacific. Other prefixes have no such area.
+pub fn resident_prefixes(prefix: &str) -> &'static [&'static str] {
+    match prefix {
+        "eu" => &["eu"],
+        "apac" | "jp" | "au" => &["apac", "jp", "au"],
+        _ => &[],
+    }
+}
+
+/// The version a name runs on Bedrock. A default that only a `global.` profile
+/// would serve does not take over an account in the European Union or the Asia
+/// Pacific.
+pub fn bedrock_default(family: &str, prefix: &str, profiles: &[String]) -> Option<&'static str> {
+    let newest = alias_default(family, "bedrock")?;
+    let area = resident_prefixes(prefix);
+    let listed = profiles.iter().any(|id| {
+        area.iter().any(|near| id.starts_with(&format!("{near}."))) && crate::api::bedrock_profiles::names(id, newest)
+    });
+    match RESIDENT_DEFAULTS.iter().find(|(name, _)| *name == family) {
+        Some((_, older)) if !area.is_empty() && !listed => Some(older),
+        _ => Some(newest),
+    }
 }
 
 pub fn alias_overridden_on(family: &str, provider: &str) -> bool {
@@ -532,8 +609,8 @@ mod tests {
 
     #[test]
     fn aliases_step_down_per_provider() {
-        assert_eq!(alias_default("sonnet", "bedrock"), Some("claude-sonnet-4-5"));
-        assert_eq!(alias_default("sonnet", "first_party"), Some("claude-sonnet-5-5"));
+        assert_eq!(alias_default("sonnet", "mantle"), Some("claude-sonnet-5-5"));
+        assert_eq!(alias_default("sonnet", "first_party"), Some("claude-sonnet-5-6"));
         assert_eq!(alias_default("fable", "gateway"), Some("claude-fable-5"));
     }
 }

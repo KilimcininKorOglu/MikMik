@@ -61,74 +61,89 @@ impl Lineup<'_> {
 
     /// Every version row of a family the provider serves, tagged with its catalog key.
     fn versions(&self, family: &str) -> Vec<(&'static str, PickerRow)> {
+        match family {
+            "sonnet" => self.sonnet_versions(),
+            "opus" => self.opus_versions(),
+            "haiku" => self.haiku_versions(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The newest Sonnet or Opus the provider serves: the newest there is, else
+    /// the one that the family name runs.
+    fn newest(&self, family: &str) -> Option<&'static model_catalog::Entry> {
+        let named = model_catalog::alias_default(family, model_catalog::catalog_provider(self.provider)).and_then(model_catalog::by_id);
+        latest(family).into_iter().chain(named).find(|entry| (self.serves)(entry.key))
+    }
+
+    fn sonnet_versions(&self) -> Vec<(&'static str, PickerRow)> {
+        let newest = self.newest("sonnet");
+        let mut rows: Vec<_> = newest.map(|entry| (entry.key, newest_row("sonnet", entry))).into_iter().collect();
+        rows.extend(self.older_rows("sonnet", newest, &["sonnet55", "sonnet5", "sonnet46"]));
+        rows.extend(self.long_row("sonnet46"));
+        rows
+    }
+
+    fn opus_versions(&self) -> Vec<(&'static str, PickerRow)> {
+        let newest = self.newest("opus");
+        let mut rows = self.older_rows("opus", newest, &["opus41"]);
+        if let Some(entry) = newest {
+            rows.push((entry.key, newest_row("opus", entry)));
+            if self.one_m && super::access::takes_1m_suffix(entry.id) {
+                let desc = format!("{} for long sessions{}", entry.display_name, super::price_suffix(entry.id));
+                rows.push((entry.key, row(format!("{}[1m]", entry.id), "Opus (1M context)", desc)));
+            }
+        }
+        rows.extend(self.older_rows("opus", newest, &["opus55", "opus5", "opus48", "opus47", "opus46"]));
+        rows.extend(self.long_row("opus46"));
+        rows
+    }
+
+    /// The versions of `keys` that the provider serves next to the newest one.
+    fn older_rows(&self, family: &str, newest: Option<&model_catalog::Entry>, keys: &[&str]) -> Vec<(&'static str, PickerRow)> {
+        let newest = newest.map(|entry| entry.key);
+        let previous = newest.and_then(|key| model_catalog::older_in_tier(key, family, false).first().copied());
+        keys.iter()
+            .filter_map(|key| model_catalog::by_key(key))
+            .filter(|entry| (self.serves)(entry.key) && newest != Some(entry.key))
+            .map(|entry| {
+                let age = if previous == Some(entry.key) { format!("Previous {} version", super::family_label(family)) } else { "Legacy".into() };
+                (entry.key, row(entry.id, entry.display_name, format!("{} \u{b7} {age}", entry.display_name)))
+            })
+            .collect()
+    }
+
+    /// The 1M context row of an older version.
+    fn long_row(&self, key: &str) -> Option<(&'static str, PickerRow)> {
+        let entry = model_catalog::by_key(key).filter(|entry| self.one_m && (self.serves)(entry.key))?;
+        let desc = format!("{} for long sessions{}", entry.display_name, super::price_suffix(entry.id));
+        Some((entry.key, row(format!("{}[1m]", entry.id), &format!("{} (1M context)", entry.display_name), desc)))
+    }
+
+    fn haiku_versions(&self) -> Vec<(&'static str, PickerRow)> {
         let serves = |key: &str| (self.serves)(key);
         let mut rows = Vec::new();
-        match family {
-            "sonnet" => {
-                if let Some(latest) = latest(family).filter(|entry| serves(entry.key)) {
-                    rows.push((latest.key, newest_row(family, latest)));
+        match latest("haiku").filter(|entry| serves(entry.key)) {
+            Some(latest) => {
+                let mut newest = newest_row("haiku", latest);
+                if self.haiku_alias != latest.id {
+                    newest.label = latest.display_name.into();
                 }
-                if serves("sonnet5") {
-                    rows.push(("sonnet5", row("claude-sonnet-5", "Sonnet 5", "Sonnet 5 \u{b7} Previous Sonnet version".into())));
-                }
-                if serves("sonnet46") {
-                    rows.push(("sonnet46", row("claude-sonnet-4-6", "Sonnet 4.6", "Sonnet 4.6 \u{b7} Legacy".into())));
-                    if self.one_m {
-                        let desc = format!("Sonnet 4.6 for long sessions{}", super::price_suffix("claude-sonnet-4-6"));
-                        rows.push(("sonnet46", row("claude-sonnet-4-6[1m]", "Sonnet 4.6 (1M context)", desc)));
-                    }
+                rows.push((latest.key, newest));
+                if serves("haiku45") {
+                    let desc = format!("Haiku 4.5 \u{b7} {}{}", super::slogan("haiku"), super::price_suffix("claude-haiku-4-5"));
+                    let alias = self.haiku_alias == "claude-haiku-4-5" && (self.pinned)("haiku").is_none();
+                    let (value, label) = if alias { ("haiku", "Haiku") } else { ("claude-haiku-4-5", "Haiku 4.5") };
+                    rows.push(("haiku45", row(value, label, desc)));
                 }
             }
-            "opus" => {
-                if serves("opus41") {
-                    rows.push(("opus41", row("claude-opus-4-1", "Opus 4.1", "Opus 4.1 \u{b7} Legacy".into())));
-                }
-                if let Some(latest) = latest(family).filter(|entry| serves(entry.key)) {
-                    rows.push((latest.key, newest_row(family, latest)));
-                    if self.one_m && super::access::takes_1m_suffix(latest.id) {
-                        let display = super::display(latest.id).unwrap_or_default();
-                        let desc = format!("{display} for long sessions{}", super::price_suffix(latest.id));
-                        rows.push((latest.key, row(format!("{}[1m]", latest.id), "Opus (1M context)", desc)));
-                    }
-                }
-                for (key, id, label, desc) in [
-                    ("opus5", "claude-opus-5", "Opus 5", "Opus 5 \u{b7} Previous Opus version"),
-                    ("opus48", "claude-opus-4-8", "Opus 4.8", "Opus 4.8 \u{b7} Legacy"),
-                    ("opus47", "claude-opus-4-7", "Opus 4.7", "Opus 4.7 \u{b7} Legacy"),
-                    ("opus46", "claude-opus-4-6", "Opus 4.6", "Opus 4.6 \u{b7} Legacy"),
-                ] {
-                    if serves(key) {
-                        rows.push((key, row(id, label, desc.into())));
-                    }
-                }
-                if serves("opus46") && self.one_m {
-                    let desc = format!("Opus 4.6 for long sessions{}", super::price_suffix("claude-opus-4-6"));
-                    rows.push(("opus46", row("claude-opus-4-6[1m]", "Opus 4.6 (1M context)", desc)));
-                }
+            None if serves("haiku45") || serves("haiku35") => {
+                let shown = super::display(self.haiku_alias).unwrap_or_else(|| "Haiku".into());
+                let desc = format!("{shown} \u{b7} {}{}", super::slogan("haiku"), super::price_suffix(self.haiku_alias));
+                let key = model_catalog::key_for(self.haiku_alias).unwrap_or("haiku45");
+                rows.push((key, row("haiku", "Haiku", desc)));
             }
-            "haiku" => match latest(family).filter(|entry| serves(entry.key)) {
-                Some(latest) => {
-                    let mut newest = newest_row(family, latest);
-                    if self.haiku_alias != latest.id {
-                        newest.label = latest.display_name.into();
-                    }
-                    rows.push((latest.key, newest));
-                    if serves("haiku45") {
-                        let desc = format!("Haiku 4.5 \u{b7} {}{}", super::slogan("haiku"), super::price_suffix("claude-haiku-4-5"));
-                        let alias = self.haiku_alias == "claude-haiku-4-5" && (self.pinned)("haiku").is_none();
-                        let (value, label) = if alias { ("haiku", "Haiku") } else { ("claude-haiku-4-5", "Haiku 4.5") };
-                        rows.push(("haiku45", row(value, label, desc)));
-                    }
-                }
-                None if serves("haiku45") || serves("haiku35") => {
-                    let shown = super::display(self.haiku_alias).unwrap_or_else(|| "Haiku".into());
-                    let desc = format!("{shown} \u{b7} {}{}", super::slogan("haiku"), super::price_suffix(self.haiku_alias));
-                    let key = model_catalog::key_for(self.haiku_alias).unwrap_or("haiku45");
-                    rows.push((key, row("haiku", "Haiku", desc)));
-                }
-                None => {}
-            },
-            _ => {}
+            None => {}
         }
         rows
     }
@@ -164,8 +179,8 @@ mod tests {
         rows.iter().map(|(value, _, _)| value.as_str()).collect()
     }
 
-    const BEDROCK: [&str; 13] =
-        ["sonnet55", "sonnet5", "sonnet46", "opus41", "opus55", "opus5", "opus48", "opus47", "opus46", "haiku55", "haiku45", "haiku35", "fable52"];
+    const BEDROCK: [&str; 15] =
+        ["sonnet56", "sonnet55", "sonnet5", "sonnet46", "opus41", "opus56", "opus55", "opus5", "opus48", "opus47", "opus46", "haiku55", "haiku45", "haiku35", "fable52"];
 
     #[test]
     fn an_unpinned_bedrock_lineup_lists_every_served_version_with_haiku_5_5_ahead_of_haiku_4_5() {
@@ -173,11 +188,13 @@ mod tests {
         assert_eq!(
             values(&rows),
             [
+                "claude-sonnet-5-6",
                 "claude-sonnet-5-5",
                 "claude-sonnet-5",
                 "claude-sonnet-4-6",
                 "claude-sonnet-4-6[1m]",
                 "claude-opus-4-1",
+                "claude-opus-5-6",
                 "claude-opus-5-5",
                 "claude-opus-5",
                 "claude-opus-4-8",
@@ -188,11 +205,22 @@ mod tests {
                 "haiku",
             ]
         );
-        let haiku = &rows[11];
+        let desc = |id: &str| rows.iter().find(|(value, _, _)| value == id).map(|(_, _, desc)| desc.as_str());
+        let haiku = &rows[13];
         assert_eq!((haiku.1.as_str(), haiku.2.starts_with("Haiku 5.5 \u{b7} Fastest for quick answers")), ("Haiku 5.5", true));
-        assert!(rows[12].2.starts_with("Haiku 4.5 \u{b7} Fastest for quick answers"), "{rows:?}");
-        assert_eq!(rows[2].2, "Sonnet 4.6 \u{b7} Legacy");
-        assert_eq!(rows[6].2, "Opus 5 \u{b7} Previous Opus version");
+        assert!(rows[14].2.starts_with("Haiku 4.5 \u{b7} Fastest for quick answers"), "{rows:?}");
+        assert_eq!(desc("claude-sonnet-4-6"), Some("Sonnet 4.6 \u{b7} Legacy"));
+        assert_eq!(desc("claude-opus-5-5"), Some("Opus 5.5 \u{b7} Previous Opus version"));
+        assert_eq!(desc("claude-opus-5"), Some("Opus 5 \u{b7} Legacy"));
+    }
+
+    #[test]
+    fn a_provider_without_the_5_6_models_leads_with_the_version_its_names_run() {
+        let served = ["sonnet55", "sonnet5", "opus55", "opus5", "opus48", "haiku45"];
+        let rows = lineup_rows("mantle", &served, &[], true);
+        assert_eq!(values(&rows), ["claude-sonnet-5-5", "claude-sonnet-5", "claude-opus-5-5", "claude-opus-5", "claude-opus-4-8", "haiku"]);
+        assert_eq!((rows[0].1.as_str(), rows[2].1.as_str()), ("Sonnet", "Opus"));
+        assert_eq!(rows[3].2, "Opus 5 \u{b7} Previous Opus version");
     }
 
     #[test]
@@ -207,7 +235,7 @@ mod tests {
     fn turning_off_1m_drops_only_the_1m_rows() {
         let rows = lineup_rows("vertex", &BEDROCK, &[], false);
         assert!(values(&rows).iter().all(|value| !value.ends_with("[1m]")), "{rows:?}");
-        assert_eq!(rows.len(), 11);
+        assert_eq!(rows.len(), 13);
     }
 
     #[test]
@@ -248,9 +276,9 @@ mod tests {
     #[test]
     fn a_pin_on_foundry_or_mantle_or_to_an_unknown_model_lists_only_the_pinned_row() {
         let pins = [("opus", "claude-opus-4-8")];
-        assert_eq!(values(&lineup_rows("foundry", &BEDROCK, &pins, true))[4..6], ["opus", "claude-haiku-5-5"]);
+        assert_eq!(values(&lineup_rows("foundry", &BEDROCK, &pins, true))[5..7], ["opus", "claude-haiku-5-5"]);
         let unknown = lineup_rows("bedrock", &BEDROCK, &[("opus", "arn:aws:bedrock:us-east-1:1:application-inference-profile/abc")], true);
-        assert_eq!(values(&unknown)[4..6], ["opus", "claude-haiku-5-5"]);
+        assert_eq!(values(&unknown)[5..7], ["opus", "claude-haiku-5-5"]);
         let other_family = lineup_rows("vertex", &BEDROCK, &[("haiku", "claude-sonnet-5")], true);
         assert_eq!(values(&other_family).last(), Some(&"haiku"));
     }

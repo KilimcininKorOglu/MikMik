@@ -866,7 +866,7 @@ fn select_delegated_model(
 ) -> Option<String> {
     let mut candidates = Vec::new();
     candidates.extend(configured.map(str::to_string));
-    if any || check_model_name(main) != "claude-sonnet-5-5" {
+    if any || !matches!(check_model_name(main), "claude-sonnet-5-5" | "claude-sonnet-5-6") {
         candidates.push(main.to_string());
     }
     for name in allowed {
@@ -929,8 +929,8 @@ pub fn primary_model(client: &ApiClient, main: &str) -> String {
     }
 }
 
-const UNPROBED: [&str; 2] = ["claude-sonnet-5-5", "claude-opus-5-5"];
-const NO_ESCALATED_CHECK: [&str; 3] = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5"];
+const UNPROBED: [&str; 4] = ["claude-sonnet-5-5", "claude-sonnet-5-6", "claude-opus-5-5", "claude-opus-5-6"];
+const NO_ESCALATED_CHECK: [&str; 5] = ["claude-sonnet-5-5", "claude-sonnet-5-6", "claude-opus-5-5", "claude-opus-5-6", "claude-opus-5"];
 
 fn with_context_of(model: &str, main: &str) -> String {
     let main_long = main.to_ascii_lowercase().contains("[1m]") || crate::model::info(main).is_some();

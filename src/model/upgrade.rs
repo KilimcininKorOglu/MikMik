@@ -54,10 +54,9 @@ fn position(key: &str) -> Option<usize> {
 }
 
 pub fn stale_pins(provider: &str, env: impl Fn(&str) -> Option<String>, policy_env: &Value) -> Vec<StalePin> {
-    let catalog = crate::model_catalog::catalog_provider(provider);
     let mut pins = Vec::new();
     for (tier, vars) in TIERS {
-        let Some(default_key) = crate::model_catalog::alias_default(tier, catalog).and_then(crate::model_catalog::by_id).map(|entry| entry.key) else { continue };
+        let Some(default_key) = super::provider_default(tier, provider).and_then(crate::model_catalog::by_id).map(|entry| entry.key) else { continue };
         let mut found = None;
         for var in vars {
             let Some(value) = env(var).filter(|value| !value.is_empty()) else { continue };
@@ -293,8 +292,8 @@ mod tests {
 
     #[test]
     fn a_pin_older_than_the_tier_default_is_stale() {
-        let pins = stale_pins("vertex", env(&[("ANTHROPIC_DEFAULT_OPUS_MODEL", "claude-opus-4-7"), ("ANTHROPIC_DEFAULT_SONNET_MODEL", "claude-sonnet-5-5")]), &json!({}));
-        assert_eq!(pins, vec![StalePin { tier: "opus", env_var: "ANTHROPIC_DEFAULT_OPUS_MODEL", pinned_key: "opus47", default_key: "opus55" }]);
+        let pins = stale_pins("vertex", env(&[("ANTHROPIC_DEFAULT_OPUS_MODEL", "claude-opus-4-7"), ("ANTHROPIC_DEFAULT_SONNET_MODEL", "claude-sonnet-5-6")]), &json!({}));
+        assert_eq!(pins, vec![StalePin { tier: "opus", env_var: "ANTHROPIC_DEFAULT_OPUS_MODEL", pinned_key: "opus47", default_key: "opus56" }]);
         assert!(stale_pins("vertex", env(&[("ANTHROPIC_DEFAULT_OPUS_MODEL", "claude-opus-4-7")]), &json!({"ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-4-7"})).is_empty());
         assert!(stale_pins("vertex", env(&[("ANTHROPIC_DEFAULT_OPUS_MODEL", "claude-sonnet-4-5")]), &json!({})).is_empty());
         assert!(stale_pins("bedrock", env(&[("ANTHROPIC_DEFAULT_OPUS_MODEL", "arn:aws:bedrock:us-east-1:1:application-inference-profile/x")]), &json!({})).is_empty());

@@ -3627,6 +3627,23 @@ fn requested_model_id(requested: &str) -> String {
     }
 }
 
+/// The model a session runs when it asks for `requested`, or for no model.
+fn model_for(requested: Option<&str>) -> String {
+    requested.map_or_else(agent::default_model, requested_model_id)
+}
+
+/// The model and its shown name after Bedrock listed the inference profiles of
+/// the account, because a model name runs only a version the account can reach.
+fn settled_model(api: &mut ApiClient, requested: Option<&str>, current: (String, String)) -> (String, String) {
+    let model = model_for(requested);
+    if crate::tips::provider() != "bedrock" || model == current.0 || !crate::model::access::allowed(&model) {
+        return current;
+    }
+    api.set_model(model.clone());
+    let display = requested.map_or_else(|| model.clone(), requested_model_display);
+    (model, display)
+}
+
 fn requested_model_display(requested: &str) -> String {
     let trimmed = requested.trim();
     let (base, one_m) = match trimmed.strip_suffix("[1m]") {
@@ -4085,10 +4102,8 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         }
     }
     let requested_model = resolved_start;
-    let model = match &requested_model {
-        Some(requested) => requested_model_id(requested),
-        None => agent::default_model(),
-    };
+    let named_model = model_for(requested_model.as_deref());
+    let model = crate::fast_mode::starting_model(named_model.clone(), requested_model.as_deref(), is_print);
     if let Some(message) = crate::model::access::default_refusal(&model, crate::model::access::Moment::Start) {
         console::cli_error!("{message}");
         return Ok(1);
@@ -4099,8 +4114,8 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
     // The banner and the deprecation notices name the id the user asked for,
     // which for a legacy id is not the one requests go to.
     let display_model = match &requested_model {
-        Some(requested) => requested_model_display(requested),
-        None => model.clone(),
+        Some(requested) if model == named_model => requested_model_display(requested),
+        _ => model.clone(),
     };
     let small_model = crate::runtime_env::var("ANTHROPIC_SMALL_FAST_MODEL")
         .ok()
@@ -4517,6 +4532,7 @@ async fn real_main(mut cli: Cli, #[cfg(unix)] probe: Option<code_mode::startup::
         crate::agent_proxy::init().await;
     }
     api.settle_bedrock_profiles().await;
+    let (model, display_model) = settled_model(&mut api, requested_model.as_deref(), (model, display_model));
     api.check_bedrock_defaults(cli.session_id.as_deref().unwrap_or(&fresh_session_id)).await;
     api.check_vertex_defaults().await;
     if interactive {

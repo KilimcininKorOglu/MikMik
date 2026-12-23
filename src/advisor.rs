@@ -14,10 +14,11 @@ pub fn rank(model: &str) -> Option<u8> {
         "claude-haiku-5-5" | "claude-sonnet-5" => 4,
         "claude-opus-4-7" | "claude-opus-4-8" => 5,
         "claude-sonnet-5-5" => 6,
-        "claude-opus-5" | "claude-opus-5-5" => 7,
-        "claude-fable-5" | "claude-mythos-5" => 8,
-        "claude-fable-5-1" | "claude-mythos-5-1" => 9,
-        "claude-fable-5-2" | "claude-mythos-5-2" => 10,
+        "claude-sonnet-5-6" => 7,
+        "claude-opus-5" | "claude-opus-5-5" | "claude-opus-5-6" => 8,
+        "claude-fable-5" | "claude-mythos-5" => 9,
+        "claude-fable-5-1" | "claude-mythos-5-1" => 10,
+        "claude-fable-5-2" | "claude-mythos-5-2" => 11,
         _ => return None,
     })
 }
@@ -369,8 +370,8 @@ mod tests {
 
     #[test]
     fn ranks_follow_the_catalog() {
-        assert_eq!(rank("claude-opus-5-5"), Some(7));
-        assert_eq!(rank("claude-haiku-4-5"), Some(1));
+        assert_eq!(rank("claude-opus-5-5"), rank("claude-opus-5"));
+        assert!(rank("claude-haiku-4-5") < rank("claude-sonnet-4-6"));
         assert_eq!(rank("gpt-4"), None);
     }
 
