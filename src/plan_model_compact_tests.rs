@@ -26,6 +26,36 @@ fn sse(model: &str, text: &str, message_id: &str) -> String {
     events.iter().map(|event| format!("event: {}\ndata: {event}\n\n", event["type"].as_str().unwrap())).collect()
 }
 
+fn content_length(headers: &str) -> usize {
+    headers
+        .lines()
+        .find_map(|line| line.split_once(':').filter(|(name, _)| name.eq_ignore_ascii_case("content-length")).and_then(|(_, value)| value.trim().parse::<usize>().ok()))
+        .unwrap_or(0)
+}
+
+/// The headers and the JSON body of one request, or nothing when the client
+/// closes before the headers end.
+async fn read_request(socket: &mut tokio::net::TcpStream) -> Option<(String, Value)> {
+    let mut bytes = Vec::new();
+    let mut buffer = [0u8; 8192];
+    let header_end = loop {
+        if let Some(at) = bytes.windows(4).position(|window| window == b"\r\n\r\n") {
+            break at + 4;
+        }
+        let count = socket.read(&mut buffer).await.ok().filter(|count| *count > 0)?;
+        bytes.extend_from_slice(&buffer[..count]);
+    };
+    let headers = String::from_utf8_lossy(&bytes[..header_end]).to_string();
+    let end = header_end + content_length(&headers);
+    while bytes.len() < end {
+        match socket.read(&mut buffer).await {
+            Ok(count) if count > 0 => bytes.extend_from_slice(&buffer[..count]),
+            _ => break,
+        }
+    }
+    Some((headers, serde_json::from_slice(&bytes[header_end..]).unwrap_or(Value::Null)))
+}
+
 async fn messages_api() -> (String, Arc<Mutex<Vec<Value>>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
@@ -34,30 +64,7 @@ async fn messages_api() -> (String, Arc<Mutex<Vec<Value>>>) {
     tokio::spawn(async move {
         let mut served = 0u32;
         while let Ok((mut socket, _)) = listener.accept().await {
-            let mut bytes = Vec::new();
-            let mut buffer = [0u8; 8192];
-            let header_end = loop {
-                if let Some(at) = bytes.windows(4).position(|window| window == b"\r\n\r\n") {
-                    break Some(at + 4);
-                }
-                match socket.read(&mut buffer).await {
-                    Ok(count) if count > 0 => bytes.extend_from_slice(&buffer[..count]),
-                    _ => break None,
-                }
-            };
-            let Some(header_end) = header_end else { continue };
-            let headers = String::from_utf8_lossy(&bytes[..header_end]).to_string();
-            let length = headers
-                .lines()
-                .find_map(|line| line.split_once(':').filter(|(name, _)| name.eq_ignore_ascii_case("content-length")).and_then(|(_, value)| value.trim().parse::<usize>().ok()))
-                .unwrap_or(0);
-            while bytes.len() < header_end + length {
-                match socket.read(&mut buffer).await {
-                    Ok(count) if count > 0 => bytes.extend_from_slice(&buffer[..count]),
-                    _ => break,
-                }
-            }
-            let body: Value = serde_json::from_slice(&bytes[header_end..]).unwrap_or(Value::Null);
+            let Some((headers, body)) = read_request(&mut socket).await else { continue };
             let response = if headers.starts_with("POST /v1/messages?") || headers.starts_with("POST /v1/messages ") {
                 served += 1;
                 log.lock().unwrap().push(body.clone());
@@ -170,7 +177,7 @@ fn an_automatic_compaction_in_plan_mode_asks_the_plan_mode_model() {
         let base = crate::agent::resolve_model_alias("sonnet");
         super::set_setting(Some("opusplan"));
         let wire = |model: &str| model.trim_end_matches("[1m]").to_string();
-        let planned = wire(&super::resolve(Mode::Plan, &base, false));
+        let planned = wire(&super::resolve(Mode::Plan, &base));
         assert!(planned.starts_with("claude-opus") && planned != wire(&base), "{planned}");
 
         let (compaction, turn) = compacting_turn(&url, &seen, &dir, Mode::Plan, &base).await;

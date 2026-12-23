@@ -61,20 +61,27 @@ pub(crate) fn resolve_with(setting: Option<&str>, mode: Mode, base: &str, exceed
         Some(upgrade) => upgrade,
     };
     let wide = setting == "opusplan[1m]";
-    let target = match upgrade {
-        Upgrade::Opus => {
-            let opus = family("opus");
-            if wide || long_context_opt_in(&opus) {
-                format!("{}[1m]", opus.trim_end_matches("[1m]"))
-            } else {
-                opus
-            }
-        }
-        Upgrade::Sonnet => family("sonnet"),
-    };
+    let target = target(upgrade, wide);
     if crate::model::access::permitted(&target) && !crate::model::access::entitlement_refused(&target) {
         return target;
     }
+    permitted_instead(upgrade, wide).unwrap_or_else(|| base.to_string())
+}
+
+fn target(upgrade: Upgrade, wide: bool) -> String {
+    if upgrade == Upgrade::Sonnet {
+        return family("sonnet");
+    }
+    let opus = family("opus");
+    if wide || long_context_opt_in(&opus) {
+        format!("{}[1m]", opus.trim_end_matches("[1m]"))
+    } else {
+        opus
+    }
+}
+
+/// The newest model of the same family that the organization permits.
+fn permitted_instead(upgrade: Upgrade, wide: bool) -> Option<String> {
     let (what, family_name, alias) = match upgrade {
         Upgrade::Opus => ("opusplan upgrade", "Opus", if wide { "opus[1m]" } else { "opus" }),
         Upgrade::Sonnet => ("haiku plan upgrade", "Sonnet", "sonnet"),
@@ -84,7 +91,7 @@ pub(crate) fn resolve_with(setting: Option<&str>, mode: Mode, base: &str, exceed
     warn_once(format!(
         "Plan mode: the {what} model is not permitted by the org model restrictions (availableModels, deniedModels or model_access entitlement); planning uses {instead} instead"
     ));
-    stepped.unwrap_or_else(|| base.to_string())
+    stepped
 }
 
 fn warn_once(message: String) {
