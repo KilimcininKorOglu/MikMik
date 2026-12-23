@@ -69,10 +69,15 @@ irm https://raw.githubusercontent.com/KilimcininKorOglu/MikMik/main/install.ps1 
 
 ### Updating and uninstalling
 
-`mikmik update` installs only newer releases. It checks the manifest against the public key built into MikMik, then verifies the download's size and SHA-256 before replacing the binary. Source builds without `MIKMIK_MANIFEST_PUBLIC_KEY` cannot self-update.
+`mikmik update` installs only newer releases and replaces the running binary. `mikmik install` installs the latest or a named release at the default location of the install script, also when that release is older, and repairs a damaged `mikmik`. Neither command changes `claude`.
+
+Both check the manifest against the public key built into MikMik, then verify the download's size and SHA-256 before replacing the binary. Source builds without `MIKMIK_MANIFEST_PUBLIC_KEY` can do neither.
 
 ```sh
 mikmik update
+mikmik install                      # latest release
+mikmik install 2.1.346+mikmik.1     # a named release
+mikmik install --force              # download again
 ```
 
 Remove MikMik and restore any backed-up `claude` binary:

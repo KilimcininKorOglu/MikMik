@@ -9,6 +9,10 @@ use crate::config::{self, MIKMIK_VERSION as VERSION};
 use crate::platform::{platform, Platform};
 use crate::updater::{self, Version};
 
+mod install;
+
+pub(crate) use install::install;
+
 const PACKAGE: &str = "@anthropic-ai/claude-code";
 const HOMEBREW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 const NPM_VIEW_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
@@ -864,6 +868,10 @@ async fn replace_binary_verified(
 
 #[cfg(windows)]
 fn swap_binary(staged: tempfile::TempPath, dest: &Path) -> anyhow::Result<()> {
+    if !dest.try_exists()? {
+        staged.persist(dest).map_err(|error| error.error)?;
+        return Ok(());
+    }
     // A mapped executable cannot be overwritten. Keep the old image if rollback fails.
     let backup = dest.with_file_name(format!(".mikmik-old-{}.exe", uuid::Uuid::new_v4()));
     std::fs::rename(dest, &backup)?;
@@ -1017,10 +1025,9 @@ async fn update_announcement(channel: String) -> Option<String> {
     })
 }
 
-fn record_native() {
-    if recorded_method().as_deref() != Some("native") {
-        record_method("native", &[("autoUpdates", Value::Bool(false)), ("autoUpdatesProtectedForNative", Value::Bool(true))]);
-    }
+fn record_native() -> bool {
+    recorded_method().as_deref() == Some("native")
+        || record_method("native", &[("autoUpdates", Value::Bool(false)), ("autoUpdatesProtectedForNative", Value::Bool(true))])
 }
 
 async fn update_native(channel: String, shown: &str, policy: &Policy, style: &Style) -> i32 {
@@ -1557,46 +1564,4 @@ mod tests {
         }
         std::fs::remove_dir_all(home).unwrap();
     }
-}
-
-pub(crate) async fn install(rest: &[String]) -> i32 {
-    use crate::release_verify as verify;
-    let target = rest.iter().find(|arg| !arg.starts_with('-')).cloned().unwrap_or_else(|| "latest".to_string());
-    out("\nChecking installation\u{2026}\n");
-    if updater::installable_target(&target) {
-        out(&format!("Installing MikMik native build {target}\u{2026}\n"));
-    }
-    let failed = |message: &str, force_may_help: bool| {
-        let hint = if force_may_help { "\n\nTry running with --force to override checks\n" } else { "" };
-        out(&format!("\u{2718} Couldn't install MikMik\n\n{message}\n{hint}"));
-        1
-    };
-    let version = match updater::resolve_target(&target).await {
-        Ok(version) => version,
-        Err(message) => return failed(&message, true),
-    };
-    let channel = matches!(target.as_str(), "stable" | "latest");
-    let (explicit, require) = if channel { (false, verify::EnforcingRelease::Flag) } else { (true, verify::EnforcingRelease::Not) };
-    if channel && verify::channel_release_too_old(&version) {
-        return skipped_unverified(&target, &version);
-    }
-    match verify::verify_release(&version, verify::signature_policy(&version, explicit, require)).await {
-        Err(refusal) if channel && refusal.skipped_unverified => skipped_unverified(&target, &version),
-        Err(refusal) => failed(&refusal.message, refusal.force_may_help),
-        Ok(_) => {
-            eprintln!("This build is already a standalone binary; self-install is not implemented.");
-            1
-        }
-    }
-}
-
-fn skipped_unverified(target: &str, version: &str) -> i32 {
-    let path = config::config_dir().join("settings.json");
-    let saved = config::update_settings_file(&path, |settings| {
-        settings.insert("autoUpdatesChannel".to_string(), Value::String(target.to_string()));
-        Ok(true)
-    })
-    .is_ok();
-    out(&format!("\u{2718} Couldn't install MikMik\n\n{}\n", crate::release_verify::skipped_message(target, version, saved)));
-    1
 }
