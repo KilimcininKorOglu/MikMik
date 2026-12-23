@@ -14973,6 +14973,9 @@ mod context_replay_tests {
         held.try_lock().unwrap();
         assert!(session.move_transcript(&target).is_err());
         assert!(old.exists() && sidecar.exists() && kept.exists());
+        // A child that another test forks shares the open file, so closing it
+        // here does not always release the lock.
+        held.unlock().unwrap();
         drop(held);
         session.move_transcript(&target).unwrap();
         assert!(!old.exists() && !sidecar.exists() && !kept.exists() && !root.join(&audit).exists());
