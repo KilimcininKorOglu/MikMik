@@ -16178,7 +16178,7 @@ fn prepare_subagent(
         && web_fetch_agent.is_some_and(|agent| {
             crate::tool_pool::web_fetch_available(rt) && agent_tool_allowed(agent, "WebFetch")
         });
-    let model = model_override.unwrap_or_else(|| crate::plan_model::resolve(caller_mode, &rt.model.lock().unwrap(), false));
+    let model = model_override.unwrap_or_else(|| crate::plan_model::resolve(caller_mode, &rt.model.lock().unwrap_or_else(|error| error.into_inner()), false));
     let agent_mode = agent_mode.filter(|declared| {
         let usable = *declared != crate::permissions::Mode::Auto || crate::model::supports_auto_mode(&model);
         if !usable {
