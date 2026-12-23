@@ -5,6 +5,9 @@ edition = "2021"
 publish = false
 build = "../link_args.rs"
 
+[lib]
+doctest = false
+
 [dependencies]
 mikmik_core = { package = "claude-code-rust", path = "../.." }
 base64 = { workspace = true }

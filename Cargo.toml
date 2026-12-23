@@ -46,9 +46,12 @@ edition = "2021"
 description = "MikMik: a native Rust coding agent CLI compatible with Claude Code"
 license = "MIT"
 
+# The examples in the comments are not programs: `doctest = false` in each
+# library keeps `cargo test` from compiling them.
 [lib]
 name = "mikmik_core"
 path = "src/lib.rs"
+doctest = false
 
 [features]
 # The `cfg(test)` guards and helpers of this library, for the tests of the

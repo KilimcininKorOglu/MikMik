@@ -50,20 +50,24 @@ jobs:
           components: clippy
           cache-key: test
 
-      # Clippy type-checks every target (the bin and its tests), so a separate
+      # Clippy type-checks every target (the bin and the tests), so a separate
       # `cargo check` would only repeat it. Lints at their default levels:
-      # deny-level lints fail the job, warnings are annotated. The two targets
-      # go one after the other: each front end holds ~11 GB, so side by side
-      # they would not fit the runner even with swap.
+      # deny-level lints fail the job, warnings are annotated. The core library
+      # is compiled three times: for the binary, for its own tests and, with
+      # `test-support`, for the tests of the crates above it. Each front end
+      # holds ~11 GB, so they go one after the other: side by side they would
+      # not fit the runner even with swap.
       - name: Clippy
         shell: bash
         run: |
           set -euo pipefail
           cargo clippy --locked --release --bins
-          cargo clippy --locked --release --tests
+          cargo clippy --locked --release --tests -p claude-code-rust
+          cargo clippy --locked --release --tests --workspace --exclude claude-code-rust
 
       # Tests get a private home and config dir, as the local lanes give them,
-      # so nothing reads or writes the runner's own ~/.claude.
+      # so nothing reads or writes the runner's own ~/.claude. The core library
+      # goes first and alone, for the reason above.
       - name: Test
         shell: bash
         run: |
@@ -71,8 +75,9 @@ jobs:
           export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
           sandbox="$RUNNER_TEMP/test-home"
           mkdir -p "$sandbox/cfg" "$sandbox/xdg"
-          HOME="$sandbox" USERPROFILE="$sandbox" CLAUDE_CONFIG_DIR="$sandbox/cfg" XDG_CONFIG_HOME="$sandbox/xdg" \
-            cargo test --locked --profile ci
+          export HOME="$sandbox" USERPROFILE="$sandbox" CLAUDE_CONFIG_DIR="$sandbox/cfg" XDG_CONFIG_HOME="$sandbox/xdg"
+          cargo test --locked --profile ci -p claude-code-rust
+          cargo test --locked --profile ci --workspace --exclude claude-code-rust
 
   compile-check:
     name: check (${{ matrix.platform }})
@@ -114,7 +119,7 @@ jobs:
           zig: ${{ matrix.zig && 'true' || 'false' }}
           cache-key: check
 
-      # The bin and its tests one after the other, as in the test job.
+      # The bin and the tests one after the other, as in the test job.
       - name: Check
         shell: bash
         env:
@@ -124,6 +129,7 @@ jobs:
           set -euo pipefail
           cargo=(cargo)
           if [ "$ZIG" = true ]; then cargo=(cargo-zigbuild); fi
-          for targets in --bins --tests; do
-            "${cargo[@]}" check --locked --release "$targets" --target "$TARGET"
-          done
+          check=("${cargo[@]}" check --locked --release --target "$TARGET")
+          "${check[@]}" --bins
+          "${check[@]}" --tests -p claude-code-rust
+          "${check[@]}" --tests --workspace --exclude claude-code-rust
