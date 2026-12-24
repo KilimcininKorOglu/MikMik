@@ -2128,6 +2128,7 @@ dependencies = [
  "claude-code-rust",
  "mikmik-evals",
  "mikmik-gateway",
+ "mikmik-relay",
  "mikmik-runner",
  "mikmik-screen",
 ]
@@ -2182,6 +2183,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "mikmik-relay"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "claude-code-rust",
+ "futures-util",
+ "parking_lot",
+ "reqwest",
+ "ring",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "uuid",
+]
+
+[[package]]
 name = "mikmik-runner"
 version = "0.0.0"
 dependencies = [
@@ -2222,6 +2241,7 @@ dependencies = [
  "image",
  "indexmap",
  "libc",
+ "mikmik-relay",
  "parking_lot",
  "pulldown-cmark",
  "ratatui",

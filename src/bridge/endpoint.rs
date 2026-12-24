@@ -5,9 +5,10 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 
+use super::relay_rules as relay;
 use super::repl::{self, Failure};
 use crate::util::ValueExt;
-use crate::{cloud, config, relay};
+use crate::{cloud, config};
 
 const URL_KEY: &str = "mikmikRelayUrl";
 const TOKEN_KEY: &str = "mikmikRelayToken";

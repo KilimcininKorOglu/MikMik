@@ -9,6 +9,7 @@ pub mod owner_pin;
 pub mod permission_forward;
 pub mod proxy;
 pub mod recovery;
+pub mod relay_rules;
 pub mod relay_view;
 pub mod repl;
 pub mod sdk_bridge;

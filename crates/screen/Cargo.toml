@@ -47,3 +47,4 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_
 
 [dev-dependencies]
 mikmik_core = { package = "claude-code-rust", path = "../..", features = ["test-support"] }
+mikmik-relay = { path = "../relay", features = ["test-support"] }

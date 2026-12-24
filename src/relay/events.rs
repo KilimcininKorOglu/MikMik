@@ -4,11 +4,11 @@
 
 use serde_json::{json, Map, Value};
 
+pub use crate::bridge::relay_rules::cut;
+use crate::bridge::relay_rules::{clip, TEXT_LIMIT};
 use crate::http_service::session::sha256_hex;
 use crate::util::ValueExt;
 
-/// The longest text of one block, in bytes.
-const TEXT_LIMIT: usize = 64 * 1024;
 /// The longest string inside the input of a tool call that is only shown.
 const FIELD_LIMIT: usize = 16 * 1024;
 /// The largest input of one tool call, in serialized bytes.
@@ -61,12 +61,6 @@ pub fn text_key(role: &str, text: &str) -> String {
     format!("{role}:{}", sha256_hex(cut(text.trim(), TEXT_LIMIT).0))
 }
 
-/// Shortens the texts of a frame that would be cut here anyway. A text stays
-/// just over the limit, so that it is still marked as cut.
-pub fn shorten(frame: &Value) -> Value {
-    clip(frame, TEXT_LIMIT + 4).0
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct Approval {
     pub request_id: String,
@@ -90,14 +84,6 @@ pub fn read(frame: &Value) -> Option<Change> {
         "control_cancel_request" => frame.non_empty_str("request_id").map(|id| Change::ApprovalClosed(id.to_string())),
         _ => None,
     }
-}
-
-/// Cuts a text at a character boundary. The flag tells whether it was cut.
-pub fn cut(text: &str, limit: usize) -> (&str, bool) {
-    if text.len() <= limit {
-        return (text, false);
-    }
-    (&text[..text.floor_char_boundary(limit)], true)
 }
 
 fn text_block(text: &str) -> Value {
@@ -221,34 +207,6 @@ fn tool_result(part: &Value) -> Option<Block> {
         "truncated": truncated,
     });
     Some(Block::once(format!("result:{id}"), value))
-}
-
-/// Shortens the long strings of an input. The flag tells whether it changed.
-fn clip(value: &Value, limit: usize) -> (Value, bool) {
-    match value {
-        Value::String(text) => {
-            let (text, truncated) = cut(text, limit);
-            (json!(text), truncated)
-        }
-        Value::Array(items) => {
-            let clipped: Vec<(Value, bool)> = items.iter().map(|item| clip(item, limit)).collect();
-            let truncated = clipped.iter().any(|(_, truncated)| *truncated);
-            (clipped.into_iter().map(|(item, _)| item).collect(), truncated)
-        }
-        Value::Object(fields) => {
-            let mut truncated = false;
-            let fields: Map<String, Value> = fields
-                .iter()
-                .map(|(key, item)| {
-                    let (item, cut) = clip(item, limit);
-                    truncated |= cut;
-                    (key.clone(), item)
-                })
-                .collect();
-            (Value::Object(fields), truncated)
-        }
-        other => (other.clone(), false),
-    }
 }
 
 fn shown_input(input: &Value, field_limit: usize) -> (Value, bool) {

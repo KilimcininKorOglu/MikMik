@@ -36,6 +36,8 @@ pub struct Root<'a> {
 pub struct Programs {
     /// `mikmik gateway`
     pub gateway: for<'a> fn(&'a [String]) -> Exit<'a>,
+    /// `mikmik relay`
+    pub relay: for<'a> fn(&'a [String]) -> Exit<'a>,
     /// `mikmik self-hosted-runner`
     pub runner: for<'a> fn(&'a [String]) -> Exit<'a>,
     /// `mikmik self-hosted-agent-proxy`
@@ -92,6 +94,7 @@ pub struct Screen {
 /// What this library answers on its own, as in its unit tests.
 const ABSENT: Programs = Programs {
     gateway: |_| Box::pin(async { absent("gateway") }),
+    relay: |_| Box::pin(async { absent("relay") }),
     runner: |_| Box::pin(async { absent("self-hosted-runner") }),
     agent_proxy: |_| Box::pin(async { absent("self-hosted-agent-proxy") }),
     code_review_eval: |_, _| Box::pin(async { absent("code-review eval") }),

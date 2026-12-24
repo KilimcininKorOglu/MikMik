@@ -1,0 +1,31 @@
+[package]
+name = "mikmik-relay"
+version = "0.0.0"
+edition = "2021"
+publish = false
+build = "../link_args.rs"
+
+[lib]
+doctest = false
+
+[features]
+# Gives the tests of the screen a relay on this computer.
+test-support = ["dep:tempfile"]
+
+[dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../.." }
+chrono = { workspace = true }
+futures-util = { workspace = true }
+parking_lot = { workspace = true }
+ring = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true, optional = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../..", features = ["test-support"] }
+reqwest = { workspace = true }
+tempfile = { workspace = true }

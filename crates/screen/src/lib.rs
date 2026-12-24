@@ -34,7 +34,7 @@ use mikmik_core::{
     run_prompt_hook_with_media, run_session_start, PromptHook,
 };
 #[cfg(test)]
-use mikmik_core::relay;
+use mikmik_relay::relay;
 
 #[path = "../../../src/cmd_apply_settings.rs"]
 pub mod cmd_apply_settings;

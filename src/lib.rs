@@ -129,7 +129,6 @@ pub mod config;
 pub mod config_guard;
 pub mod startup_guards;
 pub mod temp_root;
-pub mod relay;
 pub mod release_verify;
 pub mod bg;
 pub mod bg_argv;
@@ -10855,7 +10854,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             if rest_help("relay", &rest) {
                 return Ok(0);
             }
-            Ok(relay::run(&rest).await)
+            Ok((programs::get().relay)(&rest).await)
         }
         Command::Ultrareview { rest } => {
             let cwd = std::env::current_dir()?;

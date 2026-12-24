@@ -347,7 +347,7 @@ fn parse_credentials(data: &Value, relay: Option<&str>) -> Option<Credentials> {
     let jwt = data.str_at("worker_jwt")?;
     let base = relay.or_else(|| data.str_at("api_base_url"))?;
     data.f64_at("expires_in")?;
-    let page = relay.and_then(|_| crate::relay::base_url(data.str_at("url")?).ok());
+    let page = relay.and_then(|_| super::relay_rules::base_url(data.str_at("url")?).ok());
     Some(Credentials { worker_jwt: jwt.to_string(), api_base_url: base.to_string(), worker_epoch: epoch?, page })
 }
 

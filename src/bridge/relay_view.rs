@@ -18,7 +18,7 @@ pub fn history<'a>(cse: &str, rows: impl IntoIterator<Item = &'a Value> + Copy) 
     let mut events: Vec<Value> = super::sdk_bridge::history(rows)
         .iter()
         .rev()
-        .map(crate::relay::shorten)
+        .map(super::relay_rules::shorten)
         .take_while(|event| {
             let size = event.to_string().len();
             let fits = size <= room;
@@ -34,7 +34,7 @@ pub fn history<'a>(cse: &str, rows: impl IntoIterator<Item = &'a Value> + Copy) 
 }
 
 pub fn tool_result(cse: &str, id: &str, content: &str, is_error: bool, uuid: Option<&str>) -> Value {
-    crate::relay::shorten(&json!({
+    super::relay_rules::shorten(&json!({
         "type": "user",
         "message": {
             "role": "user",

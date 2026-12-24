@@ -18,14 +18,12 @@ use futures_util::{FutureExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::sync::watch;
 
+use crate::bridge::relay_rules::{base_url, check_token, is_loopback, TOKEN_ENV};
 use crate::http_service::http::{self, Body, Headers, Request, Response};
 use crate::http_service::session::{constant_time_eq, sha256};
 use devices::Devices;
-pub use events::shorten;
 use state::{refuse, Page, Refusal, Store};
 
-pub const TOKEN_ENV: &str = "MIKMIK_RELAY_TOKEN";
-const MIN_TOKEN: usize = 32;
 const DEFAULT_PORT: u16 = 8350;
 const KEEP_ALIVE: Duration = Duration::from_secs(15);
 const SWEEP: Duration = Duration::from_secs(5);
@@ -135,42 +133,6 @@ fn stream(changed: watch::Receiver<()>, after: u64, page: impl FnMut(u64, bool) 
         .with_header("x-accel-buffering", "no");
     response.body = Body::Stream(parts.boxed());
     response
-}
-
-fn is_loopback(host: &str) -> bool {
-    let ip = host.trim_start_matches('[').trim_end_matches(']').parse::<std::net::IpAddr>();
-    host.eq_ignore_ascii_case("localhost") || ip.is_ok_and(|ip| ip.is_loopback())
-}
-
-/// The address of a relay without its trailing slash. Everything that a session
-/// shows passes through it, so an open network needs HTTPS.
-pub fn base_url(text: &str) -> Result<String, String> {
-    let url = reqwest::Url::parse(text.trim()).map_err(|_| "it is not a valid address".to_string())?;
-    let host = url.host_str().unwrap_or_default();
-    if host.is_empty() || !matches!(url.scheme(), "https" | "http") {
-        return Err("it must start with https://".into());
-    }
-    if url.scheme() == "http" && !is_loopback(host) {
-        return Err("it must start with https://, because http:// is only allowed on this computer".into());
-    }
-    if !is_bare(&url) {
-        return Err("it must hold only the scheme, the host and the port".into());
-    }
-    Ok(url.origin().ascii_serialization())
-}
-
-fn is_bare(url: &reqwest::Url) -> bool {
-    url.path() == "/" && url.query().is_none() && url.fragment().is_none() && url.username().is_empty() && url.password().is_none()
-}
-
-pub fn check_token(token: &str) -> Result<(), String> {
-    if token.len() < MIN_TOKEN {
-        return Err(format!("it must have at least {MIN_TOKEN} characters"));
-    }
-    if !token.bytes().all(|byte| byte.is_ascii_graphic()) {
-        return Err("it must hold only visible ASCII characters and no space".into());
-    }
-    Ok(())
 }
 
 const OPTIONS: [(&str, &str); 6] = [
@@ -310,8 +272,9 @@ pub async fn run(rest: &[String]) -> i32 {
     }
 }
 
-/// A relay on a free port of this computer, for the tests of the bridge.
-#[cfg(test)]
+/// A relay on a free port of this computer, for the tests of this crate and of
+/// the screen.
+#[cfg(any(test, feature = "test-support"))]
 pub mod testing {
     use super::*;
 
