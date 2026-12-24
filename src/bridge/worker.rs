@@ -123,7 +123,7 @@ fn frame_time(value: &Value) -> Option<i64> {
 }
 
 impl RewindTiming {
-    pub(crate) fn expired(&self, deadline: Option<&Value>) -> bool {
+    pub fn expired(&self, deadline: Option<&Value>) -> bool {
         self.expired_at(deadline, chrono::Utc::now().timestamp_millis(), Instant::now())
     }
 
@@ -496,7 +496,7 @@ impl WorkerTransport {
         *self.inner.on_healthy_beat.lock() = Some(on_healthy_beat);
     }
 
-    pub(crate) fn close_with(&self, code: u16) {
+    pub fn close_with(&self, code: u16) {
         if self.inner.closed_with.swap(true, Ordering::SeqCst) || self.inner.conflicted.load(Ordering::SeqCst) {
             return;
         }
@@ -520,15 +520,15 @@ impl WorkerTransport {
         stream.open && stream.evidence.is_some_and(|at| now.saturating_duration_since(at) < STREAM_ALIVE_WINDOW)
     }
 
-    pub(crate) fn ever_connected(&self) -> bool {
+    pub fn ever_connected(&self) -> bool {
         self.inner.stream.lock().ever_connected
     }
 
-    pub(crate) fn read_a_frame(&self) -> bool {
+    pub fn read_a_frame(&self) -> bool {
         self.inner.stream.lock().last_frame.is_some()
     }
 
-    pub(crate) fn last_worker_status(&self) -> Option<String> {
+    pub fn last_worker_status(&self) -> Option<String> {
         self.inner.worker_status.lock().clone()
     }
 
@@ -590,7 +590,7 @@ impl WorkerTransport {
         Registered::Failed
     }
 
-    pub(crate) async fn carry_over(&self, old: &WorkerTransport) {
+    pub async fn carry_over(&self, old: &WorkerTransport) {
         // A batch the old worker had in flight goes back to its queue once
         // its upload sees the stop.
         let deadline = Instant::now() + Duration::from_secs(2);
@@ -726,7 +726,7 @@ impl WorkerTransport {
         self.enqueue(LaneKind::State, patch);
     }
 
-    pub(crate) fn put_context(&self, patch: Value, authority: crate::api::ContextAuthority) {
+    pub fn put_context(&self, patch: Value, authority: crate::api::ContextAuthority) {
         self.enqueue_with_authority(LaneKind::State, patch, Some(authority));
     }
 
@@ -1598,7 +1598,7 @@ fn current_control(payload: &Value, epoch: u64) -> bool {
 }
 
 impl SdkChild {
-    pub(crate) async fn connect(
+    pub async fn connect(
         sdk_url: &str,
         session_uuid: &str,
         debug: bool,
@@ -1682,7 +1682,7 @@ impl SdkChild {
         Some(!stale)
     }
 
-    pub(crate) async fn serve_control(
+    pub async fn serve_control(
         &self, rt: Arc<crate::tools::Runtime>, session: crate::sdk_control::SessionHandle,
         event_id: &str, payload: Value,
     ) {
@@ -1748,7 +1748,7 @@ impl SdkChild {
         self.transport.ack(event_id, "processed");
     }
 
-    pub(crate) async fn serve_rewind(
+    pub async fn serve_rewind(
         &self, rt: Arc<crate::tools::Runtime>, session: crate::sdk_control::SessionHandle,
         event_id: &str, payload: Value, timing: RewindTiming,
     ) {
@@ -2054,7 +2054,7 @@ impl SdkChild {
         state.prompts.insert(prompt.uuid.clone(), prompt);
     }
 
-    pub(crate) fn continuation(&self, uuid: &str, rt: &crate::tools::Runtime) -> Option<&'static str> {
+    pub fn continuation(&self, uuid: &str, rt: &crate::tools::Runtime) -> Option<&'static str> {
         let target = self.state.lock().unwrap_or_else(|e| e.into_inner()).prompts.get(uuid)?.resend_of.clone()?;
         let path = rt.session.lock().ok()?.as_ref()?.path.clone();
         resend_note(&crate::session::read_rows(&path), &target)

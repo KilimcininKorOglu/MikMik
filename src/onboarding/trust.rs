@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 use super::{plain, wrap};
 
-pub(super) const REPOSITORY_LABEL: &str = "Yes, I trust this folder and its repository";
-pub(super) const FOLDER_LABEL: &str = "Yes, I trust this folder";
-pub(super) const CANCEL_LABEL: &str = "No, exit";
+pub const REPOSITORY_LABEL: &str = "Yes, I trust this folder and its repository";
+pub const FOLDER_LABEL: &str = "Yes, I trust this folder";
+pub const CANCEL_LABEL: &str = "No, exit";
 
 pub const DECLINED_MESSAGE: &str = "MikMik didn't start because this folder isn't trusted.\nRun mikmik again and choose Yes, or run it in another folder.";
 
@@ -50,7 +50,7 @@ pub struct Facts {
 }
 
 impl Facts {
-    pub(crate) fn gather(cwd: &Path) -> Facts {
+    pub fn gather(cwd: &Path) -> Facts {
         let project = read_settings(cwd, PROJECT_FILE);
         let local = read_settings(cwd, LOCAL_FILE);
         let sources: [(&str, Option<&Value>); 2] = [(PROJECT_FILE, project.as_ref()), (LOCAL_FILE, local.as_ref())];
@@ -135,7 +135,7 @@ impl Facts {
         facts
     }
 
-    pub(super) fn loaded(&self) -> Vec<String> {
+    pub fn loaded(&self) -> Vec<String> {
         let runs: Vec<&String> = self
             .hooks
             .iter()
@@ -168,7 +168,7 @@ impl Facts {
         out
     }
 
-    pub(super) fn grants(&self) -> bool {
+    pub fn grants(&self) -> bool {
         self.allow.sources.len() > 0 || self.dirs.sources.len() > 0 || !self.header_helpers.is_empty()
     }
 }
@@ -445,7 +445,7 @@ fn collect_markdown(dir: &Path, skills: bool, depth: usize, out: &mut Vec<PathBu
     }
 }
 
-pub(super) struct Screen<'a> {
+pub struct Screen<'a> {
     pub facts: &'a Facts,
     pub cwd: &'a str,
     pub choice: usize,
@@ -467,7 +467,7 @@ struct Layout {
 }
 
 impl Screen<'_> {
-    pub(super) fn confirm_label(&self) -> &'static str {
+    pub fn confirm_label(&self) -> &'static str {
         if self.facts.repository.is_some() && REPOSITORY_LABEL.len() + 4 <= self.width as usize {
             REPOSITORY_LABEL
         } else {
@@ -475,7 +475,7 @@ impl Screen<'_> {
         }
     }
 
-    pub(super) fn cancel_label(&self) -> &'static str {
+    pub fn cancel_label(&self) -> &'static str {
         if !self.backstop {
             CANCEL_LABEL
         } else if self.facts.asked_again && !self.facts.grants() {
@@ -485,7 +485,7 @@ impl Screen<'_> {
         }
     }
 
-    pub(super) fn lines(&self) -> Vec<Line<'static>> {
+    pub fn lines(&self) -> Vec<Line<'static>> {
         let rows = self.height as usize;
         let height = |lines: &[Line<'static>]| lines.len().saturating_sub(1);
         let normal = self.build(Layout::default());

@@ -122,7 +122,7 @@ pub fn hybrid_settings_grant_option() -> Option<&'static str> {
 }
 
 impl Endpoints {
-    pub(crate) fn also_request_settings_grant(&mut self) {
+    pub fn also_request_settings_grant(&mut self) {
         if let Some(scope) = hybrid_settings_grant_option() {
             self.scopes.push(scope.into());
         }
@@ -450,7 +450,7 @@ pub struct UnansweredRequest {
 }
 
 impl UnansweredRequest {
-    pub(crate) fn new(error: &reqwest::Error, url: &str, timeout: std::time::Duration) -> UnansweredRequest {
+    pub fn new(error: &reqwest::Error, url: &str, timeout: std::time::Duration) -> UnansweredRequest {
         if error.is_timeout() {
             return UnansweredRequest { message: format!("timeout of {}ms exceeded", timeout.as_millis()), code: Some("ECONNABORTED"), timed_out: true };
         }
@@ -636,7 +636,7 @@ impl RefreshRefusal {
         }
     }
 
-    pub(crate) fn invalid_grant(&self) -> bool {
+    pub fn invalid_grant(&self) -> bool {
         matches!(self.status, 400 | 401) && self.code() == Some("invalid_grant") && on_hold_appeal(&self.body).is_none()
     }
 
@@ -1331,7 +1331,7 @@ pub struct Identity {
 }
 
 impl Identity {
-    pub(crate) fn of_sign_in(tokens: &TokenSet, profile: Option<&Profile>) -> Identity {
+    pub fn of_sign_in(tokens: &TokenSet, profile: Option<&Profile>) -> Identity {
         let text = |value: Option<&Value>, key: &str| value.and_then(|value| value.get(key)).and_then(Value::as_str).map(str::to_string);
         let raw = profile.map(|profile| &profile.raw);
         Identity {
@@ -1356,7 +1356,7 @@ impl Identity {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct DepartingLogin {
-    pub(crate) may_remain: bool,
+    pub may_remain: bool,
 }
 
 fn departing_login_on_file(path: &std::path::Path) -> bool {
@@ -1660,7 +1660,7 @@ impl ProfileRefusal {
         ProfileRefusal { message: message.into(), class }
     }
 
-    pub(crate) fn fallback_cause(&self) -> Option<&'static str> {
+    pub fn fallback_cause(&self) -> Option<&'static str> {
         match self.class {
             "no_config_dir" => Some("no Anthropic config directory was found"),
             "invalid_profile_name" => Some("the configured profile name isn't valid"),
@@ -1996,11 +1996,11 @@ pub fn profile_token(api_key_helper: bool) -> Option<ProfileToken> {
 }
 
 impl ProfileToken {
-    pub(crate) fn fresh(&self) -> bool {
+    pub fn fresh(&self) -> bool {
         self.expires_at.is_none_or(|at| chrono::Utc::now().timestamp() < at - 30)
     }
 
-    pub(crate) async fn refresh(&self) -> Result<String> {
+    pub async fn refresh(&self) -> Result<String> {
         let (Some(client_id), Some(refresh)) = (self.client_id.as_deref(), self.refresh_token.as_deref()) else {
             bail!("Access token at {} has expired and no refresh is available", self.path.display());
         };
@@ -2871,7 +2871,7 @@ pub const LEFT_ON_FILE: &str = "Your account or API key may still be in the conf
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LeftOnFile {
-    pub(crate) key: bool,
+    pub key: bool,
 }
 
 impl std::fmt::Display for LeftOnFile {

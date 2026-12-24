@@ -638,7 +638,6 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "icu_segmenter",
  "image",
  "indexmap",
  "jsonschema",
@@ -661,7 +660,6 @@ dependencies = [
  "ratatui",
  "regex",
  "regex-syntax",
- "regress",
  "reqwest",
  "ring",
  "sec1",
@@ -2131,6 +2129,7 @@ dependencies = [
  "mikmik-evals",
  "mikmik-gateway",
  "mikmik-runner",
+ "mikmik-screen",
 ]
 
 [[package]]
@@ -2203,6 +2202,41 @@ dependencies = [
  "tokio-rustls",
  "tokio-util",
  "uuid",
+]
+
+[[package]]
+name = "mikmik-screen"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "bun-width",
+ "chrono",
+ "claude-code-rust",
+ "crossterm",
+ "fancy-regex",
+ "flate2",
+ "futures-util",
+ "globset 0.4.20",
+ "icu_segmenter",
+ "image",
+ "indexmap",
+ "libc",
+ "parking_lot",
+ "pulldown-cmark",
+ "ratatui",
+ "regex",
+ "regress",
+ "reqwest",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "shlex 1.3.0",
+ "tokio",
+ "unicode-width",
+ "uuid",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -30,7 +30,7 @@ mod transcript_gc;
 pub use safety_commit::await_commits as await_safety_commits;
 
 #[cfg(not(unix))]
-pub(crate) fn await_safety_commits(_transcript: &Path) {}
+pub fn await_safety_commits(_transcript: &Path) {}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SessionMeta {
@@ -1055,7 +1055,7 @@ impl SafetyGuard {
         Self::begin_syncing(path, None)
     }
 
-    pub(crate) fn begin_syncing(path: &Path, also: Option<&std::fs::File>) -> Result<Self> {
+    pub fn begin_syncing(path: &Path, also: Option<&std::fs::File>) -> Result<Self> {
         Self::begin_with(path, also, false)
     }
 
@@ -1065,7 +1065,7 @@ impl SafetyGuard {
     /// [`finish`](Self::finish) or [`finish_deferred`](Self::finish_deferred)
     /// do anything, so the marker, its directory entry, the transcript and
     /// the audit are all durable before the guarded action runs.
-    pub(crate) fn begin_overlapped(path: &Path, also: Option<&std::fs::File>) -> Result<Self> {
+    pub fn begin_overlapped(path: &Path, also: Option<&std::fs::File>) -> Result<Self> {
         Self::begin_with(path, also, true)
     }
 
@@ -1218,15 +1218,15 @@ impl SnapshotSeed {
 }
 
 pub struct ResumeContext {
-    pub(crate) deferred_tool: parking_lot::Mutex<Option<crate::agent::DeferredResume>>,
-    pub(crate) pending_tool_ids: Option<Vec<String>>,
-    pub(crate) recovery_blob_ids: Vec<String>,
+    pub deferred_tool: parking_lot::Mutex<Option<crate::agent::DeferredResume>>,
+    pub pending_tool_ids: Option<Vec<String>>,
+    pub recovery_blob_ids: Vec<String>,
     pending_tool_sources: Vec<Option<String>>,
     pending_recovery_closures: std::sync::Mutex<Vec<(String, String, String)>>,
     materialization_error: std::sync::Mutex<Option<String>>,
-    pub(crate) prior_cwd: std::sync::Mutex<Option<PathBuf>>,
-    pub(crate) source_request_usage: parking_lot::Mutex<Option<u64>>,
-    pub(crate) source_snapshot_partial: parking_lot::Mutex<bool>,
+    pub prior_cwd: std::sync::Mutex<Option<PathBuf>>,
+    pub source_request_usage: parking_lot::Mutex<Option<u64>>,
+    pub source_snapshot_partial: parking_lot::Mutex<bool>,
 }
 
 pub fn resume_context(
@@ -1857,7 +1857,7 @@ impl Session {
         crate::checkpoints::snapshot_record(&snapshot, false)
     }
 
-    pub(crate) fn rewind_snapshot(&self) -> Result<RewindSnapshot> {
+    pub fn rewind_snapshot(&self) -> Result<RewindSnapshot> {
         let text = std::fs::read_to_string(&self.path)
             .with_context(|| format!("Could not read the transcript at {}", self.path.display()))?;
         let mut rows = Vec::new();
@@ -1915,7 +1915,7 @@ impl Session {
         notices
     }
 
-    pub(crate) fn apply_rewind(&mut self, snapshot: &RewindSnapshot, first: usize, stand_in: Value, preserve_leaf: bool) -> Result<()> {
+    pub fn apply_rewind(&mut self, snapshot: &RewindSnapshot, first: usize, stand_in: Value, preserve_leaf: bool) -> Result<()> {
         let cut = snapshot.offsets.get(first).copied().unwrap_or(snapshot.end);
         let kept = &snapshot.rows[..first];
         self.file = None;
@@ -1985,7 +1985,7 @@ impl Session {
         Ok(())
     }
 
-    pub(crate) fn transcript_failed(&self) -> bool {
+    pub fn transcript_failed(&self) -> bool {
         self.io_failed
     }
 
@@ -2281,7 +2281,7 @@ impl Session {
 
     // A new interactive transcript records routing before the first file
     // snapshot. An already opened conversation retains its existing latch order.
-    pub(crate) fn begin_interactive_query(&mut self, provider: &str, credential: &str) {
+    pub fn begin_interactive_query(&mut self, provider: &str, credential: &str) {
         if self.file.is_none() && !self.conversation_latch {
             self.record_atis();
             self.record.opening = Some(Opening::Route(self.queued_bytes));
@@ -2289,7 +2289,7 @@ impl Session {
         }
     }
 
-    pub(crate) fn begin_startup_context(&mut self, titled: bool, skill: bool) {
+    pub fn begin_startup_context(&mut self, titled: bool, skill: bool) {
         if let Some(Opening::Route(route)) = self.record.opening.take() {
             self.record.opening = if titled {
                 Some(Opening::Titled { route, skill })
@@ -2605,7 +2605,7 @@ impl Session {
         Ok(())
     }
 
-    pub(crate) fn record_session_owner(&mut self, row: Value) {
+    pub fn record_session_owner(&mut self, row: Value) {
         self.append_raw(row);
     }
 
@@ -3354,7 +3354,7 @@ impl Session {
         self.record.compact_boundary(&meta, metadata, logical_parent, manual)
     }
 
-    pub(crate) fn begin_interactive_compact(&mut self, uuid: &str) {
+    pub fn begin_interactive_compact(&mut self, uuid: &str) {
         self.record.prompt_id = Some(Uuid::new_v4().to_string());
         if crate::checkpoints::enabled(&self.cwd) {
             self.record_compact_checkpoint(uuid);
@@ -3368,7 +3368,7 @@ impl Session {
         self.flush_queue();
     }
 
-    pub(crate) fn record_compact_command(&mut self, uuid: String, command: &str, output: &str) {
+    pub fn record_compact_command(&mut self, uuid: String, command: &str, output: &str) {
         let meta = crate::transcript::Meta { session_id: &self.id, cwd: &self.cwd, branch: &self.branch };
         let caveat = self.record.harness_meta(&meta, crate::tui::LOCAL_COMMAND_CAVEAT.trim_end());
         self.record.next_uuid = Some(uuid);
@@ -3467,11 +3467,11 @@ impl Session {
         self.write_records(records);
     }
 
-    pub(crate) fn mark_next_prompt_meta(&mut self) {
+    pub fn mark_next_prompt_meta(&mut self) {
         NEXT_PROMPT_META.store(true, std::sync::atomic::Ordering::SeqCst);
     }
 
-    pub(crate) fn mark_next_prompt_not_typed(&mut self) {
+    pub fn mark_next_prompt_not_typed(&mut self) {
         NEXT_PROMPT_NOT_TYPED.store(true, std::sync::atomic::Ordering::SeqCst);
     }
     pub fn record_typed_skill(&mut self, prompt: &str, command: &str, body: &str, queue_recorded: bool) {
@@ -4044,7 +4044,7 @@ impl Session {
         self.append_queue_row(record);
     }
 
-    pub(crate) fn record_cancelled_prompt(&mut self, prompt: &str) {
+    pub fn record_cancelled_prompt(&mut self, prompt: &str) {
         if self.is_sidechain() {
             return;
         }
@@ -4266,7 +4266,7 @@ impl Session {
         self.append_companion(text, source_tool_use_id, text == crate::agent::OUTPUT_LIMIT_RESUME)
     }
 
-    pub(crate) fn record_cut_retry(&mut self, text: &str) -> Value {
+    pub fn record_cut_retry(&mut self, text: &str) -> Value {
         self.append_companion(text, None, !self.is_sidechain())
     }
 
@@ -4378,7 +4378,7 @@ impl Session {
         Ok((id, records))
     }
 
-    pub(crate) fn record_resume_recovery_blobs(&mut self, body: &Value, pending: &[String]) -> Result<()> {
+    pub fn record_resume_recovery_blobs(&mut self, body: &Value, pending: &[String]) -> Result<()> {
         let Some(messages) = body.get("messages").and_then(Value::as_array) else { return Ok(()) };
         let pending: std::collections::HashSet<_> = pending.iter().map(String::as_str).collect();
         let mut after_recovery = false;
@@ -4454,7 +4454,7 @@ impl Session {
         Ok(id)
     }
 
-    pub(crate) fn record_initial_fork_request(&mut self, body: &crate::transcript::WireBody, betas: &[String]) -> Result<String> {
+    pub fn record_initial_fork_request(&mut self, body: &crate::transcript::WireBody, betas: &[String]) -> Result<String> {
         if self.io_failed {
             anyhow::bail!("Fork transcript initialization failed");
         }
@@ -4466,7 +4466,7 @@ impl Session {
         result
     }
 
-    pub(crate) fn claim_deferred_tool(&mut self, marker: &str) -> Result<()> {
+    pub fn claim_deferred_tool(&mut self, marker: &str) -> Result<()> {
         self.append_raw_checked(json!({"type":"deferred-tool-claim","marker":marker,"sessionId":self.id}))?;
         self.sync_transcript()
     }
@@ -4889,7 +4889,7 @@ impl Session {
     }
 
     /// Whether a transcript write of this session failed.
-    pub(crate) fn write_failed(&self) -> bool {
+    pub fn write_failed(&self) -> bool {
         self.io_failed
     }
 
@@ -5289,7 +5289,7 @@ impl Session {
         self.append_raw(record);
     }
 
-    pub(crate) fn checkpoint_cost(&mut self, total_cost: f64) {
+    pub fn checkpoint_cost(&mut self, total_cost: f64) {
         if self.file.is_some() && !self.closed {
             let meta = crate::transcript::Meta { session_id: &self.id, cwd: &self.cwd, branch: &self.branch };
             let cost = self.record.cost_state(&meta, total_cost);
@@ -5297,7 +5297,7 @@ impl Session {
         }
     }
 
-    pub(crate) fn close_cost_state_checked(&mut self, total_cost: f64) -> Result<bool> {
+    pub fn close_cost_state_checked(&mut self, total_cost: f64) -> Result<bool> {
         if self.io_failed {
             anyhow::bail!("The session transcript previously failed");
         }
@@ -5323,7 +5323,7 @@ impl Session {
         Ok(was_closed)
     }
 
-    pub(crate) fn restore_closed_after_failed_cutover(&mut self, was_closed: bool) {
+    pub fn restore_closed_after_failed_cutover(&mut self, was_closed: bool) {
         self.closed = was_closed;
     }
 
@@ -5564,7 +5564,7 @@ impl Session {
     // Only boundaries, organization marks and the first real assistant since
     // a boundary affect coverage. The visitor says whether it still needs an
     // assistant. Decode Unicode escapes too: they can spell any of the tags.
-    pub(crate) fn visit_compaction_metadata(&self, mut visit: impl FnMut(&Value) -> bool) {
+    pub fn visit_compaction_metadata(&self, mut visit: impl FnMut(&Value) -> bool) {
         if let Ok(text) = read_transcript(&self.path) {
             let mut need_assistant = true;
             for line in text.lines() {
@@ -6951,7 +6951,7 @@ impl<'p> RecordsRewrite<'p> {
 }
 
 pub struct RewindSnapshot {
-    pub(crate) rows: Vec<Value>,
+    pub rows: Vec<Value>,
     offsets: Vec<usize>,
     end: usize,
 }
@@ -6963,7 +6963,7 @@ impl RewindSnapshot {
     /// open the next message and tell Claude the text after it was not sent
     /// to it as a request (2.1.346: "Fixed Claude often ignoring your next
     /// message after you … `/rewind` to a command").
-    pub(crate) fn first_removed(&self, mut cut: usize, target: &str) -> usize {
+    pub fn first_removed(&self, mut cut: usize, target: &str) -> usize {
         let snapshot_of_target = |row: &Value| {
             row.get("type").and_then(Value::as_str) == Some("file-history-snapshot")
                 && row.get("messageId").and_then(Value::as_str) == Some(target)
@@ -7268,37 +7268,37 @@ impl TranscriptRows {
     }
 
     /// The rows in file order.
-    pub(crate) fn iter(&self) -> Rows<'_> {
+    pub fn iter(&self) -> Rows<'_> {
         Rows { rows: self, slots: self.order.iter() }
     }
 
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.order.len()
     }
 
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.order.is_empty()
     }
 
     /// Every row [`kept_row`] keeps, shared, while they are all held together.
-    pub(crate) fn kept_records(&self) -> Option<std::sync::Arc<Vec<Value>>> {
+    pub fn kept_records(&self) -> Option<std::sync::Arc<Vec<Value>>> {
         (!self.kept_partial).then(|| self.kept.clone())
     }
 
     /// Whether `records` are these rows' own kept rows.
-    pub(crate) fn shares(&self, records: &std::sync::Arc<Vec<Value>>) -> bool {
+    pub fn shares(&self, records: &std::sync::Arc<Vec<Value>>) -> bool {
         std::sync::Arc::ptr_eq(&self.kept, records)
     }
 
     /// The rows in file order, the kept ones copied while they are shared.
-    pub(crate) fn into_rows(self) -> Vec<Value> {
+    pub fn into_rows(self) -> Vec<Value> {
         let kept = std::sync::Arc::unwrap_or_clone(self.kept);
         Self::merged(&self.order, kept, self.others)
     }
 
     /// The rows in file order, moved out; these rows back while their kept
     /// rows are shared.
-    pub(crate) fn try_into_rows(self) -> std::result::Result<Vec<Value>, TranscriptRows> {
+    pub fn try_into_rows(self) -> std::result::Result<Vec<Value>, TranscriptRows> {
         match std::sync::Arc::try_unwrap(self.kept) {
             Ok(kept) => Ok(Self::merged(&self.order, kept, self.others)),
             Err(kept) => Err(TranscriptRows { kept, ..self }),
@@ -7459,7 +7459,7 @@ impl TranscriptRows {
         Ok(self)
     }
 
-    pub(crate) fn indexed(&self) -> impl Iterator<Item = (usize, &Value)> {
+    pub fn indexed(&self) -> impl Iterator<Item = (usize, &Value)> {
         self.lines.iter().copied().zip(self.iter())
     }
 
@@ -7468,17 +7468,17 @@ impl TranscriptRows {
     }
 
     /// Some line contains `"dev-mods"`.
-    pub(crate) fn names_dev_mods(&self) -> bool {
+    pub fn names_dev_mods(&self) -> bool {
         self.raw_marks.dev_mods
     }
 
     /// Some line contains `session-owner`.
-    pub(crate) fn names_owner(&self) -> bool {
+    pub fn names_owner(&self) -> bool {
         self.raw_marks.owner
     }
 
     /// Some line contains `"type":"user"` or `"type":"assistant"`.
-    pub(crate) fn names_message(&self) -> bool {
+    pub fn names_message(&self) -> bool {
         self.raw_marks.message
     }
 }
@@ -7613,7 +7613,7 @@ const PARSED_BYTES_PER_TEXT_BYTE: usize = 5;
 /// leaves it writable in a few calls: the pages still fault in as they are
 /// used, and the arena hands the space back to the system as before.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
-pub(crate) fn grow_thread_heap(bytes: usize) {
+pub fn grow_thread_heap(bytes: usize) {
     // Under the default 128 KiB mmap threshold, so each block comes from
     // the arena itself.
     const BLOCK: usize = 120 * 1024;
@@ -8899,7 +8899,7 @@ pub struct QueuedPeer {
 }
 
 impl QueuedPeer {
-    pub(crate) fn origin(&self) -> Value {
+    pub fn origin(&self) -> Value {
         let mut origin = json!({"kind": "peer"});
         if let Some(from) = &self.from { origin["from"] = json!(from); }
         if let Some(msg_id) = &self.msg_id { origin["msg_id"] = json!(msg_id); }
@@ -9946,15 +9946,15 @@ fn starts_request(row: &Value) -> bool {
 }
 
 impl<'a> Replay<'a> {
-    pub(crate) fn for_agent() -> Self {
+    pub fn for_agent() -> Self {
         Replay { agent: true, ..Replay::default() }
     }
 
-    pub(crate) fn agent_prompt(&self) -> Option<&str> {
+    pub fn agent_prompt(&self) -> Option<&str> {
         self.agent_prompt.as_deref()
     }
 
-    pub(crate) fn feed(&mut self, value: &Value) {
+    pub fn feed(&mut self, value: &Value) {
         self.feed_with(value, |message| Cow::Owned(message.clone()));
     }
 
@@ -10200,13 +10200,13 @@ impl<'a> Replay<'a> {
         }
     }
 
-    pub(crate) fn scan_host_notes<'r>(&mut self, rows: impl Iterator<Item = &'r Value> + Clone) {
+    pub fn scan_host_notes<'r>(&mut self, rows: impl Iterator<Item = &'r Value> + Clone) {
         if rows.clone().any(crate::host_notes::has_host_fields) {
             self.host_scan = Some(crate::host_notes::Scan::of_rows(rows));
         }
     }
 
-    pub(crate) fn has_request(&self) -> bool {
+    pub fn has_request(&self) -> bool {
         self.last_request.is_some()
     }
 
@@ -10260,7 +10260,7 @@ impl<'a> Replay<'a> {
         }
     }
 
-    pub(crate) fn finish(self) -> Result<Vec<Message>> {
+    pub fn finish(self) -> Result<Vec<Message>> {
         // Checkpointed messages went out whole; only rows carry a response id.
         let rebuilt: Vec<(Option<&str>, Message)> = if let Some(id) = self.last_request.as_deref() {
             let hashes = request_chain(id, &self.requests).context("Invalid API request checkpoint chain")?;

@@ -248,7 +248,7 @@ fn registered_methods(registrations: Option<&Value>) -> String {
 }
 
 impl Server {
-    pub(crate) fn new(name: &str, config: ServerConfig) -> Arc<Server> {
+    pub fn new(name: &str, config: ServerConfig) -> Arc<Server> {
         let status = Arc::new(Mutex::new(Status {
             state: State::Stopped,
             last_error: None,
@@ -268,15 +268,15 @@ impl Server {
         Arc::new(Server { name: name.to_string(), config, client, status, launch: Mutex::new(None) })
     }
 
-    pub(crate) fn state(&self) -> State {
+    pub fn state(&self) -> State {
         self.status.lock().state
     }
 
-    pub(crate) fn start_failure_notice(&self) -> Option<String> {
+    pub fn start_failure_notice(&self) -> Option<String> {
         self.status.lock().start_failure_notice.clone()
     }
 
-    pub(crate) fn is_healthy(&self) -> bool {
+    pub fn is_healthy(&self) -> bool {
         self.state() == State::Running && self.client.is_initialized()
     }
 
@@ -284,7 +284,7 @@ impl Server {
     /// `startupTimeout`, a caller waits at most `requestTimeout` from when
     /// the start began; the start itself goes on, and a later call finds the
     /// server running.
-    pub(crate) async fn start(self: &Arc<Self>) -> Result<(), String> {
+    pub async fn start(self: &Arc<Self>) -> Result<(), String> {
         let (launch, joined) = {
             let mut slot = self.launch.lock();
             match slot.as_ref().filter(|launch| launch.done.borrow().is_none()) {
@@ -484,7 +484,7 @@ impl Server {
         Ok(moved.then_some((root, session_cwd)))
     }
 
-    pub(crate) async fn stop(&self) -> Result<(), String> {
+    pub async fn stop(&self) -> Result<(), String> {
         {
             let mut status = self.status.lock();
             if matches!(status.state, State::Stopped | State::Stopping) {
@@ -508,7 +508,7 @@ impl Server {
         }
     }
 
-    pub(crate) async fn request(&self, method: &str, params: Value) -> Result<Option<Value>, ServerError> {
+    pub async fn request(&self, method: &str, params: Value) -> Result<Option<Value>, ServerError> {
         if !self.is_healthy() {
             let status = self.status.lock();
             let last = status.last_error.as_ref().map(|error| format!(", last error: {error}")).unwrap_or_default();
@@ -550,7 +550,7 @@ impl Server {
         Err(ServerError { message })
     }
 
-    pub(crate) async fn notify(&self, method: &str, params: Value) -> Result<(), String> {
+    pub async fn notify(&self, method: &str, params: Value) -> Result<(), String> {
         if !self.is_healthy() {
             let message = format!("Cannot send notification to LSP server '{}': server is {}", self.name, self.state().name());
             debug_log_at("ERROR", &message);
@@ -563,7 +563,7 @@ impl Server {
         })
     }
 
-    pub(crate) fn on_notification(&self, method: &str, handler: super::client::NotificationHandler) {
+    pub fn on_notification(&self, method: &str, handler: super::client::NotificationHandler) {
         self.client.on_notification(method, handler);
     }
 }

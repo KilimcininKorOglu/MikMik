@@ -23,11 +23,11 @@ pub struct Miss {
 }
 
 impl Miss {
-    pub(crate) fn text(&self) -> String {
+    pub fn text(&self) -> String {
         format!("needs MikMik {}, this is {}", display_text(&self.range, 100), config::VERSION)
     }
 
-    pub(crate) fn hint(&self) -> &'static str {
+    pub fn hint(&self) -> &'static str {
         if self.newer { "Run `mikmik update`" } else { "A newer version of the plugin may fit" }
     }
 }

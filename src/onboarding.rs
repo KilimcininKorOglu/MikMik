@@ -16,15 +16,19 @@ use bun_width::{CharWidth, StringWidth};
 
 use crate::config;
 
+#[path = "onboarding/added_folders.rs"]
 pub mod added_folders;
-pub mod aws_http;
 pub use external_includes::ExternalIncludesGate;
-pub mod provider;
+#[path = "onboarding/external_includes.rs"]
 mod external_includes;
+#[path = "onboarding/terminal_step.rs"]
 mod terminal_step;
-pub mod trust;
+#[path = "onboarding/truecolor.rs"]
 mod truecolor;
+#[path = "onboarding/welcome.rs"]
 mod welcome;
+
+pub use mikmik_core::onboarding::{aws_http, plain, provider, trust, wrap, TerminalDisconnected};
 
 use provider::{Probe, Reason, Verified, TIER_LABELS};
 
@@ -97,17 +101,6 @@ pub fn disconnected_during_onboarding() -> bool {
         || (ONBOARDING_ACTIVE.load(std::sync::atomic::Ordering::SeqCst) && terminal_disconnected())
         || ONBOARDING_DISCONNECTED.load(std::sync::atomic::Ordering::SeqCst)
 }
-
-#[derive(Debug)]
-pub struct TerminalDisconnected;
-
-impl std::fmt::Display for TerminalDisconnected {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("onboarding terminal disconnected")
-    }
-}
-
-impl std::error::Error for TerminalDisconnected {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AgentsTrust {
@@ -557,10 +550,6 @@ fn fill_theme_spans(mut spans: Vec<Span<'static>>) -> Vec<Span<'static>> {
         }
     }
     spans
-}
-
-fn plain(text: impl Into<String>) -> Line<'static> {
-    Line::from(text.into())
 }
 
 fn dim() -> Style {
@@ -5000,64 +4989,6 @@ fn styled_urls(text: String) -> Line<'static> {
         spans.push(Span::raw(rest.to_string()));
     }
     Line::from(spans)
-}
-
-pub fn wrap(text: &str, width: usize) -> Vec<String> {
-    if text.is_empty() {
-        return Vec::new();
-    }
-    if width == 0 {
-        return vec![text.to_string()];
-    }
-    let mut rows = vec![String::new()];
-    let mut used = 0;
-    for (index, word) in text.split(' ').enumerate() {
-        if index > 0 {
-            if used >= width {
-                rows.push(String::new());
-                used = 0;
-            } else {
-                rows.last_mut().unwrap().push(' ');
-                used += 1;
-            }
-        }
-        let word_width = word.width();
-        if word_width > width {
-            let this_line = 1 + (word_width - (width - used).min(word_width) + width - 1) / width;
-            let next_line = (word_width - 1) / width;
-            if next_line < this_line {
-                rows.push(String::new());
-                used = 0;
-            }
-            let graphemes: Vec<&str> = bun_width::graphemes::graphemes(word).collect();
-            for (at, &grapheme) in graphemes.iter().enumerate() {
-                let cells = bun_width::width(grapheme);
-                if used + cells <= width {
-                    rows.last_mut().unwrap().push_str(grapheme);
-                } else {
-                    rows.push(grapheme.to_string());
-                    used = 0;
-                }
-                used += cells;
-                if used == width && at + 1 < graphemes.len() {
-                    rows.push(String::new());
-                    used = 0;
-                }
-            }
-            if used == 0 && rows.len() > 1 && !rows.last().unwrap().is_empty() {
-                let last = rows.pop().unwrap();
-                rows.last_mut().unwrap().push_str(&last);
-            }
-            continue;
-        }
-        if used + word_width > width && used > 0 && word_width > 0 {
-            rows.push(String::new());
-            used = 0;
-        }
-        rows.last_mut().unwrap().push_str(word);
-        used += word_width;
-    }
-    rows
 }
 
 pub fn wrap_styled_rows(lines: &mut Vec<Line<'static>>, start: usize, width: usize, indent: usize) {

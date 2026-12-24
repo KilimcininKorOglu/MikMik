@@ -46,20 +46,20 @@ pub struct Decision {
 }
 
 impl Decision {
-    pub(crate) fn new(behavior: Behavior, message: impl Into<String>, why: Option<Why>) -> Decision {
+    pub fn new(behavior: Behavior, message: impl Into<String>, why: Option<Why>) -> Decision {
         Decision { behavior, message: message.into(), why, suggestions: None, blocked_path: None, matched_ask_rule: None, suppress_always_allow: false, rule_proof: false }
     }
-    pub(crate) fn ask(message: impl Into<String>) -> Decision {
+    pub fn ask(message: impl Into<String>) -> Decision {
         Decision::new(Behavior::Ask, message, None)
     }
-    pub(crate) fn pass_message(message: &str) -> Decision {
+    pub fn pass_message(message: &str) -> Decision {
         Decision::new(Behavior::Passthrough, message, None)
     }
-    pub(crate) fn other(behavior: Behavior, reason: impl Into<String>) -> Decision {
+    pub fn other(behavior: Behavior, reason: impl Into<String>) -> Decision {
         let reason = reason.into();
         Decision::new(behavior, reason.clone(), Some(Why::Other { reason, stands_for_deny_rules: false, miss: None }))
     }
-    pub(crate) fn safety_ask(reason: String) -> Decision {
+    pub fn safety_ask(reason: String) -> Decision {
         Decision::new(Behavior::Ask, reason.clone(), Some(Why::Safety { reason, approvable: false, breaker: Some("outsideReadsBlocked"), also: vec![] }))
     }
     fn denies(reason: String) -> Decision {
@@ -68,7 +68,7 @@ impl Decision {
     fn rule(behavior: Behavior, message: impl Into<String>, rule: &RuleRef) -> Decision {
         Decision::new(behavior, message, Some(Why::Rule(rule.clone())))
     }
-    pub(crate) fn with_suggestions(mut self, s: Vec<Value>) -> Decision {
+    pub fn with_suggestions(mut self, s: Vec<Value>) -> Decision {
         self.suggestions = Some(s);
         self
     }
@@ -76,7 +76,7 @@ impl Decision {
         let inner = self.clone();
         Decision { why: Some(Why::Sub(vec![(command.to_string(), inner)])), ..self }
     }
-    pub(crate) fn outside_reads(&self) -> bool {
+    pub fn outside_reads(&self) -> bool {
         matches!(&self.why, Some(Why::Safety { breaker: Some("outsideReadsBlocked"), .. }))
     }
 }

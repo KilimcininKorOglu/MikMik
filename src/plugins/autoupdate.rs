@@ -42,13 +42,13 @@ pub fn pass_off(
 }
 
 pub struct HostPin {
-    pub(crate) nested: bool,
-    pub(crate) managed_host: bool,
-    pub(crate) project_env_steers: bool,
-    pub(crate) managed_settings_pending: bool,
-    pub(crate) reads_user_settings: bool,
-    pub(crate) settings_unreadable: bool,
-    pub(crate) envs: Vec<Value>,
+    pub nested: bool,
+    pub managed_host: bool,
+    pub project_env_steers: bool,
+    pub managed_settings_pending: bool,
+    pub reads_user_settings: bool,
+    pub settings_unreadable: bool,
+    pub envs: Vec<Value>,
 }
 
 fn switches_updates_off(name: &str, value: &Value) -> bool {
@@ -431,11 +431,11 @@ pub fn refresh_on_catalog_miss(name: &str, entry: &Value) -> bool {
 
 #[derive(Default)]
 pub struct Reresolve {
-    pub(crate) attempted: usize,
-    pub(crate) command_sourced: Vec<String>,
-    pub(crate) updated: Vec<String>,
-    pub(crate) blocked: Vec<String>,
-    pub(crate) failed: usize,
+    pub attempted: usize,
+    pub command_sourced: Vec<String>,
+    pub updated: Vec<String>,
+    pub blocked: Vec<String>,
+    pub failed: usize,
 }
 
 pub fn changed_command_message(name: &str, id: &str, source: &Value, none_recorded: bool, scopes: &[String]) -> String {
@@ -665,7 +665,7 @@ pub struct PinnerHeld {
 }
 
 impl PinnerHeld {
-    pub(crate) fn message(&self) -> String {
+    pub fn message(&self) -> String {
         let at = self.held_at.as_deref().map_or_else(String::new, |version| format!(" at {}", display_text(version, 100)));
         let off = match self.disabled_pinners.len() {
             0 => String::new(),

@@ -1149,9 +1149,9 @@ pub fn version_policy_refusal(top_level_command: Option<&str>) -> Option<String>
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct MinimumNotice {
-    pub(crate) minimum_version: String,
-    pub(crate) upcoming: bool,
-    pub(crate) sentence: String,
+    pub minimum_version: String,
+    pub upcoming: bool,
+    pub sentence: String,
 }
 
 pub fn minimum_version_notice(

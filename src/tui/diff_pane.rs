@@ -18,9 +18,9 @@ use super::notifications::{Notification, Priority};
 use super::{App, UiItem};
 use crate::diff_panel::{self as git, Bodies, Body, DiffData, DiffSource, FileStat, Hunk, Mode, Outcome};
 use crate::keybindings as kb;
+pub use mikmik_core::tui::diff_pane::{available, STORE_ID};
 
 const PLUGIN_NAME: &str = "cc-plugin-diff";
-const STORE_ID: &str = "cc-plugin-diff@builtin";
 const PANE_ID: &str = "diff";
 const OPEN_KEY: &str = "open";
 const AUTO_OPEN_MIN_COLUMNS: u16 = 144;
@@ -337,20 +337,6 @@ impl Default for DiffPane {
             repl_tab_diff: false,
         }
     }
-}
-
-static AVAILABLE: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
-    let flag = crate::config::growthbook_feature("tengu_quiet_dolphin").and_then(|value| value.as_bool()).unwrap_or(true);
-    let disabled = crate::config::read_config_root()
-        .get("enabledPlugins")
-        .and_then(|plugins| plugins.get(STORE_ID))
-        .and_then(Value::as_bool)
-        == Some(false);
-    flag && !disabled
-});
-
-pub(super) fn available() -> bool {
-    *AVAILABLE
 }
 
 fn store_path() -> PathBuf {

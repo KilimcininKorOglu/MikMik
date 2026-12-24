@@ -97,14 +97,14 @@ pub struct TodoItem {
 #[derive(Debug, Default)]
 pub struct TaskQueue {
     held_by_stop: bool,
-    pub(crate) mcp_events: Option<Box<crate::mcp::events::Inbox>>,
+    pub mcp_events: Option<Box<crate::mcp::events::Inbox>>,
     pub notifications: std::collections::VecDeque<TaskNotification>,
     pub active: usize,
     pub running: Vec<TaskInfo>,
 }
 
 impl TaskQueue {
-    pub(crate) fn take_for_session(&mut self, session_id: Option<&str>, filter: impl Fn(&TaskNotification) -> bool) -> Vec<TaskNotification> {
+    pub fn take_for_session(&mut self, session_id: Option<&str>, filter: impl Fn(&TaskNotification) -> bool) -> Vec<TaskNotification> {
         let (ready, waiting): (std::collections::VecDeque<_>, _) = self.notifications.drain(..)
             .partition(|note| note.belongs_to(session_id) && filter(note));
         self.notifications = waiting;
@@ -211,7 +211,7 @@ impl TaskInfo {
 #[derive(Debug, Clone)]
 pub struct TaskNotification {
     pub text: String,
-    pub(crate) companion: Option<String>,
+    pub companion: Option<String>,
     pub origin: Value,
     pub uuid: String,
     pub delivery: String,
@@ -242,7 +242,7 @@ pub struct PendingNotificationReview<'a> {
 }
 
 impl PendingNotificationReview<'_> {
-    pub(crate) async fn review(mut self, tx: &UnboundedSender<AgentEvent>) -> Vec<TaskNotification> {
+    pub async fn review(mut self, tx: &UnboundedSender<AgentEvent>) -> Vec<TaskNotification> {
         let mut reviewed = Vec::with_capacity(self.notes.len());
         for note in &self.notes {
             reviewed.push(self.runtime.review_notification(note.clone(), tx).await);
@@ -251,7 +251,7 @@ impl PendingNotificationReview<'_> {
         reviewed
     }
 
-    pub(crate) fn discard(mut self) {
+    pub fn discard(mut self) {
         let recorded = self.notes.drain(..).filter(|note| note.enqueue_recorded).count();
         if recorded == 0 {
             return;
@@ -284,7 +284,7 @@ impl Drop for PendingNotificationReview<'_> {
 pub struct FileStamp {
     pub modified_nanos: u128,
     pub len: u64,
-    pub(crate) digest: Option<u128>,
+    pub digest: Option<u128>,
 }
 
 impl FileStamp {
@@ -389,7 +389,7 @@ impl ClassifierJournal {
         true
     }
 
-    pub(crate) fn reset(&mut self, boundaries: &mut ClassifierBoundaries, entries: Vec<String>) {
+    pub fn reset(&mut self, boundaries: &mut ClassifierBoundaries, entries: Vec<String>) {
         boundaries.generation = boundaries.generation.wrapping_add(1);
         boundaries.durability_failed = false;
         boundaries.user_ids.clear();
@@ -537,7 +537,7 @@ pub struct Runtime {
     pub result_index: Arc<std::sync::atomic::AtomicU64>,
     pub permission_denials: Arc<Mutex<Vec<Value>>>,
     pub denial_tracking: parking_lot::Mutex<crate::classifier::DenialTracking>,
-    pub(crate) review_overflow: parking_lot::Mutex<crate::compact::ReviewOverflow>,
+    pub review_overflow: parking_lot::Mutex<crate::compact::ReviewOverflow>,
     pub session: Arc<Mutex<Option<crate::session::Session>>>,
     pub classifier_session: Arc<Mutex<Option<crate::session::Session>>>,
     pub session_persistence: bool,
@@ -560,7 +560,7 @@ pub struct Runtime {
     pub tasks_cv: std::sync::Condvar,
     pub task_events: Mutex<std::collections::VecDeque<Value>>,
     pub parent_requests: Arc<ParentRequests>,
-    pub(crate) notifications: parking_lot::Mutex<read_notifications::Buffer>,
+    pub notifications: parking_lot::Mutex<read_notifications::Buffer>,
     pub notification_before_final: AtomicBool,
     pub first_request: Arc<AtomicBool>,
     pub answer: std::sync::Mutex<AnswerIds>,
@@ -573,7 +573,7 @@ pub struct Runtime {
 pub struct AnswerIds {
     pub request_id: Option<String>,
     pub message_id: String,
-    pub(crate) prompt_identity: Option<&'static str>,
+    pub prompt_identity: Option<&'static str>,
     pub fork: Option<Arc<ForkContext>>,
     pub sends: Arc<Vec<(String, Value)>>,
     pub markers: Vec<&'static str>,
@@ -690,7 +690,7 @@ impl std::fmt::Debug for ClassifierUsage {
 }
 
 impl ClassifierUsage {
-    pub(crate) fn record(&self, usage: &Usage, model: &str) {
+    pub fn record(&self, usage: &Usage, model: &str) {
         let cost = crate::api::cost_usd(model, usage);
         let mut recorder = self.session.lock().ok();
         let mut sink = self.sink.lock().unwrap();
@@ -779,7 +779,7 @@ mod accounting_cutover_tests {
 
 #[cfg(test)]
 impl Runtime {
-    pub(crate) fn for_test(cwd: &Path) -> Runtime {
+    pub fn for_test(cwd: &Path) -> Runtime {
         let api = ApiClient::feedback_test_client("http://127.0.0.1:9".into());
         let policy = PermissionPolicy::new(crate::permissions::Mode::Default, &[], &[], &[], cwd.to_path_buf(), Vec::new(), false);
         let session = Arc::new(Mutex::new(None));
@@ -857,7 +857,7 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn for_test_session(cwd: &Path) -> Runtime {
+    pub fn for_test_session(cwd: &Path) -> Runtime {
         let rt = Self::for_test(cwd);
         rt.api.replace_session_id(&uuid::Uuid::new_v4().to_string()).expect("fresh session identity");
         rt
@@ -881,7 +881,7 @@ impl Runtime {
         *self.cwd.lock().unwrap() = cwd;
     }
 
-    pub(crate) fn directory_update(&self, previous: &Path, path: &Path) -> worktree::PendingEnv {
+    pub fn directory_update(&self, previous: &Path, path: &Path) -> worktree::PendingEnv {
         let dirs = crate::config::effective_additional_dirs(path, &self.additional_dirs);
         let mut attachment = crate::transcript::attach_environment(path, &dirs, crate::config::is_git_repo(path));
         attachment["snapshot"]["isWorktree"] = json!(self.worktree.lock().unwrap().is_some());
@@ -892,7 +892,7 @@ impl Runtime {
         }
     }
 
-    pub(crate) fn change_project(&self, path: &Path) -> anyhow::Result<()> {
+    pub fn change_project(&self, path: &Path) -> anyhow::Result<()> {
         let previous = self.cwd();
         self.set_cwd(path.to_path_buf());
         self.hooks.set_cwd(path.to_path_buf());
@@ -1367,7 +1367,7 @@ impl Runtime {
         self.enqueue_notification(text, origin, true, None, None, None);
     }
 
-    pub(crate) fn push_mcp_notification(&self, session_id: &str, text: String, run_id: &str, lease: Option<Arc<crate::mcp::task_store::Lease>>) {
+    pub fn push_mcp_notification(&self, session_id: &str, text: String, run_id: &str, lease: Option<Arc<crate::mcp::task_store::Lease>>) {
         let origin = serde_json::json!({ "kind": "task-notification", "producer": "session-task", "runId": run_id });
         self.enqueue_notification(text, origin, false, Some(ScopedMcpNotification { session_id: session_id.to_string(), _lease: lease }), None, None);
     }
@@ -1419,7 +1419,7 @@ impl Runtime {
         self.tasks.lock().is_ok_and(|tasks| tasks.notifications.iter().any(|note| note.text == text))
     }
 
-    pub(crate) async fn review_notification(&self, mut note: TaskNotification, tx: &UnboundedSender<AgentEvent>) -> TaskNotification {
+    pub async fn review_notification(&self, mut note: TaskNotification, tx: &UnboundedSender<AgentEvent>) -> TaskNotification {
         if let Some(boundary) = note.safety_boundary {
             let current = self.journal_boundary_version();
             let approved = if current == Some(boundary) {
@@ -1472,7 +1472,7 @@ impl Runtime {
         self.review_notifications(notes, tx).await
     }
 
-    pub(crate) async fn review_notifications(&self, notes: Vec<TaskNotification>, tx: &UnboundedSender<AgentEvent>) -> Vec<TaskNotification> {
+    pub async fn review_notifications(&self, notes: Vec<TaskNotification>, tx: &UnboundedSender<AgentEvent>) -> Vec<TaskNotification> {
         PendingNotificationReview { runtime: self, notes }.review(tx).await
     }
 
@@ -1495,11 +1495,11 @@ impl Runtime {
             .map(|note| self.commit_notification(note)).collect()
     }
 
-    pub(crate) fn hold_notification_turns(&self, hold: bool) {
+    pub fn hold_notification_turns(&self, hold: bool) {
         self.tasks.lock().unwrap().held_by_stop = hold;
     }
 
-    pub(crate) fn notification_turn_ready(&self) -> bool {
+    pub fn notification_turn_ready(&self) -> bool {
         self.has_pending_notification()
             && !self.tasks.lock().unwrap().held_by_stop
             && !(self.api.claude_ai_login() && crate::oauth::notification_login_expired())
@@ -1529,7 +1529,7 @@ impl Runtime {
             .unwrap_or_default()
     }
 
-    pub(crate) fn next_notification(&self) -> Option<PendingNotificationReview<'_>> {
+    pub fn next_notification(&self) -> Option<PendingNotificationReview<'_>> {
         let session_id = self.api.session_id();
         let mut tasks = self.tasks.lock().unwrap();
         loop {
@@ -1612,14 +1612,14 @@ impl Runtime {
     /// Makes the task output folder as the reference does: the per-user temp
     /// root first, 0700 and checked as ours (2.1.337 @325679629), then the
     /// folders below it with the default mode (0775 under a umask of 002).
-    pub(crate) fn create_tasks_dir(&self) -> std::io::Result<PathBuf> {
+    pub fn create_tasks_dir(&self) -> std::io::Result<PathBuf> {
         crate::temp_root::ensure().map_err(std::io::Error::other)?;
         let dir = self.tasks_dir();
         std::fs::create_dir_all(&dir)?;
         Ok(dir)
     }
 
-    pub(crate) fn conversation_tasks_dir(&self, session_id: &str) -> PathBuf {
+    pub fn conversation_tasks_dir(&self, session_id: &str) -> PathBuf {
         crate::temp_root::root_path()
             .join(crate::config::encode_project_path(&self.cwd()))
             .join(session_id)

@@ -58,7 +58,7 @@ impl Source {
 }
 
 impl Item {
-    pub(crate) fn pasted_image(bytes: Vec<u8>, filename: Option<String>, limits: Limits) -> Self {
+    pub fn pasted_image(bytes: Vec<u8>, filename: Option<String>, limits: Limits) -> Self {
         let mut attachment = json!({ "type": "image" });
         if let Some(media_type) = image_input::sniff(&bytes) {
             attachment["mediaType"] = json!(media_type);
@@ -70,7 +70,7 @@ impl Item {
         Self { attachment, source }
     }
 
-    pub(crate) fn from_block(block: &Value, limits: Limits) -> Option<Self> {
+    pub fn from_block(block: &Value, limits: Limits) -> Option<Self> {
         let source = block.get("source").filter(|source| source.is_object());
         match block.get("type").and_then(Value::as_str)? {
             "image" => {

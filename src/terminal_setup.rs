@@ -58,7 +58,7 @@ pub struct Palette {
 }
 
 impl Palette {
-    pub(crate) fn new(success: Color, warning: Color) -> Palette {
+    pub fn new(success: Color, warning: Color) -> Palette {
         Palette { success, warning }
     }
 }

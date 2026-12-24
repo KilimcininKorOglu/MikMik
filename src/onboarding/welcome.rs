@@ -77,7 +77,7 @@ pub(super) fn rows(theme: &str, asset: &Asset, tall: bool, apple: bool) -> Vec<L
         Ink::BodyOnEyes => eye,
         Ink::BodyFill => Style { bg: body.fg, ..Style::default() },
     };
-    let version = if tall { concat!("v", env!("CLAUDE_CODE_VERSION"), " ") } else { concat!("v", env!("CLAUDE_CODE_VERSION")) };
+    let version = format!("v{}{}", crate::config::VERSION, if tall { " " } else { "" });
     let mut lines = vec![Line::from(vec![Span::styled("Welcome to MikMik ", title), Span::styled(version, dim)])];
     if !tall {
         return lines;

@@ -365,7 +365,7 @@ pub fn system_frame(key: &str, text: &str, priority: &str, color: Option<&str>, 
     Value::Object(frame)
 }
 
-pub(super) fn settings_in_downloads(errors: &[SettingsFileError]) -> Option<Notification> {
+pub fn settings_in_downloads(errors: &[SettingsFileError]) -> Option<Notification> {
     const TEXT: &str = "This folder is in a connector-downloads folder, where MikMik saves files from claude.ai connectors, so its settings files aren't used. Run /status to see which.";
     crate::settings_errors::any_in_downloads_folder(errors).then(|| {
         Notification::text("settings-in-downloads", TEXT, Some(Tone::Warning), Priority::Medium).timeout(Duration::from_secs(15))
@@ -381,7 +381,7 @@ struct RateLimitWatch {
 
 static RATE_LIMIT_WATCH: std::sync::Mutex<Option<RateLimitWatch>> = std::sync::Mutex::new(None);
 
-pub(super) fn rate_limit_warning(model: &str, effort: Option<&str>) -> Option<Notification> {
+pub fn rate_limit_warning(model: &str, effort: Option<&str>) -> Option<Notification> {
     let surpassed = crate::quota_state::window_surpassed("overage");
     let inputs = (crate::quota_state::generation(), model.to_string(), effort.map(str::to_string), surpassed.map(f64::to_bits));
     let mut guard = RATE_LIMIT_WATCH.lock().unwrap_or_else(|error| error.into_inner());
@@ -426,7 +426,7 @@ pub(super) fn rate_limit_warning(model: &str, effort: Option<&str>) -> Option<No
     Some(Notification::segments("rate-limit-warning", segments, Priority::High))
 }
 
-pub(super) fn ultrareview_active() -> Notification {
+pub fn ultrareview_active() -> Notification {
     Notification::text(
         "ultrareview-active",
         "Run /code-review ultra after MikMik finishes to review these changes in the cloud",
@@ -436,16 +436,16 @@ pub(super) fn ultrareview_active() -> Notification {
     .timeout(Duration::from_secs(5))
 }
 
-pub(super) fn opus48_fast_mode_deprecation(text: String) -> Notification {
+pub fn opus48_fast_mode_deprecation(text: String) -> Notification {
     Notification::text("opus48-fast-mode-deprecation", text, Some(Tone::Warning), Priority::Immediate).requeue_on_preempt()
 }
 
-pub(super) fn plugin_load_pending(to_load: bool) -> Notification {
+pub fn plugin_load_pending(to_load: bool) -> Notification {
     let key = if to_load { "plugin-load-pending" } else { "plugin-reload-pending" };
     Notification::text(key, "Plugins changed. Run /reload-plugins to activate.", Some(Tone::Suggestion), Priority::Low)
 }
 
-pub(super) fn advisor(notice: &crate::advisor::StatusNotice) -> Notification {
+pub fn advisor(notice: &crate::advisor::StatusNotice) -> Notification {
     match notice {
         crate::advisor::StatusNotice::Consent(text) => Notification::text("fable-advisor-consent", text.as_str(), None, Priority::High),
         _ => {
@@ -456,7 +456,7 @@ pub(super) fn advisor(notice: &crate::advisor::StatusNotice) -> Notification {
     }
 }
 
-pub(super) fn direct_message(sent: bool, recipient: &str) -> Notification {
+pub fn direct_message(sent: bool, recipient: &str) -> Notification {
     if sent {
         Notification::text("direct-message-sent", format!("Sent to @{recipient}"), None, Priority::Immediate).timeout(Duration::from_secs(3))
     } else {
@@ -470,7 +470,7 @@ pub(super) fn direct_message(sent: bool, recipient: &str) -> Notification {
     }
 }
 
-pub(super) fn jediterm_scroll_bug() -> Notification {
+pub fn jediterm_scroll_bug() -> Notification {
     Notification::text(
         "jediterm-scroll-bug",
         "scrolling in JetBrains IDE 2025.2 terminals is experimental \u{b7} upgrade to 2025.3+",
@@ -480,15 +480,15 @@ pub(super) fn jediterm_scroll_bug() -> Notification {
     .timeout(Duration::from_secs(15))
 }
 
-pub(super) fn ide_disconnected(ide: &str) -> Notification {
+pub fn ide_disconnected(ide: &str) -> Notification {
     Notification::text("ide-status-disconnected", format!("{ide} disconnected"), Some(Tone::Error), Priority::Medium)
 }
 
-pub(super) fn ide_other_session(ide: &str) -> String {
+pub fn ide_other_session(ide: &str) -> String {
     format!("{ide} switched to another MikMik session \u{b7} /ide to switch back")
 }
 
-pub(super) fn mcp_approval_skipped(files: &[String]) -> Notification {
+pub fn mcp_approval_skipped(files: &[String]) -> Notification {
     let place = if files.is_empty() { String::new() } else { format!(" in {}", files.join(", ")) };
     mcp_approval(
         "mcp-approval-skipped",
@@ -496,7 +496,7 @@ pub(super) fn mcp_approval_skipped(files: &[String]) -> Notification {
     )
 }
 
-pub(super) fn mcp_approval_persist_failed() -> Notification {
+pub fn mcp_approval_persist_failed() -> Notification {
     mcp_approval(
         "mcp-approval-persist-failed",
         "one or more of your MCP server choices could not be saved (check permissions on .claude/settings.local.json) \u{b7} you will be asked again next startup".to_string(),
@@ -507,7 +507,7 @@ fn mcp_approval(key: &str, text: String) -> Notification {
     Notification::text(key, text, Some(Tone::Warning), Priority::High)
 }
 
-pub(super) fn reserved_skill_names(refused: &[crate::skills::RefusedName], cwd: &Path) -> Option<Notification> {
+pub fn reserved_skill_names(refused: &[crate::skills::RefusedName], cwd: &Path) -> Option<Notification> {
     let first = refused.first()?;
     let named = first.path.as_deref().map_or_else(|| format!("\"{}\"", first.name), |path| footer_path(path, cwd));
     let what = match first.change {
@@ -527,9 +527,9 @@ pub(super) fn reserved_skill_names(refused: &[crate::skills::RefusedName], cwd: 
     Some(Notification::segments("reserved-skill-names", segments, Priority::High).timeout(Duration::from_secs(15)))
 }
 
-pub(super) const PERFORCE_MODE_OFF: &str = "perforce-mode-off";
+pub const PERFORCE_MODE_OFF: &str = "perforce-mode-off";
 
-pub(super) fn perforce_mode_off(cwd: &Path, p4port: Option<&str>, mode_on: bool, seen: u64) -> Option<Notification> {
+pub fn perforce_mode_off(cwd: &Path, p4port: Option<&str>, mode_on: bool, seen: u64) -> Option<Notification> {
     if seen >= 1 || mode_on {
         return None;
     }
@@ -542,11 +542,11 @@ pub(super) fn perforce_mode_off(cwd: &Path, p4port: Option<&str>, mode_on: bool,
     Some(Notification::segments(PERFORCE_MODE_OFF, segments, Priority::High).timeout(Duration::from_secs(15)))
 }
 
-pub(super) fn seen_count(id: &str) -> u64 {
+pub fn seen_count(id: &str) -> u64 {
     crate::config::read_global_root().get("seenNotifications").and_then(|seen| seen.get(id)).and_then(Value::as_u64).unwrap_or(0)
 }
 
-pub(super) fn count_seen(id: &str) {
+pub fn count_seen(id: &str) {
     let _ = crate::config::transact_global(|root| {
         let Some(object) = root.as_object_mut() else { return Ok(()) };
         let seen = object.entry("seenNotifications").or_insert_with(|| json!({}));

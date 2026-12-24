@@ -170,13 +170,13 @@ pub fn ctrl(key: &KeyEvent, c: char) -> bool {
 
 pub struct ListWindow {
     len: usize,
-    pub(crate) focus: usize,
+    pub focus: usize,
     from: usize,
     count: usize,
 }
 
 impl ListWindow {
-    pub(crate) fn new(len: usize) -> ListWindow {
+    pub fn new(len: usize) -> ListWindow {
         ListWindow { len, focus: 0, from: 0, count: 1 }
     }
 
@@ -184,7 +184,7 @@ impl ListWindow {
         (self.from + self.count).min(self.len)
     }
 
-    pub(crate) fn resize(&mut self, count: usize) {
+    pub fn resize(&mut self, count: usize) {
         self.count = count.max(1).min(self.len.max(1));
         if self.focus >= self.to() {
             self.from = (self.focus + 1).saturating_sub(self.count);
@@ -738,11 +738,11 @@ pub enum StashAction {
 }
 
 impl StashDialog {
-    pub(crate) fn new(cancel_quits: bool) -> StashDialog {
+    pub fn new(cancel_quits: bool) -> StashDialog {
         StashDialog { phase: StashPhase::Checking, intro: None, files: Vec::new(), cancel_quits, focus: 0, start: Instant::now() }
     }
 
-    pub(crate) fn listed(&mut self, listed: Result<teleport_stash::Changed, String>) {
+    pub fn listed(&mut self, listed: Result<teleport_stash::Changed, String>) {
         self.phase = match listed {
             Ok(changed) => {
                 self.files = changed.all();
@@ -755,7 +755,7 @@ impl StashDialog {
         };
     }
 
-    pub(crate) fn stashed(&mut self, stashed: Result<bool, String>) -> bool {
+    pub fn stashed(&mut self, stashed: Result<bool, String>) -> bool {
         match stashed {
             Ok(true) => {
                 self.phase = StashPhase::Asking;
@@ -772,7 +772,7 @@ impl StashDialog {
         }
     }
 
-    pub(crate) fn key(&mut self, key: &KeyEvent) -> StashAction {
+    pub fn key(&mut self, key: &KeyEvent) -> StashAction {
         let cancel = key.code == KeyCode::Esc || ctrl(key, 'c') || ctrl(key, 'd');
         match self.phase {
             StashPhase::Checking | StashPhase::Failed(_) if cancel || key.code == KeyCode::Char('n') => StashAction::Cancel,
@@ -807,7 +807,7 @@ impl StashDialog {
         }
     }
 
-    pub(crate) fn lines(&self, columns: usize, theme: &Theme) -> Vec<Line<'static>> {
+    pub fn lines(&self, columns: usize, theme: &Theme) -> Vec<Line<'static>> {
         let dim = theme.dim_style();
         let permission = Style::default().fg(theme.suggestion);
         let text_width = columns.saturating_sub(2).max(1);

@@ -35,8 +35,8 @@ const INPUT_KEYS: usize = 16;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pinned {
-    pub(crate) server: String,
-    pub(crate) identity: String,
+    pub server: String,
+    pub identity: String,
 }
 
 impl Pinned {
@@ -838,15 +838,15 @@ fn question_notice(task_id: &str) -> String {
 }
 
 impl Questions {
-    pub(crate) fn for_task(task_id: &str) -> Questions {
+    pub fn for_task(task_id: &str) -> Questions {
         Questions { state: AtomicU8::new(QUESTION_NONE), wake: tokio::sync::Notify::new(), task_id: task_id.to_string(), told: Default::default() }
     }
 
-    pub(crate) fn waiting(&self) -> bool {
+    pub fn waiting(&self) -> bool {
         self.state.load(Ordering::Acquire) == QUESTION_DEFERRED
     }
 
-    pub(crate) fn open(&self) -> bool {
+    pub fn open(&self) -> bool {
         if self.state.compare_exchange(QUESTION_DEFERRED, QUESTION_REOPEN, Ordering::AcqRel, Ordering::Acquire).is_err() {
             return false;
         }

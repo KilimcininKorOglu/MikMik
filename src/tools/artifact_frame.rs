@@ -2357,7 +2357,7 @@ impl SavedReadFraming {
         Self { notice, page: Some(page) }
     }
 
-    pub(crate) fn attachment(self) -> Value {
+    pub fn attachment(self) -> Value {
         let (lead, tail) = self.page.map(SavedPageFraming::envelope).unwrap_or_default();
         json!({"enveloped": true, "notice": self.notice.text(), "lead": lead, "tail": tail})
     }
@@ -2370,7 +2370,7 @@ impl SavedReadFraming {
         format!("{notice}{lead}{body}{tail}")
     }
 
-    pub(crate) fn wrap_media(self, output: &mut ToolOutput) {
+    pub fn wrap_media(self, output: &mut ToolOutput) {
         let notice = self.notice.text();
         if self.page.is_none() && notice.is_empty() {
             return;

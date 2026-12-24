@@ -121,7 +121,7 @@ pub struct JobIdentity {
 }
 
 impl JobIdentity {
-    pub(crate) fn wire(&self) -> Value {
+    pub fn wire(&self) -> Value {
         json!({"device": self.device, "inode": self.inode, "session": self.session, "created": self.created})
     }
 }
@@ -165,7 +165,7 @@ pub struct JobVersion {
     _file: std::sync::Arc<std::fs::File>,
     stamp: (u64, u64, i64, i64, i64, i64, u64),
     lifecycle_stamp: Option<(u64, u64, i64, i64, i64, i64, u64)>,
-    pub(crate) status: JobStatus,
+    pub status: JobStatus,
 }
 
 impl PartialEq for JobVersion {
@@ -176,7 +176,7 @@ impl PartialEq for JobVersion {
 impl Eq for JobVersion {}
 
 impl JobVersion {
-    pub(crate) fn wire(&self) -> Value {
+    pub fn wire(&self) -> Value {
         json!({"stamp": self.stamp, "lifecycleStamp": self.lifecycle_stamp, "state": self.status.state, "tempo": self.status.tempo,
             "workerPid": self.status.worker_pid, "workerIdentity": self.status.worker_identity})
     }
@@ -1750,12 +1750,12 @@ fn fleet_record(agent: &str, respawn_flags: &[String], restrictions: &Map<String
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SpareJob {
-    pub(crate) job_id: String,
-    pub(crate) session_id: String,
-    pub(crate) cwd: PathBuf,
-    pub(crate) ready: bool,
-    pub(crate) agent: String,
-    pub(crate) flags: Vec<String>,
+    pub job_id: String,
+    pub session_id: String,
+    pub cwd: PathBuf,
+    pub ready: bool,
+    pub agent: String,
+    pub flags: Vec<String>,
 }
 
 #[derive(Default)]
@@ -4878,8 +4878,8 @@ fn profile_pin_hash(dir: &str, profile: &str) -> String {
 }
 
 pub struct ProfileSelection {
-    pub(crate) dir: String,
-    pub(crate) profile: String,
+    pub dir: String,
+    pub profile: String,
 }
 
 pub fn profile_selection() -> Option<ProfileSelection> {
@@ -5094,8 +5094,8 @@ fn on_saved_login(api_key_helper: bool) -> bool {
 }
 
 pub struct DispatchPin {
-    pub(crate) pin: String,
-    pub(crate) profile: Option<String>,
+    pub pin: String,
+    pub profile: Option<String>,
 }
 
 pub fn dispatch_pin() -> DispatchPin {

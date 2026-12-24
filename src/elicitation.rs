@@ -131,8 +131,8 @@ impl Answer {
 }
 
 pub struct TaskContext {
-    pub(crate) session_id: String,
-    pub(crate) reopened: bool,
+    pub session_id: String,
+    pub reopened: bool,
 }
 
 pub struct Terminal {
@@ -148,7 +148,7 @@ pub fn mount_terminal() -> Terminal {
 
 impl Terminal {
     #[cfg(test)]
-    pub(crate) fn with_request(session_id: String, params: Value) -> (Self, oneshot::Receiver<Answer>) {
+    pub fn with_request(session_id: String, params: Value) -> (Self, oneshot::Receiver<Answer>) {
         let (_, requests) = mpsc::channel(1);
         let (send, receive) = oneshot::channel();
         let request = TerminalRequest {
@@ -158,19 +158,19 @@ impl Terminal {
         (Self { requests, held: Some(request) }, receive)
     }
 
-    pub(crate) fn next(&mut self) -> Option<TerminalRequest> {
+    pub fn next(&mut self) -> Option<TerminalRequest> {
         self.held.take().or_else(|| self.requests.try_recv().ok())
     }
 
-    pub(crate) fn defer(&mut self, request: TerminalRequest) {
+    pub fn defer(&mut self, request: TerminalRequest) {
         self.held = Some(request);
     }
 
-    pub(crate) fn holds_request(&self) -> bool {
+    pub fn holds_request(&self) -> bool {
         self.held.is_some()
     }
 
-    pub(crate) fn held_server(&self) -> Option<&str> {
+    pub fn held_server(&self) -> Option<&str> {
         self.held.as_ref().map(|request| request.server.as_str())
     }
 }
@@ -182,12 +182,12 @@ impl Drop for Terminal {
 }
 
 pub struct TerminalRequest {
-    pub(crate) session_id: String,
-    pub(crate) server: String,
-    pub(crate) params: Value,
-    pub(crate) can_wait: bool,
-    pub(crate) reopened: bool,
-    pub(crate) legacy: bool,
+    pub session_id: String,
+    pub server: String,
+    pub params: Value,
+    pub can_wait: bool,
+    pub reopened: bool,
+    pub legacy: bool,
     kind: RequestKind,
 }
 
@@ -197,18 +197,18 @@ enum RequestKind {
 }
 
 impl TerminalRequest {
-    pub(crate) fn waiting(&self) -> bool {
+    pub fn waiting(&self) -> bool {
         matches!(self.kind, RequestKind::Wait(..))
     }
 
-    pub(crate) fn closed(&self) -> bool {
+    pub fn closed(&self) -> bool {
         match &self.kind {
             RequestKind::Ask(reply) => reply.is_closed(),
             RequestKind::Wait(flow, _) => flow.completed.load(Ordering::Acquire),
         }
     }
 
-    pub(crate) fn respond(self, answer: Answer) {
+    pub fn respond(self, answer: Answer) {
         if let RequestKind::Ask(reply) = self.kind {
             let _ = reply.send(answer);
         }
@@ -227,7 +227,7 @@ impl LegacyChannel {
         LegacyWait { id: id.to_string(), flows: Arc::downgrade(&self.0), completed }
     }
 
-    pub(crate) fn complete(&self, id: &str) {
+    pub fn complete(&self, id: &str) {
         if let Some(flows) = self.0.lock().remove(id) {
             for flow in flows.into_iter().filter_map(|flow| flow.upgrade()) {
                 flow.store(true, Ordering::Release);

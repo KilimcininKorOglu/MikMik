@@ -13,6 +13,7 @@ use super::misc_panels::{head, hint, wrap};
 use super::{memory_panel, App, UiItem};
 use crate::onboarding::{OauthFlow, ProviderSetup, SessionAuth, SetupOutcome, SignInError, SignedIn, StorageFailure};
 use crate::setup_token::{respond, serve_callback, Incoming};
+pub use mikmik_core::tui::login_dialog::no_browser;
 
 const LEAD: &str = "MikMik can be used with your Claude subscription or billed based on API usage through your Console account.";
 pub const PASTE_LABEL: &str = "Paste code here if prompted";
@@ -276,20 +277,6 @@ fn same_account(previous: &Option<(String, Option<String>)>, current: &Option<(S
         (Some((a, a_org)), Some((b, b_org))) => !a.is_empty() && a == b && a_org.as_deref().filter(|o| !o.is_empty()) == b_org.as_deref().filter(|o| !o.is_empty()),
         _ => false,
     }
-}
-
-pub fn no_browser() -> bool {
-    use std::io::IsTerminal;
-    if !std::io::stdout().is_terminal() {
-        return true;
-    }
-    if crate::runtime_env::var("BROWSER").is_ok_and(|browser| !browser.is_empty() && browser != "true") {
-        return false;
-    }
-    if crate::runtime_env::var_os("SSH_CONNECTION").is_some() {
-        return true;
-    }
-    cfg!(target_os = "linux") && crate::runtime_env::var_os("DISPLAY").is_none() && crate::runtime_env::var_os("WAYLAND_DISPLAY").is_none()
 }
 
 fn native_copy_modifier() -> &'static str {

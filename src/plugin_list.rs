@@ -23,12 +23,12 @@ pub mod marks {
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub struct Marks {
-        pub(crate) terminal: bool,
-        pub(crate) linux: bool,
+        pub terminal: bool,
+        pub linux: bool,
     }
 
     impl Marks {
-        pub(crate) fn now() -> Marks {
+        pub fn now() -> Marks {
             Marks {
                 terminal: std::io::stdout().is_terminal() && std::io::stderr().is_terminal(),
                 linux: crate::runtime_env::var("TERM").is_ok_and(|term| term == "linux"),
@@ -47,19 +47,19 @@ pub mod marks {
             if self.linux { "\u{203c}" } else { "\u{26a0}" }
         }
 
-        pub(crate) fn tick(self, message: &str) -> String {
+        pub fn tick(self, message: &str) -> String {
             format!("{} {message}", self.tick_glyph())
         }
 
-        pub(crate) fn cross(self, message: &str) -> String {
+        pub fn cross(self, message: &str) -> String {
             format!("{} {message}", self.cross_glyph())
         }
 
-        pub(crate) fn warning(self, message: &str) -> String {
+        pub fn warning(self, message: &str) -> String {
             format!("{} {message}", self.warning_glyph())
         }
 
-        pub(crate) fn off(self, message: &str) -> String {
+        pub fn off(self, message: &str) -> String {
             let glyph = match (self.terminal, self.linux) {
                 (true, false) => "\u{25ef}",
                 (true, true) => "( )",
@@ -68,7 +68,7 @@ pub mod marks {
             format!("{glyph} {message}")
         }
 
-        pub(crate) fn row(self, message: &str) -> String {
+        pub fn row(self, message: &str) -> String {
             let glyph = match (self.terminal, self.linux) {
                 (true, _) => "\u{2022}",
                 (false, false) => "\u{276f}",
@@ -77,7 +77,7 @@ pub mod marks {
             format!("  {glyph} {message}")
         }
 
-        pub(crate) fn success(self, message: &str) -> String {
+        pub fn success(self, message: &str) -> String {
             let rest = message.strip_prefix("Successfully ").filter(|_| self.terminal);
             let first = rest.and_then(|rest| rest.chars().next().filter(|first| first.is_lowercase()).map(|first| (first, &rest[first.len_utf8()..])));
             match first {
@@ -888,7 +888,7 @@ fn load_plugin_manifest(root: &Path, folder: &Path, name: &str) -> std::result::
 }
 
 pub struct Listing {
-    pub(crate) rows: Vec<Value>,
+    pub rows: Vec<Value>,
     cwd: PathBuf,
     markets: Map<String, Value>,
     enabled: HashMap<String, bool>,

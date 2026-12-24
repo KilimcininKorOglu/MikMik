@@ -423,7 +423,7 @@ impl Viewer {
     }
 
     #[cfg(test)]
-    pub(crate) fn for_test(id: &str) -> Viewer {
+    pub fn for_test(id: &str) -> Viewer {
         let (_tx, updates) = unbounded_channel();
         Viewer::new(id, cloud::session_url(id), None, updates, None)
     }

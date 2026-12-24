@@ -88,7 +88,7 @@ pub struct Version {
 }
 
 impl Version {
-    pub(crate) fn parse(text: &str) -> Option<Self> {
+    pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
         let text = text.strip_prefix('=').unwrap_or(text).trim_start();
         let text = text.strip_prefix('v').unwrap_or(text);
@@ -127,7 +127,7 @@ impl Version {
         Some(Version { core: numbers, pre })
     }
 
-    pub(crate) fn order(&self, other: &Version) -> std::cmp::Ordering {
+    pub fn order(&self, other: &Version) -> std::cmp::Ordering {
         use std::cmp::Ordering;
         self.core.cmp(&other.core).then_with(|| match (self.pre.is_empty(), other.pre.is_empty()) {
             (true, true) => Ordering::Equal,
@@ -392,7 +392,7 @@ pub enum FailureHint {
 }
 
 impl FailureHint {
-    pub(crate) fn message(self) -> &'static str {
+    pub fn message(self) -> &'static str {
         match self {
             FailureHint::WindowsRunningExeLock => "claude.exe in use (close other MikMik sessions, including VS Code)",
             FailureHint::NativeBinaryMissing => "native binary for this platform was not downloaded (will retry)",
@@ -402,11 +402,11 @@ impl FailureHint {
 
 #[derive(Clone, Debug)]
 pub struct AutoUpdaterResult {
-    pub(crate) path: Option<InstallPath>,
-    pub(crate) version: Option<String>,
-    pub(crate) status: UpdateStatus,
-    pub(crate) failure_hint: Option<FailureHint>,
-    pub(crate) manager: Option<&'static str>,
+    pub path: Option<InstallPath>,
+    pub version: Option<String>,
+    pub status: UpdateStatus,
+    pub failure_hint: Option<FailureHint>,
+    pub manager: Option<&'static str>,
 }
 
 static RESULT: LazyLock<Mutex<Option<AutoUpdaterResult>>> = LazyLock::new(|| Mutex::new(None));

@@ -14,7 +14,7 @@ pub struct CustomCommand {
     pub plugin_repository: Option<String>,
     pub scope: CommandScope,
     pub disable_model_invocation: bool,
-    pub(crate) workflow: bool,
+    pub workflow: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -685,7 +685,7 @@ pub(super) struct FileRulePath<'a> {
 impl super::PermissionPolicy {
     // Validation checks the path the model named before inspecting the file.
     // Resolved aliases are checked separately at authorization time.
-    pub(crate) fn denies_file_input(&self, cwd: &Path, tool: &str, input: &Value) -> bool {
+    pub fn denies_file_input(&self, cwd: &Path, tool: &str, input: &Value) -> bool {
         if self.deny.is_empty() {
             return false;
         }

@@ -15,3 +15,4 @@ mikmik_core = { package = "claude-code-rust", path = "../.." }
 mikmik-evals = { path = "../evals" }
 mikmik-gateway = { path = "../gateway" }
 mikmik-runner = { path = "../runner" }
+mikmik-screen = { path = "../screen" }

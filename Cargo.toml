@@ -7,6 +7,7 @@ resolver = "2"
 
 # The crates that this library and a crate above it both use.
 [workspace.dependencies]
+anyhow = "1"
 base64 = "0.22"
 # Bun's stringWidth and the ICU grapheme clusters, shared with the vendored ratatui.
 bun-width = { path = "vendor/bun-width" }
@@ -16,12 +17,17 @@ fancy-regex = "=0.16.2"
 # OTLP `gzip` compression; already in the lock through reqwest's decoders.
 flate2 = "=1.1.10"
 futures-util = "0.3"
+globset = "0.4"
 # The AWS SDK calls go out without reqwest, whose client always adds
 # `accept: */*`; these are the crates reqwest itself uses, at its locked versions.
 http = "=1.5.0"
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 indexmap = { version = "2", features = ["serde"] }
 libc = "0.2"
+# Already in the lock through tokio; lock guards without a poisoning path.
+parking_lot = "=0.12.5"
 pulldown-cmark = { version = "0.12", default-features = false }
+ratatui = { version = "0.29", features = ["unstable-rendered-line-info", "unstable-backend-writer"] }
 regex = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls", "gzip", "brotli", "deflate", "zstd"] }
 ring = "=0.17.14"
@@ -35,7 +41,10 @@ tokio-util = { version = "=0.7.20", features = ["rt"] }
 unicode-width = "0.2"
 uuid = { version = "1", features = ["v4", "serde"] }
 webpki-roots = "=1.0.11"
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+# Windows process, file-attribute, registry, Credential Manager and named-pipe
+# calls; already in the lock through tokio/mio, at its locked version.
+windows-sys = "=0.61.2"
+zip ={ version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 # Every part of MikMik that is not in a crate of `crates/`. The `claude`
 # binary is `crates/cli`.
@@ -63,7 +72,7 @@ explicit_builtin_cfgs_in_flags = "allow"
 
 [dependencies]
 aes = { version = "0.8", features = ["zeroize"] }
-anyhow = "1"
+anyhow = { workspace = true }
 fancy-regex = { workspace = true }
 base64 = { workspace = true }
 base64ct = "1"
@@ -84,15 +93,12 @@ encoding_rs = "=0.8.44"
 foldhash = "=0.2.0"
 flate2 = { workspace = true }
 futures-util = { workspace = true }
-globset = "0.4"
+globset = { workspace = true }
 http = { workspace = true }
 http-body-util = "=0.1.5"
 hyper = { version = "=1.12.0", default-features = false, features = ["client", "http1"] }
 hyper-util = { version = "=0.1.21", default-features = false, features = ["client-proxy", "tokio"] }
-# Dictionary word segmentation for prompt word motion in CJK and Thai text;
-# already in the lock through ripgrep's textwrap.
-icu_segmenter = { version = "2.3", default-features = false, features = ["compiled_data"] }
-image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+image = { workspace = true }
 indexmap = { workspace = true }
 jsonschema = { version = "=0.33.0", default-features = false }
 libc = { workspace = true }
@@ -100,8 +106,7 @@ p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"]
 p384 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
 p521 = { version = "0.13", default-features = false, features = ["ecdsa", "getrandom", "std"] }
 pkcs8 = { version = "0.10", features = ["pkcs5", "pem"] }
-# Already in the lock through tokio; lock guards without a poisoning path.
-parking_lot = "=0.12.5"
+parking_lot = { workspace = true }
 oxc_allocator = "=0.161.0"
 oxc_ast = { version = "=0.161.0", features = ["serialize"] }
 oxc_ast_visit = "=0.161.0"
@@ -111,7 +116,7 @@ oxc_semantic = "=0.161.0"
 oxc_span = "=0.161.0"
 oxc_syntax = "=0.161.0"
 pulldown-cmark = { workspace = true }
-ratatui = { version = "0.29", features = ["unstable-rendered-line-info", "unstable-backend-writer"] }
+ratatui = { workspace = true }
 # SIMD substring search and newline counting for Read, Edit and Write;
 # already in the lock through regex.
 memchr = "=2.8.3"
@@ -119,9 +124,6 @@ regex = { workspace = true }
 # Grep reads the pattern the way ripgrep's grep-regex does (line terminator
 # stripped, `\n` literals refused); already in the lock through `regex`.
 regex-syntax = "=0.8.11"
-# ECMAScript patterns for the reference's syntax grammars (`tui/markdown/hljs`);
-# already in the lock through boa_engine, which enables the same UTF-16 input.
-regress = { version = "=0.12.0", features = ["utf16"] }
 ring = { workspace = true }
 reqwest = { workspace = true }
 sec1 = { version = "0.7", features = ["der"] }
@@ -149,11 +151,8 @@ zip = { workspace = true }
 # already in the lock through reqwest's decoders, patched below.
 zstd = { version = "0.14", default-features = false }
 
-# Windows process, file-attribute, registry, Credential Manager and named-pipe
-# calls (`src/platform.rs`, `src/platform/`); already in the lock through
-# tokio/mio, at its locked version.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Wdk_System_Threading", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+windows-sys = { workspace = true, features = ["Wdk_System_Threading", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }

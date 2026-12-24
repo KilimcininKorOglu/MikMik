@@ -132,7 +132,7 @@ pub enum Reason {
 }
 
 impl Reason {
-    pub(crate) fn code(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
             Reason::ScopeNotDisplayable => "scope_not_displayable",
             Reason::RechallengedAfterReauth => "rechallenged_after_reauth",

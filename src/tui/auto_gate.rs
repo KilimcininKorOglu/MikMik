@@ -1,6 +1,8 @@
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
-use serde_json::Value;
+pub use mikmik_core::tui::auto_gate::{
+    approval_mode, closed_reason, entry_refusal, flag_cli, managed_disabled, managed_entry_disabled, managed_entry_refusal,
+};
 
 use crate::permissions::Mode;
 use crate::tools::Runtime;
@@ -90,61 +92,10 @@ static STATE: AtomicU8 = AtomicU8::new(UNCHECKED);
 /// the first poll, then `AVAILABLE` (in auto) or `UNAVAILABLE` (not).
 static SEEN_IN_AUTO: AtomicU8 = AtomicU8::new(UNCHECKED);
 static REARMED: AtomicBool = AtomicBool::new(false);
-static FLAG_CLI: AtomicBool = AtomicBool::new(false);
-
-pub fn set_flag_cli() {
-    FLAG_CLI.store(true, Ordering::SeqCst);
-}
 
 pub(super) async fn refresh_after_login(session_id: String) {
     crate::config::refresh_growthbook_after_login(&session_id).await;
     REARMED.store(true, Ordering::SeqCst);
-}
-
-pub fn closed_reason(model: &str) -> Option<&'static str> {
-    let by_settings = crate::config::with_settings_sources(|sources| sources.iter().any(|(_, source)| crate::classifier_rules::disables_auto_mode(source)));
-    let circuit_broken = crate::config::growthbook_feature("tengu_auto_mode_config")
-        .and_then(|config| config.get("enabled").and_then(Value::as_str).map(str::to_string))
-        .as_deref()
-        == Some("disabled");
-    if by_settings {
-        Some("auto mode disabled by settings")
-    } else if circuit_broken {
-        Some("auto mode is unavailable for your plan")
-    } else if !crate::model::supports_auto_mode(model) {
-        Some("auto mode unavailable for this model")
-    } else {
-        None
-    }
-}
-
-// A write may still be settling in the watcher. Check the composed policy
-// before committing the mode, not just when the next poll observes it.
-fn managed_entry_disabled() -> bool {
-    let current = crate::managed_settings::resolve().map(Value::Object);
-    crate::config::with_settings_sources(|sources| managed_disabled(sources, current.as_ref()))
-}
-
-fn managed_disabled(sources: &[(String, Value)], current: Option<&Value>) -> bool {
-    current.is_some_and(crate::classifier_rules::disables_auto_mode)
-        || sources.iter().any(|(name, source)| name == "policySettings" && crate::classifier_rules::disables_auto_mode(source))
-}
-
-pub fn managed_entry_refusal() -> Option<&'static str> {
-    managed_entry_disabled().then_some("auto mode disabled by settings")
-}
-
-pub fn entry_refusal(model: &str) -> Option<&'static str> {
-    managed_entry_refusal().or_else(|| closed_reason(model))
-}
-
-pub fn approval_mode(mode: Mode) -> Mode {
-    if mode == Mode::Auto && managed_entry_disabled() {
-        super::note_auto_mode_left_by_settings();
-        Mode::Manual
-    } else {
-        mode
-    }
 }
 
 pub(super) fn cycle(mode: Mode, bypass: bool, gateway: GatewayChoice) -> Mode {
@@ -204,7 +155,7 @@ fn check(rt: &Runtime, launch: bool) -> Option<&'static str> {
     if in_auto && launch && reason == "auto mode unavailable for this model" {
         return None;
     }
-    (in_auto || (FLAG_CLI.load(Ordering::SeqCst) && was_available)).then_some(reason)
+    (in_auto || (flag_cli() && was_available)).then_some(reason)
 }
 
 #[cfg(test)]

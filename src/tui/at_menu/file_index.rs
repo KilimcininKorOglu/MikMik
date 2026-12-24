@@ -6,7 +6,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use parking_lot::Mutex;
 
-pub(super) const LIMIT: usize = 15;
+pub const LIMIT: usize = 15;
 const TOP_LEVEL_CAP: usize = 100;
 const MAX_QUERY: usize = 64;
 const SCORE_MATCH: f64 = 16.0;
@@ -32,7 +32,7 @@ struct Rule {
 }
 
 #[derive(Default)]
-pub(super) struct Ignore {
+pub struct Ignore {
     rules: Vec<Rule>,
 }
 
@@ -128,7 +128,7 @@ fn apply_ignore(rules: &Ignore, paths: Vec<String>) -> Vec<String> {
     paths.into_iter().filter(|path| !testable(path) || !rules.ignores(path)).collect()
 }
 
-pub(super) struct Index {
+pub struct Index {
     paths: Vec<String>,
     original: Vec<Vec<u16>>,
     lower: Vec<Vec<u16>>,
@@ -187,7 +187,7 @@ impl Index {
         self.lower.push(lower);
     }
 
-    pub(super) fn search(&self, query: &str, limit: usize) -> Vec<(String, f64)> {
+    pub fn search(&self, query: &str, limit: usize) -> Vec<(String, f64)> {
         if limit == 0 {
             return Vec::new();
         }
@@ -333,7 +333,7 @@ fn top_level(paths: &[String]) -> Vec<String> {
     seen
 }
 
-pub(super) fn git_root(cwd: &Path) -> Option<PathBuf> {
+pub fn git_root(cwd: &Path) -> Option<PathBuf> {
     let mut dir = Some(cwd);
     while let Some(current) = dir {
         if std::fs::symlink_metadata(current.join(".git")).is_ok_and(|meta| meta.is_dir() || meta.is_file()) {
@@ -632,7 +632,7 @@ struct State {
 
 static STATE: std::sync::LazyLock<Mutex<State>> = std::sync::LazyLock::new(Mutex::default);
 
-pub(super) fn generation() -> u64 {
+pub fn generation() -> u64 {
     STATE.lock().generation
 }
 
@@ -641,7 +641,7 @@ fn defer_home_scan(cwd: &Path, home: &Path) -> bool {
         .is_some_and(|(cwd, home)| cwd == home)
 }
 
-pub(super) fn prewarm(cwd: &Path, additional: &[PathBuf]) {
+pub fn prewarm(cwd: &Path, additional: &[PathBuf]) {
     // On macOS the recursive fallback can prompt for Documents, Desktop, etc.
     // Wait for an actual file query when launched at home.
     if cfg!(target_os = "macos") && crate::platform::home_dir().is_some_and(|home| defer_home_scan(cwd, &home)) {
@@ -650,7 +650,7 @@ pub(super) fn prewarm(cwd: &Path, additional: &[PathBuf]) {
     refresh(cwd, additional);
 }
 
-pub(super) fn refresh(cwd: &Path, additional: &[PathBuf]) {
+pub fn refresh(cwd: &Path, additional: &[PathBuf]) {
     let mut state = STATE.lock();
     if state.refreshing {
         return;
@@ -722,7 +722,7 @@ pub(super) fn refresh(cwd: &Path, additional: &[PathBuf]) {
     });
 }
 
-pub(super) fn ranked(paths: Vec<String>) -> Vec<(String, f64)> {
+pub fn ranked(paths: Vec<String>) -> Vec<(String, f64)> {
     let shown: Vec<String> = paths.into_iter().take(LIMIT).collect();
     let count = shown.len().max(1) as f64;
     shown.into_iter().enumerate().map(|(at, path)| (path, at as f64 / count)).collect()

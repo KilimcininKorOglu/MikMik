@@ -56,7 +56,7 @@ pub enum StatusNotice {
 }
 
 impl StatusNotice {
-    pub(crate) fn state(&self) -> &'static str {
+    pub fn state(&self) -> &'static str {
         match self {
             StatusNotice::Consent(_) => "consent",
             StatusNotice::On => "on",
@@ -64,7 +64,7 @@ impl StatusNotice {
         }
     }
 
-    pub(crate) fn text(&self) -> &str {
+    pub fn text(&self) -> &str {
         match self {
             StatusNotice::Consent(text) => text,
             StatusNotice::On => "Advisor Tool (experimental) is on and may use more tokens · /advisor",

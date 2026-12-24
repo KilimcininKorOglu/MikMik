@@ -11,6 +11,7 @@ use bun_width::CharWidth;
 
 use super::markdown::{ansi_color, color, ContextPalette, Theme};
 use super::option_list::{self, Item, Row};
+pub use mikmik_core::tui::apply_settings::tildify;
 
 const LISTED: usize = 8;
 const SUMMARIZED: usize = 8;
@@ -779,17 +780,6 @@ fn tail(text: &str, budget: usize) -> String {
         start -= 1;
     }
     if start == 0 { text.to_string() } else { format!("\u{2026}{}", chars[start..].iter().collect::<String>()) }
-}
-
-pub fn tildify(path: &str) -> String {
-    let Some(home) = crate::platform::home_dir().map(|home| home.to_string_lossy().into_owned()) else { return path.to_string() };
-    if path == home {
-        "~".into()
-    } else if let Some(rest) = path.strip_prefix(&format!("{home}/")) {
-        format!("~/{rest}")
-    } else {
-        path.to_string()
-    }
 }
 
 fn replace_hidden(text: &str, tab: &str) -> String {

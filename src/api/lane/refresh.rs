@@ -37,14 +37,14 @@ const EXPORT_FAILED: &str = "Error getting AWS credentials from awsCredentialExp
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct AuthStatus {
-    pub(crate) authenticating: bool,
-    pub(crate) output: Vec<String>,
-    pub(crate) error: Option<String>,
-    pub(crate) error_source: Option<&'static str>,
+    pub authenticating: bool,
+    pub output: Vec<String>,
+    pub error: Option<String>,
+    pub error_source: Option<&'static str>,
 }
 
 impl AuthStatus {
-    pub(crate) fn shown(&self) -> Option<(&[String], Option<&str>)> {
+    pub fn shown(&self) -> Option<(&[String], Option<&str>)> {
         if !self.authenticating && self.error.is_none() {
             return None;
         }
@@ -448,8 +448,8 @@ static AWS: Aws = Aws { last_refresh_at: Mutex::new(None), helper: Memo::new(), 
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Exported {
-    pub(crate) creds: Creds,
-    pub(crate) expires_at_ms: Option<i64>,
+    pub creds: Creds,
+    pub expires_at_ms: Option<i64>,
 }
 
 fn helper_lifetime(expires_at_ms: Option<i64>, now_ms: i64) -> Duration {

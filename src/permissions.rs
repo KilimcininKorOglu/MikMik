@@ -123,12 +123,12 @@ impl Mode {
 
     /// Whether this mode grants no more than `other` does. Accept-edits is not
     /// counted as within auto mode.
-    pub(crate) fn within(self, other: Mode) -> bool {
+    pub fn within(self, other: Mode) -> bool {
         !(other == Mode::Auto && self == Mode::AcceptEdits) && self.breadth() <= other.breadth()
     }
 
     /// The modes a subagent's own declaration never overrides.
-    pub(crate) fn keeps_subagent_mode(self) -> bool {
+    pub fn keeps_subagent_mode(self) -> bool {
         matches!(self, Mode::BypassPermissions | Mode::AcceptEdits | Mode::Auto | Mode::Plan)
     }
 }
@@ -149,7 +149,7 @@ pub struct SubagentModeGuards {
 }
 
 impl SubagentModeGuards {
-    pub(crate) fn current() -> Self {
+    pub fn current() -> Self {
         SubagentModeGuards {
             restrict_personal: crate::config::env_flag("CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG") == Some(true),
             held_to_auto: crate::env_registry::env_bool("CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO"),
@@ -224,7 +224,7 @@ pub struct Rule {
     pub spec: Option<String>,
     pub raw: String,
     pub source: &'static str,
-    pub(crate) base: Option<PathBuf>,
+    pub base: Option<PathBuf>,
 }
 
 impl Rule {
@@ -356,7 +356,7 @@ impl Rule {
         wildcard_match(spec, &rule_candidate(tool, input))
     }
 
-    pub(crate) fn param_matches(&self, tool: &str, input: &Value) -> bool {
+    pub fn param_matches(&self, tool: &str, input: &Value) -> bool {
         if self.tool != tool {
             return false;
         }
@@ -796,7 +796,7 @@ pub struct PermissionPolicy {
     pub cwd: PathBuf,
     pub root: PathBuf,
     pub additional_dirs: Vec<PathBuf>,
-    pub(crate) host_directory_sources: HashMap<PathBuf, &'static str>,
+    pub host_directory_sources: HashMap<PathBuf, &'static str>,
     pub interactive: bool,
     pub model: String,
     pub plan_file: Option<PathBuf>,
@@ -804,10 +804,10 @@ pub struct PermissionPolicy {
     pub bypass_available: bool,
     pub shell_ready: bool,
     pub server_classifier_role: Option<crate::classifier::server::Role>,
-    pub(crate) caller_classifies_web_calls: Vec<&'static str>,
-    pub(crate) stripped_dangerous: Option<Vec<Rule>>,
+    pub caller_classifies_web_calls: Vec<&'static str>,
+    pub stripped_dangerous: Option<Vec<Rule>>,
     strip_held: bool,
-    pub(crate) bash_command_clamps: Vec<Vec<String>>,
+    pub bash_command_clamps: Vec<Vec<String>>,
     /// Managed `permissions.webFetchAllowRulesSkipAsk`: a site that a managed
     /// `WebFetch(domain:…)` allow rule names is fetched past a managed
     /// whole-tool `WebFetch` ask rule.
@@ -853,7 +853,7 @@ impl PermissionPolicy {
         }
     }
 
-    pub(crate) fn derived(&self, mode: Mode) -> Self {
+    pub fn derived(&self, mode: Mode) -> Self {
         let (schema_changes, _) = tokio::sync::watch::channel(self.schema_revision());
         let mut derived = Self {
             mode,
@@ -966,15 +966,15 @@ impl PermissionPolicy {
         WEB_TOOLS.contains(&tool) && cowork_session() || matches!(tool, "Bash" | "Monitor" | "PowerShell")
     }
 
-    pub(crate) fn schema_revision(&self) -> u64 {
+    pub fn schema_revision(&self) -> u64 {
         *self.schema_changes.borrow()
     }
 
-    pub(crate) fn subscribe_schema_changes(&self) -> tokio::sync::watch::Receiver<u64> {
+    pub fn subscribe_schema_changes(&self) -> tokio::sync::watch::Receiver<u64> {
         self.schema_changes.subscribe()
     }
 
-    pub(crate) fn notify_schema_rules_changed(&mut self) {
+    pub fn notify_schema_rules_changed(&mut self) {
         let revision = self.schema_revision().checked_add(1).expect("policy schema revision exhausted");
         self.schema_changes.send_replace(revision);
     }
@@ -1265,7 +1265,7 @@ impl PermissionPolicy {
         (asks && self.unattended_denial(cwd, tool, input).is_some_and(|denial| denial.reason_type == Some("safetyCheck"))).then_some(Decision::Ask)
     }
 
-    pub(crate) fn matched_rule(&self, cwd: &Path, tool: &str, input: &Value, deny: bool) -> Option<String> {
+    pub fn matched_rule(&self, cwd: &Path, tool: &str, input: &Value, deny: bool) -> Option<String> {
         let file = file_rules::FileRulePath::new(cwd, &self.root, &self.additional_dirs, tool, input);
         let rule = if deny {
             file_rules::matching_restriction_cached(&self.rule_cache, &self.deny, tool, input, file.as_ref(), true)?
@@ -1364,7 +1364,7 @@ impl PermissionPolicy {
         denial.kind == "user-rejected" && (denial.code == "unknown" || denial.code == "workingDir" || denial.code.starts_with("bashMiss"))
     }
 
-    pub(crate) fn hook_can_answer(&self, cwd: &Path, tool: &str, input: &Value, denied: &Denial) -> bool {
+    pub fn hook_can_answer(&self, cwd: &Path, tool: &str, input: &Value, denied: &Denial) -> bool {
         let _memo = BashMemo::scope();
         self.mode == Mode::Default && tool != "DesignSync" && !crate::prompt_tool::prompts_off()
             && Self::was_an_ask(denied) && matches!(self.judge_inner(cwd, tool, input, false, true), Verdict::Ask)
@@ -2025,7 +2025,7 @@ impl PermissionPolicy {
         Verdict::Deny(read_denial(&self.cwd, raw))
     }
 
-    pub(crate) fn dont_ask_denial(&self, tool: &str) -> Denial {
+    pub fn dont_ask_denial(&self, tool: &str) -> Denial {
         Denial {
             message: format!(
                 "Permission to use {tool} has been denied because Claude Code is running in \
@@ -2531,7 +2531,7 @@ impl PermissionPolicy {
         }
     }
 
-    pub(crate) fn deny_rule_denial(&self, rule: &Rule, tool: &str, input: &Value) -> Denial {
+    pub fn deny_rule_denial(&self, rule: &Rule, tool: &str, input: &Value) -> Denial {
         if rule.spec.is_none() {
             return Denial {
                 message: format!("Permission to use {tool} has been denied."),

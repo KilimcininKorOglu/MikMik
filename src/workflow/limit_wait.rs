@@ -76,7 +76,7 @@ pub struct LimitWait<H: Host> {
 }
 
 impl<H: Host> LimitWait<H> {
-    pub(crate) fn new(host: Arc<H>) -> Self {
+    pub fn new(host: Arc<H>) -> Self {
         Self { host, state: Arc::default() }
     }
 
@@ -84,11 +84,11 @@ impl<H: Host> LimitWait<H> {
         self.state.lock().unwrap_or_else(|error| error.into_inner())
     }
 
-    pub(crate) fn status(&self) -> Option<Status> {
+    pub fn status(&self) -> Option<Status> {
         self.lock().pause.as_ref().map(|pause| pause.status)
     }
 
-    pub(crate) async fn when_clear(&self) {
+    pub async fn when_clear(&self) {
         loop {
             let ended = match &self.lock().pause {
                 Some(pause) => pause.ended.clone(),
@@ -98,7 +98,7 @@ impl<H: Host> LimitWait<H> {
         }
     }
 
-    pub(crate) fn join(&self, limits: &Limits, daily_cap_paused: bool) -> Join {
+    pub fn join(&self, limits: &Limits, daily_cap_paused: bool) -> Join {
         if self.host.aborted() {
             return Join::Aborted;
         }

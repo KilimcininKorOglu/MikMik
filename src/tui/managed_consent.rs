@@ -6,22 +6,13 @@ use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifier
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use super::markdown::Theme;
 use super::permission_dialog::wrap_runs;
 use crate::managed_settings::{json_text, script_digest, Dangerous, Entries, ScriptSize};
 
-type Doc = Map<String, Value>;
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Answer {
-    Approved,
-    Rejected,
-    Unanswered,
-    Superseded,
-    NoSurface,
-}
+pub use mikmik_core::tui::managed_consent::{Answer, Doc};
 
 const NOT_APPROVED: &str = "Managed settings were not approved; exiting without applying them.";
 

@@ -517,7 +517,7 @@ impl AnsiStdout {
         AnsiStdout::with_links(links_supported())
     }
 
-    pub(crate) fn inline(links: bool) -> Self {
+    pub fn inline(links: bool) -> Self {
         let mut writer = Self::with_links(links);
         writer.inline = true;
         writer.painter.classic = Some(true);

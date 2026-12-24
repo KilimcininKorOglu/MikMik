@@ -88,7 +88,6 @@ pub mod commands;
 pub mod command_availability;
 pub mod cmd_purge;
 pub mod checkpoints;
-pub mod cmd_apply_settings;
 pub mod cmd_import_conversations;
 pub mod cmd_mcp_client_secret;
 pub mod channels;
@@ -203,6 +202,7 @@ pub mod plugin_containment;
 pub mod util;
 pub mod keybindings;
 pub mod feedback;
+#[path = "fleetview/shared.rs"]
 pub mod fleetview;
 pub mod fleet_pr;
 pub mod gh_standin;
@@ -227,6 +227,7 @@ pub mod policy_limits;
 pub mod powershell_guard;
 pub mod managed_jws;
 pub mod mcp_serve;
+#[path = "setup_token/shared.rs"]
 pub mod setup_token;
 pub mod mcp_oauth;
 pub mod startup_fetch;
@@ -238,6 +239,7 @@ pub mod desktop_launch;
 pub mod model;
 pub mod model_switch;
 pub mod notify;
+#[path = "onboarding/shared.rs"]
 pub mod onboarding;
 pub mod output;
 pub mod output_style;
@@ -304,6 +306,7 @@ pub mod tips;
 pub mod transcript;
 pub mod turn_reminders;
 pub mod tmux_probe;
+#[path = "tui/shared/mod.rs"]
 pub mod tui;
 pub mod quota;
 pub mod quota_state;
@@ -3134,13 +3137,13 @@ static SESSION_END_PROMPT_INPUT: AtomicBool = AtomicBool::new(false);
 
 static PLUGIN_AGENT_NOTICE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
-pub(crate) fn plugin_agent_launch_notice() -> Option<&'static str> {
+pub fn plugin_agent_launch_notice() -> Option<&'static str> {
     PLUGIN_AGENT_NOTICE.get().map(String::as_str)
 }
 
 static AGENT_HELD_BACK_NOTICE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
-pub(crate) fn agent_held_back_notice() -> Option<&'static str> {
+pub fn agent_held_back_notice() -> Option<&'static str> {
     AGENT_HELD_BACK_NOTICE.get().map(String::as_str)
 }
 
@@ -3172,7 +3175,7 @@ fn take_relaunch_session_add_dirs(non_interactive: bool) -> Vec<String> {
     }
 }
 
-pub(crate) fn relaunch_session_add_dirs_env(policy: &PermissionPolicy, cwd: &Path) -> Option<(&'static str, String)> {
+pub fn relaunch_session_add_dirs_env(policy: &PermissionPolicy, cwd: &Path) -> Option<(&'static str, String)> {
     let configured: Vec<PathBuf> = config::settings_sources().iter()
         .flat_map(|(_, settings)| {
             settings.pointer("/permissions/additionalDirectories").and_then(Value::as_array).into_iter().flatten()
@@ -3206,7 +3209,7 @@ fn resumed_model(records: &[Value]) -> Option<String> {
     records.iter().rev().find_map(|record| model_switch::reply_model(record, custom_endpoint)).map(str::to_string)
 }
 
-fn mark_prompt_input_exit() {
+pub fn mark_prompt_input_exit() {
     SESSION_END_PROMPT_INPUT.store(true, Ordering::SeqCst);
 }
 
@@ -3253,7 +3256,7 @@ async fn run_session_end_hooks(reason: &str) {
 static SESSION_START_MODEL: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 static SESSION_START_SOURCE: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
-pub(crate) fn note_resumed_session_start() {
+pub fn note_resumed_session_start() {
     let _ = SESSION_START_SOURCE.set("resume");
 }
 
@@ -3276,7 +3279,7 @@ fn restart_without_start_hooks_does_not_reparse_the_transcript() {
     assert!(fields.is_empty());
 }
 
-pub(crate) async fn run_session_start(hooks: &HookRunner, session_id: &str, cwd: &Path, stream_json: bool) -> bool {
+pub async fn run_session_start(hooks: &HookRunner, session_id: &str, cwd: &Path, stream_json: bool) -> bool {
     let mut session_hooks: Vec<hooks::HookRecord> = Vec::new();
     let mut payload = serde_json::Map::new();
     payload.insert("session_id".into(), json!(session_id));
@@ -9660,7 +9663,7 @@ async fn end_stream_session(rt: &Arc<Runtime>, budget_limit: Option<f64>) {
     }
 }
 
-fn record_cost_state(rt: &Arc<Runtime>) {
+pub fn record_cost_state(rt: &Arc<Runtime>) {
     let total = *rt.total_cost.lock().unwrap();
     // The cost-state record reports the whole session, subagent requests
     // included, so it takes the shared tally rather than the main thread's.
@@ -9696,12 +9699,12 @@ fn record_plan_mode(session: &mut session::Session, sections: &prompt::EnvSectio
     );
 }
 
-pub(crate) struct PromptHook {
-    pub(crate) run: hooks::HookRun,
+pub struct PromptHook {
+    pub run: hooks::HookRun,
     uuid: String,
-    pub(crate) prompt_id: String,
-    pub(crate) ending: Option<(serde_json::Value, bool)>,
-    pub(crate) rewritten: Option<String>,
+    pub prompt_id: String,
+    pub ending: Option<(serde_json::Value, bool)>,
+    pub rewritten: Option<String>,
 }
 
 impl PromptHook {
@@ -9712,11 +9715,11 @@ impl PromptHook {
     }
 }
 
-pub(crate) async fn run_prompt_hook(rt: &Arc<Runtime>, prompt: &str, session_id: &str) -> PromptHook {
+pub async fn run_prompt_hook(rt: &Arc<Runtime>, prompt: &str, session_id: &str) -> PromptHook {
     prompt_hook_for(rt, prompt, session_id, None, Vec::new()).await
 }
 
-pub(crate) async fn run_prompt_hook_with_media(rt: &Arc<Runtime>, prompt: &str, session_id: &str, media: Vec<crate::mods::media::Item>) -> PromptHook {
+pub async fn run_prompt_hook_with_media(rt: &Arc<Runtime>, prompt: &str, session_id: &str, media: Vec<crate::mods::media::Item>) -> PromptHook {
     prompt_hook_for(rt, prompt, session_id, None, media).await
 }
 
@@ -9881,7 +9884,7 @@ async fn fork_dispatch_stop_hooks(rt: &Arc<Runtime>, messages: &[Message], last:
     stop
 }
 
-pub(crate) async fn run_expansion_hook(rt: &Arc<Runtime>, name: &str, args: &str, source: &str, prompt_id: Option<&str>) -> Option<PromptHook> {
+pub async fn run_expansion_hook(rt: &Arc<Runtime>, name: &str, args: &str, source: &str, prompt_id: Option<&str>) -> Option<PromptHook> {
     if !rt.hooks.has(HookEvent::UserPromptExpansion) {
         return None;
     }
@@ -10098,7 +10101,7 @@ fn insert_agent_mentions(message: &mut api::Message, mentions: &[agent_mentions:
 
 const NO_CONTENT: &str = "(no content)";
 
-pub(crate) fn rewritten_text(text: &str) -> String {
+pub fn rewritten_text(text: &str) -> String {
     if text.trim().is_empty() { NO_CONTENT.to_string() } else { text.to_string() }
 }
 
@@ -10177,7 +10180,7 @@ fn record_startup_attachments(
     }
 }
 
-pub(crate) fn record_section_attachments(
+pub fn record_section_attachments(
     rt: &Runtime,
     session: &mut session::Session,
     model: &str,
@@ -10864,7 +10867,7 @@ async fn run_command(command: Command, settings: Option<&str>, sources: Option<&
             }
             Ok(design_login::run(&rest).await)
         }
-        Command::ApplyProjectSettings { rest } => Ok(cmd_apply_settings::run(&rest)),
+        Command::ApplyProjectSettings { rest } => Ok((programs::screen().apply_project_settings)(&rest)),
         Command::ImportConversations { rest } => Ok(cmd_import_conversations::run(&rest)),
         Command::AutoMode { rest }
             if rest.first().is_some_and(|word| word == "critique")

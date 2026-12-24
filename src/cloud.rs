@@ -516,13 +516,13 @@ async fn environment_id(token: &str, org: &str, cwd: &Path) -> Result<String, St
 }
 
 pub struct EnvironmentCreateError {
-    pub(crate) status: Option<u16>,
-    pub(crate) code: Option<String>,
-    pub(crate) text: String,
+    pub status: Option<u16>,
+    pub code: Option<String>,
+    pub text: String,
 }
 
 impl EnvironmentCreateError {
-    pub(crate) fn forbidden_with(&self, code: &str) -> bool {
+    pub fn forbidden_with(&self, code: &str) -> bool {
         self.status == Some(403) && self.code.as_deref() == Some(code)
     }
 }
@@ -600,7 +600,7 @@ pub struct RemoteRepo {
 }
 
 impl RemoteRepo {
-    pub(crate) fn slug(&self) -> String {
+    pub fn slug(&self) -> String {
         format!("{}/{}", self.owner, self.name)
     }
 }
@@ -1295,12 +1295,12 @@ pub struct Fetched {
 }
 
 impl Fetched {
-    pub(crate) fn holds(&self, uuid: &str) -> bool {
+    pub fn holds(&self, uuid: &str) -> bool {
         self.records.iter().any(|record| record.get("uuid").and_then(Value::as_str) == Some(uuid))
     }
 
     #[cfg(test)]
-    pub(crate) fn of_records(records: Vec<Value>) -> Fetched {
+    pub fn of_records(records: Vec<Value>) -> Fetched {
         Fetched { records, branch: None, bridge: false, summarized: false, origin_elsewhere: None }
     }
 }

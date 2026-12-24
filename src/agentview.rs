@@ -49,7 +49,7 @@ pub struct Args {
     pub model: Option<String>,
     settings: Option<String>,
     setting_sources: Option<String>,
-    pub(crate) worker_flags: Vec<String>,
+    pub worker_flags: Vec<String>,
 }
 
 pub fn parse_args(rest: &[String]) -> Result<Args, String> {
@@ -128,7 +128,7 @@ pub fn parse_args(rest: &[String]) -> Result<Args, String> {
 }
 
 impl Args {
-    pub(crate) fn fleet_respawn_flags(&self, cwd: &Path, mentioned: Option<&str>) -> (String, Vec<String>) {
+    pub fn fleet_respawn_flags(&self, cwd: &Path, mentioned: Option<&str>) -> (String, Vec<String>) {
         let mut values: Vec<(&str, &str)> = Vec::new();
         let mut switches: Vec<&str> = Vec::new();
         let mut index = 0;

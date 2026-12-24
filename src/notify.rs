@@ -25,7 +25,7 @@ pub struct Notification {
 }
 
 impl Notification {
-    pub(crate) fn new(message: impl Into<String>, notification_type: &'static str) -> Self {
+    pub fn new(message: impl Into<String>, notification_type: &'static str) -> Self {
         Notification { message: message.into(), notification_type, title: None }
     }
 }
@@ -438,17 +438,17 @@ pub struct IdleScene {
 }
 
 impl IdleCue {
-    pub(crate) fn completed(&mut self, now: Instant) {
+    pub fn completed(&mut self, now: Instant) {
         self.completed = Some(now);
         self.waiting_for_agents = false;
         self.due = Some(now + idle_threshold());
     }
 
-    pub(crate) fn due(&self) -> Option<Instant> {
+    pub fn due(&self) -> Option<Instant> {
         self.due
     }
 
-    pub(crate) fn poll(&mut self, now: Instant, scene: &IdleScene) -> bool {
+    pub fn poll(&mut self, now: Instant, scene: &IdleScene) -> bool {
         if scene.loading {
             self.due = None;
             self.waiting_for_agents = false;
@@ -491,12 +491,12 @@ pub struct DialogCue {
 }
 
 impl DialogCue {
-    pub(crate) fn shown(notification: Notification, now: Instant) -> Self {
+    pub fn shown(notification: Notification, now: Instant) -> Self {
         reveal_bell();
         DialogCue { notification, shown: now, next_check: now + DIALOG_IDLE, sent: false }
     }
 
-    pub(crate) fn poll(&mut self, now: Instant, last_interaction: Instant) -> Option<Notification> {
+    pub fn poll(&mut self, now: Instant, last_interaction: Instant) -> Option<Notification> {
         if self.sent || now < self.next_check {
             return None;
         }
@@ -529,7 +529,7 @@ pub struct AgentWatch {
 }
 
 impl AgentWatch {
-    pub(crate) fn new(cwd: &std::path::Path) -> Self {
+    pub fn new(cwd: &std::path::Path) -> Self {
         let loaded = crate::config::load_settings(cwd, None, None, false);
         let hooks = crate::config::session_hooks(cwd, &loaded);
         let hooks = Arc::new(HookRunner::new(hooks, cwd.to_path_buf(), true).gated_by_trust(true, cwd));
@@ -541,17 +541,17 @@ impl AgentWatch {
         AgentWatch { bands: Default::default(), hooks, session }
     }
 
-    pub(crate) fn observe<'a>(&mut self, rows: impl IntoIterator<Item = AgentRow<'a>>) {
+    pub fn observe<'a>(&mut self, rows: impl IntoIterator<Item = AgentRow<'a>>) {
         for notification in transitions(&mut self.bands, rows) {
             send_from(self.hooks.clone(), self.session.clone(), notification);
         }
     }
 
-    pub(crate) fn send(&self, notification: Notification) {
+    pub fn send(&self, notification: Notification) {
         send_from(self.hooks.clone(), self.session.clone(), notification);
     }
 
-    pub(crate) fn session_id(&self) -> &str {
+    pub fn session_id(&self) -> &str {
         self.session.get("session_id").and_then(Value::as_str).unwrap_or_default()
     }
 }

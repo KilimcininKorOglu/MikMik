@@ -191,7 +191,7 @@ pub struct HookCommand {
     #[serde(skip)]
     pub managed: bool,
     #[serde(skip)]
-    pub(crate) settings_origin: Option<&'static str>,
+    pub settings_origin: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -1522,12 +1522,12 @@ impl PluginOrder {
         }
     }
 
-    pub(crate) fn from_sources(sources: &[(String, Value)]) -> PluginOrder {
+    pub fn from_sources(sources: &[(String, Value)]) -> PluginOrder {
         let find = |name: &str| sources.iter().rev().find(|(source, _)| source == name).map(|(_, doc)| doc);
         Self::from_docs(find("policySettings"), find("userSettings")).seat()
     }
 
-    pub(crate) fn seats_sec_default(&self, managed_mcp: bool, organization: Option<&str>) -> bool {
+    pub fn seats_sec_default(&self, managed_mcp: bool, organization: Option<&str>) -> bool {
         match self.prepend.as_ref().filter(|_| self.from == OrderSource::Policy) {
             Some(list) => list.contains_key(SEC_DEFAULT_PLUGIN),
             None => self.policy_present || managed_mcp || matches!(organization, Some("team" | "enterprise")),
@@ -1551,11 +1551,11 @@ impl PluginOrder {
         self
     }
 
-    pub(crate) fn sec_default_enabled(&self) -> bool {
+    pub fn sec_default_enabled(&self) -> bool {
         !self.sec_default_off
     }
 
-    pub(crate) fn place(&self, id: &str) -> (u8, u8, usize) {
+    pub fn place(&self, id: &str) -> (u8, u8, usize) {
         let id = canonical_plugin_id(id);
         let managed = self.managed.contains(id);
         let applies = match self.from {
@@ -1591,7 +1591,7 @@ impl PluginOrder {
         (PluginTier::User as u8, 0, 0)
     }
 
-    pub(crate) fn arrange<T>(&self, items: &mut [T], id: impl Fn(&T) -> &str) {
+    pub fn arrange<T>(&self, items: &mut [T], id: impl Fn(&T) -> &str) {
         if items.is_sorted_by_key(|item| self.place(id(item))) {
             return;
         }
@@ -5014,13 +5014,13 @@ mod rule_reads_tests {
 pub struct InstructionReader(MemoryLoader);
 
 impl InstructionReader {
-    pub(crate) fn new(cwd: &Path) -> InstructionReader {
+    pub fn new(cwd: &Path) -> InstructionReader {
         InstructionReader(MemoryLoader::new(cwd))
     }
 
     /// The file and its imports, or nothing when it is excluded, missing,
     /// blank or already read.
-    pub(crate) fn read(&mut self, path: &Path, kind: MemoryKind) -> Vec<MemoryFile> {
+    pub fn read(&mut self, path: &Path, kind: MemoryKind) -> Vec<MemoryFile> {
         let start = self.0.out.len();
         self.0.load(path, kind, false, 0, None);
         self.0.out.split_off(start)

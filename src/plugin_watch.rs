@@ -29,9 +29,9 @@ pub enum Repeat {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Line {
-    pub(crate) plugin: String,
-    pub(crate) text: String,
-    pub(crate) repeat: Repeat,
+    pub plugin: String,
+    pub text: String,
+    pub repeat: Repeat,
 }
 
 static LINES: Mutex<Vec<Line>> = Mutex::new(Vec::new());

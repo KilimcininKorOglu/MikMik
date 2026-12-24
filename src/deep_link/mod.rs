@@ -41,9 +41,9 @@ fn url_scheme_launch() -> i32 {
 }
 
 pub struct LaunchPrompt {
-    pub(crate) from_link: bool,
-    pub(crate) length: usize,
-    pub(crate) text: Option<String>,
+    pub from_link: bool,
+    pub length: usize,
+    pub text: Option<String>,
 }
 
 static LAUNCH_PROMPT: OnceLock<LaunchPrompt> = OnceLock::new();
@@ -53,11 +53,11 @@ pub fn launch_prompt() -> Option<&'static LaunchPrompt> {
 }
 
 pub struct LaunchFlags<'a> {
-    pub(crate) origin: bool,
-    pub(crate) prefill_b64: Option<&'a str>,
-    pub(crate) cwd_b64: Option<&'a str>,
-    pub(crate) repo: Option<&'a str>,
-    pub(crate) last_fetch: Option<&'a str>,
+    pub origin: bool,
+    pub prefill_b64: Option<&'a str>,
+    pub cwd_b64: Option<&'a str>,
+    pub repo: Option<&'a str>,
+    pub last_fetch: Option<&'a str>,
 }
 
 fn decode_b64url(text: &str) -> String {

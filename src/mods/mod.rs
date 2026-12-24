@@ -158,7 +158,7 @@ pub struct Session {
 }
 
 impl Session {
-    pub(crate) fn of(rt: &Arc<crate::tools::Runtime>, session_id: &str) -> Self {
+    pub fn of(rt: &Arc<crate::tools::Runtime>, session_id: &str) -> Self {
         Self {
             cwd: rt.cwd(),
             session_id: session_id.to_string(),
@@ -2721,7 +2721,7 @@ impl Drop for ToolRun {
 }
 
 impl ToolRun {
-    pub(crate) async fn finish(mut self, text: &str, is_error: bool) -> ToolAnswer {
+    pub async fn finish(mut self, text: &str, is_error: bool) -> ToolAnswer {
         let mut made = json!({ "ref": CORE_REF, "result": text, "text": text });
         if is_error {
             made["isError"] = json!(true);

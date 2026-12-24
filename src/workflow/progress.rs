@@ -20,7 +20,7 @@ pub(super) const MAX_AGENT_ATTEMPTS: u8 = 6;
 #[derive(Default)]
 pub struct Attempt {
     state: AtomicU8,
-    pub(crate) abort: Arc<AtomicBool>,
+    pub abort: Arc<AtomicBool>,
 }
 
 impl Attempt {
@@ -37,7 +37,7 @@ impl Attempt {
             || (!self.abort.load(Ordering::SeqCst) && self.request(AgentAction::Skip))
     }
 
-    pub(crate) fn claim_result(&self) -> bool {
+    pub fn claim_result(&self) -> bool {
         self.state.compare_exchange(ACTIVE, FINISHED, Ordering::SeqCst, Ordering::SeqCst).is_ok()
     }
 
@@ -74,7 +74,7 @@ impl Rows {
         self.agents.values().filter(|agent| agent.skipped).count()
     }
 
-    pub(crate) fn phase_views(&self) -> Vec<PhaseView> {
+    pub fn phase_views(&self) -> Vec<PhaseView> {
         let mut groups: Vec<(usize, String, Vec<usize>)> = Vec::new();
         if self.agents.values().any(|agent| agent.phase_index.is_some()) {
             for (&index, agent) in &self.agents {
@@ -131,7 +131,7 @@ impl Rows {
         PhaseView { title: title.to_string(), status, agents: agents.to_vec(), done }
     }
 
-    pub(crate) fn agent_totals(views: &[PhaseView], scheduled: usize) -> (usize, usize) {
+    pub fn agent_totals(views: &[PhaseView], scheduled: usize) -> (usize, usize) {
         let done = views.iter().map(|view| view.done).sum::<usize>();
         let listed = views.iter().map(|view| view.agents.len()).sum::<usize>();
         (done, scheduled.max(listed).max(done))
@@ -194,7 +194,7 @@ pub struct Agent {
 }
 
 impl Agent {
-    pub(crate) fn controllable(&self) -> bool {
+    pub fn controllable(&self) -> bool {
         self.state == State::Running && self.control.as_ref().is_some_and(|attempt| attempt.state.load(Ordering::SeqCst) == ACTIVE)
     }
 
@@ -236,7 +236,7 @@ impl Tracker {
         Self { session: session.to_string(), rows: Mutex::new((rows, false)), limit_wait: Mutex::new(None) }
     }
 
-    pub(crate) fn limit_wait(&self) -> Option<super::limit_wait::Status> {
+    pub fn limit_wait(&self) -> Option<super::limit_wait::Status> {
         *self.limit_wait.lock().unwrap_or_else(|error| error.into_inner())
     }
 
@@ -284,7 +284,7 @@ impl Tracker {
         }
     }
 
-    pub(crate) fn started(&self, index: usize, agent_id: &str, attempt: Arc<Attempt>) {
+    pub fn started(&self, index: usize, agent_id: &str, attempt: Arc<Attempt>) {
         self.update(index, |agent, now| {
             agent.state = State::Running;
             agent.agent_id = Some(agent_id.to_string());
@@ -293,7 +293,7 @@ impl Tracker {
         });
     }
 
-    pub(crate) fn usage(&self, index: usize, tokens: u64, tool_calls: u64) {
+    pub fn usage(&self, index: usize, tokens: u64, tool_calls: u64) {
         self.update(index, |agent, _| agent.accrue(tokens, tool_calls));
     }
 

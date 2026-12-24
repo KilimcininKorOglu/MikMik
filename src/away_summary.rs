@@ -454,7 +454,7 @@ impl Away {
     }
 
     #[cfg(test)]
-    pub(crate) fn watch_trigger_at(&mut self, path: std::path::PathBuf) {
+    pub fn watch_trigger_at(&mut self, path: std::path::PathBuf) {
         self.setting = true;
         self.enabled = true;
         self.trigger = Some(TriggerWatch::start(path));

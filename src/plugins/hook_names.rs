@@ -9,11 +9,11 @@ pub struct LeftOut {
 }
 
 impl LeftOut {
-    pub(crate) fn message(&self) -> String {
+    pub fn message(&self) -> String {
         format!("Its hooks.json hooks do not run. \"{}\" holds the same plugin name and comes first", shown(&self.held_by))
     }
 
-    pub(crate) fn guidance(&self) -> String {
+    pub fn guidance(&self) -> String {
         format!(
             "One plugin per name runs hooks.json hooks, so this copy's run only while \"{}\" is disabled. Disable or uninstall the copy you don't need",
             shown(&self.held_by)
@@ -42,7 +42,7 @@ pub struct Names {
 }
 
 impl Names {
-    pub(crate) fn claim(&mut self, source: &str) -> Option<String> {
+    pub fn claim(&mut self, source: &str) -> Option<String> {
         let name = name_of(source);
         if let Some(holder) = self.claimed.get(name) {
             return Some(holder.clone());

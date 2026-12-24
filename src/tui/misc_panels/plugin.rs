@@ -2269,21 +2269,9 @@ fn footer(out: &mut Vec<Line<'static>>, text: &str, inner: usize, theme: &Theme)
     wrapped(out, "  ", text, inner, theme.dim_style().add_modifier(Modifier::ITALIC));
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Owner {
-    Settings,
-    Synced,
-    Plugin,
-}
-
-pub struct SkillStat {
-    pub(crate) name: String,
-    pub(crate) source: String,
-    pub(crate) owner: Owner,
-    pub(crate) uses: i64,
-    pub(crate) days: Option<i64>,
-    pub(crate) listing_tokens: Option<u64>,
-}
+#[cfg(test)]
+use mikmik_core::tui::misc_panels::compact_count;
+pub use mikmik_core::tui::misc_panels::{listing_cost, Owner, SkillStat};
 
 pub fn skill_stats(cwd: &Path, model: &str) -> Vec<SkillStat> {
     use crate::commands::CommandScope;
@@ -2377,24 +2365,6 @@ fn utf16_prefix(text: &str, units: usize) -> &str {
         }
     }
     text
-}
-
-pub fn listing_cost(tokens: u64) -> String {
-    if tokens < 20 {
-        return "< 20".into();
-    }
-    format!("~{}", compact_count((tokens as f64 / 10.0).round() as u64 * 10))
-}
-
-fn compact_count(n: u64) -> String {
-    let Some((div, unit)) = [(1_000_000_000_000u64, 't'), (1_000_000_000, 'b'), (1_000_000, 'm'), (1_000, 'k')]
-        .into_iter()
-        .find(|(div, _)| n >= *div)
-    else {
-        return n.to_string();
-    };
-    let tenths = (n as u128 * 10 + u128::from(div / 2)) / u128::from(div);
-    format!("{}.{}{unit}", tenths / 10, tenths % 10).replacen(".0", "", 1)
 }
 
 use crate::util::plural_s as plural;

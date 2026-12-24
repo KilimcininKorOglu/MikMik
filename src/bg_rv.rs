@@ -331,7 +331,7 @@ pub struct Needs {
 }
 
 impl Needs {
-    pub(crate) fn text(text: impl Into<String>) -> Self {
+    pub fn text(text: impl Into<String>) -> Self {
         Needs { text: text.into(), overlay: false, questions: None }
     }
 }
@@ -547,7 +547,7 @@ mod needs_bridge_tests {
 pub struct StartupDialogBlock(Option<DialogMark>);
 
 impl StartupDialogBlock {
-    pub(crate) fn mark() -> Self {
+    pub fn mark() -> Self {
         StartupDialogBlock(mark_startup_dialog_blocked(None))
     }
 }

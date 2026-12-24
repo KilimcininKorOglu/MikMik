@@ -30,7 +30,7 @@ enum State {
 static STATE: Mutex<State> = Mutex::new(State::Idle);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Decision {
+pub enum Decision {
     None,
     PendingAlive,
     Strike,
@@ -206,16 +206,16 @@ fn reason_is_fullscreen(reason: &str) -> bool {
     matches!(reason, "env_on" | "bg_forced_on") || WATCHED.contains(&reason)
 }
 
-pub(super) fn crash_auto_off() -> bool {
+pub fn crash_auto_off() -> bool {
     CRASH_AUTO_OFF.load(Ordering::Relaxed)
 }
 
-pub(super) fn turned_off_here() -> bool {
+pub fn turned_off_here() -> bool {
     crate::config::read_global_root().get(DISABLED).and_then(|value| value.get("version")).and_then(Value::as_str)
         == Some(crate::config::VERSION)
 }
 
-pub(super) fn check(reason: &str) -> Decision {
+pub fn check(reason: &str) -> Decision {
     if matches!(reason, "env_on" | "bg_forced_on") || crate::env_registry::env_bool("CLAUDE_CODE_EXIT_AFTER_FIRST_RENDER") {
         return Decision::None;
     }
@@ -262,7 +262,7 @@ pub(super) fn check(reason: &str) -> Decision {
     decision
 }
 
-pub(super) fn arm(reason: &str, fullscreen: bool) -> bool {
+pub fn arm(reason: &str, fullscreen: bool) -> bool {
     let mut state = STATE.lock().unwrap_or_else(|error| error.into_inner());
     match *state {
         State::Idle => {}
@@ -297,7 +297,7 @@ pub(super) fn arm(reason: &str, fullscreen: bool) -> bool {
     true
 }
 
-pub(super) fn first_frame() {
+pub fn first_frame() {
     let mut state = STATE.lock().unwrap_or_else(|error| error.into_inner());
     let State::Armed { first_frame, .. } = &mut *state else { return };
     if *first_frame {
@@ -330,12 +330,12 @@ fn settle(healthy: bool) {
     }
 }
 
-pub(super) fn finish(clean: bool) {
+pub fn finish(clean: bool) {
     let first_frame = matches!(*STATE.lock().unwrap_or_else(|error| error.into_inner()), State::Armed { first_frame: true, .. });
     settle(clean && first_frame);
 }
 
-pub(super) fn render_failed() -> bool {
+pub fn render_failed() -> bool {
     let pid = {
         let mut state = STATE.lock().unwrap_or_else(|error| error.into_inner());
         let State::Armed { pid, .. } = *state else { return false };

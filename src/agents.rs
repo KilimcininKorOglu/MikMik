@@ -76,7 +76,7 @@ pub struct AgentDef {
 }
 
 impl AgentDef {
-    pub(crate) fn builtin() -> Self {
+    pub fn builtin() -> Self {
         AgentDef {
             agent_type: String::new(),
             when_to_use: String::new(),
@@ -165,8 +165,8 @@ pub fn cli_definitions_are_inline(input: &str) -> bool {
 const DEFINITIONS_FILE_MAX_BYTES: u64 = 268_435_456;
 
 pub struct DefinitionsFile {
-    pub(crate) json: String,
-    pub(crate) path: String,
+    pub json: String,
+    pub path: String,
 }
 
 fn resolve_path(input: &str) -> std::path::PathBuf {
@@ -684,7 +684,7 @@ pub struct ObserverDeclaration<'a> {
 }
 
 impl<'a> ObserverDeclaration<'a> {
-    pub(crate) fn for_child(&self, child: &AgentDef, child_is_observer: bool) -> Option<Self> {
+    pub fn for_child(&self, child: &AgentDef, child_is_observer: bool) -> Option<Self> {
         if child_is_observer || child.agent_type == self.definition.agent_type
             || !self.fanout_to_subagents || self.fanout_depth >= 2
             || !crate::config::observer_subagent_fanout_enabled()

@@ -85,7 +85,7 @@ pub fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
+pub fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
     let mut credentials = libc::ucred { pid: 0, uid: 0, gid: 0 };
     let mut length = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     let status = unsafe {
@@ -95,7 +95,7 @@ pub(crate) fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
 }
 
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
-pub(crate) fn peer_pid(_fd: std::os::fd::RawFd) -> Option<u32> {
+pub fn peer_pid(_fd: std::os::fd::RawFd) -> Option<u32> {
     None
 }
 

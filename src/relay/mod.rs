@@ -330,12 +330,12 @@ pub mod testing {
     }
 
     impl Relay {
-        pub(crate) fn sessions(&self) -> Vec<Value> {
+        pub fn sessions(&self) -> Vec<Value> {
             self.store.list()
         }
 
         /// What a client that connects now gets from this session.
-        pub(crate) fn shown(&self, id: &str) -> String {
+        pub fn shown(&self, id: &str) -> String {
             self.store.client_page(id, 0, true).map(|page| page.text).unwrap_or_default()
         }
     }

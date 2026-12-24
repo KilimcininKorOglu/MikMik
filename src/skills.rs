@@ -1483,7 +1483,7 @@ fn render_body(skill_file: &Path, text: &str, body: &str, args: &str, env: &Slas
 }
 
 impl Skill {
-    pub(crate) fn is_command_file(&self) -> bool {
+    pub fn is_command_file(&self) -> bool {
         self.legacy_plugin_command
     }
 }
@@ -2506,7 +2506,7 @@ fn materialize_preloaded_bundled_at(name: &str, root: &Path) -> std::io::Result<
 }
 
 #[cfg(not(unix))]
-pub(crate) fn materialize_bundled(name: &str) -> std::io::Result<Option<PathBuf>> {
+pub fn materialize_bundled(name: &str) -> std::io::Result<Option<PathBuf>> {
     let (root, _) = bundled_cache_root()?;
     materialize_preloaded_bundled_at(name, root)
 }
@@ -3331,7 +3331,7 @@ pub struct UnmetDependency {
 }
 
 impl UnmetDependency {
-    pub(crate) fn message(&self) -> String {
+    pub fn message(&self) -> String {
         if let Some((required, installed)) = &self.version {
             return crate::plugin_market::dep_pins::version_miss_message(&self.dependency, required, installed.as_deref());
         }
@@ -3647,19 +3647,19 @@ const SKILLS_DIR: &str = "skills-dir";
 
 #[derive(Clone, Debug)]
 pub struct SkillsDirPlugin {
-    pub(crate) name: String,
-    pub(crate) root: PathBuf,
-    pub(crate) scope: &'static str,
-    pub(crate) manifest: serde_json::Value,
-    pub(crate) enabled: bool,
+    pub name: String,
+    pub root: PathBuf,
+    pub scope: &'static str,
+    pub manifest: serde_json::Value,
+    pub enabled: bool,
 }
 
 impl SkillsDirPlugin {
-    pub(crate) fn id(&self) -> String {
+    pub fn id(&self) -> String {
         format!("{}@{SKILLS_DIR}", self.name)
     }
 
-    pub(crate) fn shown_path(&self, cwd: &Path) -> String {
+    pub fn shown_path(&self, cwd: &Path) -> String {
         if self.scope == "project" {
             if let Ok(rest) = self.root.strip_prefix(cwd) {
                 if rest.starts_with(Path::new(".claude").join("skills")) && rest != Path::new(".claude").join("skills") {
@@ -3673,16 +3673,16 @@ impl SkillsDirPlugin {
 
 #[derive(Clone, Debug)]
 pub struct SkillsDirIssue {
-    pub(crate) source: String,
-    pub(crate) message: String,
-    pub(crate) detail: serde_json::Value,
+    pub source: String,
+    pub message: String,
+    pub detail: serde_json::Value,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct SkillsDirLoad {
-    pub(crate) plugins: Vec<SkillsDirPlugin>,
-    pub(crate) errors: Vec<SkillsDirIssue>,
-    pub(crate) warnings: Vec<SkillsDirIssue>,
+    pub plugins: Vec<SkillsDirPlugin>,
+    pub errors: Vec<SkillsDirIssue>,
+    pub warnings: Vec<SkillsDirIssue>,
 }
 
 fn quoted_name(name: &str) -> String {

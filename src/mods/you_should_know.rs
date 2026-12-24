@@ -252,15 +252,15 @@ pub struct Observer {
     ignored: u32,
     skip: u32,
     debug: bool,
-    pub(crate) bridge: bool,
-    pub(crate) recheck: Instant,
+    pub bridge: bool,
+    pub recheck: Instant,
     idle: Cell<Option<Instant>>,
     armed: Cell<bool>,
     generation: u64,
 }
 
 impl Observer {
-    pub(crate) fn load(id: &str) -> Result<Self, String> {
+    pub fn load(id: &str) -> Result<Self, String> {
         let mut session = rows()?.into_iter().find(|r| r["id"] == id).and_then(|r| serde_json::from_value::<Session>(r).ok())
             .unwrap_or_else(|| Session { id: id.to_owned(), ..Session::default() });
         if matches!(session.view, Some(View::Explaining { .. })) {
@@ -275,22 +275,22 @@ impl Observer {
         })
     }
 
-    pub(crate) fn belongs_to(&self, id: &str) -> bool { self.session.id == id }
+    pub fn belongs_to(&self, id: &str) -> bool { self.session.id == id }
 
-    pub(crate) fn begin(&mut self, turn: &str) {
+    pub fn begin(&mut self, turn: &str) {
         self.turn.clear();
         self.turn.push_str(turn);
         self.steps = None;
     }
 
-    pub(crate) fn listen(&mut self) -> Option<UnboundedSender<u64>> {
+    pub fn listen(&mut self) -> Option<UnboundedSender<u64>> {
         if self.bridge || self.session.offered_turn.as_deref() == Some(&self.turn) { return None }
         let (tx, rx) = unbounded_channel();
         self.steps = Some(rx);
         Some(tx)
     }
 
-    pub(crate) fn submit(&mut self, text: &str, context: &mut Vec<String>) -> Result<bool, String> {
+    pub fn submit(&mut self, text: &str, context: &mut Vec<String>) -> Result<bool, String> {
         let mut sent = false;
         if !self.bridge && note::asks_about_notes(text) { context.push(HELP.into()); }
         if self.session.view.is_none() { return Ok(false) }
@@ -361,11 +361,11 @@ impl Observer {
         Ok("shown")
     }
 
-    pub(crate) fn deadline(&self) -> Option<Instant> {
+    pub fn deadline(&self) -> Option<Instant> {
         Some(Instant::now() + self.session.view.as_ref()?.expires_in(now_ms())?)
     }
 
-    pub(crate) async fn service(&mut self, rt: &Arc<Runtime>) -> Result<bool, String> {
+    pub async fn service(&mut self, rt: &Arc<Runtime>) -> Result<bool, String> {
         if self.session.view.as_ref().and_then(|v| v.expires_in(now_ms())) == Some(Duration::ZERO) {
             self.session.view = None;
             self.session.save()?;
@@ -399,7 +399,7 @@ impl Observer {
         Ok(true)
     }
 
-    pub(crate) fn press(&mut self, rt: &Arc<Runtime>, key: &str, busy: bool) -> Result<Action, String> {
+    pub fn press(&mut self, rt: &Arc<Runtime>, key: &str, busy: bool) -> Result<Action, String> {
         let Some((stamp, digit)) = key.split_once(':') else { return Ok(Action::Changed) };
         if stamp.parse::<u64>() != Ok(self.generation) || !enabled() { return Ok(Action::Changed) }
         let mut action = Action::Changed;

@@ -248,7 +248,7 @@ impl PermissionPolicy {
         })
     }
 
-    pub(crate) fn pasted_path_network(&self, path: &Path) -> Option<bool> {
+    pub fn pasted_path_network(&self, path: &Path) -> Option<bool> {
         let text = path.display().to_string();
         let collapsed = if text.starts_with("//") { format!("/{}", text.trim_start_matches('/')) } else { text.clone() };
         let restricted = self.deny.iter().any(|rule| rule.tool == "Read") || {

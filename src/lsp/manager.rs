@@ -23,7 +23,7 @@ pub struct Manager {
 }
 
 impl Manager {
-    pub(crate) fn new(loaded: super::config::Loaded) -> Manager {
+    pub fn new(loaded: super::config::Loaded) -> Manager {
         let mut servers = IndexMap::new();
         let mut extensions: HashMap<String, Vec<String>> = HashMap::new();
         let mut invalid = false;
@@ -55,11 +55,11 @@ impl Manager {
         Manager { servers, extensions, documents: Mutex::new(Documents::default()) }
     }
 
-    pub(crate) fn servers(&self) -> &IndexMap<String, Arc<Server>> {
+    pub fn servers(&self) -> &IndexMap<String, Arc<Server>> {
         &self.servers
     }
 
-    pub(crate) fn start_failures(&self) -> Vec<(String, String)> {
+    pub fn start_failures(&self) -> Vec<(String, String)> {
         self.servers
             .iter()
             .filter(|(_, server)| server.state() == super::server::State::Error)
@@ -67,7 +67,7 @@ impl Manager {
             .collect()
     }
 
-    pub(crate) fn server_for_file(&self, path: &str) -> Option<Arc<Server>> {
+    pub fn server_for_file(&self, path: &str) -> Option<Arc<Server>> {
         let name = self.extensions.get(&extname(path).to_lowercase())?.first()?;
         self.servers.get(name).cloned()
     }
@@ -116,7 +116,7 @@ impl Manager {
         }
     }
 
-    pub(crate) async fn request(&self, path: &str, method: &str, params: Value) -> Result<Option<Value>, ServerError> {
+    pub async fn request(&self, path: &str, method: &str, params: Value) -> Result<Option<Value>, ServerError> {
         let Some(server) = self.ensure_started(path).await.map_err(|message| ServerError { message })? else {
             return Ok(None);
         };
@@ -132,7 +132,7 @@ impl Manager {
         })
     }
 
-    pub(crate) async fn open_file(&self, path: &str, text: &str) -> Result<(), String> {
+    pub async fn open_file(&self, path: &str, text: &str) -> Result<(), String> {
         let Some(server) = self.ensure_started(path).await? else { return Ok(()) };
         let uri = Self::uri(path);
         let version = {
@@ -164,7 +164,7 @@ impl Manager {
         Ok(())
     }
 
-    pub(crate) async fn change_file(&self, path: &str, text: &str) -> Result<(), String> {
+    pub async fn change_file(&self, path: &str, text: &str) -> Result<(), String> {
         let Some(server) = self.server_for_file(path).filter(|server| server.state() == State::Running) else {
             return self.open_file(path, text).await;
         };
@@ -197,7 +197,7 @@ impl Manager {
         }
     }
 
-    pub(crate) async fn save_file(&self, path: &str) -> Result<(), String> {
+    pub async fn save_file(&self, path: &str) -> Result<(), String> {
         let Some(server) = self.server_for_file(path).filter(|server| server.state() == State::Running) else { return Ok(()) };
         let uri = Self::uri(path);
         if self.documents.lock().open.get(&uri) != Some(&server.name) {
@@ -216,17 +216,17 @@ impl Manager {
         }
     }
 
-    pub(crate) fn is_file_open(&self, path: &str) -> bool {
+    pub fn is_file_open(&self, path: &str) -> bool {
         let uri = Self::uri(path);
         let Some(holder) = self.documents.lock().open.get(&uri).cloned() else { return false };
         self.servers.get(&holder).is_some_and(|server| server.state() == State::Running)
     }
 
-    pub(crate) fn document_version(&self, uri: &str) -> Option<i64> {
+    pub fn document_version(&self, uri: &str) -> Option<i64> {
         self.documents.lock().versions.get(uri).copied()
     }
 
-    pub(crate) async fn shutdown(&self) -> Result<(), String> {
+    pub async fn shutdown(&self) -> Result<(), String> {
         let stopping: Vec<Arc<Server>> =
             self.servers.values().filter(|server| matches!(server.state(), State::Running | State::Error)).cloned().collect();
         let outcomes = futures_util::future::join_all(stopping.iter().map(|server| server.stop())).await;

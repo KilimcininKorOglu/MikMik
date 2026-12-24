@@ -151,7 +151,7 @@ pub struct Context {
     pub entrypoint: String,
     pub user_id: String,
     pub session_id: String,
-    pub(crate) usage_sink: Option<crate::tools::ClassifierUsage>,
+    pub usage_sink: Option<crate::tools::ClassifierUsage>,
     pub scope: Option<crate::api::RequestScope>,
     pub main_model: String,
 }

@@ -55,7 +55,7 @@ impl FileError {
         self
     }
 
-    pub(crate) fn stops(&self) -> bool {
+    pub fn stops(&self) -> bool {
         self.severity != Severity::Warning
     }
 }

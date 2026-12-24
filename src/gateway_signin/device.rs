@@ -48,7 +48,7 @@ pub enum Status {
 }
 
 impl Status {
-    pub(crate) fn name(&self) -> &'static str {
+    pub fn name(&self) -> &'static str {
         match self {
             Status::UrlInput => "url_input",
             Status::Connecting => "connecting",
@@ -79,7 +79,7 @@ pub enum Failure {
 }
 
 impl Failure {
-    pub(crate) fn from_request(error: &reqwest::Error) -> Failure {
+    pub fn from_request(error: &reqwest::Error) -> Failure {
         let text = tls::error_text(error);
         if error.is_timeout() {
             return Failure::Timeout;
@@ -99,21 +99,21 @@ impl Failure {
         }
     }
 
-    pub(crate) fn oauth_error(&self) -> Option<&str> {
+    pub fn oauth_error(&self) -> Option<&str> {
         match self {
             Failure::Http { body: Some(body), .. } => body.get("error").and_then(Value::as_str),
             _ => None,
         }
     }
 
-    pub(crate) fn detail(&self) -> Option<String> {
+    pub fn detail(&self) -> Option<String> {
         let Failure::Http { body: Some(body), .. } = self else { return None };
         let description = body.get("error_description")?.as_str()?;
         let shown = super::cut_utf16(&super::strip_controls(description), 300).trim().to_string();
         (!shown.is_empty()).then_some(shown)
     }
 
-    pub(crate) fn message(&self) -> String {
+    pub fn message(&self) -> String {
         let text = self.text();
         super::log("DEBUG", &format!("[gateway-login] {text}"));
         if text.contains(storage::PIN_STORE_SYMLINK) {
@@ -132,7 +132,7 @@ impl Failure {
         }
     }
 
-    pub(crate) fn certificate_message(&self) -> Option<String> {
+    pub fn certificate_message(&self) -> Option<String> {
         let text = self.text();
         if text.contains("BadSignature") || text.to_ascii_lowercase().contains("certificate signature failure") {
             return Some(format!(
@@ -272,18 +272,18 @@ pub struct SignIn {
 }
 
 impl SignIn {
-    pub(crate) fn new(open_page: impl Fn(&str) + Send + Sync + 'static) -> SignIn {
+    pub fn new(open_page: impl Fn(&str) + Send + Sync + 'static) -> SignIn {
         let (status, _) = watch::channel(Status::UrlInput);
         SignIn {
             inner: Arc::new(Inner { status, generation: AtomicU64::new(0), vouched_at_login: AtomicBool::new(false), open_page: Box::new(open_page), revoking: parking_lot::Mutex::new(None) }),
         }
     }
 
-    pub(crate) fn status(&self) -> Status {
+    pub fn status(&self) -> Status {
         self.inner.status.borrow().clone()
     }
 
-    pub(crate) fn subscribe(&self) -> watch::Receiver<Status> {
+    pub fn subscribe(&self) -> watch::Receiver<Status> {
         self.inner.status.subscribe()
     }
 
@@ -299,11 +299,11 @@ impl SignIn {
         self.inner.generation.fetch_add(1, Ordering::SeqCst) + 1
     }
 
-    pub(crate) fn take_revoking(&self) -> Option<tokio::task::JoinHandle<()>> {
+    pub fn take_revoking(&self) -> Option<tokio::task::JoinHandle<()>> {
         self.inner.revoking.lock().take()
     }
 
-    pub(crate) fn restart(&self) {
+    pub fn restart(&self) {
         if matches!(self.status(), Status::Saving { .. } | Status::Done { .. } | Status::Cancelled) {
             return;
         }
@@ -311,7 +311,7 @@ impl SignIn {
         self.move_to(Status::UrlInput);
     }
 
-    pub(crate) fn cancel(&self) {
+    pub fn cancel(&self) {
         if matches!(self.status(), Status::Done { .. }) {
             return;
         }
@@ -319,7 +319,7 @@ impl SignIn {
         self.move_to(Status::Cancelled);
     }
 
-    pub(crate) fn trust(&self) -> Option<tokio::task::JoinHandle<()>> {
+    pub fn trust(&self) -> Option<tokio::task::JoinHandle<()>> {
         let Status::TrustPrompt { url, hostname, fingerprint, endpoints, allowlist_entry, .. } = self.status() else { return None };
         let this = self.clone();
         let generation = self.generation();
@@ -333,7 +333,7 @@ impl SignIn {
         }))
     }
 
-    pub(crate) fn confirm_account(&self) -> Option<tokio::task::JoinHandle<()>> {
+    pub fn confirm_account(&self) -> Option<tokio::task::JoinHandle<()>> {
         let Status::ConfirmAccount { auth, allowlist_entry, .. } = self.status() else { return None };
         if auth.expires_at <= super::now_ms() && auth.idp_refresh_token.is_none() {
             self.move_to(Status::Error { message: CONFIRM_TIMED_OUT.into(), detail: None });
@@ -344,7 +344,7 @@ impl SignIn {
         Some(tokio::spawn(async move { this.complete(auth, allowlist_entry, generation).await }))
     }
 
-    pub(crate) fn connect(&self, request: Request) -> Option<tokio::task::JoinHandle<()>> {
+    pub fn connect(&self, request: Request) -> Option<tokio::task::JoinHandle<()>> {
         if self.status() != Status::UrlInput {
             return None;
         }

@@ -38,7 +38,7 @@ pub struct Inputs<'a> {
 }
 
 impl<'a> Inputs<'a> {
-    pub(crate) fn session(tiers: &'a [(String, Value)], policy: &'a super::Policy, cwd: &'a Path, session_id: &'a str) -> Inputs<'a> {
+    pub fn session(tiers: &'a [(String, Value)], policy: &'a super::Policy, cwd: &'a Path, session_id: &'a str) -> Inputs<'a> {
         Inputs {
             tiers,
             allow_read: &policy.allow_read,

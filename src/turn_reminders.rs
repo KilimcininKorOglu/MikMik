@@ -569,7 +569,7 @@ pub struct Silence {
 }
 
 impl Silence {
-    pub(crate) fn finish_round(&mut self, spoke: bool, now: Duration) {
+    pub fn finish_round(&mut self, spoke: bool, now: Duration) {
         if spoke {
             *self = Self { since: now, ..Self::default() };
         } else {
@@ -584,7 +584,7 @@ impl Silence {
         }
     }
 
-    pub(crate) fn notice(&mut self, model: &str, now: Duration, kept: bool) -> Option<Reminder> {
+    pub fn notice(&mut self, model: &str, now: Duration, kept: bool) -> Option<Reminder> {
         let cap = |name| crate::model::has_capability(model, name) == Some(true);
         let ephemeral = kept && cap("ephemeral_silent_turn_reminder");
         let every = ephemeral && cap("every_batch_silent_turn_reminder") && !crate::tools::brief::brief_mode();

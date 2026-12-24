@@ -902,6 +902,28 @@ fn kitty_graphics(name: Option<&str>) -> bool {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn an_osc11_answer_counts_only_once_its_da1_arrives() {
+        use crate::system_theme::testing::{question_sent, set_state, state};
+        let saved = state();
+        set_state((None, saved.1));
+        question_sent();
+        expect_background();
+        handle(&Event::BackgroundColor("rgb:ffff/ffff/ffff".into()));
+        assert_eq!(state().0, None);
+        handle(&Event::PrimaryDeviceAttributes);
+        assert_eq!(state(), (Some("light"), 1));
+        question_sent();
+        expect_background();
+        handle(&Event::PrimaryDeviceAttributes);
+        assert_eq!(state(), (Some("light"), 2));
+        handle(&Event::BackgroundColor("rgb:0000/0000/0000".into()));
+        handle(&Event::PrimaryDeviceAttributes);
+        assert_eq!(state().0, Some("light"));
+        set_state(saved);
+    }
+
     #[test]
     fn versions_coerce_like_semver() {
         assert_eq!(coerce("3.6.6"), Some((3, 6, 6)));

@@ -135,7 +135,7 @@ pub enum PluginRoot {
 }
 
 impl PluginRoot {
-    pub(crate) fn select(flag: bool, env: Option<bool>) -> PluginRoot {
+    pub fn select(flag: bool, env: Option<bool>) -> PluginRoot {
         if flag || env == Some(true) {
             PluginRoot::CoworkPlugins
         } else {
@@ -143,22 +143,22 @@ impl PluginRoot {
         }
     }
 
-    pub(crate) fn dir_name(self) -> &'static str {
+    pub fn dir_name(self) -> &'static str {
         match self {
             PluginRoot::Plugins => PLUGINS_ROOT,
             PluginRoot::CoworkPlugins => COWORK_PLUGINS_ROOT,
         }
     }
 
-    pub(crate) fn dir(self, config_home: &Path) -> PathBuf {
+    pub fn dir(self, config_home: &Path) -> PathBuf {
         config_home.join(self.dir_name())
     }
 
-    pub(crate) fn known_path(self, config_home: &Path) -> PathBuf {
+    pub fn known_path(self, config_home: &Path) -> PathBuf {
         self.dir(config_home).join("known_marketplaces.json")
     }
 
-    pub(crate) fn installed_path(self, config_home: &Path) -> PathBuf {
+    pub fn installed_path(self, config_home: &Path) -> PathBuf {
         self.dir(config_home).join("installed_plugins.json")
     }
 }
@@ -3333,7 +3333,7 @@ pub enum SweepOutcome {
 }
 
 impl SweepOutcome {
-    pub(crate) fn code(self) -> &'static str {
+    pub fn code(self) -> &'static str {
         match self {
             SweepOutcome::Uninstalled => "uninstalled",
             SweepOutcome::UninstallFailed => "uninstall-failed",
@@ -3353,9 +3353,9 @@ pub struct SweepEvent {
 
 #[derive(Default, Debug)]
 pub struct Sweep {
-    pub(crate) delisted_dirs: std::collections::BTreeMap<String, Vec<String>>,
-    pub(crate) removed: Vec<String>,
-    pub(crate) events: Vec<SweepEvent>,
+    pub delisted_dirs: std::collections::BTreeMap<String, Vec<String>>,
+    pub removed: Vec<String>,
+    pub events: Vec<SweepEvent>,
 }
 
 pub fn delisted_ids(installed: &Map<String, Value>, catalog: &Value, market: &str) -> Vec<String> {
@@ -3562,7 +3562,7 @@ pub struct InstallCatalogs {
 }
 
 impl InstallCatalogs {
-    pub(crate) fn ignored(&mut self, id: &str) -> bool {
+    pub fn ignored(&mut self, id: &str) -> bool {
         let Some((_, market)) = id.rsplit_once('@') else { return false };
         let Some(entry) = self.registered.get_or_init(read_known).get(market) else { return false };
         if let Some(ignored) = self.ignored.get(market) {
@@ -3580,7 +3580,7 @@ impl InstallCatalogs {
         &catalogs[market]
     }
 
-    pub(crate) fn load_root(&mut self, id: &str, install_path: &Path) -> PathBuf {
+    pub fn load_root(&mut self, id: &str, install_path: &Path) -> PathBuf {
         let local = id.rsplit_once('@').and_then(|(name, market)| {
             let entry = self.registered.get_or_init(read_known).get(market).filter(|entry| in_place(entry))?;
             let catalog = Self::catalog(&mut self.catalogs, market, entry);
@@ -3589,7 +3589,7 @@ impl InstallCatalogs {
         local.unwrap_or_else(|| install_path.to_path_buf())
     }
 
-    pub(crate) fn catalog_file(&self, id: &str) -> Option<&(PathBuf, Option<config::JsonFileStamp>)> {
+    pub fn catalog_file(&self, id: &str) -> Option<&(PathBuf, Option<config::JsonFileStamp>)> {
         self.catalogs.get(id.rsplit_once('@')?.1)?.file.as_ref()
     }
 
@@ -5386,7 +5386,7 @@ fn copy_tree(root: &Path, from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 pub struct CacheCopy {
-    pub(crate) path: PathBuf,
+    pub path: PathBuf,
     staged: Option<(PathBuf, (u64, u64))>,
     original: Option<(u64, u64)>,
     backup: Option<PathBuf>,
@@ -5398,7 +5398,7 @@ fn cache_identity(path: &Path) -> std::io::Result<(u64, u64)> {
 }
 
 impl CacheCopy {
-    pub(crate) fn at(path: PathBuf) -> std::result::Result<CacheCopy, String> {
+    pub fn at(path: PathBuf) -> std::result::Result<CacheCopy, String> {
         let original = match cache_identity(&path) {
             Ok(identity) => Some(identity),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -5407,7 +5407,7 @@ impl CacheCopy {
         Ok(CacheCopy { path, staged: None, original, backup: None, published: false })
     }
 
-    pub(crate) fn stage(&mut self) -> std::result::Result<PathBuf, String> {
+    pub fn stage(&mut self) -> std::result::Result<PathBuf, String> {
         let parent = self.path.parent().ok_or("Missing cache parent")?;
         std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         let staged = parent.join(format!(".cache-stage-{}", uuid::Uuid::new_v4()));
@@ -5430,7 +5430,7 @@ impl CacheCopy {
         result.map_err(|error| format!("Cannot remove {}: {error}", path.display()))
     }
 
-    pub(crate) fn publish(&mut self) -> std::result::Result<(), String> {
+    pub fn publish(&mut self) -> std::result::Result<(), String> {
         let Some((staged, _)) = &self.staged else { return Ok(()) };
         let current = match cache_identity(&self.path) {
             Ok(identity) => Some(identity),
@@ -5482,7 +5482,7 @@ impl CacheCopy {
         Ok(())
     }
 
-    pub(crate) fn abort(&mut self, message: String) -> String {
+    pub fn abort(&mut self, message: String) -> String {
         match self.rollback() {
             Ok(()) => message,
             Err(error) => format!("{message}; cache rollback also failed: {error}"),
@@ -5494,7 +5494,7 @@ impl CacheCopy {
         self.settle()
     }
 
-    pub(crate) fn settle(&mut self) -> std::result::Result<(), String> {
+    pub fn settle(&mut self) -> std::result::Result<(), String> {
         let _ = std::fs::remove_file(self.path.join(".orphaned_at"));
         if let Some(backup) = &self.backup {
             Self::remove_owned(backup, self.original.ok_or("Missing original cache identity")?)?;
@@ -9244,9 +9244,9 @@ pub fn enabled_by_policy(id: &str) -> bool {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DeclaredMarketplace {
-    pub(crate) editable: Vec<&'static str>,
-    pub(crate) removable: Vec<&'static str>,
-    pub(crate) in_policy: bool,
+    pub editable: Vec<&'static str>,
+    pub removable: Vec<&'static str>,
+    pub in_policy: bool,
 }
 
 fn declares_marketplace(settings: &Map<String, Value>, name: &str) -> bool {
@@ -10212,29 +10212,29 @@ pub struct Passes {
 }
 
 impl Passes {
-    pub(crate) fn run(optional: bool) -> Passes {
+    pub fn run(optional: bool) -> Passes {
         let resolved = resolve_missing_dependencies(&crate::skills::unmet_dependencies_now(&cwd()));
         let walk = if optional { optional::run_in_foreground() } else { optional::Walk::default() };
         Passes { resolved, walk }
     }
 
-    pub(crate) fn installed(&self) -> bool {
+    pub fn installed(&self) -> bool {
         !self.resolved.is_empty() || !self.walk.added.is_empty()
     }
 
-    pub(crate) fn resolved_text(&self) -> String {
+    pub fn resolved_text(&self) -> String {
         dependencies_brought(&self.resolved)
     }
 
-    pub(crate) fn installed_text(&self) -> String {
+    pub fn installed_text(&self) -> String {
         optional::installed_text(&self.walk)
     }
 
-    pub(crate) fn left_text(&self) -> String {
+    pub fn left_text(&self) -> String {
         optional::left_text(&self.walk)
     }
 
-    pub(crate) fn added_text(&self) -> String {
+    pub fn added_text(&self) -> String {
         format!("{}{}", self.resolved_text(), optional::summary(&self.walk))
     }
 }
@@ -10246,7 +10246,7 @@ pub enum RecordUpdate {
 }
 
 impl RecordUpdate {
-    pub(crate) fn skip_reason(hold: &Option<compatible::Hold>) -> &'static str {
+    pub fn skip_reason(hold: &Option<compatible::Hold>) -> &'static str {
         if hold.is_some() { "engine_range" } else { "pinner_blocked" }
     }
 }
@@ -10422,7 +10422,7 @@ pub struct ListedRepository {
 }
 
 impl ListedPlugin {
-    pub(crate) fn title(&self) -> &str {
+    pub fn title(&self) -> &str {
         self.display_name.as_deref().unwrap_or(&self.name)
     }
 
@@ -11061,10 +11061,10 @@ pub fn reload_passes() -> Passes {
 }
 
 pub struct CacheImpact {
-    pub(crate) added: Vec<String>,
-    pub(crate) removed: Vec<String>,
-    pub(crate) lsp_tool_change: Option<&'static str>,
-    pub(crate) would_invalidate: bool,
+    pub added: Vec<String>,
+    pub removed: Vec<String>,
+    pub lsp_tool_change: Option<&'static str>,
+    pub would_invalidate: bool,
 }
 
 pub fn reload_cache_impact(cwd: &Path) -> CacheImpact {
@@ -11136,7 +11136,7 @@ impl LspProbe {
 }
 
 impl CacheImpact {
-    pub(crate) fn warning(&self, interactive: bool) -> Option<String> {
+    pub fn warning(&self, interactive: bool) -> Option<String> {
         if !self.would_invalidate {
             return None;
         }

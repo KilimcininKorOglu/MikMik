@@ -146,7 +146,7 @@ pub struct Failure {
 }
 
 impl Failure {
-    pub(crate) fn terminal(detail: impl Into<String>) -> Failure {
+    pub fn terminal(detail: impl Into<String>) -> Failure {
         Failure { detail: detail.into(), kind: FailureKind::Terminal, was_connected: false }
     }
 
@@ -436,7 +436,7 @@ impl Remint {
     }
 
     #[cfg(test)]
-    pub(crate) fn for_test(base: &str, token: fn() -> TokenFuture, refresh: fn() -> RefreshFuture) -> Remint {
+    pub fn for_test(base: &str, token: fn() -> TokenFuture, refresh: fn() -> RefreshFuture) -> Remint {
         Remint { base: base.to_string(), token: Arc::new(token), refresh: Some(refresh), body: json!({}) }
     }
 
@@ -1530,7 +1530,7 @@ impl ReplBridge {
         self.queue_steps(steps, None);
     }
 
-    pub(crate) fn steps_with_context(&self, steps: Vec<Step>, authority: crate::api::ContextAuthority) {
+    pub fn steps_with_context(&self, steps: Vec<Step>, authority: crate::api::ContextAuthority) {
         self.queue_steps(steps, Some(authority));
     }
 
@@ -1572,7 +1572,7 @@ impl ReplBridge {
         teardown_shared(&self.shared, "account_changed", Vec::new(), None).await;
     }
 
-    pub(crate) async fn teardown_with_context(
+    pub async fn teardown_with_context(
         self,
         reason: &str,
         trailing: Vec<Step>,

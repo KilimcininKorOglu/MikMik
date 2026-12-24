@@ -11,7 +11,7 @@ pub enum Category {
 }
 
 impl Category {
-    pub(crate) const ALL: [Category; 8] = [
+    pub const ALL: [Category; 8] = [
         Category::Interface,
         Category::Commands,
         Category::ModelInput,
@@ -22,7 +22,7 @@ impl Category {
         Category::Other,
     ];
 
-    pub(crate) fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Category::Interface => "Interface",
             Category::Commands => "Commands",
@@ -52,28 +52,28 @@ enum Gate {
 
 #[derive(Debug)]
 pub struct BuiltIn {
-    pub(crate) name: &'static str,
-    pub(crate) display_name: &'static str,
-    pub(crate) summary: &'static str,
-    pub(crate) category: Category,
-    pub(crate) description: &'static str,
-    pub(crate) default_enabled: bool,
-    pub(crate) policy_only: bool,
+    pub name: &'static str,
+    pub display_name: &'static str,
+    pub summary: &'static str,
+    pub category: Category,
+    pub description: &'static str,
+    pub default_enabled: bool,
+    pub policy_only: bool,
     gate: Gate,
 }
 
 impl BuiltIn {
-    pub(crate) fn id(&self) -> String {
+    pub fn id(&self) -> String {
         format!("{}@builtin", self.name)
     }
 
-    pub(crate) fn is_available(&self, interactive: bool) -> bool {
+    pub fn is_available(&self, interactive: bool) -> bool {
         // Serve children can list plugin authoring but cannot run it.
         (self.gate != Gate::Mods || crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_none())
             && self.listed(interactive)
     }
 
-    pub(crate) fn listed(&self, interactive: bool) -> bool {
+    pub fn listed(&self, interactive: bool) -> bool {
         let remote = crate::env_registry::js_truthy("CLAUDE_CODE_REMOTE");
         let serve_child = crate::runtime_env::var_os("CLAUDE_CODE_MCP_SERVE_CHILD").is_some();
         let dm = interactive && !remote && !serve_child && crate::flags::on("tengu_dreamy_sunbeam");

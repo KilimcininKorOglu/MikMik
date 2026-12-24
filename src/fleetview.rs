@@ -18,14 +18,24 @@ use bun_width::StringWidth;
 use crate::agentview::{self, Args, ViewRow};
 use crate::tui::{markdown::Theme, mouse_mode};
 
+#[path = "fleetview/defaults.rs"]
 mod defaults;
+#[path = "fleetview/layout.rs"]
 mod layout;
+#[path = "fleetview/login.rs"]
 mod login;
+#[path = "fleetview/peek.rs"]
 mod peek;
+#[path = "fleetview/resume.rs"]
 mod resume;
+#[path = "fleetview/slash.rs"]
 mod slash;
+#[path = "fleetview/suggest.rs"]
 mod suggest;
+#[path = "fleetview/text_select.rs"]
 mod text_select;
+
+pub use mikmik_core::fleetview::{group_of, group_of_state};
 
 const NEEDS: &str = "  Needs input";
 const WORKING: &str = "  Working";
@@ -37,18 +47,6 @@ const COMPLETED_HINT: &str = "  Finished sessions wait here for you to review";
 const BLURB: &str = "  A different way to work with MikMik: hand off a bigger task than you would chat through, and MikMik organizes it in the sections above so you know when it needs you.";
 const PLACEHOLDER: &str = "describe a task for a new session";
 const EXIT_WINDOW: Duration = Duration::from_millis(800);
-
-pub fn group_of_state(state: &str) -> usize {
-    group_of(state)
-}
-
-fn group_of(state: &str) -> usize {
-    match state {
-        "blocked" => 0,
-        "working" => 1,
-        _ => 2,
-    }
-}
 
 const REVIEW: &str = "  Ready for review";
 const REVIEW_SECTION: usize = 3;

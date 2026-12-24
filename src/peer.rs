@@ -454,7 +454,7 @@ pub struct PeerSender {
 static PEER_SENDERS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 impl PeerSender {
-    pub(crate) fn of(message: &PeerMessage) -> Self {
+    pub fn of(message: &PeerMessage) -> Self {
         let name = address::unwrap(&message.text)
             .and_then(|envelope| envelope.from_name)
             .map(|name| address::display_name(&name))
@@ -530,7 +530,7 @@ impl PeerMessage {
     }
 
     #[cfg(test)]
-    pub(crate) fn held_for_test(text: &str, from: Option<&str>, verified_pid: Option<u32>) -> Self {
+    pub fn held_for_test(text: &str, from: Option<&str>, verified_pid: Option<u32>) -> Self {
         Self {
             text: text.to_string(),
             from: from.map(str::to_string),

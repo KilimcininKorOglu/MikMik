@@ -98,12 +98,12 @@ pub enum ChipColor {
 /// One pull request row under a session's peek.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ChildPr {
-    pub(crate) number: Option<u64>,
-    pub(crate) label: String,
-    pub(crate) draft: bool,
-    pub(crate) diff: Option<(u64, u64)>,
-    pub(crate) chips: Vec<(String, Option<ChipColor>)>,
-    pub(crate) tone: Option<Tone>,
+    pub number: Option<u64>,
+    pub label: String,
+    pub draft: bool,
+    pub diff: Option<(u64, u64)>,
+    pub chips: Vec<(String, Option<ChipColor>)>,
+    pub tone: Option<Tone>,
 }
 
 /// `cf` (350529663): the number a link names, else a numeric id.
@@ -375,7 +375,7 @@ pub struct FleetPrs {
 }
 
 impl FleetPrs {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         let (answers_tx, answers) = mpsc::channel();
         Self {
             statuses: load_cache(),
@@ -388,11 +388,11 @@ impl FleetPrs {
         }
     }
 
-    pub(crate) fn note_interaction(&mut self) {
+    pub fn note_interaction(&mut self) {
         self.last_interaction = Instant::now();
     }
 
-    pub(crate) fn note_focus(&mut self, focused: bool) {
+    pub fn note_focus(&mut self, focused: bool) {
         self.focused = focused;
     }
 
@@ -402,7 +402,7 @@ impl FleetPrs {
 
     /// `Qr` (350529928): the peek's pull request rows for a session's
     /// `children`, the most urgent open one first.
-    pub(crate) fn child_statuses(&self, children: &[(String, String)]) -> Vec<ChildPr> {
+    pub fn child_statuses(&self, children: &[(String, String)]) -> Vec<ChildPr> {
         let mut rows: Vec<(u8, ChildPr)> = children
             .iter()
             .filter(|(_, href)| !href.chars().any(|ch| matches!(ch as u32, 0x00..=0x1f | 0x7f..=0x9f)))
@@ -431,7 +431,7 @@ impl FleetPrs {
         rows.into_iter().map(|(_, row)| row).collect()
     }
 
-    pub(crate) fn load(&mut self, rows: &mut [ViewRow]) {
+    pub fn load(&mut self, rows: &mut [ViewRow]) {
         let links = unique_links(rows);
         let wanted: Vec<String> = links
             .iter()
@@ -455,7 +455,7 @@ impl FleetPrs {
         self.place(rows);
     }
 
-    pub(crate) fn take_answers(&mut self, rows: &mut [ViewRow]) -> bool {
+    pub fn take_answers(&mut self, rows: &mut [ViewRow]) -> bool {
         let mut changed = false;
         while let Ok(answers) = self.answers.try_recv() {
             let news = answers.iter().any(|(href, answer)| {

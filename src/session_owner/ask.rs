@@ -25,15 +25,15 @@ pub fn profile_dialog_on() -> bool {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Question {
-    pub(crate) started: Option<String>,
-    pub(crate) now: String,
-    pub(crate) differs_by: &'static str,
-    pub(crate) can_change_login: bool,
-    pub(crate) can_copy: bool,
-    pub(crate) can_remember: bool,
-    pub(crate) note: Option<String>,
-    pub(crate) kept: bool,
-    pub(crate) signed_in: bool,
+    pub started: Option<String>,
+    pub now: String,
+    pub differs_by: &'static str,
+    pub can_change_login: bool,
+    pub can_copy: bool,
+    pub can_remember: bool,
+    pub note: Option<String>,
+    pub kept: bool,
+    pub signed_in: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -366,8 +366,8 @@ pub(super) fn holds(world: &World, owner: Option<&Owner>, require_marks: bool) -
 }
 
 pub struct Asked {
-    pub(crate) check: Check,
-    pub(crate) owner_row: Option<Value>,
+    pub check: Check,
+    pub owner_row: Option<Value>,
 }
 
 pub fn check(session_id: &str, path: &std::path::Path) -> Asked {

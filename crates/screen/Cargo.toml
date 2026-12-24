@@ -1,0 +1,49 @@
+[package]
+name = "mikmik-screen"
+version = "0.0.0"
+edition = "2021"
+publish = false
+build = "../link_args.rs"
+
+[lib]
+doctest = false
+
+[dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../.." }
+anyhow = { workspace = true }
+base64 = { workspace = true }
+bun-width = { workspace = true }
+chrono = { workspace = true }
+crossterm = { workspace = true }
+fancy-regex = { workspace = true }
+flate2 = { workspace = true }
+futures-util = { workspace = true }
+globset = { workspace = true }
+# Dictionary word segmentation for prompt word motion in CJK and Thai text;
+# already in the lock through ripgrep's textwrap.
+icu_segmenter = { version = "2.3", default-features = false, features = ["compiled_data"] }
+image = { workspace = true }
+indexmap = { workspace = true }
+libc = { workspace = true }
+parking_lot = { workspace = true }
+pulldown-cmark = { workspace = true }
+ratatui = { workspace = true }
+regex = { workspace = true }
+# ECMAScript patterns for the reference's syntax grammars (`tui/markdown/hljs`);
+# already in the lock through boa_engine, which enables the same UTF-16 input.
+regress = { version = "=0.12.0", features = ["utf16"] }
+reqwest = { workspace = true }
+ring = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+shlex = { workspace = true }
+tokio = { workspace = true }
+unicode-width = { workspace = true }
+uuid = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Console"] }
+
+[dev-dependencies]
+mikmik_core = { package = "claude-code-rust", path = "../..", features = ["test-support"] }

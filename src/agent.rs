@@ -275,7 +275,7 @@ pub struct RunOptions {
 }
 
 pub struct DeferredResume {
-    pub(crate) id: String,
+    pub id: String,
     session_id: String,
     name: String,
     input: Value,
@@ -360,7 +360,7 @@ pub fn deferred_resume(
 
 #[derive(Clone)]
 pub struct TaskContext {
-    pub(crate) scope: api::RequestScope,
+    pub scope: api::RequestScope,
     pub task_id: String,
     pub run_id: String,
     pub description: String,
@@ -3101,7 +3101,7 @@ pub enum ObserverAdmissionResult {
 }
 
 impl ObserverAdmission {
-    pub(crate) fn capture(
+    pub fn capture(
         rt: &Runtime,
         observer_type: &str,
         observed_name: &str,
@@ -3123,7 +3123,7 @@ impl ObserverAdmission {
         })
     }
 
-    pub(crate) fn inherit(&self, observed_name: &str) -> Self {
+    pub fn inherit(&self, observed_name: &str) -> Self {
         Self {
             policy: self.policy.derived(self.policy.mode),
             observer_type: self.observer_type.clone(),
@@ -3131,11 +3131,11 @@ impl ObserverAdmission {
         }
     }
 
-    pub(crate) fn mode(&self) -> &'static str {
+    pub fn mode(&self) -> &'static str {
         self.policy.mode.as_str()
     }
 
-    pub(crate) async fn check(&self, rt: &Arc<Runtime>, task_id: &str) -> ObserverAdmissionResult {
+    pub async fn check(&self, rt: &Arc<Runtime>, task_id: &str) -> ObserverAdmissionResult {
         use crate::permissions::Verdict;
         let input = json!({
             "subagent_type": self.observer_type,
@@ -17436,7 +17436,7 @@ fn auto_mode_own_deny_rules(sources: &[(String, Value)]) -> bool {
 }
 
 impl Runtime {
-    pub(crate) fn clone_for_subagent(parent: &Runtime, model: String, agent_id: String, scope: &api::RequestScope, fork: bool) -> Result<Runtime> {
+    pub fn clone_for_subagent(parent: &Runtime, model: String, agent_id: String, scope: &api::RequestScope, fork: bool) -> Result<Runtime> {
         Self::clone_for_subagent_with_journal(parent, model, parent.journal_fork(), agent_id, scope, fork)
     }
 

@@ -313,7 +313,7 @@ pub fn startup_notice() -> Option<Notice> {
 
 #[cfg(test)]
 thread_local! {
-    pub(crate) static STATUS_RESOLUTION: std::cell::RefCell<Option<Option<Resolution>>> = const { std::cell::RefCell::new(None) };
+    pub static STATUS_RESOLUTION: std::cell::RefCell<Option<Option<Resolution>>> = const { std::cell::RefCell::new(None) };
 }
 
 #[cfg(test)]

@@ -218,9 +218,9 @@ pub enum Source {
 }
 
 impl Source {
-    pub(crate) const ALL: [Source; 3] = [Source::User, Source::Project, Source::Local];
+    pub const ALL: [Source; 3] = [Source::User, Source::Project, Source::Local];
 
-    pub(crate) fn parse(name: &str) -> Option<Source> {
+    pub fn parse(name: &str) -> Option<Source> {
         match name {
             "userSettings" => Some(Source::User),
             "projectSettings" => Some(Source::Project),
@@ -229,7 +229,7 @@ impl Source {
         }
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Source::User => "userSettings",
             Source::Project => "projectSettings",
@@ -237,7 +237,7 @@ impl Source {
         }
     }
 
-    pub(crate) fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Source::User => "user settings",
             Source::Project => "shared project settings",
@@ -264,15 +264,15 @@ enum Stored {
 }
 
 pub struct Ctx {
-    pub(crate) cwd: PathBuf,
+    pub cwd: PathBuf,
     allowed: Option<Vec<String>>,
-    pub(crate) flag: Option<Map<String, Value>>,
-    pub(crate) policy: Option<Map<String, Value>>,
-    pub(crate) policy_unreadable: bool,
+    pub flag: Option<Map<String, Value>>,
+    pub policy: Option<Map<String, Value>>,
+    pub policy_unreadable: bool,
 }
 
 impl Ctx {
-    pub(crate) fn sandbox(flag_settings: Option<&str>, setting_sources: Option<&str>) -> Ctx {
+    pub fn sandbox(flag_settings: Option<&str>, setting_sources: Option<&str>) -> Ctx {
         let policy = crate::managed_settings::resolve();
         Self::with_policy(flag_settings, setting_sources, policy, crate::managed_settings::policy_unreadable())
     }
@@ -306,11 +306,11 @@ impl Ctx {
         Ctx { cwd, allowed, flag, policy, policy_unreadable }
     }
 
-    pub(crate) fn enabled(&self, source: Source) -> bool {
+    pub fn enabled(&self, source: Source) -> bool {
         self.allowed.as_ref().map_or(true, |names| names.iter().any(|name| name == source.cli_name()))
     }
 
-    pub(crate) fn path(&self, source: Source) -> PathBuf {
+    pub fn path(&self, source: Source) -> PathBuf {
         match source {
             Source::User => {
                 let cowork = crate::env_registry::env_bool("CLAUDE_CODE_USE_COWORK_PLUGINS");
@@ -325,18 +325,18 @@ impl Ctx {
         read_stored(&self.path(source))
     }
 
-    pub(crate) fn settings(&self, source: Source) -> Option<Map<String, Value>> {
+    pub fn settings(&self, source: Source) -> Option<Map<String, Value>> {
         match self.stored(source) {
             Stored::Object(object) => Some(object),
             _ => None,
         }
     }
 
-    pub(crate) fn has_errors(&self, source: Source) -> bool {
+    pub fn has_errors(&self, source: Source) -> bool {
         matches!(self.stored(source), Stored::InvalidJson | Stored::Unreadable(_) | Stored::Array(_) | Stored::Scalar)
     }
 
-    pub(crate) fn merged(&self) -> Map<String, Value> {
+    pub fn merged(&self) -> Map<String, Value> {
         let mut merged = Map::new();
         for source in Source::ALL {
             if self.enabled(source) {
@@ -351,7 +351,7 @@ impl Ctx {
         merged
     }
 
-    pub(crate) fn update(
+    pub fn update(
         &self,
         source: Source,
         updater: impl FnOnce(Option<&Map<String, Value>>) -> Option<Patch>,
@@ -448,7 +448,7 @@ pub enum Patch {
 }
 
 impl Patch {
-    pub(crate) fn object(entries: Vec<(&str, Patch)>) -> Patch {
+    pub fn object(entries: Vec<(&str, Patch)>) -> Patch {
         Patch::Merge(entries.into_iter().map(|(key, patch)| (key.to_string(), patch)).collect())
     }
 }
@@ -524,17 +524,17 @@ impl std::fmt::Display for Seg {
 
 #[derive(Clone, Debug)]
 pub struct Issue {
-    pub(crate) path: Vec<Seg>,
-    pub(crate) code: &'static str,
-    pub(crate) message: String,
+    pub path: Vec<Seg>,
+    pub code: &'static str,
+    pub message: String,
 }
 
 impl Issue {
-    pub(crate) fn new(path: Vec<Seg>, code: &'static str, message: String) -> Issue {
+    pub fn new(path: Vec<Seg>, code: &'static str, message: String) -> Issue {
         Issue { path, code, message }
     }
 
-    pub(crate) fn dotted(&self) -> String {
+    pub fn dotted(&self) -> String {
         self.path.iter().map(Seg::to_string).collect::<Vec<_>>().join(".")
     }
 }

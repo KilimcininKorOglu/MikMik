@@ -400,7 +400,7 @@ impl Session {
         self.start_stop.swap(false, Ordering::SeqCst)
     }
 
-    pub(crate) async fn poll_in_turn(&self, rt: &Runtime) -> ToolOutput {
+    pub async fn poll_in_turn(&self, rt: &Runtime) -> ToolOutput {
         let input = async {
             loop {
                 let notified = rt.inbound_notify.notified();

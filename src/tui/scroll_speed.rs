@@ -486,9 +486,7 @@ fn editor_row(editor: &WheelSensitivity) -> String {
     }
 }
 
-pub fn command_enabled() -> bool {
-    super::fullscreen_renderer() && !super::jediterm::is_jediterm()
-}
+pub use mikmik_core::tui::scroll_speed::command_enabled;
 
 static DEMO_RULER: AtomicBool = AtomicBool::new(false);
 

@@ -182,10 +182,10 @@ fn link_spellings(path: &Path) -> [PathBuf; 2] {
 }
 
 pub struct CredentialStores {
-    pub(crate) denies: Vec<PathBuf>,
+    pub denies: Vec<PathBuf>,
     /// What stays readable in a hidden `~/.ssh`: known_hosts, allowed_signers
     /// and up to 100 public keys.
-    pub(crate) readable: Vec<PathBuf>,
+    pub readable: Vec<PathBuf>,
 }
 
 pub fn credential_stores(policy: &Policy) -> Option<CredentialStores> {
@@ -383,18 +383,18 @@ pub struct Policy {
     pub repo_allow_read: Vec<String>,
     pub repo_allow_write: Vec<String>,
     #[cfg(unix)]
-    pub(crate) runner_grants: Vec<PathBuf>,
+    pub runner_grants: Vec<PathBuf>,
     pub block_reads: bool,
     pub managed_read_paths_only: bool,
     pub allowed_domains: Vec<String>,
     pub denied_domains: Vec<String>,
     pub strict_allowlist: bool,
-    pub(crate) managed_domains_only: bool,
-    pub(crate) proxy_unsupported: bool,
-    pub(crate) http_proxy_port: Option<u16>,
-    pub(crate) socks_proxy_port: Option<u16>,
-    pub(crate) credential_env: Vec<String>,
-    pub(crate) hide_credential_stores: bool,
+    pub managed_domains_only: bool,
+    pub proxy_unsupported: bool,
+    pub http_proxy_port: Option<u16>,
+    pub socks_proxy_port: Option<u16>,
+    pub credential_env: Vec<String>,
+    pub hide_credential_stores: bool,
     pub allow_local_binding: bool,
     pub allow_all_unix_sockets: bool,
     pub allow_unix_sockets: Vec<String>,
@@ -759,7 +759,7 @@ impl Policy {
 
     /// Hooks run on the host, not inside the command's network namespace.
     /// Authenticate without a command id: a command's extra grants never apply.
-    pub(crate) fn http_hook_proxy(&self) -> Option<(u16, reqwest::Proxy)> {
+    pub fn http_hook_proxy(&self) -> Option<(u16, reqwest::Proxy)> {
         let endpoints = self.network_endpoints()?;
         let proxy = reqwest::Proxy::all(format!("http://127.0.0.1:{}", endpoints.http)).ok()?;
         let proxy = match endpoints.token.as_deref() {
@@ -787,7 +787,7 @@ impl Policy {
         }
     }
 
-    pub(crate) fn network_refusal(&self, host: &str, port: u16) -> Option<String> {
+    pub fn network_refusal(&self, host: &str, port: u16) -> Option<String> {
         let canonical = if network::ip_family(network::unbracket(host)) != 0 { network::canonical_host(host).unwrap_or_else(|| host.to_string()) } else { host.to_string() };
         let names = [canonical.as_str(), host];
         let covered = |list: &[String]| list.iter().any(|entry| names.iter().any(|name| network::entry_matches(name, port, entry)));
@@ -803,7 +803,7 @@ impl Policy {
             .then(|| format!("sandbox.network.allowManagedDomainsOnly is set and {host} is not in the policy allowlist"))
     }
 
-    pub(crate) fn withhold_credential_env(&self, command: &mut tokio::process::Command) {
+    pub fn withhold_credential_env(&self, command: &mut tokio::process::Command) {
         for name in &self.credential_env {
             command.env_remove(name);
         }
@@ -820,7 +820,7 @@ impl Policy {
         Some(jar)
     }
 
-    pub(crate) fn set_proxy_env(&self, command: &mut tokio::process::Command, script: &str) -> String {
+    pub fn set_proxy_env(&self, command: &mut tokio::process::Command, script: &str) -> String {
         let bridged = self.backend() == Backend::Bubblewrap;
         let endpoints = self.network_endpoints().filter(|_| !bridged || matches!(self.linux_bridge(), Some(Ok(_))));
         let id = if crate::config::growthbook_safe_gate("tengu_glittery_frost", true) {
@@ -850,7 +850,7 @@ impl Policy {
         id
     }
 
-    pub(crate) fn command_network_lists_offered(&self) -> bool {
+    pub fn command_network_lists_offered(&self) -> bool {
         static OFFERED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *OFFERED.get_or_init(|| {
             crate::config::growthbook_pinned("tengu_flickering_rain").and_then(|value| value.as_bool()).unwrap_or(true)
@@ -860,18 +860,18 @@ impl Policy {
         })
     }
 
-    pub(crate) fn network_lists_widen_nothing(&self) -> bool {
+    pub fn network_lists_widen_nothing(&self) -> bool {
         self.managed_domains_only || self.strict_allowlist || eval_confined()
     }
 
-    pub(crate) fn network_lists_refusal(&self, sandboxed: bool) -> Option<&'static str> {
+    pub fn network_lists_refusal(&self, sandboxed: bool) -> Option<&'static str> {
         if !sandboxed {
             return Some("allowed_domains applies only to a command that runs in the sandbox, and this one would not (dangerouslyDisableSandbox, an excluded command, or no sandbox for this shell): remove it, or run the command sandboxed.");
         }
         self.network_lists_widen_nothing().then_some("allowed_domains cannot widen network access in this session: the configured sandbox allowlist is the whole allowlist here (a managed-domains-only or strictAllowlist policy, or a confined evaluation run). Remove allowed_domains and use a host the configured allowlist already covers.")
     }
 
-    pub(crate) fn register_network_lists(&self, command_id: &str, allowed: &[String]) -> Result<CommandNetworkLists, String> {
+    pub fn register_network_lists(&self, command_id: &str, allowed: &[String]) -> Result<CommandNetworkLists, String> {
         let mut domains: Vec<String> = Vec::new();
         if !self.network_lists_widen_nothing() {
             for entry in allowed {

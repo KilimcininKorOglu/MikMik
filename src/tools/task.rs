@@ -94,11 +94,11 @@ pub struct AgentModelChoice {
 }
 
 impl AgentModelChoice {
-    pub(crate) fn resolved(&self, parent: &str) -> String {
+    pub fn resolved(&self, parent: &str) -> String {
         self.model.clone().unwrap_or_else(|| parent.to_string())
     }
 
-    pub(crate) fn swap(&self, parent: &str) -> Option<(String, String)> {
+    pub fn swap(&self, parent: &str) -> Option<(String, String)> {
         let requested = self.refused.as_deref()?;
         let using = self.resolved(parent);
         let same = |a: &str, b: &str| {
@@ -111,7 +111,7 @@ impl AgentModelChoice {
         (!same(&crate::agent::resolve_model_alias(requested), &using)).then(|| (requested.to_string(), using))
     }
 
-    pub(crate) fn in_region_of(mut self, region_model: &str) -> Self {
+    pub fn in_region_of(mut self, region_model: &str) -> Self {
         if let Some(model) = self.model.take() {
             let bedrock = crate::tips::provider() == "bedrock";
             // The lane's own spelling, without resolving its credentials.
@@ -1547,7 +1547,7 @@ static QUEUED_BEHIND: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec:
 pub struct QueuedBehind(Option<String>);
 
 impl QueuedBehind {
-    pub(crate) fn note(tool_use_id: &str, queued: bool) -> Self {
+    pub fn note(tool_use_id: &str, queued: bool) -> Self {
         if !queued {
             return Self(None);
         }

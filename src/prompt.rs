@@ -2652,7 +2652,7 @@ pub struct EnvSections {
 }
 
 impl EnvSections {
-    pub(crate) fn after_summary(&mut self, rt: &crate::tools::Runtime) {
+    pub fn after_summary(&mut self, rt: &crate::tools::Runtime) {
         if self.deferred_tools.is_none() { return; }
         let enabled = config::growthbook_feature("tengu_radiant_lemur").and_then(|v| v.as_bool())
             .unwrap_or_else(|| !config::growthbook_enabled() || !crate::tips::first_party_backend() || crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_FEATURE_FLAGS"));

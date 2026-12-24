@@ -10,7 +10,7 @@ pub struct Pins {
 }
 
 impl Pins {
-    pub(crate) fn from_policy(policy: Option<&Map<String, Value>>) -> Pins {
+    pub fn from_policy(policy: Option<&Map<String, Value>>) -> Pins {
         let Some(policy) = policy else { return Pins::default() };
         Pins {
             method: policy.get("forceLoginMethod").and_then(Value::as_str).map(str::to_string),
@@ -21,7 +21,7 @@ impl Pins {
         }
     }
 
-    pub(crate) fn require_gateway(&self) -> bool {
+    pub fn require_gateway(&self) -> bool {
         self.method.as_deref() == Some("gateway") || self.url.is_some()
     }
 }
@@ -34,7 +34,7 @@ pub struct Target {
 }
 
 impl Target {
-    pub(crate) fn caption(&self, user_settings_path: &str) -> String {
+    pub fn caption(&self, user_settings_path: &str) -> String {
         match self.named_by {
             NamedBy::Developer => format!("Gateway URL from your settings file ({user_settings_path}), not from your organization's managed settings."),
             NamedBy::Administrator => "Your organization's gateway URL, set by managed settings.".into(),

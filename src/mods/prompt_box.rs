@@ -22,7 +22,7 @@ pub enum ChangeOrigin {
 }
 
 impl ChangeOrigin {
-    pub(crate) fn of_write(after: &str) -> Self {
+    pub fn of_write(after: &str) -> Self {
         if after.is_empty() { Self::Clear } else { Self::Engine }
     }
 

@@ -1,4 +1,4 @@
-pub mod file_index;
+pub use mikmik_core::tui::at_menu::file_index;
 
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;

@@ -135,7 +135,7 @@ impl LocalTurn {
         turn
     }
 
-    pub(crate) fn compact_failure(&mut self, reason: &str) {
+    pub fn compact_failure(&mut self, reason: &str) {
         let text = crate::compact::skipped_text(reason).unwrap_or_else(|| crate::compact::failure_text(reason));
         if reason.starts_with("skipped: ") {
             self.text = text.clone();

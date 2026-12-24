@@ -165,12 +165,12 @@ const WORKTREE_ADVICE: [&str; 3] = [
     "To find that folder, try git worktree list",
 ];
 
-pub(super) struct Worktree<'a> {
+pub struct Worktree<'a> {
     pub name: &'a str,
     pub record_cleared: bool,
 }
 
-pub(super) fn invoked_program_from(arg0: Option<&str>) -> String {
+pub fn invoked_program_from(arg0: Option<&str>) -> String {
     let Some(raw) = arg0.filter(|s| !s.trim().is_empty()) else {
         return "claude".to_string();
     };
@@ -191,11 +191,11 @@ pub(super) fn invoked_program_from(arg0: Option<&str>) -> String {
     "claude".to_string()
 }
 
-pub(super) fn invoked_program() -> String {
+pub fn invoked_program() -> String {
     invoked_program_from(crate::argv::args().next().as_deref())
 }
 
-pub(super) fn command(
+pub fn command(
     session_id: &str,
     worktree: Option<Worktree<'_>>,
     columns: Option<usize>,
@@ -206,7 +206,7 @@ pub(super) fn command(
     command_with_program("claude", session_id, worktree, columns, env_assignment, launch_flags, launcher)
 }
 
-pub(super) fn command_with_program(
+pub fn command_with_program(
     program_name: &str,
     session_id: &str,
     worktree: Option<Worktree<'_>>,

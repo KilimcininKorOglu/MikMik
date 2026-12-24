@@ -492,13 +492,13 @@ pub enum ScreenReport {
 }
 
 pub struct ScreenFlow {
-    pub(crate) reports: tokio::sync::mpsc::UnboundedReceiver<ScreenReport>,
+    pub reports: tokio::sync::mpsc::UnboundedReceiver<ScreenReport>,
     pasted: tokio::sync::mpsc::UnboundedSender<String>,
     cancelled: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl ScreenFlow {
-    pub(crate) fn paste_code(&self, code: String) {
+    pub fn paste_code(&self, code: String) {
         let _ = self.pasted.send(code);
     }
 }

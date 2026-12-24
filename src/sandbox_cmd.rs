@@ -289,7 +289,7 @@ pub struct Posture<'a> {
 }
 
 impl<'a> Posture<'a> {
-    pub(crate) fn new(ctx: &'a Ctx) -> Posture<'a> {
+    pub fn new(ctx: &'a Ctx) -> Posture<'a> {
         let user = if ctx.enabled(Source::User) { ctx.settings(Source::User) } else { None };
         Posture { ctx, merged: ctx.merged(), user }
     }
@@ -310,15 +310,15 @@ impl<'a> Posture<'a> {
         self.flag_sandbox(name).is_some() || self.policy_sandbox(name).is_some()
     }
 
-    pub(crate) fn locked(&self) -> bool {
+    pub fn locked(&self) -> bool {
         ["enabled", "autoAllowBashIfSandboxed", "allowUnsandboxedCommands"].iter().any(|name| self.administered(name))
     }
 
-    pub(crate) fn supported(&self) -> bool {
+    pub fn supported(&self) -> bool {
         platform() != Platform::Windows && !crate::sandbox::wsl1()
     }
 
-    pub(crate) fn in_enabled_list(&self) -> bool {
+    pub fn in_enabled_list(&self) -> bool {
         match self.policy_sandbox("enabledPlatforms") {
             Some(Value::Array(platforms)) => platforms.iter().any(|name| name.as_str() == Some(platform().as_str())),
             _ => true,
@@ -329,7 +329,7 @@ impl<'a> Posture<'a> {
         env_truthy("CLAUDE_CODE_SUBPROCESS_ENV_SCRUB")
     }
 
-    pub(crate) fn trusted_tiers_only(&self) -> bool {
+    pub fn trusted_tiers_only(&self) -> bool {
         let managed_domains = sandbox_of(self.ctx.policy.as_ref())
             .and_then(|sandbox| sandbox.get("network"))
             .and_then(|network| network.get("allowManagedDomainsOnly"))
@@ -345,11 +345,11 @@ impl<'a> Posture<'a> {
             && self.trusted_tiers_only()
     }
 
-    pub(crate) fn enabled_in_settings(&self) -> bool {
+    pub fn enabled_in_settings(&self) -> bool {
         self.forced_on() || self.merged_sandbox("enabled").is_some_and(truthy)
     }
 
-    pub(crate) fn auto_allow_supported(&self) -> bool {
+    pub fn auto_allow_supported(&self) -> bool {
         !self.scrubbed() && platform() != Platform::Windows
     }
 
@@ -360,11 +360,11 @@ impl<'a> Posture<'a> {
         self.merged_sandbox("autoAllowBashIfSandboxed").cloned().unwrap_or_else(|| Value::Bool(crate::sandbox::auto_allow_default()))
     }
 
-    pub(crate) fn auto_allow_enabled(&self) -> bool {
+    pub fn auto_allow_enabled(&self) -> bool {
         truthy(&self.auto_allow())
     }
 
-    pub(crate) fn fallback_closed_by_trusted_tier(&self) -> bool {
+    pub fn fallback_closed_by_trusted_tier(&self) -> bool {
         let user = sandbox_of(self.user.as_ref()).and_then(|s| s.get("allowUnsandboxedCommands"));
         let value = self.policy_sandbox("allowUnsandboxedCommands").or_else(|| self.flag_sandbox("allowUnsandboxedCommands")).or(user);
         value == Some(&Value::Bool(false))
@@ -374,7 +374,7 @@ impl<'a> Posture<'a> {
         self.fallback_closed_by_trusted_tier() || self.merged_sandbox("allowUnsandboxedCommands") == Some(&Value::Bool(false))
     }
 
-    pub(crate) fn dependency_errors(&self) -> Vec<String> {
+    pub fn dependency_errors(&self) -> Vec<String> {
         self.dependencies().0
     }
 
@@ -425,7 +425,7 @@ impl<'a> Posture<'a> {
         self.enabled_in_settings() && self.in_enabled_list() && self.supported() && self.dependency_errors().is_empty()
     }
 
-    pub(crate) fn unavailable_reason(&self) -> Option<String> {
+    pub fn unavailable_reason(&self) -> Option<String> {
         if !self.enabled_in_settings() || !self.in_enabled_list() {
             return None;
         }
@@ -471,7 +471,7 @@ impl<'a> Posture<'a> {
         }
     }
 
-    pub(crate) fn unsandboxed_allowed(&self) -> bool {
+    pub fn unsandboxed_allowed(&self) -> bool {
         !self.strict_mode()
     }
 

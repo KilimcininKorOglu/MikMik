@@ -33,7 +33,7 @@ fn debug_line(check: &Value) -> Value {
 }
 
 impl Observer {
-    pub(crate) fn tree(&self, survey: bool, working: bool, visible: bool) -> Option<Value> {
+    pub fn tree(&self, survey: bool, working: bool, visible: bool) -> Option<Value> {
         let view = self.session.view.as_ref();
         let debug = self.debug && !self.session.checks.is_empty();
         if visible && !working && !survey && !debug && matches!(view, Some(View::Offer { .. })) {

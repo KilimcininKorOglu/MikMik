@@ -308,7 +308,7 @@ impl<'a> WireBody<'a> {
 
     /// The top-level fields in order, each value as sent; `None` when the
     /// body is not an object.
-    pub(crate) fn fields(&self) -> Option<&[(String, &'a RawValue)]> {
+    pub fn fields(&self) -> Option<&[(String, &'a RawValue)]> {
         self.fields.as_deref()
     }
 }
@@ -775,7 +775,7 @@ impl Default for ContentHash {
 }
 
 impl ContentHash {
-    pub(crate) fn append(&mut self, content: &Value) {
+    pub fn append(&mut self, content: &Value) {
         let mut buffer = String::new();
         let mut block = |item: &Value| {
             if self.nonempty {
@@ -793,7 +793,7 @@ impl ContentHash {
         }
     }
 
-    pub(crate) fn finish(&self, role: &str) -> String {
+    pub fn finish(&self, role: &str) -> String {
         let mut digest = self.digest.clone();
         digest.update(b"],\"role\":");
         digest.update(serde_json::to_string(role).unwrap().as_bytes());
@@ -903,7 +903,7 @@ fn same_value(a: &Value, b: &Value) -> bool {
 
 #[derive(Default)]
 pub struct Recorder {
-    pub(crate) start_outputs: Vec<crate::async_hooks::StartOutput>,
+    pub start_outputs: Vec<crate::async_hooks::StartOutput>,
     pub last_uuid: Option<String>,
     pub prompt_id: Option<String>,
     pub turn_index: u64,
@@ -913,7 +913,7 @@ pub struct Recorder {
     pub fire: Option<crate::sdk_control::session::lifecycle::Wakeup>,
     pub meta_prompt: bool,
     pub query_rows: bool,
-    pub(crate) opening: Option<crate::session::Opening>,
+    pub opening: Option<crate::session::Opening>,
     indices: HashMap<PathBuf, Index>,
     transcript_path: PathBuf,
     replay_rows: Vec<Value>,
@@ -937,8 +937,8 @@ pub struct Recorder {
     pub api_request_id: Option<String>,
     pub turn_origin: Option<String>,
     pub turn_origin_kind: Option<String>,
-    pub(crate) host_look: crate::hosted_session::reply_gate::LookState,
-    pub(crate) cited_search: bool,
+    pub host_look: crate::hosted_session::reply_gate::LookState,
+    pub cited_search: bool,
     pub slug: Option<String>,
     pub model_usage: HashMap<String, ModelUsage>,
     pub total_cost: f64,
@@ -1464,7 +1464,7 @@ impl Recorder {
             ("usageLimitNote", json!(kind)),
         ], Vec::new())
     }
-    pub(crate) fn scheduled_prompt(&mut self, meta: &Meta, prompt: &str, mode: &str, fire: &crate::session::ScheduledFire, command: bool) -> Value {
+    pub fn scheduled_prompt(&mut self, meta: &Meta, prompt: &str, mode: &str, fire: &crate::session::ScheduledFire, command: bool) -> Value {
         let prompt_id = new_uuid();
         self.prompt_id = Some(prompt_id.clone());
         self.turn_index += 1;
@@ -1493,7 +1493,7 @@ impl Recorder {
         self.envelope(meta, head, mid)
     }
 
-    pub(crate) fn scheduled_companion(&mut self, meta: &Meta, content: Value, source: &str) -> Value {
+    pub fn scheduled_companion(&mut self, meta: &Meta, content: Value, source: &str) -> Value {
         self.envelope(meta, vec![
             ("promptId", json!(self.prompt_id)), ("type", json!("user")),
             ("message", json!({"role":"user", "content":content})),
@@ -1587,7 +1587,7 @@ impl Recorder {
         self.envelope(meta, head, Vec::new())
     }
 
-    pub(crate) fn local_command_user(&mut self, meta: &Meta, text: &str, output: bool) -> Value {
+    pub fn local_command_user(&mut self, meta: &Meta, text: &str, output: bool) -> Value {
         let mut head = vec![
             ("promptId", json!(self.prompt_id)),
             ("type", json!("user")),
@@ -1781,7 +1781,7 @@ impl Recorder {
             .expect("index inserted above")
     }
 
-    pub(crate) fn has_replay_record(&self, hash: &str) -> bool {
+    pub fn has_replay_record(&self, hash: &str) -> bool {
         self.replay_records.contains(hash)
     }
 
@@ -1848,7 +1848,7 @@ impl Recorder {
     /// `observe_all` over a resume's shared parse. With `defer`, a fresh
     /// recorder keeps the parse instead of a copy of every message; see
     /// `replay_base`.
-    pub(crate) fn observe_shared(&mut self, rows: &std::sync::Arc<crate::session::TranscriptRows>, defer: bool, mut each: impl FnMut(&mut Self, &Value)) {
+    pub fn observe_shared(&mut self, rows: &std::sync::Arc<crate::session::TranscriptRows>, defer: bool, mut each: impl FnMut(&mut Self, &Value)) {
         let defer = defer && self.indices.is_empty() && self.replay_rows.is_empty() && self.replay_base.is_none();
         for row in rows.iter() {
             self.observe_row_keeping(row, !self.indices.is_empty(), !defer);
@@ -1860,7 +1860,7 @@ impl Recorder {
     }
 
     /// Copies the deferred messages out of the shared parse and lets it go.
-    pub(crate) fn settle_replay(&mut self) {
+    pub fn settle_replay(&mut self) {
         if let Some((rows, observed)) = self.replay_base.take() {
             let mut messages = copied_messages(&rows, observed);
             messages.append(&mut self.replay_rows);
@@ -1874,7 +1874,7 @@ impl Recorder {
     /// Records that are the shared parse's own rows give up their messages
     /// with it once nothing else holds it; others when nothing else holds
     /// them. Returns the rows left, for the caller to free.
-    pub(crate) fn adopt_replay(&mut self, mut records: std::sync::Arc<Vec<Value>>) -> Vec<Value> {
+    pub fn adopt_replay(&mut self, mut records: std::sync::Arc<Vec<Value>>) -> Vec<Value> {
         let Some((rows, observed)) = self.replay_base.take() else {
             return std::sync::Arc::try_unwrap(records).unwrap_or_default();
         };

@@ -10,7 +10,7 @@ pub enum Approver {
 }
 
 impl Approver {
-    pub(crate) fn of(host: bool, interactive: bool, dont_ask: bool, deny_instead_of_prompting: bool) -> Self {
+    pub fn of(host: bool, interactive: bool, dont_ask: bool, deny_instead_of_prompting: bool) -> Self {
         let refused = dont_ask || deny_instead_of_prompting;
         if host && !refused {
             Approver::Host
@@ -31,7 +31,7 @@ impl Approver {
 }
 
 impl super::PermissionPolicy {
-    pub(crate) fn tool_check_ceiling(&self, tool: &str) -> Option<&'static str> {
+    pub fn tool_check_ceiling(&self, tool: &str) -> Option<&'static str> {
         if !super::is_mcp(tool) {
             return None;
         }
@@ -53,7 +53,7 @@ impl super::PermissionPolicy {
         }
     }
 
-    pub(crate) fn own_call_ceiling(
+    pub fn own_call_ceiling(
         &self,
         cwd: &std::path::Path,
         tool: &str,
@@ -160,11 +160,11 @@ pub struct Question<'a> {
 }
 
 impl Question<'_> {
-    pub(crate) fn value(&self) -> Value {
+    pub fn value(&self) -> Value {
         self.value_with(None)
     }
 
-    pub(crate) fn value_with(&self, own: Option<OwnCeiling>) -> Value {
+    pub fn value_with(&self, own: Option<OwnCeiling>) -> Value {
         let mut e = Map::new();
         e.insert("tool".into(), json!(self.tool));
         e.insert("input".into(), self.input.clone());

@@ -1096,11 +1096,11 @@ impl IdeDiff {
         Some(IdeDiff { tab, answer, settled: false })
     }
 
-    pub(crate) fn pending(&self) -> bool {
+    pub fn pending(&self) -> bool {
         !self.settled
     }
 
-    pub(crate) async fn terminal_approval(mut self) -> Option<DiffAnswer> {
+    pub async fn terminal_approval(mut self) -> Option<DiffAnswer> {
         self.settled = true;
         // Closing just this tab releases openDiff with the buffer the user edited.
         // An extension which doesn't reply mustn't hold the terminal open.

@@ -265,7 +265,7 @@ impl OpenedLogin {
         Some(OpenedLogin::of(held_login().ok()?, account_field("accountUuid")))
     }
 
-    pub(crate) fn of(held: Option<HeldLogin>, config_account: Option<String>) -> OpenedLogin {
+    pub fn of(held: Option<HeldLogin>, config_account: Option<String>) -> OpenedLogin {
         let token = held.as_ref().map(|held| held.token.clone());
         let held_account = held.and_then(|held| held.account);
         let account = held_account.clone().or(config_account);

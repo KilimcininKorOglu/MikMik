@@ -1,4 +1,19 @@
-pub mod fold;
+//! The full-screen interface of an interactive session. The core library keeps
+//! the parts that it uses too in `shared/`; their names come back from there.
+
+pub use mikmik_core::tui::{
+    agents_panel, boot_canary, fold, frame_clock, heapdump, jediterm, notifications, piped_launch, resume_hint, timefmt,
+};
+pub use mikmik_core::tui::{
+    diff_command_description, diff_wording, effort_live, fullscreen_reason, fullscreen_renderer, heapdump_enabled,
+    initial_runtime_effort, initial_runtime_verbose, local_command_messages, mark_process_start,
+    note_auto_mode_left_by_settings, pass_at, picker_effort, process_elapsed, process_started, resumed_context_usage,
+    run_heapdump, truncate_path, truncate_width, wake, word_changes, InteractiveOptions, Zone,
+    AUTO_MODE_LEFT_BY_SETTINGS, CLI_TEAMMATE, EXIT_MOUSE_OFF, LOCAL_COMMAND_CAVEAT,
+};
+#[cfg(unix)]
+pub use mikmik_core::tui::TerminalHangup;
+
 pub mod hints;
 pub mod dialog_guide;
 pub mod scroll_speed;
@@ -14,10 +29,8 @@ mod feedback_survey;
 mod lsp_notice;
 pub mod exit_hint;
 pub mod auto_gate;
-pub mod notifications;
 mod notices;
 pub mod apply_settings;
-pub mod boot_canary;
 mod brief_view;
 mod ask_dialog;
 mod ask_afk;
@@ -53,7 +66,6 @@ mod rate_limit_options;
 mod fast_mode_ui;
 mod thinking_toggle;
 pub mod resume_picker;
-pub mod agents_panel;
 mod rewind_picker;
 mod rewind_summarize;
 mod remote_view;
@@ -79,29 +91,14 @@ mod context_history;
 pub mod markdown;
 pub mod panel;
 mod config_panel;
-mod timefmt;
-pub use timefmt::Zone;
 mod bash_footer;
 mod menu_lanes;
 mod emoji;
-mod heapdump;
 mod hit;
 mod memory_warning;
 mod example_prompts;
 mod profile_billing;
-pub mod piped_launch;
 mod queue_recall;
-
-pub fn heapdump_enabled() -> bool {
-    heapdump::enabled()
-}
-
-pub fn run_heapdump(session_id: &str, remote: bool) -> String {
-    match heapdump::write(session_id, "manual", 0) {
-        Ok((paths, report)) => heapdump::result_text(&paths, &report, remote),
-        Err(error) => heapdump::failure_text(&error, remote),
-    }
-}
 
 pub fn write_heapdump(session_id: &str) -> Result<std::path::PathBuf, String> {
     heapdump::write(session_id, "manual", 0).map(|(paths, _)| paths.heap)
@@ -151,12 +148,13 @@ mod paste_click;
 mod window_click;
 mod fork_progress;
 mod redraw;
-mod frame_clock;
+#[cfg(test)]
+mod frame_detector_tests;
+mod script_rows;
 mod items;
 mod chat_cache;
 mod risky_confirm;
 mod spinner_status;
-pub mod resume_hint;
 mod resume_wait;
 mod resume_guard;
 mod away_summary;
@@ -198,7 +196,6 @@ mod file_view;
 mod bg_stop;
 mod pinned;
 mod ide_status;
-mod jediterm;
 mod goal_ui;
 mod plan_command;
 pub mod powerup_panel;
@@ -213,7 +210,6 @@ mod teams_view;
 
 use transcript_cap::TranscriptUnits;
 pub use misc_panels::{listing_cost, skill_stats, Owner};
-pub use frame_clock::{pass_at, wake};
 
 use anyhow::{Context, Result};
 use chrono::{Datelike, Local, TimeZone, Timelike, Utc};
@@ -257,60 +253,6 @@ use crate::session;
 use crate::tools::{self, Runtime};
 use crate::tui::markdown::Theme;
 
-pub struct InteractiveOptions {
-    pub rt: Arc<Runtime>,
-    pub model: String,
-    pub display_model: String,
-    pub initial_verbose: bool,
-    pub mode: Mode,
-    pub auto_by_default: bool,
-    pub auto_refused: bool,
-    pub tools: Vec<ToolDef>,
-    pub messages: Vec<Message>,
-    pub resumed_records: Arc<Vec<Value>>,
-    pub resume_context: Option<Arc<session::ResumeContext>>,
-    pub failed_announcements: Arc<std::sync::Mutex<Option<agent::FailedAnnouncements>>>,
-    pub startup_notice: Option<String>,
-    pub startup_history_warning: Option<String>,
-    pub startup_warning: Option<String>,
-    pub resume_worktree_warning: Option<String>,
-    pub startup_context_note: Option<String>,
-    pub resumed_has_request: bool,
-    pub requestless_replay: instruction_refresh::RequestlessReplay,
-    pub session_id: String,
-    pub title: Option<String>,
-    pub custom_commands: Vec<CustomCommand>,
-    pub claude_md: Vec<config::MemoryFile>,
-    pub append_prompt: Option<String>,
-    pub custom_system: Option<String>,
-    pub theme: Theme,
-    pub theme_name: String,
-    pub initial_prompt: Option<String>,
-    pub resume_go_on: Option<String>,
-    pub piped_launch: Option<piped_launch::PipedLaunchPrompt>,
-    pub copy_notice: bool,
-    pub output_style: Option<String>,
-    pub effort: Option<String>,
-    pub model_choice: Option<String>,
-    pub remote: Option<crate::cloud_viewer::Attach>,
-    pub reply_on_resume: bool,
-    pub restore_mcp_tasks: bool,
-    pub background_flags: Vec<String>,
-    pub fallback_models: Vec<String>,
-    pub task_budget: Option<u64>,
-    pub launch_picker: Option<resume_picker::LaunchPicker>,
-}
-
-static PROCESS_CLOCK: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-
-pub fn mark_process_start() {
-    let _ = PROCESS_CLOCK.get_or_init(Instant::now);
-}
-
-pub fn process_started() -> Instant {
-    *PROCESS_CLOCK.get_or_init(Instant::now)
-}
-
 static DIALOGS_DONE: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::new(None);
 
 pub fn mark_dialogs_done() {
@@ -323,21 +265,6 @@ fn session_opened() -> Instant {
         Some(done) if done > started => done,
         _ => started,
     }
-}
-
-fn process_elapsed() -> Duration {
-    PROCESS_CLOCK
-        .get()
-        .map(|started| started.elapsed())
-        .unwrap_or_default()
-}
-
-pub static CLI_TEAMMATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-static AUTO_MODE_LEFT_BY_SETTINGS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-pub fn note_auto_mode_left_by_settings() {
-    AUTO_MODE_LEFT_BY_SETTINGS.store(true, Ordering::SeqCst);
 }
 
 const STREAM_FLUSH: Duration = Duration::from_millis(100);
@@ -1067,22 +994,6 @@ fn save_user_setting(path: &[&str], value: Option<Value>) -> Result<()> {
     })
 }
 
-pub fn initial_runtime_verbose(cli_verbose: bool, settings: &config::Settings, global: &Value) -> bool {
-    if cli_verbose {
-        return true;
-    }
-    match settings.extra.get("viewMode").and_then(Value::as_str) {
-        Some("verbose") => return true,
-        Some("default" | "focus") => return false,
-        _ => {}
-    }
-    if global.get("briefTranscript").and_then(Value::as_bool) == Some(true) {
-        return false;
-    }
-    settings.extra.get("verbose").and_then(Value::as_bool)
-        .or_else(|| global.get("verbose").and_then(Value::as_bool))
-        .unwrap_or(false)
-}
 
 fn update_verbose_setting(object: &mut serde_json::Map<String, Value>, value: bool) {
     config::set_path_in(object, &["verbose"], Some(Value::Bool(value)));
@@ -2349,7 +2260,6 @@ struct PendingNotice {
     reply: tokio::sync::oneshot::Sender<()>,
 }
 
-pub const LOCAL_COMMAND_CAVEAT: &str = "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request, and its output goes straight to the user. It's recorded here as context for later messages.</local-command-caveat>\n";
 
 struct ForkRun {
     agent_id: String,
@@ -3028,30 +2938,6 @@ fn resumed_session_color(records: &[Value]) -> Option<String> {
     }).flatten()
 }
 
-pub fn resumed_context_usage(records: &[Value], messages: &[Message]) -> Option<(u64, usize)> {
-    let (index, record) = records.iter().enumerate().rev().find(|(_, record)| {
-        record.get("type").and_then(Value::as_str) == Some("assistant")
-            && record.get("isApiErrorMessage").and_then(Value::as_bool) != Some(true)
-            && record.get("isSidechain").and_then(Value::as_bool) != Some(true)
-            && record.pointer("/message/model").and_then(Value::as_str) != Some("<synthetic>")
-    })?;
-    let usage = record.pointer("/message/usage")?.as_object()?;
-    let fields = ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"];
-    if !fields.iter().any(|field| usage.get(*field).and_then(Value::as_u64).is_some()) {
-        return None;
-    }
-    let tokens = fields.iter().filter_map(|field| usage.get(*field).and_then(Value::as_u64)).sum();
-    let synthetic_after = records[index + 1..].iter().filter(|record| {
-        record.get("type").and_then(Value::as_str) == Some("assistant")
-            && record.get("isApiErrorMessage").and_then(Value::as_bool) != Some(true)
-            && record.get("isSidechain").and_then(Value::as_bool) != Some(true)
-            && record.pointer("/message/model").and_then(Value::as_str) == Some("<synthetic>")
-    }).count();
-    let covered = messages.iter().enumerate().rev()
-        .filter(|(_, message)| message.role == "assistant")
-        .nth(synthetic_after)?.0 + 1;
-    Some((tokens, covered))
-}
 
 fn reconcile_resumed_turn(
     rt: &Runtime,
@@ -3096,15 +2982,6 @@ pub fn reconcile_requestless_print(rt: &Runtime, records: &[Value], messages: &m
     let mut pending = context_history::take_pending(messages);
     reconcile_resumed_turn(rt, records, messages, &mut pending);
     context_history::restore_pending_messages(messages, pending);
-}
-pub fn local_command_messages(turn: &crate::localcmd::LocalTurn) -> Vec<Message> {
-    let mut messages = Vec::with_capacity(turn.user_lines.len() + 2);
-    let mut caveat = Message::user(LOCAL_COMMAND_CAVEAT);
-    caveat.billing_origin = crate::api::BillingOrigin::Meta;
-    messages.push(caveat);
-    messages.extend(turn.user_lines.iter().map(|line| Message::user(line.clone())));
-    messages.push(Message::user(crate::session::local_command_output(turn)));
-    messages
 }
 
 pub fn print_clear_context_only(messages: &[Message]) -> bool {
@@ -19061,7 +18938,7 @@ impl App {
                                     frame_clock::live();
                                     (blink_at.elapsed().as_millis() / 600) % 2 == 0
                                 };
-                                lines.extend(fold::script_call_rows(&crate::code_mode::script_calls(id), &self.cwd, width as usize, blink_on, still, theme));
+                                lines.extend(script_rows::script_call_rows(&crate::code_mode::script_calls(id), &self.cwd, width as usize, blink_on, still, theme));
                             }
                         } else if *is_error && !*rejected {
                             // The script's calls land right after it; a cut one
@@ -22641,21 +22518,6 @@ fn placeholder_for(session_hash: i32, file: Option<&str>) -> String {
     format!("Try \"{}\"", phrases[((o >> 8) % 8) as usize])
 }
 
-fn picker_effort(model: &str, session_effort: Option<&str>, user: &Value) -> String {
-    if matches!(session_effort, Some("auto" | "unset")) {
-        return crate::model::default_effort(model);
-    }
-    let persisted = user
-        .get("modelSettings")
-        .and_then(|settings| settings.get(model.trim_end_matches("[1m]")))
-        .and_then(|settings| settings.get("effortLevel"))
-        .and_then(Value::as_str);
-    session_effort
-        .filter(|level| crate::model::EFFORT_LEVELS.contains(level))
-        .or_else(|| persisted.filter(|level| crate::model::EFFORT_LEVELS.contains(level)))
-        .map(|level| crate::model::clamp_effort(model, level))
-        .unwrap_or_else(|| crate::model::default_effort(model))
-}
 
 fn pin_parts(picked: Option<&str>, saved: bool) -> Vec<(String, bool)> {
     crate::model::access::pin_note(picked, saved, false)
@@ -22666,29 +22528,6 @@ fn pin_parts(picked: Option<&str>, saved: bool) -> Vec<(String, bool)> {
         .collect()
 }
 
-fn initial_runtime_effort(model: &str, explicit: Option<&str>, user: &Value) -> Option<String> {
-    if explicit.is_some() || !crate::model::supports_effort(model) {
-        return None;
-    }
-    user.get("modelSettings")
-        .and_then(|settings| settings.get(model.trim_end_matches("[1m]")))
-        .and_then(|settings| settings.get("effortLevel"))
-        .and_then(Value::as_str)
-        .filter(|level| crate::model::EFFORT_LEVELS.contains(level))
-        .map(|_| picker_effort(model, None, user))
-}
-
-pub fn effort_live(model: &str, current: &str, user: &Value) -> crate::usage_limits::contributing::Live {
-    let at_max = crate::model::supports_effort(model) && crate::model::clamp_effort(model, current) == "max";
-    let saved = initial_runtime_effort(model, None, user);
-    let below = picker_effort(model, None, user);
-    crate::usage_limits::contributing::Live {
-        effort_below_max: at_max.then(|| if below != "max" { below } else { "high".into() }),
-        effort_below_max_saved: saved.is_some(),
-        effort_switch_free: crate::api::per_turn_control(model) && crate::effort_command::env_override().is_none(),
-        ultracode_on: crate::effort_command::ultracode_on() && crate::effort_command::ultracode_available(model),
-    }
-}
 
 fn refocus_effort(dialog: &mut panel::DialogState, session_effort: Option<&str>, user: &Value) {
     let panel::DialogSpec::Model { effort, models, .. } = &mut dialog.spec else {
@@ -23660,51 +23499,6 @@ mod rule_feedback_tests {
     }
 }
 
-pub use crate::bash_ast::prompt::truncate_width;
-
-pub fn truncate_path(path: &str, max: usize) -> String {
-    use bun_width::StringWidth;
-    if path.width() <= max {
-        return path.to_string();
-    }
-    if max == 0 {
-        return "…".to_string();
-    }
-    if max < 5 {
-        return truncate_width(path, max);
-    }
-    let split = path.rfind('/').or_else(|| path.rfind('\\'));
-    let (dir, name) = match split {
-        Some(at) => (&path[..at], &path[at..]),
-        None => ("", path),
-    };
-    if name.width() >= max - 1 {
-        let graphemes: Vec<&str> = bun_width::graphemes::graphemes(path).collect();
-        let mut start = graphemes.len();
-        let mut width = 0;
-        for grapheme in graphemes.iter().rev() {
-            let cost = bun_width::width(grapheme);
-            if width + cost > max - 1 {
-                break;
-            }
-            start -= 1;
-            width += cost;
-        }
-        return format!("…{}", graphemes[start..].concat());
-    }
-    let budget = max - 1 - name.width();
-    let mut head = String::new();
-    let mut width = 0;
-    for grapheme in bun_width::graphemes::graphemes(dir) {
-        let cost = bun_width::width(grapheme);
-        if width + cost > budget {
-            break;
-        }
-        head.push_str(grapheme);
-        width += cost;
-    }
-    format!("{head}…{name}")
-}
 
 fn rejected_file_lines(
     name: &str,
@@ -25658,47 +25452,6 @@ fn push_patch_row(
     }
 }
 
-static DIFF_WORD: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-    regex::Regex::new(r"[\p{L}\p{N}_&&[\x{0}-\x{D7FF}\x{E000}-\x{FFFF}]]+|[\t\n\x0B\x0C\r \x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+|(?s:.)").unwrap()
-});
-
-pub fn word_changes(old: &str, new: &str) -> Option<(Vec<bool>, Vec<bool>)> {
-    fn words(text: &str) -> Vec<&str> {
-        DIFF_WORD.find_iter(text).map(|found| found.as_str()).collect()
-    }
-    let units = |words: &[&str]| words.iter().map(|word| word.encode_utf16().count()).sum::<usize>();
-    let flag = |flags: &mut Vec<bool>, run: &[&str], changed: bool| {
-        flags.extend(run.iter().flat_map(|word| std::iter::repeat_n(changed, word.chars().count())));
-    };
-    let (old_words, new_words) = (words(old), words(new));
-    let (mut at_old, mut at_new) = (0, 0);
-    let (mut old_flags, mut new_flags) = (Vec::new(), Vec::new());
-    let mut changed = 0;
-    for (op, count) in crate::jsdiff::diff_arrays(&old_words, &new_words) {
-        match op {
-            crate::jsdiff::Op::Removed => {
-                let run = &old_words[at_old..at_old + count];
-                changed += units(run);
-                flag(&mut old_flags, run, true);
-                at_old += count;
-            }
-            crate::jsdiff::Op::Added => {
-                let run = &new_words[at_new..at_new + count];
-                changed += units(run);
-                flag(&mut new_flags, run, true);
-                at_new += count;
-            }
-            crate::jsdiff::Op::Equal => {
-                flag(&mut old_flags, &old_words[at_old..at_old + count], false);
-                flag(&mut new_flags, &new_words[at_new..at_new + count], false);
-                at_old += count;
-                at_new += count;
-            }
-        }
-    }
-    let total = old.encode_utf16().count() + new.encode_utf16().count();
-    (total == 0 || changed as f64 / total as f64 <= 0.4).then_some((old_flags, new_flags))
-}
 
 #[cfg(test)]
 mod diff_colour_tests {
@@ -27214,24 +26967,6 @@ fn persist(rt: &Runtime, message: &Message, origin: session::InteractiveMessageO
     }
 }
 
-fn fullscreen_renderer() -> bool {
-    matches!(
-        fullscreen_reason(),
-        "bg_forced_on" | "env_on" | "settings_on" | "upsell_trial_on" | "fresh_install_on" | "gb_on"
-    )
-}
-
-pub fn diff_command_description() -> &'static str {
-    diff_wording(diff_pane::available(), fullscreen_renderer())
-}
-
-pub fn diff_wording(plugin_on: bool, fullscreen: bool) -> &'static str {
-    if plugin_on || fullscreen {
-        "Toggle the diff panel showing uncommitted changes"
-    } else {
-        "View uncommitted changes and per-turn diffs"
-    }
-}
 
 #[cfg(test)]
 mod diff_wording_tests {
@@ -27243,44 +26978,6 @@ mod diff_wording_tests {
     }
 }
 
-fn fullscreen_reason() -> &'static str {
-    if crate::runtime_env::var("CLAUDE_CODE_SESSION_KIND").as_deref() == Ok("bg") {
-        return "bg_forced_on";
-    }
-    // Screen Reader Mode always runs the classic renderer.
-    if crate::terminal_setup::screen_reader_on() {
-        return "sr_auto_off";
-    }
-    let no_flicker = crate::env_registry::env_tri("CLAUDE_CODE_NO_FLICKER");
-    if no_flicker == Some(false) || crate::env_registry::env_bool("CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN") {
-        return "env_off";
-    }
-    if no_flicker == Some(true) {
-        return "env_on";
-    }
-    if boot_canary::crash_auto_off() {
-        return "crash_auto_off";
-    }
-    if crate::tmux_probe::control_mode_disables_fullscreen() {
-        return "tmux_cc_auto_off";
-    }
-    let saved = config::read_config_root().get("tui").and_then(Value::as_str).map(str::to_string);
-    let trial = crate::runtime_env::var("CLAUDE_CODE_TUI_TRIAL").as_deref() == Ok("fullscreen");
-    match saved.as_deref() {
-        Some("fullscreen") => return "settings_on",
-        Some("default") => return "settings_off",
-        None if trial => return "upsell_trial_on",
-        _ => {}
-    }
-    if !config::feature_store_expected() {
-        let root = config::read_global_root();
-        let seen = root.get("fullscreenUpsellSeenCount").and_then(Value::as_u64).unwrap_or(0);
-        if root.get("firstStartVersion").is_some() && seen < 3 {
-            return "fresh_install_on";
-        }
-    }
-    if config::growthbook_feature("tengu_pewter_brook") == Some(Value::Bool(true)) { "gb_on" } else { "gb_off" }
-}
 
 static TERMINAL_FULLSCREEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static TERMINAL_KEYBOARD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -27406,7 +27103,6 @@ fn restore_terminal() -> bool {
     restore_terminal_inner(false)
 }
 
-pub const EXIT_MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l";
 
 static TEARDOWN_WRITTEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -28447,11 +28143,6 @@ fn mcp_choices_saved(cwd: &std::path::Path, held: &[String], approved: &[String]
     held.iter().all(|name| listed(if approved.contains(name) { "enabledMcpjsonServers" } else { "disabledMcpjsonServers" }, name))
         && (!enable_all || local.get("enableAllProjectMcpServers") == Some(&Value::Bool(true)))
 }
-
-#[cfg(unix)]
-#[derive(Debug, thiserror::Error)]
-#[error("terminal hung up")]
-pub struct TerminalHangup;
 
 pub async fn run(opts: InteractiveOptions) -> Result<()> {
     agent::INTERACTIVE_SHUTDOWN.store(false, Ordering::SeqCst);

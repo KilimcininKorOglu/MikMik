@@ -10,11 +10,11 @@ pub enum Opened {
 }
 
 impl Opened {
-    pub(crate) fn ok(&self) -> bool {
+    pub fn ok(&self) -> bool {
         matches!(self, Opened::Ok)
     }
 
-    pub(crate) fn failed_visibly(&self) -> bool {
+    pub fn failed_visibly(&self) -> bool {
         matches!(self, Opened::Failed { reason, .. } if *reason != "timeout")
     }
 }

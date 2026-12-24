@@ -33,7 +33,7 @@ pub struct FrameSplitter {
 }
 
 impl FrameSplitter {
-    pub(crate) fn push(&mut self, chunk: &[u8], frames: &mut Vec<Frame>) {
+    pub fn push(&mut self, chunk: &[u8], frames: &mut Vec<Frame>) {
         self.buffer.extend_from_slice(chunk);
         let mut start = 0;
         let mut at = 0;
@@ -58,7 +58,7 @@ impl FrameSplitter {
         self.buffer.drain(..start);
     }
 
-    pub(crate) fn finish(&mut self, frames: &mut Vec<Frame>) {
+    pub fn finish(&mut self, frames: &mut Vec<Frame>) {
         if self.buffer.is_empty() {
             return;
         }
@@ -146,7 +146,7 @@ pub fn undecodable_text(code: &str) -> String {
 }
 
 impl Fault {
-    pub(crate) fn message(&self) -> String {
+    pub fn message(&self) -> String {
         match self {
             Fault::Damaged(_) => DAMAGED_MESSAGE.to_string(),
             Fault::Unparsable(message) | Fault::Decode(message) => message.clone(),
@@ -161,7 +161,7 @@ impl Fault {
         }
     }
 
-    pub(crate) fn names(&self) -> (&'static str, Option<&'static str>) {
+    pub fn names(&self) -> (&'static str, Option<&'static str>) {
         match self {
             Fault::Damaged(_) => ("DamagedStreamError", None),
             Fault::Unparsable(_) => ("SyntaxError", None),
@@ -175,7 +175,7 @@ impl Fault {
         }
     }
 
-    pub(crate) fn api_type(&self) -> Option<&str> {
+    pub fn api_type(&self) -> Option<&str> {
         match self {
             Fault::Api { error_type, .. } => error_type.as_deref(),
             _ => None,
@@ -248,7 +248,7 @@ pub struct Guard {
 }
 
 impl Guard {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::with(enabled_by_env())
     }
 
@@ -256,7 +256,7 @@ impl Guard {
         Guard { enabled, armed: false, in_block: false }
     }
 
-    pub(crate) fn observe(&mut self, frame: &Frame) -> Result<Observed, Fault> {
+    pub fn observe(&mut self, frame: &Frame) -> Result<Observed, Fault> {
         let name = frame.event.as_deref().unwrap_or("");
         let block_start = !self.in_block && name == "content_block_start";
         self.in_block |= block_start;
@@ -460,7 +460,7 @@ pub struct Progress {
 }
 
 impl Progress {
-    pub(crate) fn observe(&mut self, event: &Value) -> Result<(), Fault> {
+    pub fn observe(&mut self, event: &Value) -> Result<(), Fault> {
         let kind = event.get("type").and_then(Value::as_str).unwrap_or("");
         let index = event.get("index").and_then(Value::as_u64).map(|index| index as usize);
         match kind {
@@ -566,11 +566,11 @@ impl Progress {
         Ok(())
     }
 
-    pub(crate) fn complete(&self) -> bool {
+    pub fn complete(&self) -> bool {
         self.stop_reason.is_some() && self.terminal && self.block.is_none()
     }
 
-    pub(crate) fn reached(&self) -> Reached {
+    pub fn reached(&self) -> Reached {
         if self.block_finished {
             if self.output_shown { Reached::Output } else { Reached::ThinkingOnly }
         } else if self.output_shown {
@@ -582,23 +582,23 @@ impl Progress {
         }
     }
 
-    pub(crate) fn output_shown(&self) -> bool {
+    pub fn output_shown(&self) -> bool {
         self.output_shown
     }
 
-    pub(crate) fn open_block(&self) -> Option<usize> {
+    pub fn open_block(&self) -> Option<usize> {
         self.block
     }
 
-    pub(crate) fn tool_use(&self) -> bool {
+    pub fn tool_use(&self) -> bool {
         self.tool_use
     }
 
-    pub(crate) fn stop_reason_received(&self) -> bool {
+    pub fn stop_reason_received(&self) -> bool {
         self.stop_reason.is_some()
     }
 
-    pub(crate) fn end_of_stream(&self) -> Result<(), Fault> {
+    pub fn end_of_stream(&self) -> Result<(), Fault> {
         if self.open && self.block.is_some() {
             return Err(Fault::Truncated);
         }
@@ -946,7 +946,7 @@ pub struct ServerCut {
 
 impl ServerCut {
     /// The `error` the retry event names: a stream's error has no status.
-    pub(crate) fn kind(&self) -> &'static str {
+    pub fn kind(&self) -> &'static str {
         if self.overloaded { "overloaded" } else { "unknown" }
     }
 }

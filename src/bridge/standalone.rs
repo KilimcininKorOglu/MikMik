@@ -1137,7 +1137,7 @@ fn git_session_context(git: &GitEvidence) -> (Vec<Value>, Vec<Value>) {
 }
 
 pub struct WorkSecret {
-    pub(crate) session_ingress_token: String,
+    pub session_ingress_token: String,
     api_base_url: String,
     claude_code_args: Vec<String>,
 }

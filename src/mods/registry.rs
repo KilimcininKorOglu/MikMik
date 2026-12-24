@@ -25,15 +25,15 @@ pub struct Command {
 }
 
 impl Command {
-    pub(crate) fn name(&self) -> &str {
+    pub fn name(&self) -> &str {
         self.spec.get("name").and_then(Value::as_str).unwrap_or_default()
     }
 
-    pub(crate) fn description(&self) -> &str {
+    pub fn description(&self) -> &str {
         self.spec.get("description").and_then(Value::as_str).unwrap_or_default()
     }
 
-    pub(crate) fn aliases(&self) -> Vec<String> {
+    pub fn aliases(&self) -> Vec<String> {
         self.spec.get("aliases").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect()
     }
 
@@ -41,15 +41,15 @@ impl Command {
         self.spec.get(key) == Some(&Value::Bool(true))
     }
 
-    pub(crate) fn is_hidden(&self) -> bool {
+    pub fn is_hidden(&self) -> bool {
         self.flag("isHidden")
     }
 
-    pub(crate) fn is_terminal_only(&self) -> bool {
+    pub fn is_terminal_only(&self) -> bool {
         self.flag("isTerminalOnly")
     }
 
-    pub(crate) fn unanswered(&self) -> String {
+    pub fn unanswered(&self) -> String {
         let (plugin, name) = (&self.plugin, self.name());
         format!("{plugin} registered /{name} but no command.run hook answered it: add on(\"command.run\", {{ command: \"{name}\" }}, ($, e) => ({{ text: ... }})) to the plugin.")
     }
@@ -81,7 +81,7 @@ impl Tool {
         self.spec.get(key) == Some(&Value::Bool(true))
     }
 
-    pub(crate) fn def(&self) -> crate::api::ToolDef {
+    pub fn def(&self) -> crate::api::ToolDef {
         let mut schema = self.spec.get("inputSchema").and_then(Value::as_object).cloned().unwrap_or_default();
         schema.insert("type".into(), json!("object"));
         let always_load = self.spec.get("isDeferred") == Some(&Value::Bool(false));
@@ -93,7 +93,7 @@ impl Tool {
         }
     }
 
-    pub(crate) fn unanswered(&self) -> String {
+    pub fn unanswered(&self) -> String {
         unanswered(&self.plugin, self.name())
     }
 }

@@ -32,9 +32,9 @@ pub struct SignIn {
     org: String,
     binding: String,
     credential: Value,
-    pub(crate) base: String,
-    pub(crate) project: Option<String>,
-    pub(crate) region: String,
+    pub base: String,
+    pub project: Option<String>,
+    pub region: String,
 }
 
 super::state!(ACTIVE: Option<Arc<SignIn>> = None);
@@ -65,11 +65,11 @@ fn identity_endpoint(raw: &str) -> Result<Url> {
 }
 
 impl SignIn {
-    pub(crate) fn provider(&self) -> &'static str {
+    pub fn provider(&self) -> &'static str {
         if self.kind == Kind::Entra { "foundry" } else { "vertex" }
     }
 
-    pub(crate) fn label(&self) -> &'static str {
+    pub fn label(&self) -> &'static str {
         match self.kind {
             Kind::Google => "Google",
             Kind::Workforce => "Google Cloud Workforce Identity",
@@ -122,7 +122,7 @@ impl SignIn {
             && saved.get("accountUuid") == login.get("accountUuid")).then_some(saved)
     }
 
-    pub(crate) fn bearer(&self) -> Option<String> {
+    pub fn bearer(&self) -> Option<String> {
         let root = storage::read();
         let grant = self.grant(&root)?;
         (grant.get("bearerExpiresAt")?.as_i64()? > now_ms()).then(|| field(grant, "gatewayIdpBearer").map(str::to_string))?
@@ -233,7 +233,7 @@ impl SignIn {
         self.save(login, root.get(STORAGE), grant)
     }
 
-    pub(crate) async fn login(&self, progress: watch::Sender<String>) -> Result<()> {
+    pub async fn login(&self, progress: watch::Sender<String>) -> Result<()> {
         tokio::time::timeout(Duration::from_secs(600), self.run(progress)).await.map_err(|_| TIMEOUT)?
     }
 
@@ -241,7 +241,7 @@ impl SignIn {
         configured().is_some_and(|other| other.org == self.org && other.binding == self.binding)
     }
 
-    pub(crate) async fn prepare(&self, print: bool) -> Result<()> {
+    pub async fn prepare(&self, print: bool) -> Result<()> {
         if !self.current() { return Err("MikMik did not send this request. Your organization sign-in or this computer's settings changed. Start MikMik again."); }
         let _guard = RENEW.lock().await;
         let root = storage::read();

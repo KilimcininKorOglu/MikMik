@@ -10,7 +10,7 @@ const GESTURE_GAP: Duration = Duration::from_millis(200);
 static JEDITERM: LazyLock<bool> =
     LazyLock::new(|| crate::runtime_env::var("TERMINAL_EMULATOR").is_ok_and(|value| value == "JetBrains-JediTerm"));
 
-pub(super) fn is_jediterm() -> bool {
+pub fn is_jediterm() -> bool {
     *JEDITERM
 }
 
@@ -37,7 +37,7 @@ fn within(since: Option<Instant>, now: Instant, span: Duration) -> bool {
     since.is_some_and(|at| now.saturating_duration_since(at) < span)
 }
 
-pub(super) fn take_trackpad_boost() -> Option<u32> {
+pub fn take_trackpad_boost() -> Option<u32> {
     if !*JEDITERM {
         return None;
     }
@@ -90,7 +90,7 @@ impl Input {
     }
 }
 
-pub(super) fn correct(batch: &mut Vec<Event>, now: Instant) -> bool {
+pub fn correct(batch: &mut Vec<Event>, now: Instant) -> bool {
     *JEDITERM && INPUT.lock().unwrap_or_else(|error| error.into_inner()).correct(batch, now)
 }
 

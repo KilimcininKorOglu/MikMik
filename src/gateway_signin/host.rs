@@ -39,7 +39,7 @@ pub enum Refusal {
 }
 
 impl Refusal {
-    pub(crate) fn message(&self) -> &str {
+    pub fn message(&self) -> &str {
         match self {
             Refusal::General(m) | Refusal::Unresolved(m, _) | Refusal::DeclaredNetwork(m) | Refusal::PublicAddress(m) => m,
         }

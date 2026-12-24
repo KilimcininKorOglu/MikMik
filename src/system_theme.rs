@@ -152,6 +152,27 @@ pub fn from_colorfgbg(colorfgbg: Option<&str>) -> Option<&'static str> {
     Some(if index <= 6.0 || index == 8.0 { "dark" } else { "light" })
 }
 
+/// The state of the terminal's answers, for the tests of `tui::term_query`.
+#[cfg(test)]
+pub mod testing {
+    use super::*;
+
+    pub type State = (Option<&'static str>, u8);
+
+    pub fn state() -> State {
+        (*CACHED.lock(), RESPONSIVE.load(Ordering::SeqCst))
+    }
+
+    pub fn set_state((theme, responsive): State) {
+        *CACHED.lock() = theme;
+        RESPONSIVE.store(responsive, Ordering::SeqCst);
+    }
+
+    pub fn question_sent() {
+        IN_FLIGHT.store(true, Ordering::SeqCst);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,31 +221,5 @@ mod tests {
     fn resolve_keeps_named_themes() {
         assert_eq!(resolve("light-ansi"), "light-ansi");
         assert_eq!(resolve("dark"), "dark");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn an_osc11_answer_counts_only_once_its_da1_arrives() {
-        use crate::tui::term_query::{expect_background, handle};
-        let saved = *CACHED.lock();
-        let saved_responsive = RESPONSIVE.load(Ordering::SeqCst);
-        *CACHED.lock() = None;
-        IN_FLIGHT.store(true, Ordering::SeqCst);
-        expect_background();
-        handle(&Event::BackgroundColor("rgb:ffff/ffff/ffff".into()));
-        assert_eq!(*CACHED.lock(), None);
-        handle(&Event::PrimaryDeviceAttributes);
-        assert_eq!(*CACHED.lock(), Some("light"));
-        assert_eq!(RESPONSIVE.load(Ordering::SeqCst), 1);
-        IN_FLIGHT.store(true, Ordering::SeqCst);
-        expect_background();
-        handle(&Event::PrimaryDeviceAttributes);
-        assert_eq!(RESPONSIVE.load(Ordering::SeqCst), 2);
-        assert_eq!(*CACHED.lock(), Some("light"));
-        handle(&Event::BackgroundColor("rgb:0000/0000/0000".into()));
-        handle(&Event::PrimaryDeviceAttributes);
-        assert_eq!(*CACHED.lock(), Some("light"));
-        *CACHED.lock() = saved;
-        RESPONSIVE.store(saved_responsive, Ordering::SeqCst);
     }
 }
