@@ -1,3 +1,4 @@
+#[path = "unicode_norm/tables.rs"]
 mod tables;
 
 use tables::{CANONICAL, CANONICAL_CHARS, COMBINING_CLASS, COMPAT, COMPAT_CHARS, COMPOSITION};

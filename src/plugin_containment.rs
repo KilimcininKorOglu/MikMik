@@ -17,12 +17,12 @@ fn code(error: &std::io::Error) -> String {
 }
 
 impl Anchor {
-    pub(crate) fn new(roots: &[&Path], boundary: &'static str) -> Self {
+    pub fn new(roots: &[&Path], boundary: &'static str) -> Self {
         let resolved: Result<Vec<PathBuf>, String> = roots.iter().map(|root| crate::platform::canonicalize(root).map_err(|error| code(&error))).collect();
         Anchor { roots: resolved, boundary }
     }
 
-    pub(crate) fn plugin(root: &Path) -> Self {
+    pub fn plugin(root: &Path) -> Self {
         Self::new(&[root], "plugin directory")
     }
 }

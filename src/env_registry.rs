@@ -1,4 +1,6 @@
+#[path = "env_registry/internal.rs"]
 mod internal;
+#[path = "env_registry/table.rs"]
 mod table;
 
 use serde_json::Value;
@@ -489,4 +491,5 @@ pub fn gb_overrides() -> &'static [GbOverride] {
 }
 
 #[cfg(test)]
+#[path = "env_registry/tests.rs"]
 mod tests;

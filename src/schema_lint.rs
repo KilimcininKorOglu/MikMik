@@ -11,11 +11,11 @@ const TYPES: [&str; 7] = ["object", "array", "string", "integer", "number", "boo
 pub struct Finding {
     reason: &'static str,
     whole: bool,
-    pub(crate) message: String,
+    pub message: String,
 }
 
 impl Finding {
-    pub(crate) fn why(&self) -> &'static str {
+    pub fn why(&self) -> &'static str {
         if self.reason == "root_not_object" {
             "the API only accepts an object-rooted tool input schema, so every request would be rejected"
         } else if self.whole {

@@ -33,14 +33,14 @@ fn dword(root: HKEY, key: &str, value: &str) -> Option<u32> {
     (status == ERROR_SUCCESS).then_some(data)
 }
 
-pub(crate) fn local_machine_string(key: &str, value: &str) -> Option<String> {
+pub fn local_machine_string(key: &str, value: &str) -> Option<String> {
     string(HKEY_LOCAL_MACHINE, key, value)
 }
 
-pub(crate) fn local_machine_dword(key: &str, value: &str) -> Option<u32> {
+pub fn local_machine_dword(key: &str, value: &str) -> Option<u32> {
     dword(HKEY_LOCAL_MACHINE, key, value)
 }
 
-pub(crate) fn current_user_string(key: &str, value: &str) -> Option<String> {
+pub fn current_user_string(key: &str, value: &str) -> Option<String> {
     string(HKEY_CURRENT_USER, key, value)
 }

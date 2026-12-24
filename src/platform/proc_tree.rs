@@ -12,7 +12,7 @@ pub fn kill_tree(pid: u32, signal: i32) -> io::Result<()> {
 // The kernel closes the last job handle even when the CLI exits without
 // unwinding. A normally completed command can release detached descendants.
 #[cfg(windows)]
-pub(crate) struct ShellJob {
+pub struct ShellJob {
     handle: std::os::windows::io::OwnedHandle,
     // Some SSH hosts disallow nested jobs. Pin the PID with a process
     // handle so cancellation still targets this tree, not a reused PID.
@@ -65,7 +65,7 @@ impl ShellJob {
 
     // Assigning a running shell can miss its first child. In particular,
     // Git for Windows' launcher immediately starts the real bash.exe.
-    pub(crate) fn spawn(command: &mut tokio::process::Command) -> io::Result<(tokio::process::Child, Self)> {
+    pub fn spawn(command: &mut tokio::process::Command) -> io::Result<(tokio::process::Child, Self)> {
         use std::os::windows::io::BorrowedHandle;
         use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
         #[link(name = "ntdll")]
@@ -113,7 +113,7 @@ impl ShellJob {
         }
     }
 
-    pub(crate) fn release(mut self) {
+    pub fn release(mut self) {
         if matches!(self.action, OnDrop::TerminateJob) {
             self.kill_on_close(false);
         }
@@ -172,7 +172,7 @@ fn windows_tree_helper_timeout_does_not_wait_for_inherited_input() {
 }
 
 #[cfg(windows)]
-pub(crate) fn kill_tree(pid: u32, _signal: i32) -> io::Result<()> {
+pub fn kill_tree(pid: u32, _signal: i32) -> io::Result<()> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let taskkill = std::path::Path::new(&super::shell::system_root()).join("System32").join("taskkill.exe");
@@ -189,7 +189,7 @@ pub(crate) fn kill_tree(pid: u32, _signal: i32) -> io::Result<()> {
         Ok(status) if status.success() => Ok(()),
         Ok(_) => super::kill(pid as i32, super::SIGKILL),
         Err(error) => {
-            crate::skills::debug_log_line(&format!("killProcessTree taskkill failed: {}", crate::node_path::error_code(&error)));
+            super::host::debug_log(&format!("killProcessTree taskkill failed: {}", crate::node_path::error_code(&error)));
             super::kill(pid as i32, super::SIGKILL)
         }
     }

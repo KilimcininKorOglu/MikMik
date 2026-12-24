@@ -1,0 +1,58 @@
+[package]
+name = "mikmik-base"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+doctest = false
+
+[features]
+# The `cfg(test)` helpers of this library, for the tests of the crates above it
+# (`build.rs`). Only a dev-dependency or another `test-support` may turn it on.
+test-support = ["dep:uuid", "tokio/test-util"]
+
+[lints.rust]
+explicit_builtin_cfgs_in_flags = "allow"
+
+[dependencies]
+aes = { version = "0.8", features = ["zeroize"] }
+anyhow = { workspace = true }
+base64 = { workspace = true }
+base64ct = "1"
+bun-width = { workspace = true }
+cbc = { version = "0.1", features = ["zeroize"] }
+chrono = { workspace = true }
+crossterm = { workspace = true }
+dirs = { workspace = true }
+fancy-regex = { workspace = true }
+futures-util = { workspace = true }
+http = { workspace = true }
+hyper-util = { workspace = true }
+libc = { workspace = true }
+memchr = { workspace = true }
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+p384 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+p521 = { version = "0.13", default-features = false, features = ["ecdsa", "getrandom", "std"] }
+parking_lot = { workspace = true }
+pkcs8 = { version = "0.10", features = ["pkcs5", "pem"] }
+regex = { workspace = true }
+reqwest = { workspace = true }
+ring = { workspace = true }
+sec1 = { version = "0.7", features = ["der"] }
+serde_json = { workspace = true }
+shlex = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+tokio-util = { workspace = true }
+uuid = { workspace = true, optional = true }
+zeroize = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Wdk_System_Threading", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+uuid = { workspace = true }

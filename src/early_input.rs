@@ -74,7 +74,7 @@ pub fn start() {
 }
 
 #[cfg(windows)]
-pub(crate) fn start() {
+pub fn start() {
     use std::io::IsTerminal;
     if !std::io::stdin().is_terminal() || crate::argv::args().skip(1).any(|arg| arg == "-p" || arg == "--print") {
         return;

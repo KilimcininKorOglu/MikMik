@@ -1,5 +1,6 @@
 use serde_json::{Map, Value};
 
+#[path = "util/js_sort.rs"]
 pub mod js_sort;
 
 #[derive(Debug, thiserror::Error)]

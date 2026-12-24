@@ -17,7 +17,7 @@ enum Ring {
 }
 
 impl Notifier {
-    pub(crate) fn notify(&self) {
+    pub fn notify(&self) {
         match &self.0 {
             #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
             Ring::Pipe(fd) => sys::ring(fd),
@@ -37,7 +37,7 @@ pub struct Waiter {
 }
 
 impl Waiter {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Waiter {
             #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
             sys: sys::Sys::new(),
@@ -45,7 +45,7 @@ impl Waiter {
         }
     }
 
-    pub(crate) fn arm<'a>(&mut self, paths: impl IntoIterator<Item = &'a Path>) -> bool {
+    pub fn arm<'a>(&mut self, paths: impl IntoIterator<Item = &'a Path>) -> bool {
         #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
         if let Some(sys) = self.sys.as_mut() {
             let armed = targets(paths).is_some_and(|targets| sys.arm(&targets));
@@ -58,7 +58,7 @@ impl Waiter {
         false
     }
 
-    pub(crate) fn notifier(&self) -> Notifier {
+    pub fn notifier(&self) -> Notifier {
         #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
         if let Some(sys) = self.sys.as_ref() {
             return Notifier(Ring::Pipe(sys.ring_end()));
@@ -66,12 +66,12 @@ impl Waiter {
         Notifier(Ring::Cond(self.cond.clone()))
     }
 
-    pub(crate) fn wait_until(&mut self, deadline: Option<Instant>) -> bool {
+    pub fn wait_until(&mut self, deadline: Option<Instant>) -> bool {
         let deadline = deadline.unwrap_or_else(|| Instant::now() + BACKSTOP);
         self.wait(deadline.saturating_duration_since(Instant::now()))
     }
 
-    pub(crate) fn wait(&mut self, timeout: Duration) -> bool {
+    pub fn wait(&mut self, timeout: Duration) -> bool {
         #[cfg(any(target_os = "macos", target_os = "linux", target_os = "android"))]
         if let Some(sys) = self.sys.as_mut() {
             return sys.wait(timeout);

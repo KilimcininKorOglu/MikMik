@@ -33,7 +33,7 @@ pub fn quote_cmd_arg(arg: &str, out: &mut String) {
 }
 
 #[cfg(windows)]
-pub(crate) use conpty::{spawn, Pty};
+pub use conpty::{spawn, Pty};
 
 #[cfg(windows)]
 mod conpty {
@@ -99,25 +99,25 @@ mod conpty {
         Ok(())
     }
 
-    pub(crate) struct Pty {
+    pub struct Pty {
         console: Mutex<Option<HPCON>>,
         process: Owned,
         pid: u32,
     }
 
     impl Pty {
-        pub(crate) fn id(&self) -> u32 {
+        pub fn id(&self) -> u32 {
             self.pid
         }
 
-        pub(crate) fn resize(&self, cols: u16, rows: u16) -> io::Result<()> {
+        pub fn resize(&self, cols: u16, rows: u16) -> io::Result<()> {
             let console = self.console.lock().unwrap_or_else(|error| error.into_inner());
             let Some(console) = *console else { return Ok(()) };
             // SAFETY: a live pseudo-console.
             hresult(unsafe { ResizePseudoConsole(console, size(cols, rows)) })
         }
 
-        pub(crate) fn kill(&self) -> io::Result<()> {
+        pub fn kill(&self) -> io::Result<()> {
             // SAFETY: the process handle this value owns.
             if unsafe { TerminateProcess(self.process.0, 1) } == 0 {
                 let error = io::Error::last_os_error();
@@ -139,7 +139,7 @@ mod conpty {
             Ok(code)
         }
 
-        pub(crate) fn try_wait(&self) -> io::Result<Option<ExitStatus>> {
+        pub fn try_wait(&self) -> io::Result<Option<ExitStatus>> {
             // SAFETY: polls the process handle.
             match unsafe { WaitForSingleObject(self.process.0, 0) } {
                 WAIT_OBJECT_0 => {}
@@ -149,7 +149,7 @@ mod conpty {
             Ok(Some(std::os::windows::process::ExitStatusExt::from_raw(self.exit_code()?)))
         }
 
-        pub(crate) fn wait(&self) -> io::Result<ExitStatus> {
+        pub fn wait(&self) -> io::Result<ExitStatus> {
             // SAFETY: waits on the process handle.
             if unsafe { WaitForSingleObject(self.process.0, INFINITE) } == WAIT_FAILED {
                 return Err(io::Error::last_os_error());
@@ -157,7 +157,7 @@ mod conpty {
             Ok(std::os::windows::process::ExitStatusExt::from_raw(self.exit_code()?))
         }
 
-        pub(crate) fn close(&self) {
+        pub fn close(&self) {
             let console = self.console.lock().unwrap_or_else(|error| error.into_inner()).take();
             if let Some(console) = console {
                 // SAFETY: a live pseudo-console, closed once.
@@ -183,7 +183,7 @@ mod conpty {
         text.encode_wide().chain(std::iter::once(0)).collect()
     }
 
-    pub(crate) fn spawn(program: &str, args: &[String], cols: u16, rows: u16) -> io::Result<(Pty, File, File)> {
+    pub fn spawn(program: &str, args: &[String], cols: u16, rows: u16) -> io::Result<(Pty, File, File)> {
         let mut list_size = 0usize;
         // SAFETY: the null-list size query fails with ERROR_INSUFFICIENT_BUFFER
         // and reports the required byte count.

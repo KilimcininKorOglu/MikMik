@@ -160,7 +160,7 @@ mod win32 {
         parts.join("\\")
     }
 
-    pub(crate) fn normalize(path: &str) -> String {
+    pub fn normalize(path: &str) -> String {
         if path.is_empty() {
             return ".".into();
         }
@@ -181,7 +181,7 @@ mod win32 {
         }
     }
 
-    pub(crate) fn resolve_from(base: &str, path: &str) -> String {
+    pub fn resolve_from(base: &str, path: &str) -> String {
         let mut device = String::new();
         let mut absolute = false;
         let mut tail = String::new();
@@ -210,7 +210,7 @@ mod win32 {
         if resolved.is_empty() { ".".into() } else { resolved }
     }
 
-    pub(crate) fn join(base: &str, name: &str) -> String {
+    pub fn join(base: &str, name: &str) -> String {
         match (base.is_empty(), name.is_empty()) {
             (true, true) => ".".into(),
             (true, false) => normalize(name),
@@ -219,7 +219,7 @@ mod win32 {
         }
     }
 
-    pub(crate) fn dirname(path: &str) -> String {
+    pub fn dirname(path: &str) -> String {
         let (_, _, end) = root(path);
         let bytes = path.as_bytes();
         let mut last = None;
@@ -241,7 +241,7 @@ mod win32 {
         }
     }
 
-    pub(crate) fn basename(path: &str) -> String {
+    pub fn basename(path: &str) -> String {
         let bytes = path.as_bytes();
         let start = if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' { 2 } else { 0 };
         path[start..].trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or_default().to_string()

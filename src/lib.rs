@@ -36,6 +36,19 @@ macro_rules! eprintln {
     };
 }
 
+// The crate below this one. Its modules keep their paths here and in the
+// crates above.
+pub use mikmik_base::{
+    argv, boring_pem, demo_mode, early_input, env_registry, fs_wake, git_remote, host_notes, http_service, launchd, memory_text, node_path,
+    pkcs8_decrypt, plugin_containment, qr, redact_secrets, runtime_env, schema_check, schema_lint, slashmenu, suggestion, tool_defer,
+    tz_aliases, unicode_norm, util, workflow_metadata, workflow_parse,
+};
+
+pub mod platform {
+    pub use mikmik_base::platform::*;
+    pub mod opener;
+}
+
 pub mod account_commands;
 #[cfg(all(test, unix))]
 pub mod print_launch_tests;
@@ -44,7 +57,6 @@ pub mod workspace_trust;
 pub mod worktree_hook_cmd;
 pub mod plugin_module_check;
 pub mod argv_fast;
-pub mod schema_check;
 pub mod bash_ast;
 pub mod bash_guards;
 pub mod ultrathink;
@@ -72,11 +84,9 @@ pub mod classifier_replay;
 pub mod claudeai_plugins;
 pub mod chrome;
 pub mod compact;
-pub mod pkcs8_decrypt;
 pub mod code_mode;
 pub mod bridge;
 pub mod hosted_session;
-pub mod http_service;
 pub mod js_text;
 pub mod programs;
 pub mod cloud;
@@ -112,17 +122,12 @@ pub mod permission_check;
 pub mod skill_shell_hook;
 pub mod claude_code_docs;
 pub mod schedule_skill;
-pub mod tz_aliases;
 pub mod embedded_search;
 pub mod skill_vars;
-pub mod tool_defer;
 pub mod tool_search_auto;
 pub mod tool_rewrite;
 pub mod tool_executor;
 pub mod message_display;
-pub mod early_input;
-pub mod boring_pem;
-pub mod node_path;
 pub mod name_rule;
 pub mod console;
 pub mod config;
@@ -133,29 +138,23 @@ pub mod release_verify;
 pub mod bg;
 pub mod bg_argv;
 pub mod bg_env;
-pub mod env_registry;
 pub mod bg_host;
 pub mod bg_rv;
 pub mod autonomous_loop;
 pub mod bg_spare;
-pub mod argv;
 pub mod bg_service;
 pub mod daemon_client;
 pub mod deep_link;
-pub mod demo_mode;
 pub mod keychain;
 pub mod lockfile;
 pub mod paste_store;
 pub mod session_sidecars;
 pub mod sleep_inhibitor;
-pub mod launchd;
-pub mod runtime_env;
 pub mod runtime_files;
 pub mod daemon;
 pub mod daemon_cli;
 pub mod error_ring;
 pub mod flags;
-pub mod git_remote;
 pub mod git_vet;
 pub mod goal;
 pub mod goal_checkin;
@@ -174,7 +173,6 @@ pub mod ultraplan;
 pub mod usage_limits;
 pub mod spend_tags;
 pub mod privacy_checkup;
-pub mod host_notes;
 pub mod hooks_engine_form;
 pub mod hooks_module_depth;
 pub mod hooks_module_scan;
@@ -193,12 +191,9 @@ pub mod memory_hosted;
 pub mod memory_recall;
 pub mod memory_pressure;
 pub mod memory_stamp;
-pub mod memory_text;
 pub mod memory_rules;
 pub mod nested_memory;
 pub mod nested_skill_owners;
-pub mod plugin_containment;
-pub mod util;
 pub mod keybindings;
 pub mod feedback;
 #[path = "fleetview/shared.rs"]
@@ -208,7 +203,6 @@ pub mod gh_standin;
 pub mod agent_proxy;
 pub mod file_download;
 pub mod file_watch;
-pub mod fs_wake;
 pub mod fast_mode;
 pub mod localcmd;
 pub mod listing_watch;
@@ -246,7 +240,6 @@ pub mod oauth;
 pub mod org_state;
 pub mod official_marketplace;
 pub mod permissions;
-pub mod platform;
 pub mod plugin_list;
 pub mod plugin_hooks;
 pub mod plugin_monitors;
@@ -264,13 +257,11 @@ pub mod prompt_as_file;
 pub mod prompt_cache;
 pub mod prompt_suggestion;
 pub mod prompt_tool;
-pub mod qr;
 pub mod thinking;
 pub mod safeguards;
 pub mod sandbox;
 pub mod sandbox_cmd;
 pub mod scratchpad;
-pub mod schema_lint;
 pub mod sdk_control;
 pub mod send_now;
 pub mod resume_mode;
@@ -292,8 +283,6 @@ pub mod session_state;
 pub mod session_mirror;
 pub mod session_owner;
 pub mod file_mentions;
-pub mod slashmenu;
-pub mod suggestion;
 pub mod system_theme;
 pub mod theme_custom;
 pub mod teams;
@@ -315,15 +304,11 @@ pub mod usage_credits;
 pub mod offer_store;
 pub mod fable_consent;
 pub mod refusal_fallback;
-pub mod redact_secrets;
-pub mod unicode_norm;
 pub mod web_setup;
 pub mod wif;
 pub mod workflow;
 pub mod workflow_agent_bridge;
 pub mod workflow_js;
-pub mod workflow_metadata;
-pub mod workflow_parse;
 pub mod worktree_fill;
 pub mod worktree_launch;
 pub mod workflow_request_relay;
@@ -2307,6 +2292,7 @@ fn check_unknown_options(args: &[String]) -> Option<String> {
 /// The program. `programs` are the subcommands of the crates above this one.
 pub fn run(programs: programs::Programs) {
     programs::register(programs);
+    platform::host::register(platform::host::Host { log: skills::debug_log_at, feature: config::growthbook_feature });
     argv::take_claimed();
     // OSC 7577: the terminal's resume token leaves the environment while
     // the process has one thread, so nothing it starts in any mode (shells,

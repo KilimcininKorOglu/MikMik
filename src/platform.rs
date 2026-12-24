@@ -1,32 +1,48 @@
+#[path = "platform/home.rs"]
 mod home;
-pub mod opener;
+#[path = "platform/host.rs"]
+pub mod host;
+#[path = "platform/os.rs"]
 mod os;
+#[path = "platform/path_cmp.rs"]
 pub mod path_cmp;
+#[path = "platform/proc_start.rs"]
 mod proc_start;
+#[path = "platform/proc_tree.rs"]
 mod proc_tree;
+#[path = "platform/pty.rs"]
 pub mod pty;
+#[path = "platform/realpath.rs"]
 mod realpath;
 #[cfg(windows)]
+#[path = "platform/registry.rs"]
 mod registry;
 #[cfg(windows)]
+#[path = "platform/reparse.rs"]
 mod reparse;
+#[path = "platform/shell.rs"]
 pub mod shell;
+#[path = "platform/signals.rs"]
 mod signals;
+#[path = "platform/temp.rs"]
 mod temp;
+#[path = "platform/which.rs"]
 mod which;
 #[cfg(windows)]
-pub(crate) mod local_socket;
+#[path = "platform/local_socket.rs"]
+pub mod local_socket;
 #[cfg(target_os = "linux")]
-pub(crate) mod wsl;
+#[path = "platform/wsl.rs"]
+pub mod wsl;
 
 pub use home::{anthropic_config_dir, home_dir, home_string};
 pub use os::{node_arch, node_platform, os_version, platform, Platform};
 pub use proc_start::process_start;
 #[cfg(target_os = "linux")]
-pub(crate) use proc_start::process_start_ms;
+pub use proc_start::process_start_ms;
 pub use proc_tree::kill_tree;
 #[cfg(windows)]
-pub(crate) use proc_tree::ShellJob;
+pub use proc_tree::ShellJob;
 pub use realpath::{canonicalize, canonicalize_async};
 pub use signals::Signals;
 pub use temp::temp_base;
@@ -100,7 +116,7 @@ fn awake_ticks() -> Option<u64> {
 // Otherwise progress shortly before suspend loses the rest of its new window
 // when an older timer fires just after resume.
 #[cfg(windows)]
-pub(crate) fn awake_now() -> std::time::Instant {
+pub fn awake_now() -> std::time::Instant {
     use std::time::{Duration, Instant};
     static BASE: std::sync::LazyLock<(Instant, Option<u64>)> = std::sync::LazyLock::new(|| (Instant::now(), awake_ticks()));
     let (base, start) = *BASE;
@@ -134,7 +150,7 @@ fn windows_watchdog_does_not_charge_time_asleep() {
 // Instant advances through suspend on Windows. On wake the timer queue
 // may already be overdue, even though no agent could make progress.
 #[cfg(windows)]
-pub(crate) async fn awake_sleep(limit: std::time::Duration) {
+pub async fn awake_sleep(limit: std::time::Duration) {
     let start = awake_ticks();
     let mut remaining = limit;
     while !remaining.is_zero() {
@@ -145,7 +161,7 @@ pub(crate) async fn awake_sleep(limit: std::time::Duration) {
 }
 
 #[cfg(windows)]
-pub(crate) async fn awake_timeout<F: Future>(limit: std::time::Duration, future: F) -> Result<F::Output, ()> {
+pub async fn awake_timeout<F: Future>(limit: std::time::Duration, future: F) -> Result<F::Output, ()> {
     tokio::select! {
         biased;
         result = future => Ok(result),
@@ -171,7 +187,7 @@ fn stdin_pipe_error(code: u32, stream_json: bool) -> Option<Result<(), &'static 
 }
 
 #[cfg(windows)]
-pub(crate) fn disconnected_stdin(stream_json: bool) -> Option<Result<(), &'static str>> {
+pub fn disconnected_stdin(stream_json: bool) -> Option<Result<(), &'static str>> {
     use std::os::windows::io::AsRawHandle;
     use std::ptr::null_mut;
     use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_PIPE};
@@ -206,7 +222,7 @@ pub use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 pub use std::os::unix::process::ExitStatusExt;
 
 #[cfg(windows)]
-pub(crate) trait ExitStatusExt {
+pub trait ExitStatusExt {
     fn signal(&self) -> Option<i32>;
 }
 
@@ -231,12 +247,12 @@ pub fn exit_status(code: i32) -> std::process::ExitStatus {
 #[cfg(unix)]
 pub use std::os::unix::net::{UnixListener, UnixStream};
 #[cfg(windows)]
-pub(crate) use local_socket::{UnixListener, UnixStream};
+pub use local_socket::{UnixListener, UnixStream};
 
 #[cfg(unix)]
 pub type AsyncLocalStream = tokio::net::UnixStream;
 #[cfg(windows)]
-pub(crate) use local_socket::AsyncStream as AsyncLocalStream;
+pub use local_socket::AsyncStream as AsyncLocalStream;
 
 pub fn async_peer_pid(stream: &AsyncLocalStream) -> Option<u32> {
     #[cfg(unix)]
@@ -262,17 +278,17 @@ pub const O_NOCTTY: i32 = libc::O_NOCTTY;
 #[cfg(unix)]
 pub const O_SYNC: i32 = libc::O_SYNC;
 #[cfg(windows)]
-pub(crate) const O_NOFOLLOW: i32 = 1;
+pub const O_NOFOLLOW: i32 = 1;
 #[cfg(windows)]
-pub(crate) const O_DIRECTORY: i32 = 2;
+pub const O_DIRECTORY: i32 = 2;
 #[cfg(windows)]
-pub(crate) const O_SYNC: i32 = 4;
+pub const O_SYNC: i32 = 4;
 #[cfg(windows)]
-pub(crate) const O_CLOEXEC: i32 = 0;
+pub const O_CLOEXEC: i32 = 0;
 #[cfg(windows)]
-pub(crate) const O_NONBLOCK: i32 = 0;
+pub const O_NONBLOCK: i32 = 0;
 #[cfg(windows)]
-pub(crate) const O_NOCTTY: i32 = 0;
+pub const O_NOCTTY: i32 = 0;
 
 #[cfg(unix)]
 pub fn hung_up(fd: std::os::fd::RawFd) -> bool {
@@ -284,18 +300,18 @@ pub fn hung_up(fd: std::os::fd::RawFd) -> bool {
 #[cfg(unix)]
 pub use libc::{SIGHUP, SIGINT, SIGKILL, SIGTERM};
 #[cfg(windows)]
-pub(crate) const SIGHUP: i32 = 1;
+pub const SIGHUP: i32 = 1;
 #[cfg(windows)]
-pub(crate) const SIGINT: i32 = 2;
+pub const SIGINT: i32 = 2;
 #[cfg(windows)]
-pub(crate) const SIGQUIT: i32 = 3;
+pub const SIGQUIT: i32 = 3;
 #[cfg(windows)]
-pub(crate) const SIGKILL: i32 = 9;
+pub const SIGKILL: i32 = 9;
 #[cfg(windows)]
-pub(crate) const SIGTERM: i32 = 15;
+pub const SIGTERM: i32 = 15;
 
 #[cfg(windows)]
-pub(crate) trait OpenOptionsExt {
+pub trait OpenOptionsExt {
     fn mode(&mut self, mode: u32) -> &mut Self;
     fn custom_flags(&mut self, flags: i32) -> &mut Self;
 }
@@ -371,7 +387,7 @@ pub fn write_all_at(file: &std::fs::File, buf: &[u8], offset: u64) -> io::Result
 }
 
 #[cfg(windows)]
-pub(crate) trait DirBuilderExt {
+pub trait DirBuilderExt {
     fn mode(&mut self, mode: u32) -> &mut Self;
 }
 
@@ -619,7 +635,7 @@ pub fn fstat(file: &std::fs::File) -> io::Result<Stat> {
 }
 
 #[cfg(windows)]
-pub(crate) use windows_stat::{MetadataExt, Stat};
+pub use windows_stat::{MetadataExt, Stat};
 
 #[cfg(windows)]
 mod windows_stat {
@@ -634,7 +650,7 @@ mod windows_stat {
     };
 
     #[derive(Debug, Clone)]
-    pub(crate) struct Stat {
+    pub struct Stat {
         meta: Metadata,
         dev: u64,
         ino: u64,
@@ -649,7 +665,7 @@ mod windows_stat {
         }
     }
 
-    pub(crate) trait MetadataExt {
+    pub trait MetadataExt {
         fn dev(&self) -> u64;
         fn ino(&self) -> u64;
         fn mode(&self) -> u32;
@@ -1325,7 +1341,7 @@ mod windows {
 }
 
 #[cfg(windows)]
-pub(crate) mod at {
+pub mod at {
     use std::ffi::{OsStr, OsString};
     use std::fs::File;
     use std::io;
@@ -1336,7 +1352,7 @@ pub(crate) mod at {
 
     use windows_sys::Win32::Storage::FileSystem::{GetFinalPathNameByHandleW, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT};
 
-    pub(crate) fn path_of(file: &File) -> io::Result<PathBuf> {
+    pub fn path_of(file: &File) -> io::Result<PathBuf> {
         let mut buffer = vec![0u16; 512];
         loop {
             // SAFETY: the handle is open and the buffer holds `len` u16s.
@@ -1351,18 +1367,18 @@ pub(crate) mod at {
         }
     }
 
-    pub(crate) fn open_nofollow(path: &Path) -> io::Result<File> {
+    pub fn open_nofollow(path: &Path) -> io::Result<File> {
         std::fs::OpenOptions::new()
             .read(true)
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
             .open(path)
     }
 
-    pub(crate) fn open_child(dir: &File, name: &OsStr) -> io::Result<File> {
+    pub fn open_child(dir: &File, name: &OsStr) -> io::Result<File> {
         open_nofollow(&path_of(dir)?.join(name))
     }
 
-    pub(crate) fn names(dir: &File) -> io::Result<Vec<OsString>> {
+    pub fn names(dir: &File) -> io::Result<Vec<OsString>> {
         std::fs::read_dir(path_of(dir)?)?.map(|entry| entry.map(|entry| entry.file_name())).collect()
     }
 }

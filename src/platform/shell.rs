@@ -2,7 +2,7 @@ use crate::util::string_enum;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-use super::{platform, which, Platform};
+use super::{host, platform, which, Platform};
 
 /// Parse an editor command into argv, without passing either it or the file to a shell.
 pub fn editor_words(command: &str) -> Vec<String> {
@@ -55,7 +55,7 @@ pub fn bash_tool_available() -> bool {
 }
 
 pub fn powershell_tool_enabled() -> bool {
-    let set = crate::config::env_flag("CLAUDE_CODE_USE_POWERSHELL_TOOL");
+    let set = crate::env_registry::parse_tri(crate::runtime_env::var("CLAUDE_CODE_USE_POWERSHELL_TOOL").ok().as_deref());
     if platform() != Platform::Windows {
         return set == Some(true);
     }
@@ -65,7 +65,7 @@ pub fn powershell_tool_enabled() -> bool {
     if git_bash().is_none() {
         return true;
     }
-    matches!(crate::config::growthbook_feature("tengu_cobalt_ridge"), Some(serde_json::Value::Bool(true)))
+    matches!(host::feature("tengu_cobalt_ridge"), Some(serde_json::Value::Bool(true)))
 }
 
 pub fn startup_check() -> Result<(), &'static str> {
@@ -75,11 +75,11 @@ pub fn startup_check() -> Result<(), &'static str> {
     match git_bash() {
         Some(bash) => {
             crate::runtime_env::set_var("SHELL", bash);
-            crate::skills::debug_log_line(&format!("Using bash path: \"{}\"", bash.display()));
+            host::debug_log(&format!("Using bash path: \"{}\"", bash.display()));
             Ok(())
         }
         None => {
-            crate::skills::debug_log_line("Git Bash not found; BashTool will be unavailable");
+            host::debug_log("Git Bash not found; BashTool will be unavailable");
             if !powershell_tool_enabled() {
                 return Err(NO_SHELL_TOOL);
             }
@@ -98,7 +98,7 @@ pub fn git_bash() -> Option<&'static Path> {
         }
         let configured = crate::runtime_env::var("CLAUDE_CODE_GIT_BASH_PATH").ok().filter(|path| !path.is_empty());
         git_bash_path(configured.as_deref(), &|path| Path::new(path).exists(), || which("git"), &|warning| {
-            crate::skills::debug_log_at("WARN", warning)
+            host::log("WARN", warning)
         })
         .map(PathBuf::from)
     });
@@ -161,7 +161,7 @@ pub fn powershell() -> Option<&'static Path> {
 }
 
 #[cfg(windows)]
-pub(crate) fn installed_pwsh() -> Option<&'static Path> {
+pub fn installed_pwsh() -> Option<&'static Path> {
     static CORE: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
         let root = super::registry::local_machine_string(r"SOFTWARE\Microsoft\Windows\CurrentVersion", "ProgramFilesDir")?;
         Some(PathBuf::from(root).join(r"PowerShell\7\pwsh.exe"))

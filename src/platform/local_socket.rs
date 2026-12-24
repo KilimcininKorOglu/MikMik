@@ -130,7 +130,7 @@ struct Inner {
     write_timeout: Mutex<Option<Duration>>,
 }
 
-pub(crate) struct UnixStream(Arc<Inner>);
+pub struct UnixStream(Arc<Inner>);
 
 fn closed(code: u32) -> bool {
     matches!(code, ERROR_BROKEN_PIPE | ERROR_NO_DATA | ERROR_PIPE_NOT_CONNECTED | ERROR_OPERATION_ABORTED)
@@ -148,7 +148,7 @@ impl UnixStream {
         }))
     }
 
-    pub(crate) fn connect<P: AsRef<Path>>(path: P) -> io::Result<UnixStream> {
+    pub fn connect<P: AsRef<Path>>(path: P) -> io::Result<UnixStream> {
         if !is_pipe_name(path.as_ref()) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("{} is not a named pipe path", path.as_ref().display())));
         }
@@ -170,7 +170,7 @@ impl UnixStream {
         }
     }
 
-    pub(crate) fn pair() -> io::Result<(UnixStream, UnixStream)> {
+    pub fn pair() -> io::Result<(UnixStream, UnixStream)> {
         let mut nonce = [0u8; 16];
         ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut nonce).map_err(|_| io::Error::other("no randomness"))?;
         let hex: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
@@ -181,11 +181,11 @@ impl UnixStream {
         Ok((client, server))
     }
 
-    pub(crate) fn try_clone(&self) -> io::Result<UnixStream> {
+    pub fn try_clone(&self) -> io::Result<UnixStream> {
         Ok(UnixStream(self.0.clone()))
     }
 
-    pub(crate) fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+    pub fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
         if timeout == Some(Duration::ZERO) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "cannot set a 0 duration timeout"));
         }
@@ -193,7 +193,7 @@ impl UnixStream {
         Ok(())
     }
 
-    pub(crate) fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+    pub fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
         if timeout == Some(Duration::ZERO) {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "cannot set a 0 duration timeout"));
         }
@@ -201,12 +201,12 @@ impl UnixStream {
         Ok(())
     }
 
-    pub(crate) fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
+    pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
         self.0.nonblocking.store(nonblocking, Ordering::Relaxed);
         Ok(())
     }
 
-    pub(crate) fn shutdown(&self, _how: Shutdown) -> io::Result<()> {
+    pub fn shutdown(&self, _how: Shutdown) -> io::Result<()> {
         if self.0.shut.swap(true, Ordering::SeqCst) {
             return Ok(());
         }
@@ -227,7 +227,7 @@ impl UnixStream {
         }
     }
 
-    pub(crate) fn client_pid(&self) -> Option<u32> {
+    pub fn client_pid(&self) -> Option<u32> {
         let guard = self.0.handle.read();
         let owned = guard.as_ref()?;
         let mut pid = 0u32;
@@ -324,7 +324,7 @@ impl Write for &UnixStream {
     }
 }
 
-pub(crate) struct UnixListener {
+pub struct UnixListener {
     name: Vec<u16>,
     waiting: Mutex<Owned>,
     pending: Mutex<Option<Pending>>,
@@ -342,13 +342,13 @@ fn instance(name: &[u16], first: bool) -> io::Result<Owned> {
 }
 
 impl UnixListener {
-    pub(crate) fn bind<P: AsRef<Path>>(path: P) -> io::Result<UnixListener> {
+    pub fn bind<P: AsRef<Path>>(path: P) -> io::Result<UnixListener> {
         let name = wide(path.as_ref());
         let waiting = instance(&name, true)?;
         Ok(UnixListener { name, waiting: Mutex::new(waiting), pending: Mutex::new(None), nonblocking: AtomicBool::new(false) })
     }
 
-    pub(crate) fn accept(&self) -> io::Result<(UnixStream, ())> {
+    pub fn accept(&self) -> io::Result<(UnixStream, ())> {
         let mut waiting = self.waiting.lock();
         let mut slot = self.pending.lock();
         let handle = waiting.0;
@@ -395,11 +395,11 @@ impl UnixListener {
         Ok((UnixStream::from_handle(handle, true), ()))
     }
 
-    pub(crate) fn incoming(&self) -> impl Iterator<Item = io::Result<UnixStream>> + '_ {
+    pub fn incoming(&self) -> impl Iterator<Item = io::Result<UnixStream>> + '_ {
         std::iter::from_fn(move || Some(self.accept().map(|(stream, ())| stream)))
     }
 
-    pub(crate) fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
+    pub fn set_nonblocking(&self, nonblocking: bool) -> io::Result<()> {
         self.nonblocking.store(nonblocking, Ordering::Relaxed);
         Ok(())
     }
@@ -414,9 +414,9 @@ impl Drop for UnixListener {
     }
 }
 
-pub(crate) type AsyncStream = tokio::net::windows::named_pipe::NamedPipeServer;
+pub type AsyncStream = tokio::net::windows::named_pipe::NamedPipeServer;
 
-pub(crate) struct AsyncListener {
+pub struct AsyncListener {
     name: std::ffi::OsString,
     waiting: tokio::sync::Mutex<AsyncStream>,
 }
@@ -432,13 +432,13 @@ fn async_instance(name: &std::ffi::OsStr, first: bool) -> io::Result<AsyncStream
 }
 
 impl AsyncListener {
-    pub(crate) fn bind(path: &Path) -> io::Result<AsyncListener> {
+    pub fn bind(path: &Path) -> io::Result<AsyncListener> {
         let name = path.as_os_str().to_os_string();
         let waiting = async_instance(&name, true)?;
         Ok(AsyncListener { name, waiting: tokio::sync::Mutex::new(waiting) })
     }
 
-    pub(crate) async fn accept(&self) -> io::Result<(AsyncStream, ())> {
+    pub async fn accept(&self) -> io::Result<(AsyncStream, ())> {
         let mut waiting = self.waiting.lock().await;
         waiting.connect().await?;
         let next = async_instance(&self.name, false)?;
@@ -446,14 +446,14 @@ impl AsyncListener {
     }
 }
 
-pub(crate) fn async_client_pid(stream: &AsyncStream) -> Option<u32> {
+pub fn async_client_pid(stream: &AsyncStream) -> Option<u32> {
     use std::os::windows::io::AsRawHandle;
     let mut pid = 0u32;
     // SAFETY: a live server instance's handle and a valid out pointer.
     (unsafe { GetNamedPipeClientProcessId(stream.as_raw_handle() as HANDLE, &mut pid) } != 0 && pid > 0).then_some(pid)
 }
 
-pub(crate) fn pipe_name(path: &str) -> Option<String> {
+pub fn pipe_name(path: &str) -> Option<String> {
     let separator = |byte: u8| byte == b'\\' || byte == b'/';
     let bytes = path.as_bytes();
     if bytes.len() < 9 || !separator(bytes[0]) || !separator(bytes[1]) || !matches!(bytes[2], b'.' | b'?') || !separator(bytes[3]) {
@@ -476,11 +476,11 @@ pub(crate) fn pipe_name(path: &str) -> Option<String> {
     usable.then(|| if local { format!("LOCAL\\{name}") } else { name.to_string() })
 }
 
-pub(crate) fn is_pipe_name(path: &Path) -> bool {
+pub fn is_pipe_name(path: &Path) -> bool {
     pipe_name(&path.to_string_lossy()).is_some()
 }
 
-pub(crate) fn pipe_exists(path: &Path) -> bool {
+pub fn pipe_exists(path: &Path) -> bool {
     use windows_sys::Win32::Foundation::ERROR_FILE_NOT_FOUND;
     if !is_pipe_name(path) {
         return false;

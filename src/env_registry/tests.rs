@@ -235,7 +235,8 @@ fn call_sites_read_names_as_registered() {
         }
     }
     let mut files = Vec::new();
-    for dir in ["src", "crates"] {
+    // The manifest of this crate is in `crates/base`.
+    for dir in ["../../src", "../../crates"] {
         walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(dir), &mut files);
     }
     let qualified = regex::Regex::new(r#"env_registry::(env_(?:bool|tri|int|str|raw|enum|names|tri_or|internal)(?:_in)?)\(\s*(?:[^"()]*,\s*)?"([A-Za-z0-9_]+)""#).unwrap();
