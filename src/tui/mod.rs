@@ -30279,8 +30279,15 @@ mod input_paste_tests {
         drop(command);
         master.write_all(b"\x1b[200~one\r").unwrap();
         let mut ready = libc::pollfd { fd: master.as_raw_fd(), events: libc::POLLIN, revents: 0 };
-        // SAFETY: ready is one initialized pollfd with a live descriptor.
-        assert_eq!(unsafe { libc::poll(&mut ready, 1, 7000) }, 1);
+        // A signal for another test of this process interrupts the wait.
+        let answered = loop {
+            // SAFETY: ready is one initialized pollfd with a live descriptor.
+            let count = unsafe { libc::poll(&mut ready, 1, 7000) };
+            if count >= 0 || std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted {
+                break count;
+            }
+        };
+        assert_eq!(answered, 1);
         let mut ack = [0];
         master.read_exact(&mut ack).unwrap();
         assert_eq!(ack, *b"!");
