@@ -205,7 +205,9 @@ opt-level = 3
 [profile.ci]
 inherits = "release"
 opt-level = 1
-lto = false
+# `false` still runs ThinLTO across the codegen units of each crate, which
+# doubles the time that a small edit of the core library takes to compile.
+lto = "off"
 codegen-units = 256
 
 # Avoid a single LLVM module for the whole binary on memory-limited builders.
