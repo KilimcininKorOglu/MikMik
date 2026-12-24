@@ -11,22 +11,22 @@ use mikmik_core::programs::Screen;
 use mikmik_core::{
     account_commands, advisor, agent, agent_hooks, agent_import, agent_mentions, agent_summary, agents, agentview, ansi, api, argv,
     auto_mode_setup, auto_resume, autocompact_command, autonomous_loop, away_summary, bash_ast, bash_guards, bg, bg_env, bg_host, bg_rv,
-    bg_service, bridge, builtin_agents, bundled_assets, cd_rules, channels, checkpoints, chrome, classifier, classifier_rules,
+    bg_service, bridge, builtin_agents, bundled_assets, channels, checkpoints, chrome, classifier, classifier_rules,
     claudeai_plugins, cloud, cloud_viewer, cmd_purge, cmd_update, code_mode, command_availability, commands, compact, config, config_guard,
     console, daemon_cli, daemon_client, deep_link, demo_mode, design_login, desktop_launch, diff_panel, early_input, editor_edits,
     editor_permissions, effort_command, elicitation, env_registry, error_ring, fable_consent, fast_mode, feedback, file_mentions, file_watch,
-    flags, fleet_pr, gateway_signin, goal, goal_checkin, hook_fields, hooks, ide, image_input, image_store, insights, instruction_refresh,
+    flags, fleet_pr, gateway_signin, goal, goal_checkin, hook_fields, hooks, ide, image_input, image_store, instruction_refresh,
     instructions_loaded, interrupt_hook, js_text, jsdiff, keybindings, keychain, listing_watch, localcmd, lsp, main_agent, managed_settings,
     mcp, mcp_login, mcp_oauth, mcpb, memory_dream, memory_extract, memory_recall, message_display, mods, model, model_catalog, model_switch,
     nested_memory, node_path, notify, oauth, offer_store, official_marketplace, org_state, output, output_style, paste_store, peer,
     permissions, plan_model, platform, plugin_hooks, plugin_list, plugin_market, plugin_monitors, plugin_npm, plugin_tag, plugin_usage,
-    plugin_validate, plugin_watch, policy_helpers, policy_limits, privacy_checkup, prompt, prompt_as_file, prompt_cache, prompt_suggestion,
+    plugin_validate, plugin_watch, policy_helpers, policy_limits, prompt, prompt_as_file, prompt_cache, prompt_suggestion,
     qr, quota_state, rate_limits, redact_secrets, refusal_fallback, registry_names, resume_mode, rewritten_text, runtime_env, sandbox,
     sandbox_cmd, scheduled_firing, scratchpad, sdk_control, send_now, session, session_owner, session_sidecars, session_state, session_title,
     settings_errors, skills, slashmenu, sleep_inhibitor, spend_tags, startup_fetch, startup_guards, stream_events, subagent_sanitize,
     suggestion, system_theme, teams, temp_root, terminal_io, terminal_setup, theme_custom, thinking, tips, tmux_probe, tool_list_lint,
-    tool_pool, tools, transcript, turn_reminders, ultrareview, ultrathink, unicode_norm, updater, usage_credits, usage_limits, util, voice,
-    web_setup, workflow, workflow_metadata, worktree_launch,
+    tool_pool, tools, transcript, turn_reminders, ultrareview, ultrathink, unicode_norm, updater, usage_credits, usage_limits, util, web_setup,
+    workflow, workflow_metadata, worktree_launch, ws,
 };
 use mikmik_core::{
     agent_held_back_notice, mark_prompt_input_exit, note_resumed_session_start, plugin_agent_launch_notice, record_cost_state,
@@ -36,16 +36,24 @@ use mikmik_core::{
 #[cfg(test)]
 use mikmik_relay::relay;
 
+#[path = "../../../src/cd_rules.rs"]
+pub mod cd_rules;
 #[path = "../../../src/cmd_apply_settings.rs"]
 pub mod cmd_apply_settings;
 #[path = "../../../src/fleetview.rs"]
 pub mod fleetview;
+#[path = "../../../src/insights.rs"]
+pub mod insights;
 #[path = "../../../src/onboarding.rs"]
 pub mod onboarding;
+#[path = "../../../src/privacy_checkup.rs"]
+pub mod privacy_checkup;
 #[path = "../../../src/setup_token.rs"]
 pub mod setup_token;
 #[path = "../../../src/tui/mod.rs"]
 pub mod tui;
+#[path = "../../../src/voice.rs"]
+pub mod voice;
 
 /// The screen of the `claude` binary.
 pub const SCREEN: Screen = Screen {
